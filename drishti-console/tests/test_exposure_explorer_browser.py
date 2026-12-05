@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The exposure explorer in a real browser (docs/guides/EXPOSURE_GUIDE.md section 3), over the committed exposure run (the run
+"""The exposure explorer in a real browser (modules/banking/guides/EXPOSURE_GUIDE.md section 3), over the committed exposure run (the run
 XR-2026-09-30-01's eight netting sets, 627 trades, 200 paths, 24 grid dates: lake demo --exposure committed, the quick one) with the netting sets, CSAs, collateral balances,
 credit limits, counterparties, groups and legal entities beside it, built into a scratch lake (lake demo --only those kinds, as the
 guide's pictures do in tools/docs/shots/_exp.py, with the committed run) and served by the Delta connector, the demo connector OFF (the pre-deal

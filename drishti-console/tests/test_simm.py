@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""ISDA SIMM in the console (plugins/banking/routes/simm_routes.py; docs/guides/SIMM_GUIDE.md sections 7 and 8): SIMM [<netting set> | CPTY <id>], PLAY SIMM
+"""ISDA SIMM in the console (plugins/banking/routes/simm_routes.py; modules/banking/guides/SIMM_GUIDE.md sections 7 and 8): SIMM [<netting set> | CPTY <id>], PLAY SIMM
 <netting set> and PLAY SIMM RUN <id>, the pages as shells; every figure, the recipe and the workbook are the module's API (tests/test_module_api_proxy.py). The figures themselves are the engine's tests
 (SimmHandBuiltCasesTest, SimmPlaygroundWorkbookTest, SimmApiTest)."""
 from __future__ import annotations

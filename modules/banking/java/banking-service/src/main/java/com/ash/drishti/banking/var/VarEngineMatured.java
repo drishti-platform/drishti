@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The matured-items switch on the engine path (i9a V3; docs/guides/VAR_GUIDE.md, "Matured items"): which matured records a scope holds
+ * The matured-items switch on the engine path (i9a V3; modules/banking/guides/VAR_GUIDE.md, "Matured items"): which matured records a scope holds
  * (Drishti's own facts: the matured records' book, the scope grammar over it, the viewer's rows) and the scope's figures with them added
  * (the market-risk engine's {@code scope-var} and {@code scope-path} with {@code matured}, and {@code matured-rows} for a scope that is
  * not a node, the ordinals of its {@code scope-matured-index} the host resolved). The official figures are asked in their own request:

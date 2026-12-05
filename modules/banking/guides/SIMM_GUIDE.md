@@ -24,7 +24,7 @@ qualifier, bucket and labels); the netting-set master gives each netting set its
 calculation currency and add-ons. **ISDA's numbers are licensed: Drishti ships none.** The bank installs its licensed parameter file, one
 per SIMM version; until it does, no SIMM figure is computed. Every figure opens in a playground that shows the same calculation as
 spreadsheet formulas, with the method choices as switches you can flip, compare and reproduce. The tutorial is
-[the SIMM tutorial](SIMM_GUIDE.md); the data contract is [SIMM.md](../contracts/SIMM.md); the
+[the SIMM tutorial](SIMM_GUIDE.md); the data contract is [SIMM.md](../../../docs/contracts/SIMM.md); the
 design behind it is [SENSITIVITIES_AND_FRTB_SA.md section 8](#5-the-method).
 
 ## Contents
@@ -76,18 +76,18 @@ anything is added, and the thresholds (set in the parameter file's currency) are
 
 ## 3. The inputs and their data contract
 
-The contract (the CRIF mapping, the CSA terms, the add-on lines, the counterparty's call, every check) is [SIMM.md](../contracts/SIMM.md).
+The contract (the CRIF mapping, the CSA terms, the add-on lines, the counterparty's call, every check) is [SIMM.md](../../../docs/contracts/SIMM.md).
 
 | Input (kind) | What SIMM reads |
 |---|---|
-| [`position-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)) (SENS) | the elements with measures `DV01`, `IE01`, `CS01`, `DELTA`, `VEGA` (with `IMPLIED_VOL`) and `BASE_CORR`; curvature revaluations and gammas are FRTB's and left out, counted |
-| [`risk-factor`](../contracts/packs/market-risk.md#example-market-risk-risk-factor) ([contract](../contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor)) (RFAC) | each factor's `SIMM_RISK_CLASS`, `FACTOR_TYPE`, `SIMM_BUCKET`, `QUALIFIER`, `SIMM_LABEL1`, `SIMM_LABEL2`, `SENIORITY` |
-| [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) (NSET) | `NETTING_SET_ID`, `TRADE_IDS` (else `TRADES[].TRADE_ID`), `COUNTERPARTY`, `CSA` |
+| [`position-sensitivity`](../../../docs/contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../../../docs/contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)) (SENS) | the elements with measures `DV01`, `IE01`, `CS01`, `DELTA`, `VEGA` (with `IMPLIED_VOL`) and `BASE_CORR`; curvature revaluations and gammas are FRTB's and left out, counted |
+| [`risk-factor`](../../../docs/contracts/packs/market-risk.md#example-market-risk-risk-factor) ([contract](../../../docs/contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor)) (RFAC) | each factor's `SIMM_RISK_CLASS`, `FACTOR_TYPE`, `SIMM_BUCKET`, `QUALIFIER`, `SIMM_LABEL1`, `SIMM_LABEL2`, `SENIORITY` |
+| [`netting-set`](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../../../docs/contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) (NSET) | `NETTING_SET_ID`, `TRADE_IDS` (else `TRADES[].TRADE_ID`), `COUNTERPARTY`, `CSA` |
 | `csa` (CSA) | the SIMM terms when present: `SIMM_VERSION`, `IM_COLLECT_REGIMES`, `IM_POST_REGIMES`, `IM_CALCULATION_CURRENCY` (else `CSA_CURRENCY`), `IM_MODEL` (`SIMM` or `SCHEDULE`), `IM_FIXED_ADDON`, `IM_PRODUCT_MULTIPLIERS`, `IM_ADDON_FACTORS`, `IM_DISPUTE_TOLERANCE` |
 | `simm-addon` (optional) | `TRADE_ID`, `PRODUCT`, `NOTIONAL`, `CURRENCY`: the notional add-on lines |
 | `crif-external` (optional) | the counterparty's call: `HEADER` rows with `NETTING_SET`, `DIRECTION`, `SOURCE`, `IM_TOTAL` and `IM_<RISKCLASS>` |
 | `simm` (stored) | the stored figures, shown labelled *stored, not computed* for netting sets without sensitivities |
-| [`fx-spot`](../contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) | the date's FX |
+| [`fx-spot`](../../../docs/contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../../../docs/contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) | the date's FX |
 
 ### 3.1 Units
 
@@ -115,7 +115,7 @@ in `Equity` (paragraph 6).
 ## 4. The licensed parameter file
 
 ISDA publishes SIMM's methodology; its calibrated numbers are licensed per version. The structure Drishti reads is
-[`docs/architecture/capital-parameters/simm.yaml`](../architecture/capital-parameters/simm.yaml), **shipped with every number empty**.
+[`docs/architecture/capital-parameters/simm.yaml`](../../../docs/architecture/capital-parameters/simm.yaml), **shipped with every number empty**.
 
 **To install a version:** copy the structure once per version into `drishti.module.banking.simm.parameters-dir` (default `simm/` in the configuration folder, `${drishti.config.dir}/simm`), fill
 `version`, `effective-from` and every `null` from the licensed methodology, and restart. At start the engine reads every `*.yaml` there,
@@ -217,7 +217,7 @@ opens the step that produced it.
 
 | Switch | Default | Alternatives | Rule |
 |---|---|---|---|
-| [`simm-parameters`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simm-parameters) ([contract](../contracts/packs/counterparty-risk.md#simmp-isda-simm-parameter-files-simm-parameters)) (SIMMP) | the CSA's version | another installed version (a recalibration's effect) | the CSA |
+| [`simm-parameters`](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-simm-parameters) ([contract](../../../docs/contracts/packs/counterparty-risk.md#simmp-isda-simm-parameter-files-simm-parameters)) (SIMMP) | the CSA's version | another installed version (a recalibration's effect) | the CSA |
 | `concentration` | `on` (the version's thresholds) | `off` (every CR and VCR 1: what concentration adds) | 7(b), 8(b), 10(d), section J |
 | `hvr` | `on` (the version's HVRs) | `off` (every HVR 1) | 10(c), 11(d) |
 | side | `collect` | `post` (every sensitivity negated) | SIMM.md section 6.8 |
@@ -273,13 +273,13 @@ with **every parameter cell empty**: the shared template never holds a licensed 
 | Save a recipe; replay it | `POST /api/v1/risk/simm/playground/recipes?nettingSet=…`; `GET …/recipes/{id}` | Save recipe; `PLAY SIMM RUN <id>` | `--save`; `--recipe <id>` |
 
 Every SIMM endpoint takes `version`, `concentration`, `hvr`, `override=key=value` (repeatable) and `asOf`; `nettingSet` is also `scope`.
-The answer is the computed kind `simm-result` of [SIMM.md section 9.1](../contracts/SIMM.md#91-the-headline-and-the-computed-kind-simm-result):
+The answer is the computed kind `simm-result` of [SIMM.md section 9.1](../../../docs/contracts/SIMM.md#91-the-headline-and-the-computed-kind-simm-result):
 `IM_COLLECT`, `IM_POST`, the binding regimes, `SIMM_*` and `ADDON_*`, `BY_PRODUCT_CLASS`, `BY_RISK_CLASS`, `SIMM_VERSION`,
 `PARAMETER_SHA256`, `MISSING_TRADES`, `SWITCHES`, `OVERRIDES`, `REGULATORY` and the `PROVENANCE` (the date, the batches, the netting set,
 the CSA's terms used, the version and the file's checksum, the choices, what was left out and why).
 
-**Settings** (`drishti.simm.*` in the engine's own file `config/engines/simm.yaml`: the settings are in the file, the switch is in Admin → Engines, a ledger entry; all in [CONFIGURATION.md](../admin/CONFIGURATION.md)): the switch `drishti.engines.simm.enabled` (default true; the old name `drishti.simm.enabled` still works; off, every request answers
-`404 DRS-1020` and SIMM disappears from the console, [ADMIN_GUIDE.md section 21](ADMIN_GUIDE.md#21-compute-engines-on-or-off)), `parameters-dir`, `default-version`, `netting-set-kind`, `csa-kind`, `add-on-kind`, `external-kind`, `stored-kind`,
+**Settings** (`drishti.simm.*` in the engine's own file `config/engines/simm.yaml`: the settings are in the file, the switch is in Admin → Engines, a ledger entry; all in [CONFIGURATION.md](../../../docs/admin/CONFIGURATION.md)): the switch `drishti.engines.simm.enabled` (default true; the old name `drishti.simm.enabled` still works; off, every request answers
+`404 DRS-1020` and SIMM disappears from the console, [ADMIN_GUIDE.md section 21](../../../docs/guides/ADMIN_GUIDE.md#21-compute-engines-on-or-off)), `parameters-dir`, `default-version`, `netting-set-kind`, `csa-kind`, `add-on-kind`, `external-kind`, `stored-kind`,
 `product-classes`, `default-product-class`, `max-factors` (1,500), `recipes-dir` (under the data folder), `cache-minutes`,
 `playground-template`. The sensitivity and dictionary kinds are FRTB-SA's (`drishti.frtb.sensitivity-kind`, `factor-kind`).
 
@@ -337,7 +337,7 @@ Every dataset the SIMM engine reads.
 
 <!-- The block below is generated by tools/docs/guide_data.py from tools/docs/guide_data.yaml: edit the spec, not the block. -->
 <!-- guide-data:begin simm -->
-Each dataset: what it is for, whether it is required and where its sample lives, linked to its data contract and its example ([how to read these tables](../contracts/README.md#17-the-data-tables-of-the-guides)). How files are named, dated and loaded: [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo).
+Each dataset: what it is for, whether it is required and where its sample lives, linked to its data contract and its example ([how to read these tables](../../../docs/contracts/README.md#17-the-data-tables-of-the-guides)). How files are named, dated and loaded: [DATA_LAKE_GUIDE.md](../../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo).
 
 ### 13.1 At a glance
 
@@ -366,59 +366,59 @@ The SIMM version's risk weights, correlations, concentration thresholds and the 
 The same records FRTB-SA reads: SIMM takes the elements with measures `DV01`, `IE01`, `CS01`, `DELTA`, `VEGA` and `BASE_CORR`;
 curvature revaluations and gammas are FRTB's and left out, counted.
 
-- **Data contract:** [`position-sensitivity`](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity) (SENS), key `SENSITIVITY_ID`; 28 fields, 19 required; the file [`position-sensitivity.contract.yaml`](../../modules/banking/packs/market-risk/contracts/position-sensitivity.contract.yaml).
-- **Example:** [a real record of the test data](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) (files `data/testdata/market-risk/position-sensitivity/position-sensitivity.*.jsonl.gz`).
+- **Data contract:** [`position-sensitivity`](../../../docs/contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity) (SENS), key `SENSITIVITY_ID`; 28 fields, 19 required; the file [`position-sensitivity.contract.yaml`](../packs/market-risk/contracts/position-sensitivity.contract.yaml).
+- **Example:** [a real record of the test data](../../../docs/contracts/packs/market-risk.md#example-market-risk-position-sensitivity) (files `data/testdata/market-risk/position-sensitivity/position-sensitivity.*.jsonl.gz`).
 
 ### 13.4 `risk-factor`: the factor dictionary
 
 Each factor's `SIMM_RISK_CLASS`, `FACTOR_TYPE`, `SIMM_BUCKET`, `QUALIFIER`, `SIMM_LABEL1`, `SIMM_LABEL2` and `SENIORITY`.
 
-- **Data contract:** [`risk-factor`](../contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor) (RFAC), key `RISK_FACTOR`; 27 fields, 12 required; the file [`risk-factor.contract.yaml`](../../modules/banking/packs/market-risk/contracts/risk-factor.contract.yaml).
-- **Example:** [a real record of the test data](../contracts/packs/market-risk.md#example-market-risk-risk-factor) (files `data/testdata/market-risk/risk-factor/risk-factor.*.jsonl.gz`).
+- **Data contract:** [`risk-factor`](../../../docs/contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor) (RFAC), key `RISK_FACTOR`; 27 fields, 12 required; the file [`risk-factor.contract.yaml`](../packs/market-risk/contracts/risk-factor.contract.yaml).
+- **Example:** [a real record of the test data](../../../docs/contracts/packs/market-risk.md#example-market-risk-risk-factor) (files `data/testdata/market-risk/risk-factor/risk-factor.*.jsonl.gz`).
 
 ### 13.5 `netting-set`: the netting sets and their trades
 
 A sensitivity record belongs to the netting set its trades lie in: `NETTING_SET_ID`, `TRADE_IDS` (else `TRADES[].TRADE_ID`),
 `COUNTERPARTY` and `CSA`.
 
-- **Data contract:** [`netting-set`](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set) (NSET), key `NETTING_SET_ID`; 19 fields, 5 required; the file [`netting-set.contract.yaml`](../../modules/banking/packs/counterparty-risk/contracts/netting-set.contract.yaml).
-- **Example:** [a real record of the test data](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) (files `data/testdata/counterparty-risk/netting-set/netting-set.*.jsonl.gz`).
+- **Data contract:** [`netting-set`](../../../docs/contracts/packs/counterparty-risk.md#nset-netting-set-netting-set) (NSET), key `NETTING_SET_ID`; 19 fields, 5 required; the file [`netting-set.contract.yaml`](../packs/counterparty-risk/contracts/netting-set.contract.yaml).
+- **Example:** [a real record of the test data](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) (files `data/testdata/counterparty-risk/netting-set/netting-set.*.jsonl.gz`).
 
 ### 13.6 `csa`: the SIMM terms
 
 The CSA's SIMM terms when present: `SIMM_VERSION`, `IM_COLLECT_REGIMES`, `IM_POST_REGIMES`, `IM_CALCULATION_CURRENCY` (else
 `CSA_CURRENCY`), `IM_MODEL`, the add-ons and the dispute tolerance.
 
-- **Data contract:** [`csa`](../contracts/packs/counterparty-risk.md#csa-credit-support-annex-csa) (CSA), key `CSA_ID`; 18 fields, 15 required; the file [`csa.contract.yaml`](../../modules/banking/packs/counterparty-risk/contracts/csa.contract.yaml).
-- **Example:** [a real record of the test data](../contracts/packs/counterparty-risk.md#example-counterparty-risk-csa) (files `data/testdata/counterparty-risk/csa/csa.*.jsonl.gz`).
+- **Data contract:** [`csa`](../../../docs/contracts/packs/counterparty-risk.md#csa-credit-support-annex-csa) (CSA), key `CSA_ID`; 18 fields, 15 required; the file [`csa.contract.yaml`](../packs/counterparty-risk/contracts/csa.contract.yaml).
+- **Example:** [a real record of the test data](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-csa) (files `data/testdata/counterparty-risk/csa/csa.*.jsonl.gz`).
 
 ### 13.7 `simm-addon`: the notional add-on lines
 
 `TRADE_ID`, `PRODUCT`, `NOTIONAL`, `CURRENCY`: the notional add-on lines. None served: no notional add-on.
 
-- **Data contract:** no data contract yet; the fields are listed in [SIMM.md](../contracts/SIMM.md).
+- **Data contract:** no data contract yet; the fields are listed in [SIMM.md](../../../docs/contracts/SIMM.md).
 - **Example:** no sample in the demo data.
 
 ### 13.8 `crif-external`: the counterparty's call
 
 `HEADER` rows with `NETTING_SET`, `DIRECTION`, `SOURCE`, `IM_TOTAL` and `IM_<RISKCLASS>`. None served: the comparison says *no call*.
 
-- **Data contract:** no data contract yet; the fields are listed in [SIMM.md](../contracts/SIMM.md).
+- **Data contract:** no data contract yet; the fields are listed in [SIMM.md](../../../docs/contracts/SIMM.md).
 - **Example:** no sample in the demo data.
 
 ### 13.9 `simm`: the stored figures
 
 A netting set's initial margin as a source stored it: shown labelled *stored, not computed* where the netting set has no sensitivities.
 
-- **Data contract:** [`simm`](../contracts/packs/counterparty-risk.md#simm-isda-simm-initial-margin-simm) (SIMM), key `CALC_ID`; 8 fields, 8 required; the file [`simm.contract.yaml`](../../modules/banking/packs/counterparty-risk/contracts/simm.contract.yaml).
-- **Example:** [a real record of the test data](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simm) (files `data/testdata/counterparty-risk/simm/simm.*.jsonl.gz`).
+- **Data contract:** [`simm`](../../../docs/contracts/packs/counterparty-risk.md#simm-isda-simm-initial-margin-simm) (SIMM), key `CALC_ID`; 8 fields, 8 required; the file [`simm.contract.yaml`](../packs/counterparty-risk/contracts/simm.contract.yaml).
+- **Example:** [a real record of the test data](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-simm) (files `data/testdata/counterparty-risk/simm/simm.*.jsonl.gz`).
 
 ### 13.10 `fx-spot`: the date's FX
 
 Today's rates: sensitivities in other currencies and the parameter file's thresholds are converted to the calculation currency.
 
-- **Data contract:** [`fx-spot`](../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot) (FX), key `PAIR`; 11 fields, 11 required; the file [`fx-spot.contract.yaml`](../../modules/market-data/packs/market-data/contracts/fx-spot.contract.yaml).
-- **Example:** [a real record of the test data](../contracts/packs/market-data.md#example-market-data-fx-spot) (files `data/testdata/market-data/fx-spot/fx-spot.*.jsonl.gz`).
+- **Data contract:** [`fx-spot`](../../../docs/contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot) (FX), key `PAIR`; 11 fields, 11 required; the file [`fx-spot.contract.yaml`](../../market-data/packs/market-data/contracts/fx-spot.contract.yaml).
+- **Example:** [a real record of the test data](../../../docs/contracts/packs/market-data.md#example-market-data-fx-spot) (files `data/testdata/market-data/fx-spot/fx-spot.*.jsonl.gz`).
 <!-- guide-data:end -->
 
 ## Tutorial: SIMM from the hand-built examples to a netting set
@@ -428,7 +428,7 @@ and post, from the same sensitivities FRTB-SA reads. In this tutorial you instal
 enough to check with a calculator), open a demo netting set both ways, read what concentration adds, flip a switch in the playground and
 read the difference explained, download the workbook of live formulas and flip the side in it, save a recipe and replay it to the cent,
 and put the margin beside the counterparty's call. Each step shows the UI, the command line and the YAML behind it; the reference is the
-[SIMM guide](../guides/SIMM_GUIDE.md).
+[SIMM guide](SIMM_GUIDE.md).
 
 **About the numbers.** ISDA's SIMM parameters are licensed and Drishti ships none. This tutorial uses the **toy** parameter file of
 Drishti's tests (round illustrative numbers, not ISDA's), so every figure below proves the arithmetic, never a real margin. With the
@@ -471,7 +471,7 @@ python3 tools/drishti.py simm versions
 ```text
 /…/config/simm · default TOY-1
   TOY-1            simm-toy.yaml                installed, SHA-256 …
-ISDA's SIMM parameters are licensed: Drishti ships none; the bank installs one file a version (docs/guides/SIMM_GUIDE.md section 4)
+ISDA's SIMM parameters are licensed: Drishti ships none; the bank installs one file a version (modules/banking/guides/SIMM_GUIDE.md section 4)
 ```
 
 Copy the shipped structure `docs/architecture/capital-parameters/simm.yaml` beside it and restart: it is listed *refused: DRS-5333 SIMM (no
@@ -497,7 +497,7 @@ InterestRate:
 
 **You should see** `TOY-1` listed as installed and the default in `simm versions`, and, after the restart, the SIMM screen's meta line reading *default SIMM TOY-1* above every netting set.
 
-![SIMM with the toy version installed: every netting set, its IM to collect and post](../tutorials/img/t32/01-version.jpg)
+![SIMM with the toy version installed: every netting set, its IM to collect and post](../../../docs/tutorials/img/t32/01-version.jpg)
 
 ### Step 2 · The hand-built examples
 
@@ -534,7 +534,7 @@ post differ by the swaption's curvature (7,952.79 collect; posted, θ = −1 and
 
 **You should see** collect 1,231,385.86 and post 1,223,938.71, RatesFX and Credit as the product classes, and the risk classes InterestRate, FX and CreditQ beneath.
 
-![SIMM EXAMPLE: the hand-built examples, collect and post](../tutorials/img/t32/02-examples.jpg)
+![SIMM EXAMPLE: the hand-built examples, collect and post](../../../docs/tutorials/img/t32/02-examples.jpg)
 
 ### Step 3 · A netting set, both ways
 
@@ -586,7 +586,7 @@ IM_PRODUCT_MULTIPLIERS: {Equity: 1.1}
 
 **You should see** NS-ALDERSHOT-LDN's IM of 216,831,320.15 to collect and 216,429,809.08 to post, RatesFX and Equity, and the status *computed, incomplete*.
 
-![SIMM NS-ALDERSHOT-LDN: the breakdown by product and risk class](../tutorials/img/t32/03-netting-set.jpg)
+![SIMM NS-ALDERSHOT-LDN: the breakdown by product and risk class](../../../docs/tutorials/img/t32/03-netting-set.jpg)
 
 ### Step 4 · The playground: a switch flipped and explained
 
@@ -618,7 +618,7 @@ USD's single concentration factor becomes √(4,000 / 3,000) = 1.154701, g(USD, 
 
 **You should see** the Choices panel, the grid of weighted sensitivities, the formula bar filled for the selected row, and the comparison with `hvr: off` in words above the grid.
 
-![PLAY SIMM NS-ALDERSHOT-LDN compared with hvr: off](../tutorials/img/t32/04-compare.jpg)
+![PLAY SIMM NS-ALDERSHOT-LDN compared with hvr: off](../../../docs/tutorials/img/t32/04-compare.jpg)
 
 ### Step 5 · The workbook of live formulas
 
@@ -672,7 +672,7 @@ drishti:
 
 **You should see** the notice *Saved as recipe SM-…* and, on the replay, *reproduced to the cent*.
 
-![PLAY SIMM RUN: a recipe replayed to the cent](../tutorials/img/t32/05-recipe.jpg)
+![PLAY SIMM RUN: a recipe replayed to the cent](../../../docs/tutorials/img/t32/05-recipe.jpg)
 
 ### Step 7 · Against the counterparty's call
 
@@ -700,10 +700,10 @@ IM_EQUITY: 172400000
 
 **You should see** Drishti's IM to collect and post beside the counterparty's figure per risk class, or, with no `crif-external` connector, *no call* and the note that the call is not loaded.
 
-![Against the counterparty: the margin beside the counterparty's call](../tutorials/img/t32/06-against.jpg)
+![Against the counterparty: the margin beside the counterparty's call](../../../docs/tutorials/img/t32/06-against.jpg)
 
 ### Next steps
 
-- The [SIMM guide](../guides/SIMM_GUIDE.md): every formula, the parameter file's keys, the refusal codes and what is not built yet.
-- The [data contract](../contracts/SIMM.md): the CRIF mapping, the CSA's terms and the computed kind `simm-result`.
+- The [SIMM guide](SIMM_GUIDE.md): every formula, the parameter file's keys, the refusal codes and what is not built yet.
+- The [data contract](../../../docs/contracts/SIMM.md): the CRIF mapping, the CSA's terms and the computed kind `simm-result`.
 - [The FRTB-SA tutorial](FRTB_SA_GUIDE.md): FRTB-SA from the same sensitivities.

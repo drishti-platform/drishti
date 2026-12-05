@@ -95,4 +95,4 @@ Set `DRISHTI_FILES_ROOT` when the folders are elsewhere. `trading-store.yaml` is
 ## See also
 
 - The [file connector README](../../../docs/connectors/types/file/README.md).
-- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../docs/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).

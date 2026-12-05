@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of a hierarchy whose level column the data does not promote (docs/guides/VAR_GUIDE.md section 15.14), written to
+"""Pictures of a hierarchy whose level column the data does not promote (modules/banking/guides/VAR_GUIDE.md section 15.14), written to
 docs/guides/img/varskip/: a VaR lake whose P&L-vector and scenario-PV tables do not promote LIMIT_LETTER (the market-risk pack copied into
 the scratch folder with the column taken out of its layouts), read by a server whose pack configures the limit letters (LL). The date
 loads, MGMT and LEGAL answer, and every row sits under LL's (Blank) letter: the tree shows *(Blank)* muted, in italics, with its ?, and

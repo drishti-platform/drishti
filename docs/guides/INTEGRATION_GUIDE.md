@@ -987,8 +987,8 @@ measure call). Full detail per form: [part 2](#2-data-out-drishtis-data-to-any-c
 | `lake` | `{"lake": "feeds", "kind": "news.headlines", "cursor": "SEQ"}` | the lake configuration ([DATA_LAKE_GUIDE.md section 2](DATA_LAKE_GUIDE.md#2-the-lake-file-every-key)), then the kind's reader | the table's rows; appends live |
 
 **VaR's numbers are the engine's.** A scope's vector is float64, as the engine sums; a position's or trade's row is float32, as the hot
-file keeps it ([VAR_GUIDE.md](VAR_GUIDE.md), section 26), and the schema's metadata says which (`drishti.pnl.precision`). The vectors are
-computed when asked and never stored ([VAR_GUIDE.md](VAR_GUIDE.md), section 2). A client that sums the position rows gets the scope's
+file keeps it ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md), section 26), and the schema's metadata says which (`drishti.pnl.precision`). The vectors are
+computed when asked and never stored ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md), section 2). A client that sums the position rows gets the scope's
 vector within the parity rule; it is never a substitute for the scope's own VaR, which is a quantile, not a sum.
 
 Python, the shortest way:

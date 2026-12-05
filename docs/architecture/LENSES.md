@@ -63,32 +63,32 @@ platform and the risk data behind the numbers: the CRO's "safe to quote" is the 
 
 **Built**, the first lens: "a one-stop shop to manage risk. VaR and Exposure first; liquidity, climate and more join as more lines
 here" ([`modules/banking/lenses/risk.yaml`](../../modules/banking/lenses/risk.yaml)). What it shows is in
-[ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk); the engines behind it in [VAR_GUIDE.md](../guides/VAR_GUIDE.md) and
-[EXPOSURE_GUIDE.md](../guides/EXPOSURE_GUIDE.md). Risk is the engines' lens (read, compute, what-if, capture); governance (approve,
+[ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk); the engines behind it in [VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md) and
+[EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md). Risk is the engines' lens (read, compute, what-if, capture); governance (approve,
 escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
 
 ### 1.2 What it answers today
 
 | Question or need | Status | Where it is described |
 |---|---|---|
-| The bank's and each desk's VaR and ES, within limits? | **Built**: the Risk desk's tiles and VaR by desk with limit use; the Risk map's hierarchy and limit-use heat map; official `LIMIT` and `LIMIT_USE` | [ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk); [VAR_GUIDE section 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results) |
-| VaR and ES of any scope; component, incremental, marginal VaR; any window and confidence | **Built** | [VAR_GUIDE section 18](../guides/VAR_GUIDE.md#18-the-computation) |
-| 10-day VaR (√10 and the 10-day sum), the confidence pickers, limit use only when comparable | **Built** | [VAR_GUIDE section 18.6](../guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
-| Stressed VaR and its 12-week average; the stress window review (`SWIN`) | **Built** in the engine; not yet on the Home (RL1) | [VAR_GUIDE sections 18.8](../guides/VAR_GUIDE.md#188-stressed-var), [18.9](../guides/VAR_GUIDE.md#189-choosing-the-stress-window) |
-| Why did VaR move? | **Built** as the VaR figure's Explain (*Why it moved*, causes that add up exactly); not yet a panel of the Home (RL4) | [VAR_GUIDE section 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained) |
-| Which scenario drives it and who loses on it; the scenario matrix (`SMAT`) | **Built** | [VAR_GUIDE sections 3.4](../guides/VAR_GUIDE.md#34-the-tabs), [3.9](../guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) |
-| Several hierarchies (MGMT, LEGAL, limit letters `LL`, any configured) | **Built** | [VAR_GUIDE section 15.14](../guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns) |
-| Captures, compare, history, backtest on Drishti's derived hypothetical P&L | **Built**; the bank's actual and hypothetical P&L not yet (RL3) | [VAR_GUIDE sections 6](../guides/VAR_GUIDE.md#6-captures-and-compare), [7](../guides/VAR_GUIDE.md#7-history-and-backtesting) |
-| A large trade's effect; intraday VaR from files and Kafka; the pre-deal basket | **Built** | [VAR_GUIDE section 8](../guides/VAR_GUIDE.md#8-what-if-and-var-as-a-kind) |
-| The VaR of every short EUR position, of a basket | **Built**: scope words, rule portfolios, `WHERE:`, baskets | [VAR_GUIDE section 3.5](../guides/VAR_GUIDE.md#35-construct-your-basket) |
-| Every number reproducible; seven years | **Built**: official captures with inputs' versions | [VAR_GUIDE section 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results); [EXPOSURE_GUIDE section 20](../guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results) |
-| Sharded across a cluster, equal to the bit | **Built** | [VAR_GUIDE section 28](../guides/VAR_GUIDE.md#28-sharding-across-drishtinet) |
-| EE, ENE, PFE, EPE, EEPE for any scope after netting and collateral; the pre-deal check | **Built** | [EXPOSURE_GUIDE sections 1](../guides/EXPOSURE_GUIDE.md#1-the-question-exposure-answers), [4](../guides/EXPOSURE_GUIDE.md#4-scopes), [7](../guides/EXPOSURE_GUIDE.md#7-pre-deal-what-if) |
-| Counterparties near their credit limits | **Built as read**; the demo's stored limits read very low use (RL9) | [EXPOSURE_GUIDE section 28](../guides/EXPOSURE_GUIDE.md#28-open-items) |
-| Is today's official run complete? | **Partly**: load checks, rejected rows, late loads; no completeness against trades booked | [VAR_GUIDE section 20.3](../guides/VAR_GUIDE.md#203-what-the-load-checks) |
+| The bank's and each desk's VaR and ES, within limits? | **Built**: the Risk desk's tiles and VaR by desk with limit use; the Risk map's hierarchy and limit-use heat map; official `LIMIT` and `LIMIT_USE` | [ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk); [VAR_GUIDE section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results) |
+| VaR and ES of any scope; component, incremental, marginal VaR; any window and confidence | **Built** | [VAR_GUIDE section 18](../../modules/banking/guides/VAR_GUIDE.md#18-the-computation) |
+| 10-day VaR (√10 and the 10-day sum), the confidence pickers, limit use only when comparable | **Built** | [VAR_GUIDE section 18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
+| Stressed VaR and its 12-week average; the stress window review (`SWIN`) | **Built** in the engine; not yet on the Home (RL1) | [VAR_GUIDE sections 18.8](../../modules/banking/guides/VAR_GUIDE.md#188-stressed-var), [18.9](../../modules/banking/guides/VAR_GUIDE.md#189-choosing-the-stress-window) |
+| Why did VaR move? | **Built** as the VaR figure's Explain (*Why it moved*, causes that add up exactly); not yet a panel of the Home (RL4) | [VAR_GUIDE section 3.11](../../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained) |
+| Which scenario drives it and who loses on it; the scenario matrix (`SMAT`) | **Built** | [VAR_GUIDE sections 3.4](../../modules/banking/guides/VAR_GUIDE.md#34-the-tabs), [3.9](../../modules/banking/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) |
+| Several hierarchies (MGMT, LEGAL, limit letters `LL`, any configured) | **Built** | [VAR_GUIDE section 15.14](../../modules/banking/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns) |
+| Captures, compare, history, backtest on Drishti's derived hypothetical P&L | **Built**; the bank's actual and hypothetical P&L not yet (RL3) | [VAR_GUIDE sections 6](../../modules/banking/guides/VAR_GUIDE.md#6-captures-and-compare), [7](../../modules/banking/guides/VAR_GUIDE.md#7-history-and-backtesting) |
+| A large trade's effect; intraday VaR from files and Kafka; the pre-deal basket | **Built** | [VAR_GUIDE section 8](../../modules/banking/guides/VAR_GUIDE.md#8-what-if-and-var-as-a-kind) |
+| The VaR of every short EUR position, of a basket | **Built**: scope words, rule portfolios, `WHERE:`, baskets | [VAR_GUIDE section 3.5](../../modules/banking/guides/VAR_GUIDE.md#35-construct-your-basket) |
+| Every number reproducible; seven years | **Built**: official captures with inputs' versions | [VAR_GUIDE section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results); [EXPOSURE_GUIDE section 20](../../modules/banking/guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results) |
+| Sharded across a cluster, equal to the bit | **Built** | [VAR_GUIDE section 28](../../modules/banking/guides/VAR_GUIDE.md#28-sharding-across-drishtinet) |
+| EE, ENE, PFE, EPE, EEPE for any scope after netting and collateral; the pre-deal check | **Built** | [EXPOSURE_GUIDE sections 1](../../modules/banking/guides/EXPOSURE_GUIDE.md#1-the-question-exposure-answers), [4](../../modules/banking/guides/EXPOSURE_GUIDE.md#4-scopes), [7](../../modules/banking/guides/EXPOSURE_GUIDE.md#7-pre-deal-what-if) |
+| Counterparties near their credit limits | **Built as read**; the demo's stored limits read very low use (RL9) | [EXPOSURE_GUIDE section 28](../../modules/banking/guides/EXPOSURE_GUIDE.md#28-open-items) |
+| Is today's official run complete? | **Partly**: load checks, rejected rows, late loads; no completeness against trades booked | [VAR_GUIDE section 20.3](../../modules/banking/guides/VAR_GUIDE.md#203-what-the-load-checks) |
 | Tell me when a desk crosses its limit intraday | **Partly**: alerts on BI and view numbers after a load (RL12) | [USER_GUIDE.md](../guides/USER_GUIDE.md#alerts-on-numbers) |
-| Entitlements per scope and kind, masks, audit per answer | **Built** | [VAR_GUIDE section 9](../guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit) |
-| Stress results (`SCN`, `STR`, `SSPNL`) | **Hidden** in the lens by decision (RL7) | [VAR_GUIDE section 21.4](../guides/VAR_GUIDE.md#214-the-banks-stress-pl-by-scenario-derived) |
+| Entitlements per scope and kind, masks, audit per answer | **Built** | [VAR_GUIDE section 9](../../modules/banking/guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit) |
+| Stress results (`SCN`, `STR`, `SSPNL`) | **Hidden** in the lens by decision (RL7) | [VAR_GUIDE section 21.4](../../modules/banking/guides/VAR_GUIDE.md#214-the-banks-stress-pl-by-scenario-derived) |
 | CVA, SA-CCR, SIMM | **Hidden** in the lens | [ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk) |
 | Sensitivities by factor and bucket, sensitivity limits; VaR by risk type; liquidity, climate, concentration | **Not built** (RL5, RL8; RO4, RO8, RO10 in [section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals); the MR cube in [section 6](#6-mr-cube-lens)) | — |
 
@@ -106,15 +106,15 @@ Lens product candidates.
 | Need | Status | Where it is described |
 |---|---|---|
 | P&L today: MtM change of every trade valued on both the business date and the day before, by book, by trader, overnight movers | **Built** (MtM change only; the bank's struck P&L is not received; the pricing system's `PNL_1D` is not used) | [ADMIN_GUIDE.md, How the figures are made](../guides/ADMIN_GUIDE.md#162-drishti-trading) |
-| My VaR, Desk VaR (any union of books), top positions and VaR by trader from the server's contributions; labelled intraday after updates | **Built** | [VAR_GUIDE section 5](../guides/VAR_GUIDE.md#5-scopes-system-baskets-and-baskets), [section 11.3](../guides/VAR_GUIDE.md#113-path-and-contributions), [section 8.4](../guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes) |
-| 10-day VaR and the confidence chosen | **Built** on the VaR page; on the Home: TL5 | [VAR_GUIDE section 18.6](../guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
-| The scenario matrix (`SMAT`, "is this tail scenario new?") | **Built**, on in the lens (`SMAT BOOK BOOK-RATES-1 20`) | [VAR_GUIDE section 3.9](../guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) |
-| VaR limit use per book and desk; limit use by book over 5 official dates; breaches and near limit | **Built** (`var-limit`; the server's `limitStatus` with `drishti.risk.limit-near` 0.8) | [VAR_GUIDE section 15.15](../guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits) |
-| P&L against VaR: hypothetical P&L against the VaR before it, 60 days, exceptions circled | **Partly built**: Drishti's derived hypothetical P&L only (TL3); left out without official history | [VAR_GUIDE section 7](../guides/VAR_GUIDE.md#7-history-and-backtesting) |
+| My VaR, Desk VaR (any union of books), top positions and VaR by trader from the server's contributions; labelled intraday after updates | **Built** | [VAR_GUIDE section 5](../../modules/banking/guides/VAR_GUIDE.md#5-scopes-system-baskets-and-baskets), [section 11.3](../../modules/banking/guides/VAR_GUIDE.md#113-path-and-contributions), [section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes) |
+| 10-day VaR and the confidence chosen | **Built** on the VaR page; on the Home: TL5 | [VAR_GUIDE section 18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
+| The scenario matrix (`SMAT`, "is this tail scenario new?") | **Built**, on in the lens (`SMAT BOOK BOOK-RATES-1 20`) | [VAR_GUIDE section 3.9](../../modules/banking/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) |
+| VaR limit use per book and desk; limit use by book over 5 official dates; breaches and near limit | **Built** (`var-limit`; the server's `limitStatus` with `drishti.risk.limit-near` 0.8) | [VAR_GUIDE section 15.15](../../modules/banking/guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits) |
+| P&L against VaR: hypothetical P&L against the VaR before it, 60 days, exceptions circled | **Partly built**: Drishti's derived hypothetical P&L only (TL3); left out without official history | [VAR_GUIDE section 7](../../modules/banking/guides/VAR_GUIDE.md#7-history-and-backtesting) |
 | DV01 of my books | **Partly built**: Σ live trades' `DV01`; no bucketed sensitivities (TL7) | |
 | Trades today (new, amended, cancelled), today's blotter, trade pages and history | **Built** ("new" reads 0 on the demo: TL1) | [trading pack README](../../modules/trading-systems/packs/trading/README.md), [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md#2-history-queries-an-entity-over-time) |
-| Counterparties: `CTRD`, `NSET`, `NSMTM`, `CPMTM`; pre-deal PFE against the credit limit | **Built** | [EXPOSURE_GUIDE section 7](../guides/EXPOSURE_GUIDE.md#7-pre-deal-what-if) |
-| The desk's largest counterparty | **Partly built**: by share of positive MtM, not exposure (TL2) | [EXPOSURE_GUIDE section 4](../guides/EXPOSURE_GUIDE.md#4-scopes) |
+| Counterparties: `CTRD`, `NSET`, `NSMTM`, `CPMTM`; pre-deal PFE against the credit limit | **Built** | [EXPOSURE_GUIDE section 7](../../modules/banking/guides/EXPOSURE_GUIDE.md#7-pre-deal-what-if) |
+| The desk's largest counterparty | **Partly built**: by share of positive MtM, not exposure (TL2) | [EXPOSURE_GUIDE section 4](../../modules/banking/guides/EXPOSURE_GUIDE.md#4-scopes) |
 | Alerts on numbers and monitors | **Built**, each person sets their own (one-click watch: TL10) | [USER_GUIDE.md, Alerts on numbers](../guides/USER_GUIDE.md#alerts-on-numbers) |
 | The bank's market data a trader reads (`CRV`, `FX`, `FXV`, `EQ`, `EQX`, `CMD`, `CMDC`, `BND`, `CDS`, `FXF`, `IRV`, `CPV`, `FIX`, `REPO`) | **Built**, in one Markets menu | [section 2.2.3](#223-the-lens-is-configuration) |
 | "My": user → trader or desk (lens file, console, a matching trader record, then View as); Home by trading role; never widening access (tested) | **Built**; from the directory: TL13; `lens.roles` not wired | [ADMIN_GUIDE.md, "My": who a person is, configured](../guides/ADMIN_GUIDE.md#162-drishti-trading) |
@@ -171,7 +171,7 @@ Lens product candidates.
 | Quality checks: stale, gaps, discount factors and forwards, vol surfaces | **Built** (jumps, two sources, grids, completeness: ML2, ML3, ML4, ML8) | section 3.2.2 |
 | Late loads by expectation | **Built** for loads (per id: ML8) | [DATA_GUIDE.md section 8](../guides/DATA_GUIDE.md#8-expectations-and-late-data) |
 | Monitors and alerts on numbers | **Built** (`market.yaml` `features`) | [USER_GUIDE.md](../guides/USER_GUIDE.md#alerts-on-numbers) |
-| Proxy status of each P&L vector (`ok`, `proxied`, `failed`) | **Partly built**: in the Risk packs, not in Market (ML9) | [VAR_GUIDE section 15.2](../guides/VAR_GUIDE.md#152-pnl-vector-one-pl-vector-per-trade) |
+| Proxy status of each P&L vector (`ok`, `proxied`, `failed`) | **Partly built**: in the Risk packs, not in Market (ML9) | [VAR_GUIDE section 15.2](../../modules/banking/guides/VAR_GUIDE.md#152-pnl-vector-one-pl-vector-per-trade) |
 | Who uses each item; VaR and valuations at stake | **Not built**: trades carry `LEGS[].INDEX` (a benchmark name) and `DISCOUNT_INDEX`, not market-data ids (ML1) | [trading pack README](../../modules/trading-systems/packs/trading/README.md) |
 | Two sources and IPV; kept quality records; market-data BI | **Not built** (ML3, ML7, ML6); the lens keeps BI to `market-data-*` names so it never offers VaR or exposure | — |
 | The market-data line of a data-trust card | **Proposed** as RO13 ([section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals)), reusing the Quality checks | — |
@@ -260,26 +260,26 @@ Everything below is built in the engines and lenses the Oversight lens would reu
 
 | Need | Status | Where |
 |---|---|---|
-| VaR 99% and ES 97.5% of any scope; component, incremental, marginal VaR; any confidence and window per request | **Built** | [VAR_GUIDE section 18.3](../guides/VAR_GUIDE.md#183-decomposition-of-a-scope-into-parts), [18.5](../guides/VAR_GUIDE.md#185-the-scenario-window-and-the-confidences) |
-| 10-day VaR (√10 and overlapping sum); stressed VaR; the stress-window selection `SWIN` | **Built** | [VAR_GUIDE section 18.6](../guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen), [18.8](../guides/VAR_GUIDE.md#188-stressed-var), [18.9](../guides/VAR_GUIDE.md#189-choosing-the-stress-window) |
-| Several hierarchies (management, legal entity, limit letters `LL`) | **Built** | [VAR_GUIDE section 15.14](../guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns) |
-| VaR limits per node and system basket; `LIMIT_USE` on every answer and official record; near from `drishti.risk.limit-near` (0.8) | **Built** | [VAR_GUIDE section 15.15](../guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits), [3.2](../guides/VAR_GUIDE.md#32-the-screen), [19](../guides/VAR_GUIDE.md#19-official-end-of-day-results) |
-| Why VaR moved (RO1) | **Built** | [VAR_GUIDE section 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained); [5.3.1](../plans/LENSES_PROPOSALS.md#531-ro1-var-change-explanation) |
-| Worst scenarios and who lost on them; the scenario matrix `SMAT` | **Built** | [VAR_GUIDE section 3.4](../guides/VAR_GUIDE.md#34-the-tabs), [3.9](../guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) |
-| Captures and compare; official end-of-day records, append-only, seven years, reproducible | **Built** | [VAR_GUIDE section 6](../guides/VAR_GUIDE.md#6-captures-and-compare), [19](../guides/VAR_GUIDE.md#19-official-end-of-day-results) |
-| Backtesting (actual and hypothetical P&L, zone, multiplier, Kupiec, Christoffersen) | **Built, needs the bank's data** (`desk-pnl`) | [REGULATORY_VAR_REPORTING section 4.6](../guides/REGULATORY_VAR_REPORTING.md#46-backtesting), [VAR_GUIDE section 7](../guides/VAR_GUIDE.md#7-history-and-backtesting) |
-| Period statistics; VaR by risk type (by hierarchy) | **Built** (risk types need the bank's hierarchy) | [REGULATORY_VAR_REPORTING sections 4.4, 4.5](../guides/REGULATORY_VAR_REPORTING.md#44-period-statistics) |
-| Report definitions, checks, frozen runs with lineage, maker-checker-approver sign-off | **Built** (the pilot pack) | [REGULATORY_VAR_REPORTING section 6](../guides/REGULATORY_VAR_REPORTING.md#6-controls-definitions-checks-frozen-runs-and-sign-off) |
-| Position sensitivities by risk factor (`SENS`), the factor dictionary; FRTB standardised approach | **Built, needs the bank's data** | [PIVOT_GUIDE section 27.9](../guides/bi/PIVOT_SCALE_AND_CUBES.md#58-position-sensitivity-the-sensitivities), [FRTB_SA_GUIDE section 3](../guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract) |
+| VaR 99% and ES 97.5% of any scope; component, incremental, marginal VaR; any confidence and window per request | **Built** | [VAR_GUIDE section 18.3](../../modules/banking/guides/VAR_GUIDE.md#183-decomposition-of-a-scope-into-parts), [18.5](../../modules/banking/guides/VAR_GUIDE.md#185-the-scenario-window-and-the-confidences) |
+| 10-day VaR (√10 and overlapping sum); stressed VaR; the stress-window selection `SWIN` | **Built** | [VAR_GUIDE section 18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen), [18.8](../../modules/banking/guides/VAR_GUIDE.md#188-stressed-var), [18.9](../../modules/banking/guides/VAR_GUIDE.md#189-choosing-the-stress-window) |
+| Several hierarchies (management, legal entity, limit letters `LL`) | **Built** | [VAR_GUIDE section 15.14](../../modules/banking/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns) |
+| VaR limits per node and system basket; `LIMIT_USE` on every answer and official record; near from `drishti.risk.limit-near` (0.8) | **Built** | [VAR_GUIDE section 15.15](../../modules/banking/guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits), [3.2](../../modules/banking/guides/VAR_GUIDE.md#32-the-screen), [19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results) |
+| Why VaR moved (RO1) | **Built** | [VAR_GUIDE section 3.11](../../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained); [5.3.1](../plans/LENSES_PROPOSALS.md#531-ro1-var-change-explanation) |
+| Worst scenarios and who lost on them; the scenario matrix `SMAT` | **Built** | [VAR_GUIDE section 3.4](../../modules/banking/guides/VAR_GUIDE.md#34-the-tabs), [3.9](../../modules/banking/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) |
+| Captures and compare; official end-of-day records, append-only, seven years, reproducible | **Built** | [VAR_GUIDE section 6](../../modules/banking/guides/VAR_GUIDE.md#6-captures-and-compare), [19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results) |
+| Backtesting (actual and hypothetical P&L, zone, multiplier, Kupiec, Christoffersen) | **Built, needs the bank's data** (`desk-pnl`) | [REGULATORY_VAR_REPORTING section 4.6](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#46-backtesting), [VAR_GUIDE section 7](../../modules/banking/guides/VAR_GUIDE.md#7-history-and-backtesting) |
+| Period statistics; VaR by risk type (by hierarchy) | **Built** (risk types need the bank's hierarchy) | [REGULATORY_VAR_REPORTING sections 4.4, 4.5](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#44-period-statistics) |
+| Report definitions, checks, frozen runs with lineage, maker-checker-approver sign-off | **Built** (the pilot pack) | [REGULATORY_VAR_REPORTING section 6](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#6-controls-definitions-checks-frozen-runs-and-sign-off) |
+| Position sensitivities by risk factor (`SENS`), the factor dictionary; FRTB standardised approach | **Built, needs the bank's data** | [PIVOT_GUIDE section 27.9](../guides/bi/PIVOT_SCALE_AND_CUBES.md#58-position-sensitivity-the-sensitivities), [FRTB_SA_GUIDE section 3](../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract) |
 | DV01 ladder by currency and tenor bucket against configured two-sided bucket limits | **Built** (MR cube tab C) | [PIVOT_GUIDE section 29.6](../guides/bi/PIVOT_SCALE_AND_CUBES.md#76-tail-attribution-sensitivities-and-what-if) |
-| Intraday VaR from files and Kafka; the pre-deal what-if | **Built** | [VAR_GUIDE section 8.4](../guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes), [8.5](../guides/VAR_GUIDE.md#85-the-pre-deal-what-if-under-the-baskets-sheet) |
-| Data trust: load checks and rejections, late loads, proxied/failed vector status, market-data quality | **Partly** (each in its own place; completeness against the trades booked not checked) | [VAR_GUIDE section 20.3](../guides/VAR_GUIDE.md#203-what-the-load-checks), [DATA_GUIDE section 8](../guides/DATA_GUIDE.md#8-expectations-and-late-data), the [Market lens](#3-market-lens) |
-| Stress: stored definitions and results per desk; the bank's P&L per scenario and each desk's stress limit use (derived) | **Partly** (no stress engine for any scope) | [VAR_GUIDE section 21.4](../guides/VAR_GUIDE.md#214-the-banks-stress-pl-by-scenario-derived), [STR.md](../plans/contracts/STR.md) |
-| Concentration: VaR of any slice | **Partly**: scope words, rules and `WHERE:`; no concentration view | [VAR_GUIDE section 5.5](../guides/VAR_GUIDE.md#55-scope-words-by-a-trades-attribute) |
-| Counterparty exposure and credit limits (read for concentration) | **Built** | [EXPOSURE_GUIDE.md](../guides/EXPOSURE_GUIDE.md) |
+| Intraday VaR from files and Kafka; the pre-deal what-if | **Built** | [VAR_GUIDE section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes), [8.5](../../modules/banking/guides/VAR_GUIDE.md#85-the-pre-deal-what-if-under-the-baskets-sheet) |
+| Data trust: load checks and rejections, late loads, proxied/failed vector status, market-data quality | **Partly** (each in its own place; completeness against the trades booked not checked) | [VAR_GUIDE section 20.3](../../modules/banking/guides/VAR_GUIDE.md#203-what-the-load-checks), [DATA_GUIDE section 8](../guides/DATA_GUIDE.md#8-expectations-and-late-data), the [Market lens](#3-market-lens) |
+| Stress: stored definitions and results per desk; the bank's P&L per scenario and each desk's stress limit use (derived) | **Partly** (no stress engine for any scope) | [VAR_GUIDE section 21.4](../../modules/banking/guides/VAR_GUIDE.md#214-the-banks-stress-pl-by-scenario-derived), [STR.md](../plans/contracts/STR.md) |
+| Concentration: VaR of any slice | **Partly**: scope words, rules and `WHERE:`; no concentration view | [VAR_GUIDE section 5.5](../../modules/banking/guides/VAR_GUIDE.md#55-scope-words-by-a-trades-attribute) |
+| Counterparty exposure and credit limits (read for concentration) | **Built** | [EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md) |
 | Alerts on numbers; comment threads anchored to the data; write-back approval with four eyes | **Built** (a person sets each alert) | [USER_GUIDE, Alerts](../guides/USER_GUIDE.md#alerts), [ARCHITECTURE.md §31](../guides/USER_GUIDE.md#discussion), [USER_GUIDE.md › The Approvals queue](../guides/USER_GUIDE.md#the-approvals-queue) |
-| Certified BI reports; entitlements and audit per answer | **Built** | [REPORTS_GUIDE, certification](../guides/bi/GOVERNANCE_AND_AI.md#24-certification-and-endorsement), [VAR_GUIDE section 9](../guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit) |
-| P&L explain by cause; PLA test; FRTB internal models | **Not built** (P&L explain stored per desk as read, `PNL`) | [PNL.md](../plans/contracts/PNL.md), [REGULATORY_VAR_REPORTING section 8.1](../guides/REGULATORY_VAR_REPORTING.md#81-coverage-report-by-report) |
+| Certified BI reports; entitlements and audit per answer | **Built** | [REPORTS_GUIDE, certification](../guides/bi/GOVERNANCE_AND_AI.md#24-certification-and-endorsement), [VAR_GUIDE section 9](../../modules/banking/guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit) |
+| P&L explain by cause; PLA test; FRTB internal models | **Not built** (P&L explain stored per desk as read, `PNL`) | [PNL.md](../plans/contracts/PNL.md), [REGULATORY_VAR_REPORTING section 8.1](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#81-coverage-report-by-report) |
 
 ## 6. MR cube lens
 
@@ -356,22 +356,22 @@ legal entity owe us at a future date after netting and collateral, against which
 (SA-CCR, IMM, CVA capital) and margin (SIMM), for any rows and columns. It runs on the **shared cube core** of
 [section 6.5](../plans/LENSES_PROPOSALS.md#65-the-shared-cube-core-mr-and-ccr) and reuses the MR cube's contracts ([section 6.6](../plans/LENSES_PROPOSALS.md#66-data-and-contracts)); this
 section holds only what is specific to counterparty risk. Meanwhile every counterparty's computed exposure is the Exposure explorer
-([EXPOSURE_GUIDE.md](../guides/EXPOSURE_GUIDE.md), `EXP`).
+([EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md), `EXP`).
 
 ### 7.2 What it answers today
 
 | Need | Status | Where it is described |
 |---|---|---|
-| EE, ENE, EEE, PFE 95% and 99%, EPE, EEPE, CE, IMM EAD (informational) for any scope after netting and lagged collateral | **Built** | [EXPOSURE_GUIDE sections 2 and 18.4](../guides/EXPOSURE_GUIDE.md#184-statistics-of-a-scope) |
-| Scopes `NSET:`, `CPTY:`, `GROUP:`, `LE:`, `DESK:` and `BOOK:` (partial), `TRD:`, `WHERE:`, `+ - &` | **Built** | [EXPOSURE_GUIDE section 4](../guides/EXPOSURE_GUIDE.md#4-scopes) |
-| Collateral models `lagged`, `current`, `none`; MPOR from the run's look-back | **Built** | [EXPOSURE_GUIDE section 18.3](../guides/EXPOSURE_GUIDE.md#183-collateral-on-each-path-margined-netting-sets) |
-| EE and EPE contributions per trade inside a set (Euler), PFE contributions, incremental PFE | **Built** | [EXPOSURE_GUIDE section 18.6](../guides/EXPOSURE_GUIDE.md#186-contributions-decomposition) |
-| Pre-deal what-if (exact paths, add-on proxy) and the pre-deal check against the credit limit and its tenor buckets | **Built** | [EXPOSURE_GUIDE sections 7 and 18.9](../guides/EXPOSURE_GUIDE.md#189-the-pre-deal-check) |
-| Official records, captures, compare | **Built** | [EXPOSURE_GUIDE section 20](../guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results) |
-| The explorer: tree, tiles, profile, path fan, collateral, trades, pre-deal; phone layout | **Built** | [EXPOSURE_GUIDE section 3](../guides/EXPOSURE_GUIDE.md#3-the-explorer-screen-by-screen) |
-| SIMM computed per netting set and regime from the shared sensitivities | **Built** (CC8) | [SIMM_GUIDE.md](../guides/SIMM_GUIDE.md) |
+| EE, ENE, EEE, PFE 95% and 99%, EPE, EEPE, CE, IMM EAD (informational) for any scope after netting and lagged collateral | **Built** | [EXPOSURE_GUIDE sections 2 and 18.4](../../modules/banking/guides/EXPOSURE_GUIDE.md#184-statistics-of-a-scope) |
+| Scopes `NSET:`, `CPTY:`, `GROUP:`, `LE:`, `DESK:` and `BOOK:` (partial), `TRD:`, `WHERE:`, `+ - &` | **Built** | [EXPOSURE_GUIDE section 4](../../modules/banking/guides/EXPOSURE_GUIDE.md#4-scopes) |
+| Collateral models `lagged`, `current`, `none`; MPOR from the run's look-back | **Built** | [EXPOSURE_GUIDE section 18.3](../../modules/banking/guides/EXPOSURE_GUIDE.md#183-collateral-on-each-path-margined-netting-sets) |
+| EE and EPE contributions per trade inside a set (Euler), PFE contributions, incremental PFE | **Built** | [EXPOSURE_GUIDE section 18.6](../../modules/banking/guides/EXPOSURE_GUIDE.md#186-contributions-decomposition) |
+| Pre-deal what-if (exact paths, add-on proxy) and the pre-deal check against the credit limit and its tenor buckets | **Built** | [EXPOSURE_GUIDE sections 7 and 18.9](../../modules/banking/guides/EXPOSURE_GUIDE.md#189-the-pre-deal-check) |
+| Official records, captures, compare | **Built** | [EXPOSURE_GUIDE section 20](../../modules/banking/guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results) |
+| The explorer: tree, tiles, profile, path fan, collateral, trades, pre-deal; phone layout | **Built** | [EXPOSURE_GUIDE section 3](../../modules/banking/guides/EXPOSURE_GUIDE.md#3-the-explorer-screen-by-screen) |
+| SIMM computed per netting set and regime from the shared sensitivities | **Built** (CC8) | [SIMM_GUIDE.md](../../modules/banking/guides/SIMM_GUIDE.md) |
 | The CCR cube preset, its word and its door | **Built**, under construction | [PIVOT_SCALE_AND_CUBES.md section 28](../guides/bi/PIVOT_SCALE_AND_CUBES.md#6-presets-the-risk-cubes) |
-| Open items of the exposure engine (large-bank load, stored limits sized low, several runs a date, sharding) | open | [EXPOSURE_GUIDE section 28](../guides/EXPOSURE_GUIDE.md#28-open-items) |
+| Open items of the exposure engine (large-bank load, stored limits sized low, several runs a date, sharding) | open | [EXPOSURE_GUIDE section 28](../../modules/banking/guides/EXPOSURE_GUIDE.md#28-open-items) |
 
 **On the demo** (2026-09-30): the bank's peak PFE 95% is **2,897,620,439** USD at 2W (EPE 947,202,991); CP-ALDERSHOT's peak PFE
 401,456,820 against the sum of its four sets' peaks 534.4m (PFE is not additive).
@@ -426,15 +426,15 @@ hardest families from trade-grain data (VaR at any scope; PFE by counterparty an
 
 | Need | Status | Where |
 |---|---|---|
-| Bank and desk VaR, ES at any scope; 10-day by √10 and overlapping sum | **Built** | [VAR_GUIDE 1](../guides/VAR_GUIDE.md#1-the-question-var-answers), [18.6](../guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
-| VaR limits and limit use in the official record (`LIMIT`, `LIMIT_USE`) | **Built** | [VAR_GUIDE 15.15](../guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits), [19](../guides/VAR_GUIDE.md#19-official-end-of-day-results) |
-| Stressed VaR | **Built** | [VAR_GUIDE 18.8](../guides/VAR_GUIDE.md#188-stressed-var) |
-| Worst stress loss | **Partly**: stored per desk and scenario, the bank's P&L derived; not computed from trades (RO9, [section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals)) | [VAR_GUIDE 21.4](../guides/VAR_GUIDE.md#214-the-banks-stress-pl-by-scenario-derived) |
-| Peak PFE by counterparty, connected group, legal entity against the credit limit | **Built**; group and tenor limits are CC4 ([section 7.3](../plans/LENSES_PROPOSALS.md#73-gaps-and-proposals)) | [EXPOSURE_GUIDE 4](../guides/EXPOSURE_GUIDE.md#4-scopes), [20](../guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results) |
-| Top-10 concentration (share of bank EPE) | **Partly**: EPE per counterparty served; the share and its limit are not a measure | [EXPOSURE_GUIDE](../guides/EXPOSURE_GUIDE.md) |
+| Bank and desk VaR, ES at any scope; 10-day by √10 and overlapping sum | **Built** | [VAR_GUIDE 1](../../modules/banking/guides/VAR_GUIDE.md#1-the-question-var-answers), [18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) |
+| VaR limits and limit use in the official record (`LIMIT`, `LIMIT_USE`) | **Built** | [VAR_GUIDE 15.15](../../modules/banking/guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits), [19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results) |
+| Stressed VaR | **Built** | [VAR_GUIDE 18.8](../../modules/banking/guides/VAR_GUIDE.md#188-stressed-var) |
+| Worst stress loss | **Partly**: stored per desk and scenario, the bank's P&L derived; not computed from trades (RO9, [section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals)) | [VAR_GUIDE 21.4](../../modules/banking/guides/VAR_GUIDE.md#214-the-banks-stress-pl-by-scenario-derived) |
+| Peak PFE by counterparty, connected group, legal entity against the credit limit | **Built**; group and tenor limits are CC4 ([section 7.3](../plans/LENSES_PROPOSALS.md#73-gaps-and-proposals)) | [EXPOSURE_GUIDE 4](../../modules/banking/guides/EXPOSURE_GUIDE.md#4-scopes), [20](../../modules/banking/guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results) |
+| Top-10 concentration (share of bank EPE) | **Partly**: EPE per counterparty served; the share and its limit are not a measure | [EXPOSURE_GUIDE](../../modules/banking/guides/EXPOSURE_GUIDE.md) |
 | Within / near / breach against a limit | **Built**: one server rule (`drishti.risk.limit-near`, 0.8) on every limit the banking module holds; shown on the Risk and Trading Homes | [ADMIN_GUIDE 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk) |
-| Compare with an earlier capture; component VaR | **Built** | [VAR_GUIDE 6](../guides/VAR_GUIDE.md#6-captures-and-compare) |
-| VaR change explanation by cause (RO1) | **Built** for VaR; exposure, liquidity and capital reasons not built | [VAR_GUIDE 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained) |
+| Compare with an earlier capture; component VaR | **Built** | [VAR_GUIDE 6](../../modules/banking/guides/VAR_GUIDE.md#6-captures-and-compare) |
+| VaR change explanation by cause (RO1) | **Built** for VaR; exposure, liquidity and capital reasons not built | [VAR_GUIDE 3.11](../../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained) |
 | A breach as a record; one limit catalogue (RO2, RO3) | **Not built**, designed ([section 5.3](../plans/LENSES_PROPOSALS.md#53-gaps-and-proposals)) | — |
 | Temporary limit increases with four eyes | **Not built**; the pattern exists in write-back approval | [USER_GUIDE.md › The Approvals queue](../guides/USER_GUIDE.md#the-approvals-queue) |
 | Comments anchored to data; alerts on numbers | **Built**; alerts are set per person, not from a catalogue | [ARCHITECTURE](ARCHITECTURE.md#31-collaboration-write-back-and-approvals), [USER_GUIDE, alerts](../guides/USER_GUIDE.md#alerts-on-numbers) |
@@ -444,7 +444,7 @@ hardest families from trade-grain data (VaR at any scope; PFE by counterparty an
 | News relevance to the book; VaR at stake of a move | **Not built** (WL9, [section 4.3](../plans/LENSES_PROPOSALS.md#43-gaps-and-proposals); ML1, [section 3.3](../plans/LENSES_PROPOSALS.md#33-gaps-and-proposals)) | — |
 | Data health: late loads by expectation | **Partly**: late loads built; the safe-to-quote rule not built | [DATA_GUIDE 8](../guides/DATA_GUIDE.md#8-expectations-and-late-data) |
 | Ask in words | **Partly**: *Ask about this page* and BI's *ask the data*; an answer across engines not built; AI off in every lens today | [AI 7](../guides/ADMIN_GUIDE.md#2717-ask-on-the-ai-layer) |
-| Time travel | **Partly**: official records per date; "as at the last board" across every metric not built | [VAR_GUIDE 7](../guides/VAR_GUIDE.md#7-history-and-backtesting) |
+| Time travel | **Partly**: official records per date; "as at the last board" across every metric not built | [VAR_GUIDE 7](../../modules/banking/guides/VAR_GUIDE.md#7-history-and-backtesting) |
 
 The demo's connected group `GRP-NORTHBRIDGE` has one member and a stored group limit; nothing in the code names a risk appetite, an
 LCR, an NSFR, a CET1 ratio, financed emissions or a limit request.
@@ -477,7 +477,7 @@ change and incidents, Ask, and an **evidence pack** for a supervisor or audit.
 | A contract per kind with validation and rejects | **Built** | [contracts README 10](../contracts/README.md#10-validation-and-rejects) |
 | Content checks (past maturity, unmapped factors, stale prices, no LEI match) | **Not built** as checks; the Market lens shows market-data quality | [section 3](#3-market-lens) |
 | Data versions and provenance on every answer | **Built** | [RESOURCES_AND_SCALE 4.2](../guides/CLUSTER_GUIDE.md#84-data-loads-configuration-and-maintenance-without-downtime) |
-| BI lineage and impact; official VaR and exposure records for any past date | **Built** | [REPORTS_GUIDE 32](../guides/bi/GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments), [VAR_GUIDE 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results) |
+| BI lineage and impact; official VaR and exposure records for any past date | **Built** | [REPORTS_GUIDE 32](../guides/bi/GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments), [VAR_GUIDE 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results) |
 | The configuration in one generated document, in the UI with value and origin | **Built** | [CONFIGURATION](../admin/CONFIGURATION.md#every-setting) |
 | Audit log (sign-ins, failures, locks, users, roles, tokens, packs, connectors, load settings, cache purges, secret rotations) | **Built** | [USER_MANAGEMENT, audit](../guides/ADMIN_GUIDE.md#26-read-the-audit-log) |
 | Write-back audit and four-eyes approval | **Built** | [USER_GUIDE.md › The Approvals queue](../guides/USER_GUIDE.md#the-approvals-queue) |

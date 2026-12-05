@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# Data contract of the risk-factor dictionary (command RFAC): docs/guides/FRTB_SA_GUIDE.md section 3;
+# Data contract of the risk-factor dictionary (command RFAC): modules/banking/guides/FRTB_SA_GUIDE.md section 3;
 # the MR cube's D9 (docs/architecture/LENSES.md section 7.10). Demo data: tools/packgen/sensitivity/factor_dictionary.py.
 kind: risk-factor
 mnemonic: RFAC
@@ -25,7 +25,7 @@ description: 'Every risk factor the bank''s sensitivities use, named by the fact
   curve, underlying, tenor), its FRTB standardised mapping (risk class and bucket, Basel MAR21), its ISDA SIMM mapping (risk class,
   bucket and labels), its liquidity horizon (MAR33.12) and the names the source systems give it. A sensitivity whose factor is not
   here, or whose source name maps to no factor, is refused. Read by the server''s FRTB-SA engine with the sensitivities
-  (docs/guides/FRTB_SA_GUIDE.md).'
+  (modules/banking/guides/FRTB_SA_GUIDE.md).'
 source: The bank's risk-factor master (often kept in the market-data system or the FRTB engine)
 grain: One row per risk factor and business date (a slowly changing table; a date without a delivery keeps the last), keyed by RISK_FACTOR.
 key:

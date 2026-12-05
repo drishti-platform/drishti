@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # FRTB standardised approach: the default risk charge (non-securitisations) and the residual risk add-on, the parameters the engine reads
-# (docs/guides/FRTB_SA_GUIDE.md sections 5 and 6). Source: Basel Framework chapters MAR22 and MAR23 (effective 1 January 2023). A
+# (modules/banking/guides/FRTB_SA_GUIDE.md sections 5 and 6). Source: Basel Framework chapters MAR22 and MAR23 (effective 1 January 2023). A
 # jurisdiction's rule may differ; the bank's copy names its regime and version and is checked at start.
 
 regime: BCBS-MAR22-23

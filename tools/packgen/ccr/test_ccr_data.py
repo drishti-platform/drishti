@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The committed exposure inputs (data/testdata/counterparty-risk/{simulation-run,exposure-path}, tools/packgen/ccr/make_ccr_data.py)
-are what an upstream exposure simulator delivers and nothing more (docs/guides/EXPOSURE_GUIDE.md sections 15 and 23):
+are what an upstream exposure simulator delivers and nothing more (modules/banking/guides/EXPOSURE_GUIDE.md sections 15 and 23):
 
 - one run of the business date: its grid strictly increasing after the date, every look-back point mapped to a later primary point,
   13 primary dates (1W .. 10Y);

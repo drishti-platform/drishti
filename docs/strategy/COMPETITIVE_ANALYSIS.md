@@ -79,7 +79,7 @@ not built.
    QLRisk is planned.)
 2. **Most capital engines are planned, not built:** FRTB-IMA, SA-CCR, the XVA family (CVA, BA-CVA, SA-CVA, FVA, MVA, KVA) and
    wrong-way risk. These are what the incumbents sell first. FRTB-SA (the sensitivities-based method, the DRC and the RRAO) and ISDA
-   SIMM are built, with their playgrounds ([FRTB_SA_GUIDE.md](../guides/FRTB_SA_GUIDE.md), [SIMM_GUIDE.md](../guides/SIMM_GUIDE.md)), but
+   SIMM are built, with their playgrounds ([FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md), [SIMM_GUIDE.md](../../modules/banking/guides/SIMM_GUIDE.md)), but
    not certified, and SIMM needs the bank's licensed ISDA parameter file.
 3. **No institutional proof:** no reference client, never deployed at a supervised institution, no SOC 2 or ISO 27001, no model
    validation pack, no regulator acceptance, one author and no support organisation.
@@ -622,8 +622,8 @@ Every source read on **2026-11-01** unless noted. Claims are the publisher's own
 **Drishti (this repository)**
 
 - [README](../../README.md); [the release notes](../../RELEASE_NOTES.md) (release table and themed releases);
-  [VAR_GUIDE](../guides/VAR_GUIDE.md); [EXPOSURE_GUIDE](../guides/EXPOSURE_GUIDE.md);
-  [REGULATORY_VAR_REPORTING](../guides/REGULATORY_VAR_REPORTING.md); [REPORTS_GUIDE](../guides/bi/README.md);
+  [VAR_GUIDE](../../modules/banking/guides/VAR_GUIDE.md); [EXPOSURE_GUIDE](../../modules/banking/guides/EXPOSURE_GUIDE.md);
+  [REGULATORY_VAR_REPORTING](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md); [REPORTS_GUIDE](../guides/bi/README.md);
   [ARCHITECTURE](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer) (gap check against Power BI); [EDITIONS](../guides/ADMIN_GUIDE.md#12-what-a-lens-is);
   [MOBILE_DISPLAY](../guides/BUILD_GUIDE.md#32-designing-for-phones); [RESOURCES_AND_SCALE](../guides/CLUSTER_GUIDE.md#15-sizing-memory-cpu-and-disk);
   [BENCHMARK](../admin/BENCHMARK.md); [AI](../guides/ADMIN_GUIDE.md); [lenses](../architecture/LENSES.md); [connectors](../guides/DATA_GUIDE.md#8-connectors).
@@ -875,7 +875,7 @@ Each item is **built** unless it says otherwise; the design is [KERNEL_AND_MODUL
 6. **Clustered compute with placement.** Each module part is placed by node or role (`config/placement.yaml`), with a singleton election
    behind one interface; the same problems Kubernetes operators solve outside the product [K1].
 7. **VaR whose numbers can be re-derived.** Contributions that add up, the day's change explained, a playground whose formula workbook
-   recomputes the figure, the regulatory backtest and golden tests ([VAR_GUIDE.md](../guides/VAR_GUIDE.md)). This is **proof a reviewer
+   recomputes the figure, the regulatory backtest and golden tests ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md)). This is **proof a reviewer
    can check, not regulator acceptance**: no supervisor has reviewed it and no model validation pack exists.
 
 ### 5. Where Drishti is behind

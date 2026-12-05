@@ -17,7 +17,7 @@ answers:
     family: var-headline
     readers:
     - drishti_var-explorer.js
-    - tools/varcli.py
+    - modules/banking/tools/varcli.py
     - drishti_var-basket.js
     - drishti_var-parametric.js
     - drishti_var-playground.js
@@ -75,7 +75,7 @@ answers:
     family: var-path
     readers:
     - drishti_var-explorer.js
-    - tools/varcli.py
+    - modules/banking/tools/varcli.py
     keys:
     - series
     - dates
@@ -94,7 +94,7 @@ answers:
     family: var-history
     readers:
     - drishti_var-explorer.js
-    - tools/varcli.py
+    - modules/banking/tools/varcli.py
     keys:
     - rows
     - backtest
@@ -105,7 +105,7 @@ answers:
     family: var-contributions
     readers:
     - drishti_var-explorer.js
-    - tools/varcli.py
+    - modules/banking/tools/varcli.py
     keys:
     - rows
     - total
@@ -120,7 +120,7 @@ answers:
     family: var-tree
     readers:
     - drishti_var-explorer.js
-    - tools/varcli.py
+    - modules/banking/tools/varcli.py
     keys:
     - nodes
     - hierarchies
@@ -130,7 +130,7 @@ answers:
     family: var-what-if
     readers:
     - drishti_var-basket.js
-    - tools/varcli.py
+    - modules/banking/tools/varcli.py
     keys:
     - items
     - before
@@ -177,7 +177,7 @@ answers:
     family: exposure-scope
     readers:
     - drishti_exposure-explorer.js
-    - tools/expcli.py
+    - modules/banking/tools/expcli.py
     keys:
     - canonical
     - label
@@ -202,7 +202,7 @@ answers:
     readers:
     - drishti_exposure-explorer.js
     - drishti_exposure-predeal.js
-    - tools/expcli.py
+    - modules/banking/tools/expcli.py
     keys:
     - bankNode
     - legalEntities
@@ -211,14 +211,14 @@ answers:
     family: exposure-contributions
     readers:
     - drishti_exposure-explorer.js
-    - tools/expcli.py
+    - modules/banking/tools/expcli.py
     keys:
     - rows
   exposure-predeal:
     family: exposure-predeal
     readers:
     - drishti_exposure-predeal.js
-    - tools/expcli.py
+    - modules/banking/tools/expcli.py
     keys:
     - decision
     - reasons
@@ -228,7 +228,7 @@ answers:
     family: simm
     readers:
     - drishti_simm.js
-    - tools/simmcli.py
+    - modules/banking/tools/simmcli.py
     keys:
     - IM_COLLECT
     - IM_POST
@@ -1667,7 +1667,7 @@ readers:
     - height
     - top
     - left
-  tools/varcli.py:
+  modules/banking/tools/varcli.py:
     vars: []
     reads:
     - Api
@@ -1925,7 +1925,7 @@ readers:
     - path
     - name
     - id
-  tools/expcli.py:
+  modules/banking/tools/expcli.py:
     vars: []
     reads:
     - Api
@@ -2033,7 +2033,7 @@ readers:
     - path
     - name
     - id
-  tools/simmcli.py:
+  modules/banking/tools/simmcli.py:
     vars: []
     reads:
     - ADDON_COLLECT

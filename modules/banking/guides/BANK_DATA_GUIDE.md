@@ -18,7 +18,7 @@
 This guide is everything about the data a bank brings to Drishti: what its systems send each day, how that is loaded into the lake, and what the
 banking, trading and market-data modules do with it. Every figure in it is made up; your files stay on your machine and are never committed.
 
-**The daily routine, on one page, for Windows and Linux:** [tools/loaders/mrloader/README.md](../../tools/loaders/mrloader/README.md) (every script, the exact commands, naming and date rules, scheduling, checks and errors). This guide is the depth behind it.
+**The daily routine, on one page, for Windows and Linux:** [tools/loaders/mrloader/README.md](../../../tools/loaders/mrloader/README.md) (every script, the exact commands, naming and date rules, scheduling, checks and errors). This guide is the depth behind it.
 
 **Contents**
 
@@ -56,9 +56,9 @@ space in quotes; the examples use `data/pvf/...`, which Windows also accepts.
 | `pos_YYYYMMDD.csv` | the day's positions: links each position to its portfolio, gives currency, trade, amount | joined into every scenario-pv record (no table of its own) | the same `--date` |
 | `portfolio_d2.csv` | PORTFOLIO_D2: the portfolios, desks, limits | joined into scenario-pv (desk, book, entity); as its own **book** table with `mr_run.py` | rows valid on `--date` (`valid_dt <= date < valid_to_dt`) |
 | (made by the run) | the date's 251 scenario days | **scenario-set** (`risk/scenario-set`), loaded first | `--date` |
-| `fx_YYYYMMDD.csv` (optional, yours) | scenario FX per currency ([pvf_fx_scenario.py](../../tools/loaders/mrloader/pvf_fx_scenario.py) `--help`: long or wide form) | **fx-scenario** (`risk/fx-scenario`), loaded between the set and the PVs | `--date` |
+| `fx_YYYYMMDD.csv` (optional, yours) | scenario FX per currency ([pvf_fx_scenario.py](../../../tools/loaders/mrloader/pvf_fx_scenario.py) `--help`: long or wide form) | **fx-scenario** (`risk/fx-scenario`), loaded between the set and the PVs | `--date` |
 
-The data contracts and sample records of the kinds: scenario-pv ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv), [sample](../contracts/packs/market-risk.md#example-market-risk-scenario-pv)), scenario-set ([contract](../contracts/packs/market-risk.md#sset-scenario-set-scenario-set), [sample](../contracts/packs/market-risk.md#example-market-risk-scenario-set)) and fx-scenario ([contract](../contracts/packs/market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario), [sample](../contracts/packs/market-risk.md#example-market-risk-fx-scenario)).
+The data contracts and sample records of the kinds: scenario-pv ([contract](../../../docs/contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv), [sample](../../../docs/contracts/packs/market-risk.md#example-market-risk-scenario-pv)), scenario-set ([contract](../../../docs/contracts/packs/market-risk.md#sset-scenario-set-scenario-set), [sample](../../../docs/contracts/packs/market-risk.md#example-market-risk-scenario-set)) and fx-scenario ([contract](../../../docs/contracts/packs/market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario), [sample](../../../docs/contracts/packs/market-risk.md#example-market-risk-fx-scenario)).
 
 `path_pv_final.csv`, `path_pv_final.jsonl` and `bad_positions_audit.log` in `data/pvf` are the older single-script output: the loader does not
 read them. **The date is always the `--date` you type**, never the file name's digits (the name is only a convention); a file with no rows
@@ -68,7 +68,7 @@ from that name, so a date can be loaded again (it replaces that date as a whole)
 ## 2. One-time setup
 
 1. **Prepare the machine** (Python environment, settings file, data folder): `python3 tools/drishti.py setup` (Windows `py -3.13 tools\drishti.py setup`).
-   It writes `~/drishti-envs/dev.ini` (Windows `%USERPROFILE%\drishti-envs\dev.ini`). Details: [DEPLOYMENT_AND_QA_GUIDE.md section 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup).
+   It writes `~/drishti-envs/dev.ini` (Windows `%USERPROFILE%\drishti-envs\dev.ini`). Details: [DEPLOYMENT_AND_QA_GUIDE.md section 1.6](../../../docs/DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup).
 2. **Build or place the server jar.** The loader asks the jar where the packs and contracts are, even to convert only:
    `PY tools/drishti.py build jar` puts `drishti-server-<version>-exec.jar` in `lib/`. Without it every script stops with *no server jar in .../lib*.
    Loading needs Java 21 (`DRISHTI_JAVA_HOME` or `drishti.java.home` in the settings file).
@@ -91,7 +91,7 @@ from that name, so a date can be loaded again (it replaces that date as a whole)
      refresh-seconds: 30
    ```
 
-   Check with `PY tools/drishti.py lake check`. Why, and going back to the demo: [DATA_LAKE_GUIDE.md section 6](DATA_LAKE_GUIDE.md#6-pointing-drishti-at-a-lake).
+   Check with `PY tools/drishti.py lake check`. Why, and going back to the demo: [DATA_LAKE_GUIDE.md section 6](../../../docs/guides/DATA_LAKE_GUIDE.md#6-pointing-drishti-at-a-lake).
 4. Every command below that loads or deletes takes `--settings` **before the command name** when your settings file is not the default:
    `PY tools/drishti.py --settings ~/drishti-envs/dev.ini lake ...` (Windows `--settings %USERPROFILE%\drishti-envs\dev.ini`). The
    `pvf_*.py` and `mr_run.py` scripts take `--settings FILE` after their own name.
@@ -298,7 +298,7 @@ Two guards you must know:
   failed. This protects you from a typo (a window of 3 instead of 30) and from a first run on years of history: shorten the window in steps,
   or run `lake delete` for the old range first. `--force-drop` overrides it, once, on purpose.
 
-Run it on a schedule with Admin → Lakes → Maintain (the server runs the schedules) or from cron with `lake maintain --once` ([OPERATIONS_GUIDE.md section 16](OPERATIONS_GUIDE.md#162-maintain-from-the-page-or-the-command-line)). The last runs: `lake maintain --history`.
+Run it on a schedule with Admin → Lakes → Maintain (the server runs the schedules) or from cron with `lake maintain --once` ([OPERATIONS_GUIDE.md section 16](../../../docs/guides/OPERATIONS_GUIDE.md#162-maintain-from-the-page-or-the-command-line)). The last runs: `lake maintain --history`.
 
 ## 6. When something goes wrong
 
@@ -324,7 +324,7 @@ Run it on a schedule with Admin → Lakes → Maintain (the server runs the sche
 
 `tools/loaders/mrloader/csv_load.py` turns one dataset's CSV into checked records of its kind, written as the data inbox and `lake build` take
 them; it loads nothing itself. Every kind is a mapping file (`kinds/<kind>.yaml`: the CSV columns named as the contract's fields) and a
-section of the one generated page [CSV_FORMATS.md](../contracts/CSV_FORMATS.md); the day's runbook is [The daily run](#7-the-daily-run-csv-extracts-to-var-and-exposure-inputs).
+section of the one generated page [CSV_FORMATS.md](../../../docs/contracts/CSV_FORMATS.md); the day's runbook is [The daily run](#7-the-daily-run-csv-extracts-to-var-and-exposure-inputs).
 
 ```bash
 python3 tools/loaders/mrloader/csv_load.py --kind var-limit --csv data/mr/var_limits_20261029.csv --date 2026-10-29             # convert and check
@@ -344,10 +344,10 @@ python3 tools/loaders/mrloader/mr_run.py --date 2026-10-29 --from data/mr/2026-1
 | `tools/loaders/mrloader/kind_docs.py` | writes (`--check`: checks) the generated page of every kind's CSV, `docs/contracts/CSV_FORMATS.md` |
 | `tools/loaders/mrloader/mr_gen.py` | a seeded synthetic day of every kind's CSV (the committed samples; `--with-pvf` adds the day's PVF extract) |
 
-The kinds shipped: wave 1 for VaR (`legal-entity`, `desk`, `book` and `book.pvf`, [`risk-factor`](../contracts/packs/market-risk.md#example-market-risk-risk-factor) ([contract](../contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor)), [`var-limit`](../contracts/packs/market-risk.md#example-market-risk-var-limit) ([contract](../contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit)), [`desk-pnl`](../contracts/packs/market-risk.md#example-market-risk-desk-pnl) ([contract](../contracts/packs/market-risk.md#dpnl-desk-pl-actual-and-hypothetical-daily-desk-pnl)),
-[`position-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)); the scenario PVs, set and FX through the PVF scripts below) and wave 2 for exposure (`counterparty-group`,
-`counterparty`, `agreement`, `csa`, `netting-set`, `collateral-balance`, `credit-limit`, [`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation))). Wave 3 (exposure paths,
-P&L vectors and history, trades from CSV) waits for the extracts' shapes. The pages: [CSV_FORMATS.md](../contracts/CSV_FORMATS.md).
+The kinds shipped: wave 1 for VaR (`legal-entity`, `desk`, `book` and `book.pvf`, [`risk-factor`](../../../docs/contracts/packs/market-risk.md#example-market-risk-risk-factor) ([contract](../../../docs/contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor)), [`var-limit`](../../../docs/contracts/packs/market-risk.md#example-market-risk-var-limit) ([contract](../../../docs/contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit)), [`desk-pnl`](../../../docs/contracts/packs/market-risk.md#example-market-risk-desk-pnl) ([contract](../../../docs/contracts/packs/market-risk.md#dpnl-desk-pl-actual-and-hypothetical-daily-desk-pnl)),
+[`position-sensitivity`](../../../docs/contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../../../docs/contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)); the scenario PVs, set and FX through the PVF scripts below) and wave 2 for exposure (`counterparty-group`,
+`counterparty`, `agreement`, `csa`, `netting-set`, `collateral-balance`, `credit-limit`, [`trade-valuation`](../../../docs/contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../../../docs/contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation))). Wave 3 (exposure paths,
+P&L vectors and history, trades from CSV) waits for the extracts' shapes. The pages: [CSV_FORMATS.md](../../../docs/contracts/CSV_FORMATS.md).
 
 It writes `<kind>.<date>.jsonl`, `<kind>.<date>.jsonl.gz` and its `.ready`, `<kind>.<date>.rejects.csv` and `<kind>.<date>.summary.json`
 under `<out>/mr-<date>/`. **The file's format is declared, never guessed**: the delimiter, encoding, decimal and thousands separators, the
@@ -356,7 +356,7 @@ row with a reason code (`BAD_DATE`, `BAD_NUMBER`, `EXCEL_NUMBER_ID`, `MISSING_RE
 refuses the whole kind (`on-reject: refuse`: fix the file and run again); the large kinds skip the row up to `max-rejects`. The shipped
 mappings read canonical columns; **a bank's own column names are a mapping file of its own, given by explicit path** (`--mapping FILE`,
 kept with the site's settings), never edited into the shipped ones. Kinds that are computed or another system's answer (`var-result`,
-[`frtb-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-frtb-sensitivity) ([contract](../contracts/packs/market-risk.md#frtb-frtb-sensitivities-frtb-sensitivity)), `simm`, `portfolio` ...) are refused with the reason and what to load instead (`kinds/shared/never.yaml`).
+[`frtb-sensitivity`](../../../docs/contracts/packs/market-risk.md#example-market-risk-frtb-sensitivity) ([contract](../../../docs/contracts/packs/market-risk.md#frtb-frtb-sensitivities-frtb-sensitivity)), `simm`, `portfolio` ...) are refused with the reason and what to load instead (`kinds/shared/never.yaml`).
 
 ### The PVF loader
 
@@ -400,7 +400,7 @@ be joined. **`--date`** (YYYY-MM-DD, checked) is the business date: only PV rows
 ### Prepare your environment
 
 Python 3.13 (3.11 is the floor `setup` checks) with Polars, NumPy and PyYAML, in the Python you run Drishti with. Install the two pip commands of
-[DEPLOYMENT_AND_QA_GUIDE.md section 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup), then the Polars extras, the same way
+[DEPLOYMENT_AND_QA_GUIDE.md section 1.6](../../../docs/DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup), then the Polars extras, the same way
 (from `drishti-console`; `--find-links` the wheel pack, or your package index when the pack does not carry them):
 
 `python3 -m pip install -r requirements-polars.txt` (Windows `py -3.13 -m pip install -r requirements-polars.txt`)
@@ -483,7 +483,7 @@ original `pvf_join.py` (whose output was `path_pv_final.jsonl` and `bad_position
 ### The mapping, field by field
 
 `tools/loaders/mrloader/kinds/scenario-pv.pvf.yaml` maps a joined row to a scenario-pv record
-([contract](../../modules/banking/packs/market-risk/contracts/scenario-pv.contract.yaml)). The export refuses a mapping that names a
+([contract](../packs/market-risk/contracts/scenario-pv.contract.yaml)). The export refuses a mapping that names a
 field the contract does not have, leaves a required field without a rule (unless `omit-required` names it with its reason) or breaks the
 grammar, before reading a row.
 
@@ -735,21 +735,21 @@ scratch folder, `lake status`, then remove with `--remove ... --yes --no-signal`
 
 | # | Kind | Wave | Pack | Inputs | Load first | Sources |
 |---|---|---|---|---|---|---|
-| 1 | [`legal-entity`](../contracts/CSV_FORMATS.md#legal-entity-bank-legal-entity-from-csv) | 1 | `core` | `--csv` | - | canonical |
-| 2 | [`desk`](../contracts/CSV_FORMATS.md#desk-desk-from-csv) | 1 | `core` | `--csv` | `legal-entity` | canonical |
-| 3 | [`book`](../contracts/CSV_FORMATS.md#book-book-from-csv) | 1 | `core` | `--csv` | `desk` | canonical, pvf |
-| 4 | [`counterparty-group`](../contracts/CSV_FORMATS.md#counterparty-group-counterparty-group-from-csv) | 2 | `core` | `--csv` | `legal-entity` | canonical |
-| 5 | [`counterparty`](../contracts/CSV_FORMATS.md#counterparty-counterparty-from-csv) | 2 | `core` | `--csv` | `legal-entity`, `counterparty-group` | canonical |
-| 6 | [`agreement`](../contracts/CSV_FORMATS.md#agreement-master-agreement-from-csv) | 2 | `counterparty-risk` | `--csv` | `counterparty` | canonical |
-| 7 | [`csa`](../contracts/CSV_FORMATS.md#csa-credit-support-annex-from-csv) | 2 | `counterparty-risk` | `--csv`, `--child ELIGIBLE=` | `agreement` | canonical |
-| 8 | [`netting-set`](../contracts/CSV_FORMATS.md#netting-set-netting-set-from-csv) | 2 | `counterparty-risk` | `--csv` | `csa`, `counterparty`, `legal-entity` | canonical |
-| 9 | [`collateral-balance`](../contracts/CSV_FORMATS.md#collateral-balance-collateral-balance-from-csv) | 2 | `counterparty-risk` | `--csv`, `--child POSITIONS=` | `netting-set` | canonical |
-| 10 | [`credit-limit`](../contracts/CSV_FORMATS.md#credit-limit-credit-limit-from-csv) | 2 | `counterparty-risk` | `--csv`, `--child BUCKETS=` | `counterparty` | canonical |
-| 11 | [`risk-factor`](../contracts/CSV_FORMATS.md#risk-factor-risk-factor-dictionary-from-csv) | 1 | `market-risk` | `--csv` | - | canonical |
-| 12 | [`var-limit`](../contracts/CSV_FORMATS.md#var-limit-var-limit-of-a-hierarchy-node-from-csv) | 1 | `market-risk` | `--csv` | `scenario-pv` | canonical |
-| 13 | [`position-sensitivity`](../contracts/CSV_FORMATS.md#position-sensitivity-position-sensitivities-from-csv) | 1 | `market-risk` | `--csv`, `--child SENSITIVITIES=` | `risk-factor`, `scenario-pv` | canonical |
-| 14 | [`trade-valuation`](../contracts/CSV_FORMATS.md#trade-valuation-trade-valuation-from-csv) | 2 | `market-risk` | `--csv` | `netting-set`, `book`, `desk` | canonical |
-| 15 | [`desk-pnl`](../contracts/CSV_FORMATS.md#desk-pnl-desk-pl-actual-and-hypothetical-daily-from-csv) | 1 | `market-risk` | `--csv` | `desk` | canonical |
+| 1 | [`legal-entity`](../../../docs/contracts/CSV_FORMATS.md#legal-entity-bank-legal-entity-from-csv) | 1 | `core` | `--csv` | - | canonical |
+| 2 | [`desk`](../../../docs/contracts/CSV_FORMATS.md#desk-desk-from-csv) | 1 | `core` | `--csv` | `legal-entity` | canonical |
+| 3 | [`book`](../../../docs/contracts/CSV_FORMATS.md#book-book-from-csv) | 1 | `core` | `--csv` | `desk` | canonical, pvf |
+| 4 | [`counterparty-group`](../../../docs/contracts/CSV_FORMATS.md#counterparty-group-counterparty-group-from-csv) | 2 | `core` | `--csv` | `legal-entity` | canonical |
+| 5 | [`counterparty`](../../../docs/contracts/CSV_FORMATS.md#counterparty-counterparty-from-csv) | 2 | `core` | `--csv` | `legal-entity`, `counterparty-group` | canonical |
+| 6 | [`agreement`](../../../docs/contracts/CSV_FORMATS.md#agreement-master-agreement-from-csv) | 2 | `counterparty-risk` | `--csv` | `counterparty` | canonical |
+| 7 | [`csa`](../../../docs/contracts/CSV_FORMATS.md#csa-credit-support-annex-from-csv) | 2 | `counterparty-risk` | `--csv`, `--child ELIGIBLE=` | `agreement` | canonical |
+| 8 | [`netting-set`](../../../docs/contracts/CSV_FORMATS.md#netting-set-netting-set-from-csv) | 2 | `counterparty-risk` | `--csv` | `csa`, `counterparty`, `legal-entity` | canonical |
+| 9 | [`collateral-balance`](../../../docs/contracts/CSV_FORMATS.md#collateral-balance-collateral-balance-from-csv) | 2 | `counterparty-risk` | `--csv`, `--child POSITIONS=` | `netting-set` | canonical |
+| 10 | [`credit-limit`](../../../docs/contracts/CSV_FORMATS.md#credit-limit-credit-limit-from-csv) | 2 | `counterparty-risk` | `--csv`, `--child BUCKETS=` | `counterparty` | canonical |
+| 11 | [`risk-factor`](../../../docs/contracts/CSV_FORMATS.md#risk-factor-risk-factor-dictionary-from-csv) | 1 | `market-risk` | `--csv` | - | canonical |
+| 12 | [`var-limit`](../../../docs/contracts/CSV_FORMATS.md#var-limit-var-limit-of-a-hierarchy-node-from-csv) | 1 | `market-risk` | `--csv` | `scenario-pv` | canonical |
+| 13 | [`position-sensitivity`](../../../docs/contracts/CSV_FORMATS.md#position-sensitivity-position-sensitivities-from-csv) | 1 | `market-risk` | `--csv`, `--child SENSITIVITIES=` | `risk-factor`, `scenario-pv` | canonical |
+| 14 | [`trade-valuation`](../../../docs/contracts/CSV_FORMATS.md#trade-valuation-trade-valuation-from-csv) | 2 | `market-risk` | `--csv` | `netting-set`, `book`, `desk` | canonical |
+| 15 | [`desk-pnl`](../../../docs/contracts/CSV_FORMATS.md#desk-pnl-desk-pl-actual-and-hypothetical-daily-from-csv) | 1 | `market-risk` | `--csv` | `desk` | canonical |
 
 The scenario PVs, the scenario set and the scenario FX of the PVF source are written by `pvf_run.py`, `pvf_scenario_set.py` and `pvf_fx_scenario.py` (the [README](BANK_DATA_GUIDE.md)).
 
@@ -761,8 +761,8 @@ The scenario PVs, the scenario set and the scenario FX of the PVF source are wri
 | `simm` | an initial margin, another system's answer: the SIMM engine computes it from position-sensitivity (load that) |
 | `sa-ccr` | an exposure at default, another system's answer: computed from the trades, netting sets and collateral |
 | `cva` | a CVA, another system's answer: computed from the exposure paths and the credit curves |
-| [`stress-result`](../contracts/packs/market-risk.md#example-market-risk-stress-result) ([contract](../contracts/packs/market-risk.md#str-stress-result-stress-result)) | a stress P&L, another system's answer: computed from the stress scenarios and the positions |
-| [`pnl-explain`](../contracts/packs/market-risk.md#example-market-risk-pnl-explain) ([contract](../contracts/packs/market-risk.md#pnl-pl-explain-pnl-explain)) | a P&L explain, another system's answer: computed from the sensitivities and the market moves |
+| [`stress-result`](../../../docs/contracts/packs/market-risk.md#example-market-risk-stress-result) ([contract](../../../docs/contracts/packs/market-risk.md#str-stress-result-stress-result)) | a stress P&L, another system's answer: computed from the stress scenarios and the positions |
+| [`pnl-explain`](../../../docs/contracts/packs/market-risk.md#example-market-risk-pnl-explain) ([contract](../../../docs/contracts/packs/market-risk.md#pnl-pl-explain-pnl-explain)) | a P&L explain, another system's answer: computed from the sensitivities and the market moves |
 | `portfolio` | Drishti has no portfolio kind: a booking portfolio is the book (load book), a reporting tree is built from the scenario-PV rows, a watched set of positions is a system basket kept in Drishti |
 | every kind of class `computed` or `drishti-owned` | Drishti computes or keeps it |
 
@@ -774,7 +774,7 @@ need them. This page is the operator's; each kind's columns and rules are on its
 ### Prepare your environment
 
 From the repository root (or the install folder), Python 3.13 (3.11 is the floor) with PyYAML, in the Python you run Drishti with (the two pip commands of
-[DEPLOYMENT_AND_QA_GUIDE.md section 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); Polars and NumPy for the scenario PVs of the PVF
+[DEPLOYMENT_AND_QA_GUIDE.md section 1.6](../../../docs/DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); Polars and NumPy for the scenario PVs of the PVF
 source, from `drishti-console`:
 
 `python3 -m pip install -r requirements-polars.txt` (Windows `py -3.13 -m pip install -r requirements-polars.txt`)
@@ -889,7 +889,7 @@ python3 tools/loaders/mrloader/pvf_fx_scenario.py  --date 2026-11-18 --fx tools/
 
 ## Trading pack
 
-The pack's commands, connectors, kinds, roles and data contracts are generated into [its README](../../modules/trading-systems/packs/trading/README.md) and its [contract page](../contracts/packs/trading.md); nothing is copied here: [data contracts](../../modules/trading-systems/packs/trading/README.md#data-contracts), [data retrieval](../../modules/trading-systems/packs/trading/README.md#data-retrieval). The next section lists its products.
+The pack's commands, connectors, kinds, roles and data contracts are generated into [its README](../../trading-systems/packs/trading/README.md) and its [contract page](../../../docs/contracts/packs/trading.md); nothing is copied here: [data contracts](../../trading-systems/packs/trading/README.md#data-contracts), [data retrieval](../../trading-systems/packs/trading/README.md#data-retrieval). The next section lists its products.
 
 ## Trading products
 
@@ -914,27 +914,27 @@ The trading pack covers **125 products** in ten asset classes. Each has its own 
 
 | Product | PRODUCT_TYPE | Family | Schedule | Market data | Risk |
 |---|---|---|---|---|---|
-| Interest rate swap (fixed/float) | `IRS_FIXFLOAT` | swap | cashflows | [`ir-curve`](../contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve)), `ir-curve`, [`rate-fixing`](../contracts/packs/market-data.md#example-market-data-rate-fixing) ([contract](../contracts/packs/market-data.md#fix-rate-index-fixings-rate-fixing)) | DV01 |
+| Interest rate swap (fixed/float) | `IRS_FIXFLOAT` | swap | cashflows | [`ir-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../../../docs/contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve)), `ir-curve`, [`rate-fixing`](../../../docs/contracts/packs/market-data.md#example-market-data-rate-fixing) ([contract](../../../docs/contracts/packs/market-data.md#fix-rate-index-fixings-rate-fixing)) | DV01 |
 | Overnight index swap | `OIS` | swap | cashflows | `ir-curve`, `rate-fixing` | DV01 |
 | Basis swap (float/float) | `BASIS_SWAP` | swap | cashflows | `ir-curve`, `ir-curve`, `ir-curve` | DV01 |
-| Cross-currency swap (non-MtM) | `XCCY_SWAP` | swap | cashflows | `ir-curve`, `ir-curve`, `ir-curve`, [`fx-spot`](../contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) | DV01, FX delta |
+| Cross-currency swap (non-MtM) | `XCCY_SWAP` | swap | cashflows | `ir-curve`, `ir-curve`, `ir-curve`, [`fx-spot`](../../../docs/contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../../../docs/contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) | DV01, FX delta |
 | Cross-currency swap (MtM resetting) | `XCCY_SWAP_MTM` | swap | cashflows | `ir-curve`, `ir-curve`, `ir-curve`, `fx-spot` | DV01, FX delta |
 | Zero-coupon swap | `ZC_SWAP` | swap | cashflows | `ir-curve`, `ir-curve` | DV01 |
 | Amortising swap | `AMORT_SWAP` | swap | amortization | `ir-curve`, `ir-curve` | DV01 |
 | Accreting swap | `ACCRETING_SWAP` | swap | amortization | `ir-curve`, `ir-curve` | DV01 |
 | Forward-starting swap | `FWD_START_SWAP` | swap | cashflows | `ir-curve`, `ir-curve` | DV01 |
-| Constant maturity swap | `CMS_SWAP` | swap | cashflows | `ir-curve`, `ir-curve`, [`ir-vol-cube`](../contracts/packs/market-data.md#example-market-data-ir-vol-cube) ([contract](../contracts/packs/market-data.md#irv-swaption-volatility-cube-ir-vol-cube)) | DV01, Vega |
+| Constant maturity swap | `CMS_SWAP` | swap | cashflows | `ir-curve`, `ir-curve`, [`ir-vol-cube`](../../../docs/contracts/packs/market-data.md#example-market-data-ir-vol-cube) ([contract](../../../docs/contracts/packs/market-data.md#irv-swaption-volatility-cube-ir-vol-cube)) | DV01, Vega |
 | Forward rate agreement | `FRA` | linear | fixings | `ir-curve`, `ir-curve` | DV01 |
 | Short-term interest rate future | `STIR_FUTURE` | future | — | `ir-curve` | DV01 |
-| Government bond future | `BOND_FUTURE` | future | — | `ir-curve`, [`bond`](../contracts/packs/market-data.md#example-market-data-bond) ([contract](../contracts/packs/market-data.md#bnd-bond-security-master-bond)), [`repo-curve`](../contracts/packs/market-data.md#example-market-data-repo-curve) ([contract](../contracts/packs/market-data.md#repo-repo-curve-repo-curve)) | DV01 |
-| Interest rate cap | `CAP` | option | fixings | `ir-curve`, `ir-curve`, [`cap-vol-surface`](../contracts/packs/market-data.md#example-market-data-cap-vol-surface) ([contract](../contracts/packs/market-data.md#cpv-capfloor-volatility-surface-cap-vol-surface)) | DV01, Vega |
+| Government bond future | `BOND_FUTURE` | future | — | `ir-curve`, [`bond`](../../../docs/contracts/packs/market-data.md#example-market-data-bond) ([contract](../../../docs/contracts/packs/market-data.md#bnd-bond-security-master-bond)), [`repo-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-repo-curve) ([contract](../../../docs/contracts/packs/market-data.md#repo-repo-curve-repo-curve)) | DV01 |
+| Interest rate cap | `CAP` | option | fixings | `ir-curve`, `ir-curve`, [`cap-vol-surface`](../../../docs/contracts/packs/market-data.md#example-market-data-cap-vol-surface) ([contract](../../../docs/contracts/packs/market-data.md#cpv-capfloor-volatility-surface-cap-vol-surface)) | DV01, Vega |
 | Interest rate floor | `FLOOR` | option | fixings | `ir-curve`, `ir-curve`, `cap-vol-surface` | DV01, Vega |
 | Interest rate collar | `COLLAR` | option | fixings | `ir-curve`, `ir-curve`, `cap-vol-surface` | DV01, Vega |
 | European swaption | `SWAPTION_EUR` | option | — | `ir-curve`, `ir-curve`, `ir-vol-cube` | DV01, Vega |
 | Bermudan swaption | `SWAPTION_BERM` | option | exercise | `ir-curve`, `ir-curve`, `ir-vol-cube` | DV01, Vega |
 | American swaption | `SWAPTION_AMER` | option | — | `ir-curve`, `ir-curve`, `ir-vol-cube` | DV01, Vega |
 | CMS cap / floor | `CMS_CAP` | option | fixings | `ir-curve`, `ir-curve`, `ir-vol-cube` | DV01, Vega |
-| CMS spread option | `CMS_SPREAD_OPT` | option | fixings | `ir-curve`, `ir-curve`, `ir-vol-cube`, [`correlation-matrix`](../contracts/packs/market-data.md#example-market-data-correlation-matrix) ([contract](../contracts/packs/market-data.md#corr-correlation-matrix-correlation-matrix)) | DV01, Vega |
+| CMS spread option | `CMS_SPREAD_OPT` | option | fixings | `ir-curve`, `ir-curve`, `ir-vol-cube`, [`correlation-matrix`](../../../docs/contracts/packs/market-data.md#example-market-data-correlation-matrix) ([contract](../../../docs/contracts/packs/market-data.md#corr-correlation-matrix-correlation-matrix)) | DV01, Vega |
 | STIR future option | `STIR_FUT_OPT` | option | — | `ir-curve`, `cap-vol-surface` | DV01, Vega |
 | Callable swap | `CALLABLE_SWAP` | exotic | exercise | `ir-curve`, `ir-curve`, `ir-vol-cube` | DV01, Vega |
 | Range accrual swap | `RANGE_ACCRUAL_SWAP` | exotic | observations | `ir-curve`, `ir-curve`, `ir-vol-cube` | DV01, Vega |
@@ -998,10 +998,10 @@ The trading pack covers **125 products** in ten asset classes. Each has its own 
 | Product | PRODUCT_TYPE | Family | Schedule | Market data | Risk |
 |---|---|---|---|---|---|
 | FX spot | `FX_SPOT` | linear | — | `fx-spot` | FX delta |
-| FX forward | `FX_FORWARD` | linear | — | `fx-spot`, [`fx-forward-curve`](../contracts/packs/market-data.md#example-market-data-fx-forward-curve) ([contract](../contracts/packs/market-data.md#fxf-fx-forward-curve-fx-forward-curve)), `ir-curve` | FX delta, DV01 |
+| FX forward | `FX_FORWARD` | linear | — | `fx-spot`, [`fx-forward-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-fx-forward-curve) ([contract](../../../docs/contracts/packs/market-data.md#fxf-fx-forward-curve-fx-forward-curve)), `ir-curve` | FX delta, DV01 |
 | Non-deliverable forward | `FX_NDF` | linear | — | `fx-spot`, `fx-forward-curve`, `ir-curve` | FX delta |
 | FX swap | `FX_SWAP` | swap | cashflows | `fx-spot`, `fx-forward-curve`, `ir-curve` | FX delta, DV01 |
-| FX vanilla option | `FX_OPTION` | option | — | `fx-spot`, `fx-forward-curve`, [`fx-vol-surface`](../contracts/packs/market-data.md#example-market-data-fx-vol-surface) ([contract](../contracts/packs/market-data.md#fxv-fx-volatility-surface-fx-vol-surface)) | FX delta, Vega, Gamma |
+| FX vanilla option | `FX_OPTION` | option | — | `fx-spot`, `fx-forward-curve`, [`fx-vol-surface`](../../../docs/contracts/packs/market-data.md#example-market-data-fx-vol-surface) ([contract](../../../docs/contracts/packs/market-data.md#fxv-fx-volatility-surface-fx-vol-surface)) | FX delta, Vega, Gamma |
 | FX digital option | `FX_DIGITAL` | option | — | `fx-spot`, `fx-vol-surface` | FX delta, Vega |
 | FX barrier option | `FX_BARRIER` | exotic | observations | `fx-spot`, `fx-vol-surface` | FX delta, Vega, Gamma |
 | FX double-barrier option | `FX_DOUBLE_BARRIER` | exotic | observations | `fx-spot`, `fx-vol-surface` | FX delta, Vega |
@@ -1044,7 +1044,7 @@ The trading pack covers **125 products** in ten asset classes. Each has its own 
 
 | Product | PRODUCT_TYPE | Family | Schedule | Market data | Risk |
 |---|---|---|---|---|---|
-| Single-name CDS | `CDS_SINGLE` | cds | cashflows | [`credit-curve`](../contracts/packs/market-data.md#example-market-data-credit-curve) ([contract](../contracts/packs/market-data.md#cds-credit-curve-credit-curve)), `ir-curve` | CS01, Jump to default |
+| Single-name CDS | `CDS_SINGLE` | cds | cashflows | [`credit-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-credit-curve) ([contract](../../../docs/contracts/packs/market-data.md#cds-credit-curve-credit-curve)), `ir-curve` | CS01, Jump to default |
 | CDS index (CDX / iTraxx) | `CDS_INDEX` | cds | cashflows | `credit-curve`, `ir-curve` | CS01, Jump to default |
 | Index tranche | `CDS_TRANCHE` | cds | cashflows | `credit-curve`, `ir-curve`, `correlation-matrix` | CS01, Jump to default |
 | CDS index option | `CDS_SWAPTION` | option | — | `credit-curve`, `ir-curve` | CS01, Vega |
@@ -1085,11 +1085,11 @@ The trading pack covers **125 products** in ten asset classes. Each has its own 
 
 | Product | PRODUCT_TYPE | Family | Schedule | Market data | Risk |
 |---|---|---|---|---|---|
-| Equity position | `EQ_CASH` | position | — | [`equity`](../contracts/packs/market-data.md#example-market-data-equity) ([contract](../contracts/packs/market-data.md#eq-equity-equity)), [`dividend-curve`](../contracts/packs/market-data.md#example-market-data-dividend-curve) ([contract](../contracts/packs/market-data.md#div-dividend-curve-dividend-curve)) | Delta |
+| Equity position | `EQ_CASH` | position | — | [`equity`](../../../docs/contracts/packs/market-data.md#example-market-data-equity) ([contract](../../../docs/contracts/packs/market-data.md#eq-equity-equity)), [`dividend-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-dividend-curve) ([contract](../../../docs/contracts/packs/market-data.md#div-dividend-curve-dividend-curve)) | Delta |
 | Equity forward | `EQ_FORWARD` | linear | — | `equity`, `dividend-curve`, `ir-curve` | Delta |
 | Single-stock future | `EQ_FUTURE_SINGLE` | future | — | `equity`, `dividend-curve` | Delta |
-| Equity index future | `EQ_INDEX_FUTURE` | future | — | [`equity-index`](../contracts/packs/market-data.md#example-market-data-equity-index) ([contract](../contracts/packs/market-data.md#eqx-equity-index-equity-index)), `dividend-curve` | Delta |
-| Listed equity option | `EQ_OPTION_LISTED` | option | — | `equity`, [`equity-vol-surface`](../contracts/packs/market-data.md#example-market-data-equity-vol-surface) ([contract](../contracts/packs/market-data.md#eqv-equity-volatility-surface-equity-vol-surface)), `dividend-curve` | Delta, Gamma, Vega, Theta |
+| Equity index future | `EQ_INDEX_FUTURE` | future | — | [`equity-index`](../../../docs/contracts/packs/market-data.md#example-market-data-equity-index) ([contract](../../../docs/contracts/packs/market-data.md#eqx-equity-index-equity-index)), `dividend-curve` | Delta |
+| Listed equity option | `EQ_OPTION_LISTED` | option | — | `equity`, [`equity-vol-surface`](../../../docs/contracts/packs/market-data.md#example-market-data-equity-vol-surface) ([contract](../../../docs/contracts/packs/market-data.md#eqv-equity-volatility-surface-equity-vol-surface)), `dividend-curve` | Delta, Gamma, Vega, Theta |
 | OTC equity option | `EQ_OPTION_OTC` | option | — | `equity`, `equity-vol-surface`, `dividend-curve`, `ir-curve` | Delta, Gamma, Vega, Theta |
 | Index option | `EQ_INDEX_OPTION` | option | — | `equity-index`, `equity-vol-surface` | Delta, Gamma, Vega, Theta |
 | Equity barrier option | `EQ_BARRIER` | exotic | observations | `equity`, `equity-vol-surface`, `dividend-curve` | Delta, Gamma, Vega |
@@ -1156,11 +1156,11 @@ The trading pack covers **125 products** in ten asset classes. Each has its own 
 
 | Product | PRODUCT_TYPE | Family | Schedule | Market data | Risk |
 |---|---|---|---|---|---|
-| Commodity future | `CMD_FUTURE` | future | — | [`commodity-curve`](../contracts/packs/market-data.md#example-market-data-commodity-curve) ([contract](../contracts/packs/market-data.md#cmdc-commodity-forward-curve-commodity-curve)) | Delta |
+| Commodity future | `CMD_FUTURE` | future | — | [`commodity-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-commodity-curve) ([contract](../../../docs/contracts/packs/market-data.md#cmdc-commodity-forward-curve-commodity-curve)) | Delta |
 | Commodity forward | `CMD_FORWARD` | linear | — | `commodity-curve`, `ir-curve` | Delta |
 | Commodity swap | `CMD_SWAP` | swap | cashflows | `commodity-curve`, `ir-curve` | Delta |
 | Commodity basis swap | `CMD_BASIS_SWAP` | swap | fixings | `commodity-curve`, `ir-curve` | Delta |
-| Option on commodity future | `CMD_FUT_OPTION` | option | — | `commodity-curve`, [`commodity-vol-surface`](../contracts/packs/market-data.md#example-market-data-commodity-vol-surface) ([contract](../contracts/packs/market-data.md#cmdv-commodity-volatility-surface-commodity-vol-surface)) | Delta, Gamma, Vega |
+| Option on commodity future | `CMD_FUT_OPTION` | option | — | `commodity-curve`, [`commodity-vol-surface`](../../../docs/contracts/packs/market-data.md#example-market-data-commodity-vol-surface) ([contract](../../../docs/contracts/packs/market-data.md#cmdv-commodity-volatility-surface-commodity-vol-surface)) | Delta, Gamma, Vega |
 | Average price option (APO) | `CMD_APO` | exotic | fixings | `commodity-curve`, `commodity-vol-surface` | Delta, Vega |
 | Commodity swaption | `CMD_SWAPTION` | option | — | `commodity-curve`, `commodity-vol-surface` | Delta, Vega |
 | Commodity spread option | `CMD_SPREAD_OPT` | exotic | — | `commodity-curve`, `commodity-vol-surface`, `correlation-matrix` | Delta, Vega |
@@ -1206,7 +1206,7 @@ The trading pack covers **125 products** in ten asset classes. Each has its own 
 
 | Product | PRODUCT_TYPE | Family | Schedule | Market data | Risk |
 |---|---|---|---|---|---|
-| Zero-coupon inflation swap | `ZC_INFL_SWAP` | swap | cashflows | `ir-curve`, [`inflation-curve`](../contracts/packs/market-data.md#example-market-data-inflation-curve) ([contract](../contracts/packs/market-data.md#infc-inflation-curve-inflation-curve)), [`inflation-index`](../contracts/packs/market-data.md#example-market-data-inflation-index) ([contract](../contracts/packs/market-data.md#inf-inflation-index-inflation-index)) | IE01, DV01 |
+| Zero-coupon inflation swap | `ZC_INFL_SWAP` | swap | cashflows | `ir-curve`, [`inflation-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-inflation-curve) ([contract](../../../docs/contracts/packs/market-data.md#infc-inflation-curve-inflation-curve)), [`inflation-index`](../../../docs/contracts/packs/market-data.md#example-market-data-inflation-index) ([contract](../../../docs/contracts/packs/market-data.md#inf-inflation-index-inflation-index)) | IE01, DV01 |
 | Year-on-year inflation swap | `YOY_INFL_SWAP` | swap | cashflows | `ir-curve`, `inflation-curve`, `inflation-index` | IE01, DV01 |
 | Inflation cap / floor | `INFL_CAP_FLOOR` | option | fixings | `ir-curve`, `inflation-curve`, `inflation-index` | IE01, Vega |
 | Inflation-linked bond | `INFL_LINKED_BOND` | bond | coupons | `ir-curve`, `inflation-curve`, `inflation-index` | IE01, DV01 |
@@ -1484,15 +1484,15 @@ The kind reads them all as a union (`config/demo/bindings.yaml`, written by `dri
 
 ## Market data pack
 
-The pack's commands, connectors and public data feeds, kinds, roles and data contracts are generated into [its README](../../modules/market-data/packs/market-data/README.md) and its [contract page](../contracts/packs/market-data.md); nothing is copied here: [data contracts](../../modules/market-data/packs/market-data/README.md#data-contracts), [data retrieval](../../modules/market-data/packs/market-data/README.md#data-retrieval).
+The pack's commands, connectors and public data feeds, kinds, roles and data contracts are generated into [its README](../../market-data/packs/market-data/README.md) and its [contract page](../../../docs/contracts/packs/market-data.md); nothing is copied here: [data contracts](../../market-data/packs/market-data/README.md#data-contracts), [data retrieval](../../market-data/packs/market-data/README.md#data-retrieval).
 
 ## Market-data catalogue
 
-Every market-data kind (its mnemonic, identifiers, fields and example) is in [the market-data pack's README](../../modules/market-data/packs/market-data/README.md) and its [contract page](../contracts/packs/market-data.md). Trades link to market data through their market-data fields (`discountCurve`, `fxVolSurface`, ...), which is how F8 impact on a curve finds every trade valued with it.
+Every market-data kind (its mnemonic, identifiers, fields and example) is in [the market-data pack's README](../../market-data/packs/market-data/README.md) and its [contract page](../../../docs/contracts/packs/market-data.md). Trades link to market data through their market-data fields (`discountCurve`, `fxVolSurface`, ...), which is how F8 impact on a curve finds every trade valued with it.
 
 ## Core pack
 
-The pack's kinds, commands, sources, roles and data contracts are generated into [the core pack's README](../../modules/reference-data/packs/core/README.md) and its [contract page](../contracts/packs/core.md); nothing is copied here: [data contracts](../../modules/reference-data/packs/core/README.md#data-contracts), [data retrieval](../../modules/reference-data/packs/core/README.md#data-retrieval).
+The pack's kinds, commands, sources, roles and data contracts are generated into [the core pack's README](../../reference-data/packs/core/README.md) and its [contract page](../../../docs/contracts/packs/core.md); nothing is copied here: [data contracts](../../reference-data/packs/core/README.md#data-contracts), [data retrieval](../../reference-data/packs/core/README.md#data-retrieval).
 
 ## The banking data model
 
@@ -1512,52 +1512,52 @@ desk ─► VaR ─► stress results ◄─ stress scenario        book ─► 
 | Field | Label | Opens kind | Pack | Data domain |
 |---|---|---|---|---|
 | `AGREEMENT` | Agreement | `agreement` | `counterparty-risk` | `legal` |
-| `BASIS_CURVE` | Basis curve | [`ir-curve`](../contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve)) | `market-data` | `market` |
+| `BASIS_CURVE` | Basis curve | [`ir-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../../../docs/contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve)) | `market-data` | `market` |
 | `BENCHMARK_CURVE` | Benchmark curve | `ir-curve` | `market-data` | `market` |
 | `BOOK` | Book | `book` | `core` | `reference` |
 | `CALENDAR` | Calendar | `calendar` | `core` | `reference` |
-| `CAP_VOL_SURFACE` | Cap vol surface | [`cap-vol-surface`](../contracts/packs/market-data.md#example-market-data-cap-vol-surface) ([contract](../contracts/packs/market-data.md#cpv-capfloor-volatility-surface-cap-vol-surface)) | `market-data` | `market` |
+| `CAP_VOL_SURFACE` | Cap vol surface | [`cap-vol-surface`](../../../docs/contracts/packs/market-data.md#example-market-data-cap-vol-surface) ([contract](../../../docs/contracts/packs/market-data.md#cpv-capfloor-volatility-surface-cap-vol-surface)) | `market-data` | `market` |
 | `CCP` | CCP | `ccp` | `core` | `reference` |
-| `CLEARING_ACCOUNT` | Clearing account | [`clearing-account`](../contracts/packs/core.md#example-core-clearing-account) ([contract](../contracts/packs/core.md#clr-clearing-account-clearing-account)) | `core` | `reference` |
-| `COLLATERAL_BALANCE` | Collateral | [`collateral-balance`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-collateral-balance) ([contract](../contracts/packs/counterparty-risk.md#coll-collateral-balance-collateral-balance)) | `counterparty-risk` | `collateral` |
+| `CLEARING_ACCOUNT` | Clearing account | [`clearing-account`](../../../docs/contracts/packs/core.md#example-core-clearing-account) ([contract](../../../docs/contracts/packs/core.md#clr-clearing-account-clearing-account)) | `core` | `reference` |
+| `COLLATERAL_BALANCE` | Collateral | [`collateral-balance`](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-collateral-balance) ([contract](../../../docs/contracts/packs/counterparty-risk.md#coll-collateral-balance-collateral-balance)) | `counterparty-risk` | `collateral` |
 | `COLLATERAL_BALANCES` | Collateral | `collateral-balance` | `counterparty-risk` | `collateral` |
-| `COMMODITY_CURVE` | Commodity curve | [`commodity-curve`](../contracts/packs/market-data.md#example-market-data-commodity-curve) ([contract](../contracts/packs/market-data.md#cmdc-commodity-forward-curve-commodity-curve)) | `market-data` | `market` |
+| `COMMODITY_CURVE` | Commodity curve | [`commodity-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-commodity-curve) ([contract](../../../docs/contracts/packs/market-data.md#cmdc-commodity-forward-curve-commodity-curve)) | `market-data` | `market` |
 | `COMMODITY_REF` | Commodity | `commodity` | `market-data` | `market` |
-| `COMMODITY_VOL_SURFACE` | Commodity vol surface | [`commodity-vol-surface`](../contracts/packs/market-data.md#example-market-data-commodity-vol-surface) ([contract](../contracts/packs/market-data.md#cmdv-commodity-volatility-surface-commodity-vol-surface)) | `market-data` | `market` |
-| `CORRELATION` | Correlation | [`correlation-matrix`](../contracts/packs/market-data.md#example-market-data-correlation-matrix) ([contract](../contracts/packs/market-data.md#corr-correlation-matrix-correlation-matrix)) | `market-data` | `market` |
+| `COMMODITY_VOL_SURFACE` | Commodity vol surface | [`commodity-vol-surface`](../../../docs/contracts/packs/market-data.md#example-market-data-commodity-vol-surface) ([contract](../../../docs/contracts/packs/market-data.md#cmdv-commodity-volatility-surface-commodity-vol-surface)) | `market-data` | `market` |
+| `CORRELATION` | Correlation | [`correlation-matrix`](../../../docs/contracts/packs/market-data.md#example-market-data-correlation-matrix) ([contract](../../../docs/contracts/packs/market-data.md#corr-correlation-matrix-correlation-matrix)) | `market-data` | `market` |
 | `COUNTERPARTY` | Counterparty | `counterparty` | `core` | `reference` |
-| `CREDIT_CURVE` | Credit curve | [`credit-curve`](../contracts/packs/market-data.md#example-market-data-credit-curve) ([contract](../contracts/packs/market-data.md#cds-credit-curve-credit-curve)) | `market-data` | `market` |
-| `CREDIT_LIMIT` | Credit limit | [`credit-limit`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-credit-limit) ([contract](../contracts/packs/counterparty-risk.md#lim-credit-limit-credit-limit)) | `counterparty-risk` | `credit` |
+| `CREDIT_CURVE` | Credit curve | [`credit-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-credit-curve) ([contract](../../../docs/contracts/packs/market-data.md#cds-credit-curve-credit-curve)) | `market-data` | `market` |
+| `CREDIT_LIMIT` | Credit limit | [`credit-limit`](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-credit-limit) ([contract](../../../docs/contracts/packs/counterparty-risk.md#lim-credit-limit-credit-limit)) | `counterparty-risk` | `credit` |
 | `CSA` | CSA | `csa` | `counterparty-risk` | `legal` |
 | `CSAS` | CSA | `csa` | `counterparty-risk` | `legal` |
 | `CVA_RESULT` | CVA | `cva` | `counterparty-risk` | `credit` |
 | `DESK` | Desk | `desk` | `core` | `reference` |
 | `DISCOUNT_CURVE` | Discount curve | `ir-curve` | `market-data` | `market` |
-| `DIVIDEND_CURVE` | Dividend curve | [`dividend-curve`](../contracts/packs/market-data.md#example-market-data-dividend-curve) ([contract](../contracts/packs/market-data.md#div-dividend-curve-dividend-curve)) | `market-data` | `market` |
+| `DIVIDEND_CURVE` | Dividend curve | [`dividend-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-dividend-curve) ([contract](../../../docs/contracts/packs/market-data.md#div-dividend-curve-dividend-curve)) | `market-data` | `market` |
 | `EQUITY` | Equity | `equity` | `market-data` | `market` |
 | `EQUITY_IDS` | Equity | `equity` | `market-data` | `market` |
-| `EQUITY_INDEX` | Index | [`equity-index`](../contracts/packs/market-data.md#example-market-data-equity-index) ([contract](../contracts/packs/market-data.md#eqx-equity-index-equity-index)) | `market-data` | `market` |
-| `EQUITY_VOL_SURFACE` | Equity vol surface | [`equity-vol-surface`](../contracts/packs/market-data.md#example-market-data-equity-vol-surface) ([contract](../contracts/packs/market-data.md#eqv-equity-volatility-surface-equity-vol-surface)) | `market-data` | `market` |
-| `FIXING_INDEX` | Fixing index | [`rate-fixing`](../contracts/packs/market-data.md#example-market-data-rate-fixing) ([contract](../contracts/packs/market-data.md#fix-rate-index-fixings-rate-fixing)) | `market-data` | `market` |
+| `EQUITY_INDEX` | Index | [`equity-index`](../../../docs/contracts/packs/market-data.md#example-market-data-equity-index) ([contract](../../../docs/contracts/packs/market-data.md#eqx-equity-index-equity-index)) | `market-data` | `market` |
+| `EQUITY_VOL_SURFACE` | Equity vol surface | [`equity-vol-surface`](../../../docs/contracts/packs/market-data.md#example-market-data-equity-vol-surface) ([contract](../../../docs/contracts/packs/market-data.md#eqv-equity-volatility-surface-equity-vol-surface)) | `market-data` | `market` |
+| `FIXING_INDEX` | Fixing index | [`rate-fixing`](../../../docs/contracts/packs/market-data.md#example-market-data-rate-fixing) ([contract](../../../docs/contracts/packs/market-data.md#fix-rate-index-fixings-rate-fixing)) | `market-data` | `market` |
 | `FORWARD_CURVE` | Forward curve | `ir-curve` | `market-data` | `market` |
-| `FX_FORWARD_CURVE` | Fx forward curve | [`fx-forward-curve`](../contracts/packs/market-data.md#example-market-data-fx-forward-curve) ([contract](../contracts/packs/market-data.md#fxf-fx-forward-curve-fx-forward-curve)) | `market-data` | `market` |
-| `FX_IDS` | FX spot | [`fx-spot`](../contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) | `market-data` | `market` |
+| `FX_FORWARD_CURVE` | Fx forward curve | [`fx-forward-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-fx-forward-curve) ([contract](../../../docs/contracts/packs/market-data.md#fxf-fx-forward-curve-fx-forward-curve)) | `market-data` | `market` |
+| `FX_IDS` | FX spot | [`fx-spot`](../../../docs/contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../../../docs/contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) | `market-data` | `market` |
 | `FX_SPOT` | Fx spot | `fx-spot` | `market-data` | `market` |
-| `FX_VOL_SURFACE` | Fx vol surface | [`fx-vol-surface`](../contracts/packs/market-data.md#example-market-data-fx-vol-surface) ([contract](../contracts/packs/market-data.md#fxv-fx-volatility-surface-fx-vol-surface)) | `market-data` | `market` |
-| `GROUP` | Group | [`counterparty-group`](../contracts/packs/core.md#example-core-counterparty-group) ([contract](../contracts/packs/core.md#grp-counterparty-group-counterparty-group)) | `core` | `reference` |
-| `INFLATION_CURVE` | Inflation curve | [`inflation-curve`](../contracts/packs/market-data.md#example-market-data-inflation-curve) ([contract](../contracts/packs/market-data.md#infc-inflation-curve-inflation-curve)) | `market-data` | `market` |
-| `INFLATION_INDEX` | Inflation index | [`inflation-index`](../contracts/packs/market-data.md#example-market-data-inflation-index) ([contract](../contracts/packs/market-data.md#inf-inflation-index-inflation-index)) | `market-data` | `market` |
+| `FX_VOL_SURFACE` | Fx vol surface | [`fx-vol-surface`](../../../docs/contracts/packs/market-data.md#example-market-data-fx-vol-surface) ([contract](../../../docs/contracts/packs/market-data.md#fxv-fx-volatility-surface-fx-vol-surface)) | `market-data` | `market` |
+| `GROUP` | Group | [`counterparty-group`](../../../docs/contracts/packs/core.md#example-core-counterparty-group) ([contract](../../../docs/contracts/packs/core.md#grp-counterparty-group-counterparty-group)) | `core` | `reference` |
+| `INFLATION_CURVE` | Inflation curve | [`inflation-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-inflation-curve) ([contract](../../../docs/contracts/packs/market-data.md#infc-inflation-curve-inflation-curve)) | `market-data` | `market` |
+| `INFLATION_INDEX` | Inflation index | [`inflation-index`](../../../docs/contracts/packs/market-data.md#example-market-data-inflation-index) ([contract](../../../docs/contracts/packs/market-data.md#inf-inflation-index-inflation-index)) | `market-data` | `market` |
 | `ISSUER` | Reference entity | `issuer` | `core` | `reference` |
-| `LEGAL_ENTITY` | Legal entity | [`legal-entity`](../contracts/packs/core.md#example-core-legal-entity) ([contract](../contracts/packs/core.md#le-bank-legal-entity-legal-entity)) | `core` | `reference` |
-| `NETTING_SET` | Netting set | [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) | `counterparty-risk` | `credit` |
+| `LEGAL_ENTITY` | Legal entity | [`legal-entity`](../../../docs/contracts/packs/core.md#example-core-legal-entity) ([contract](../../../docs/contracts/packs/core.md#le-bank-legal-entity-legal-entity)) | `core` | `reference` |
+| `NETTING_SET` | Netting set | [`netting-set`](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../../../docs/contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) | `counterparty-risk` | `credit` |
 | `NETTING_SETS` | Netting set | `netting-set` | `counterparty-risk` | `credit` |
 | `ORIGINAL_COUNTERPARTY` | Original counterparty | `counterparty` | `core` | `reference` |
 | `PORTFOLIO` | Portfolio | `book` | `core` | `reference` |
-| `REPO_CURVE` | Repo curve | [`repo-curve`](../contracts/packs/market-data.md#example-market-data-repo-curve) ([contract](../contracts/packs/market-data.md#repo-repo-curve-repo-curve)) | `market-data` | `market` |
-| `SACCR` | SA-CCR | [`sa-ccr`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-sa-ccr) ([contract](../contracts/packs/counterparty-risk.md#saccr-sa-ccr-exposure-sa-ccr)) | `counterparty-risk` | `credit` |
-| `SCENARIO` | Scenario | [`stress-scenario`](../contracts/packs/market-risk.md#example-market-risk-stress-scenario) ([contract](../contracts/packs/market-risk.md#scn-stress-scenario-stress-scenario)) | `market-risk` | `risk` |
+| `REPO_CURVE` | Repo curve | [`repo-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-repo-curve) ([contract](../../../docs/contracts/packs/market-data.md#repo-repo-curve-repo-curve)) | `market-data` | `market` |
+| `SACCR` | SA-CCR | [`sa-ccr`](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-sa-ccr) ([contract](../../../docs/contracts/packs/counterparty-risk.md#saccr-sa-ccr-exposure-sa-ccr)) | `counterparty-risk` | `credit` |
+| `SCENARIO` | Scenario | [`stress-scenario`](../../../docs/contracts/packs/market-risk.md#example-market-risk-stress-scenario) ([contract](../../../docs/contracts/packs/market-risk.md#scn-stress-scenario-stress-scenario)) | `market-risk` | `risk` |
 | `SIMM` | SIMM | `simm` | `counterparty-risk` | `collateral` |
-| `SWAPTION_VOL_CUBE` | Swaption vol cube | [`ir-vol-cube`](../contracts/packs/market-data.md#example-market-data-ir-vol-cube) ([contract](../contracts/packs/market-data.md#irv-swaption-volatility-cube-ir-vol-cube)) | `market-data` | `market` |
+| `SWAPTION_VOL_CUBE` | Swaption vol cube | [`ir-vol-cube`](../../../docs/contracts/packs/market-data.md#example-market-data-ir-vol-cube) ([contract](../../../docs/contracts/packs/market-data.md#irv-swaption-volatility-cube-ir-vol-cube)) | `market-data` | `market` |
 | `TRADER` | Trader | `trader` | `core` | `reference` |
 | `TRADER_ID` | Trader | `trader` | `core` | `reference` |
 | `TRADE_ID` | Trade | `trade` | `trading` | `trading` |
@@ -1653,7 +1653,7 @@ The module `source-wss` binds as Endur does (`config/connectors/trade-wss.yaml`,
 
 > **For staging, small setups and proofs of concept.** The loaders here, `drishti.py lake demo`, `lake build`, `data ingest` (and
 > `--watch`) and `pack make` are not a production ETL; Drishti does not ingest your data. Production data is loaded by your own ETL,
-> which ends by telling Drishti the batch landed: [DATA_GUIDE.md](DATA_GUIDE.md#1-telling-drishti-new-data-has-landed).
+> which ends by telling Drishti the batch landed: [DATA_GUIDE.md](../../../docs/guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed).
 
 Drishti's demo data comes in three forms, all production-shaped (UPPER_SNAKE attributes, as the source systems name them), all
 fictitious, all deterministic:
@@ -1680,16 +1680,16 @@ table per source system, `data/delta/demo/trading/trade_endur`, `trade_calypso` 
 `trade`; every other dataset goes to `data/delta/demo/<domain>/<kind>/`, partitioned by business date. Datasets of static reference data
 (world-economy, news-and-markets) are built from those packs' samples, the same on every day. The real output, the options
 (`--lake`, `--only`, `--with-real`, `--server`, `--no-signal`) and what a running server is told are in
-[OPERATIONS_GUIDE.md, Step 5](OPERATIONS_GUIDE.md#24-build-the-demo-lakes); the datasets, one row each (key, connector,
-table, partitions, documents on day 1, changes a day, size), are in [data/testdata/README.md](../../data/testdata/README.md). One record of
-every data type, every field explained for the query that must produce it, is in the **[data samples](../contracts/packs/README.md)**.
+[OPERATIONS_GUIDE.md, Step 5](../../../docs/guides/OPERATIONS_GUIDE.md#24-build-the-demo-lakes); the datasets, one row each (key, connector,
+table, partitions, documents on day 1, changes a day, size), are in [data/testdata/README.md](../../../data/testdata/README.md). One record of
+every data type, every field explained for the query that must produce it, is in the **[data samples](../../../docs/contracts/packs/README.md)**.
 
 | What | Value |
 |---|---|
 | Business days | 60 (USNY calendar; the test data's 2026-07-08 to 2026-09-30) |
 | Trades | 5,000 per source system on the last day, 15,000 in all (4,407 ENDUR, 3,471 CALYPSO, 4,198 MUREX on the first); about 3–7% amended each day (`TRADE_VERSION` moves) |
 | Source systems | `ENDUR` (ids `1000001` …), `CALYPSO` (`CLY-3000001` …), `MUREX` (`MX-20000001` …): ids unique across them |
-| Tables | 85 (measured 2026-10-28): 3 trade tables, the test-data datasets of the banking packs (with [`var-limit`](../contracts/packs/market-risk.md#example-market-risk-var-limit) ([contract](../contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit))), the reference tables of world-economy and news-and-markets, the public-data snapshots of us-equities, gleif and funds |
+| Tables | 85 (measured 2026-10-28): 3 trade tables, the test-data datasets of the banking packs (with [`var-limit`](../../../docs/contracts/packs/market-risk.md#example-market-risk-var-limit) ([contract](../../../docs/contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit))), the reference tables of world-economy and news-and-markets, the public-data snapshots of us-equities, gleif and funds |
 | Disk | about 3.4 GB (measured 2026-10-28, `du` of the 89 tables; the committed test data: about 181 MB, the VaR data on three business dates) |
 | Counterparties | fictitious look-alikes (`CP-NORTHPLAINS`, `CP-VAULTGUARD`, …), with UEN, country of risk, legal entity, agreements and netting sets holding their trades |
 
@@ -1699,7 +1699,7 @@ and clears its stored BI columns and rollups; a running server also sees each re
 regenerated with `python3 tools/testdata/make_testdata.py` (deterministic, the same bytes on every Python version: `tools/testdata/test_testdata.py` and `test_deterministic.py` guard it).
 
 **The test data's files are a generator's format, not feed files.** Each sixty-day dataset is one file a business date named by the
-load rules (`trade_endur.2026-07-09.jsonl.gz`, [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo) section 5.2), but only the first
+load rules (`trade_endur.2026-07-09.jsonl.gz`, [DATA_LAKE_GUIDE.md](../../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo) section 5.2), but only the first
 day's holds the whole table (the snapshot, `kind: snapshot` in `testdata.yaml`); each later day's holds only the documents new or
 changed that day. `lake demo` replays them, the snapshot with every change up to the day applied by key, and loads each day's whole
 table under its dated name. Loaded on its own (`lake build --from` one of them, or a folder of them), a later day's file is only that
@@ -1758,7 +1758,7 @@ BI answer the same whatever the storage. Every other dataset stays in Delta.
   (sum of `QUANTITY` by source system, currency and product type). Measured on 2026-10-21: **18 answers, the same** (only timings, the
   data-version stamps and the table generation in the provenance panel differ, as they name the storage).
 - **Maintenance:** `lake maintain` for the Delta and the Iceberg tables (`--format iceberg`; today and N business days; a Glue/REST-catalog lake is refused with a clear message: maintain it in its catalog's own tools), see
-  [ICEBERG_CONNECTOR.md, section 9](../../plugins/drishti-plugin-iceberg/README.md#retention-and-maintenance).
+  [ICEBERG_CONNECTOR.md, section 9](../../../plugins/drishti-plugin-iceberg/README.md#retention-and-maintenance).
 - **Default:** an option; the demo default is Delta.
 
 ### 9.3 The sizes
@@ -1786,16 +1786,16 @@ python tools/drishti.py data load --store delta --trades 10000               # a
 python tools/drishti.py data load --store delta /tmp/lake --trades 20000     # somewhere else
 ```
 
-It generates, then loads, in separate steps ([DATA_GUIDE.md](DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)): `make_data.py --lake --no-load` writes the
+It generates, then loads, in separate steps ([DATA_GUIDE.md](../../../docs/guides/DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)): `make_data.py --lake --no-load` writes the
 history as JSON Lines rows (`<data>/build/lake-rows/banking-history.tar` and `banking-restated.tar`), `tools/samplegen/load_rows.py`
 loads them (rewriting the whole lake the packs read, in the layout each declares; the restatement as a second commit); then
 `tools/samplegen/bulk_trades.py` writes the book as one JSONL file a day (`<data>/build/bulk/murex/trade_murex.<date>.jsonl.gz`, the load rules' name) and loads each
 with `lake build`, replacing **one source system's** trade table (`trade_murex`, or `--system CALYPSO`) and leaving every other table as
 it is (`--no-lake` stops after the JSONL). Neither step rewrites the packs' samples, the Sutra tests or the feed. The server reads the demo lake, `data/delta/demo` (or `DRISHTI_DELTA_ROOT`), and
-picks a new load up within a minute; no restart is needed. The layout: [DELTA_CONNECTOR.md](../../plugins/drishti-plugin-delta/README.md).
+picks a new load up within a minute; no restart is needed. The layout: [DELTA_CONNECTOR.md](../../../plugins/drishti-plugin-delta/README.md).
 
 For your own export (a large JSON array or JSON Lines of real trades), `drishti.py lake build` streams it into a Delta table with flat
-memory, partitions and promoted columns ([CLI_REFERENCE.md](CLI_REFERENCE.md)).
+memory, partitions and promoted columns ([CLI_REFERENCE.md](../../../docs/guides/CLI_REFERENCE.md)).
 
 ### 9.5 PostgreSQL
 
@@ -1807,10 +1807,10 @@ DRISHTI_CONNECTORS_DIR=config/connectors.examples/postgres DRISHTI_PACKS=market-
 ```
 
 The connectors are the files in `config/connectors.examples/postgres/` (the server reads them from there with `DRISHTI_CONNECTORS_DIR`,
-or copy them to `config/connectors/`; see [section 9.4](DATA_GUIDE.md#94-examples-one-per-store)). Measured in an earlier release: the samples in 2 s, a
+or copy them to `config/connectors/`; see [section 9.4](../../../docs/guides/DATA_GUIDE.md#94-examples-one-per-store)). Measured in an earlier release: the samples in 2 s, a
 million trades × 3 days in about 3 minutes and 11 GB. User and password come from `--user`/`--password`, else
 `DRISHTI_PG_USER`/`DRISHTI_PG_PASSWORD`, else `drishti`. The samples' load recreates each domain's table; a running server sees a new
-load within a minute. Layout and design: [POSTGRES_CONNECTOR.md](../../plugins/drishti-plugin-jdbc/README.md).
+load within a minute. Layout and design: [POSTGRES_CONNECTOR.md](../../../plugins/drishti-plugin-jdbc/README.md).
 
 ### 9.6 Apache Iceberg
 
@@ -1820,7 +1820,7 @@ python tools/drishti.py data load --store iceberg ./data/iceberg --trades 10000 
 DRISHTI_CONNECTORS_DIR=config/connectors.examples/iceberg DRISHTI_PACKS=market-risk,counterparty-risk java -jar lib/drishti-server-*-exec.jar
 ```
 
-Design: [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-iceberg/README.md). (The loader is the server jar's; or put the demo lakes' trades in Iceberg with `lake demo-all --store`: [above](#92-mixed-delta-and-iceberg-storage).)
+Design: [ICEBERG_CONNECTOR.md](../../../plugins/drishti-plugin-iceberg/README.md). (The loader is the server jar's; or put the demo lakes' trades in Iceberg with `lake demo-all --store`: [above](#92-mixed-delta-and-iceberg-storage).)
 
 ### 9.7 DuckDB
 
@@ -1832,7 +1832,7 @@ DRISHTI_CONNECTORS_DIR=config/connectors.examples/duckdb DRISHTI_PACKS=market-ri
 
 No server to run: one file holds every data domain, and the server reads it in-process. Each load writes a new file and renames it
 over the old one, so it can run while the server answers; the server picks it up within 10 s. The database defaults to
-`DRISHTI_DUCKDB_PATH`, else `data/duckdb/drishti.duckdb`. Design: [DUCKDB_CONNECTOR.md](../../plugins/drishti-plugin-duckdb/README.md).
+`DRISHTI_DUCKDB_PATH`, else `data/duckdb/drishti.duckdb`. Design: [DUCKDB_CONNECTOR.md](../../../plugins/drishti-plugin-duckdb/README.md).
 
 ### 9.8 MongoDB
 
@@ -1843,7 +1843,7 @@ python tools/drishti.py data load --store mongodb mongodb://localhost:27017 dris
 DRISHTI_CONNECTORS_DIR=config/connectors.examples/mongodb DRISHTI_PACKS=market-risk,counterparty-risk java -jar lib/drishti-server-*-exec.jar
 ```
 
-Design: [MONGODB_CONNECTOR.md](../../plugins/drishti-plugin-mongodb/README.md).
+Design: [MONGODB_CONNECTOR.md](../../../plugins/drishti-plugin-mongodb/README.md).
 
 ### 9.9 Redis
 
@@ -1857,7 +1857,7 @@ DRISHTI_REDIS_URI=redis://localhost:6380 DRISHTI_CONNECTORS_DIR=config/connector
 
 (Port 6380 on the host leaves a Redis you already run on 6379 alone.) Redis holds everything in memory: about 1 GB per million trades
 a day, so keep large books for a server. Each load replaces the business days it carries (`--merge` adds to them instead). Design:
-[REDIS_CONNECTOR.md](../../plugins/drishti-plugin-redis/README.md).
+[REDIS_CONNECTOR.md](../../../plugins/drishti-plugin-redis/README.md).
 
 ### 9.10 Aerospike
 
@@ -1869,7 +1869,7 @@ DRISHTI_CONNECTORS_DIR=config/connectors.examples/aerospike DRISHTI_PACKS=market
 ```
 
 `--ttl-days N` lets Aerospike expire each day after N days. The default namespace of the Docker image keeps data in memory and is too
-small for a million-trade book; see [AEROSPIKE_CONNECTOR.md](../../plugins/drishti-plugin-aerospike/README.md#loading).
+small for a million-trade book; see [AEROSPIKE_CONNECTOR.md](../../../plugins/drishti-plugin-aerospike/README.md#loading).
 
 ### 9.11 Apache Cassandra
 
@@ -1882,7 +1882,7 @@ cp config/connectors.examples/cassandra/*.yaml config/connectors/               
 ```
 
 Each business day is written under a new generation and switched to at the end, so a reload never shows half a day. `--ttl-days N`
-expires cells after N days; `--keep-days N` drops the older days. See [CASSANDRA_CONNECTOR.md](../../plugins/drishti-plugin-cassandra/README.md#loading).
+expires cells after N days; `--keep-days N` drops the older days. See [CASSANDRA_CONNECTOR.md](../../../plugins/drishti-plugin-cassandra/README.md#loading).
 
 ### 9.12 JSON-lines files (no store at all)
 
@@ -1892,7 +1892,7 @@ python tools/drishti.py data load --store files --trades 10000               # a
 DRISHTI_CONNECTORS_DIR=config/connectors.examples/files DRISHTI_PACKS=market-risk,counterparty-risk java -jar lib/drishti-server-*-exec.jar
 ```
 
-One file per kind per business day, `data/files/<domain>/<date>/<kind>.jsonl`: see [FILE_CONNECTOR.md](../../docs/connectors/types/file/README.md).
+One file per kind per business day, `data/files/<domain>/<date>/<kind>.jsonl`: see [FILE_CONNECTOR.md](../../../docs/connectors/types/file/README.md).
 
 ### 9.13 Your own JSONL
 
@@ -1912,10 +1912,10 @@ python3 tools/drishti.py data ingest --from your-folder/ --domain my-bank --key 
 
 `--mode overwrite-dates` (default) replaces only the business dates present, so a re-run is idempotent; `append`; `replace`. Without
 `--pack`, give `--domain` and `--key` per kind. Each file goes under the date in its name (`trade.2026-11-03.jsonl`), or `--as-of`, else
-the business today ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)); `--date FIELD` only names a field whose differing rows are
+the business today ([DATA_LAKE_GUIDE.md](../../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)); `--date FIELD` only names a field whose differing rows are
 counted. See
-[Generating a pack from JSON Lines](BUILD_GUIDE.md#10-a-pack-from-json-lines-pack-new) and
-[CLI_REFERENCE.md](CLI_REFERENCE.md).
+[Generating a pack from JSON Lines](../../../docs/guides/BUILD_GUIDE.md#10-a-pack-from-json-lines-pack-new) and
+[CLI_REFERENCE.md](../../../docs/guides/CLI_REFERENCE.md).
 
 ### 9.14 Your bank's names
 
@@ -1949,10 +1949,10 @@ each value that **starts with** an old name followed by a comma (a branch keeps 
 | the retired example packs (`examples/packs/climate-risk`, `liquidity-risk`, `operational-risk`; `finance`) | `legalEntityName`, `legalEntity.name` | the legal entities |
 
 So after an edit rebuild those two datasets (`--only core/legal-entity,market-risk/pnl-history`, or a full `lake demo`); the VaR trees
-show each legal entity by its `legal-entity` record's `NAME` ([contract](../contracts/packs/core.md#le-bank-legal-entity-legal-entity), [example](../contracts/packs/core.md#example-core-legal-entity)), so they follow at once. The
+show each legal entity by its `legal-entity` record's `NAME` ([contract](../../../docs/contracts/packs/core.md#le-bank-legal-entity-legal-entity), [example](../../../docs/contracts/packs/core.md#example-core-legal-entity)), so they follow at once. The
 packs' samples, served without a lake, follow the file when their generators are run again: `python3 tools/packgen/banking/make_data.py`
 (the core samples; the catalogue's subtitles too) and an example pack's `make.py`. The VaR tree's top node is named by a server setting
-of its own, the VaR root name (listed in [CONFIGURATION.md](../admin/CONFIGURATION.md) under the VaR
+of its own, the VaR root name (listed in [CONFIGURATION.md](../../../docs/admin/CONFIGURATION.md) under the VaR
 engine): the VaR tree's top name is set there.
 
 ### 9.15 The samples
@@ -1988,23 +1988,23 @@ feeds: …/data/feeds/fixing.jsonl
 
 #### Live walks by kind
 
-A live sample ticks while someone watches it (the `demo` source, [DEMO_CONNECTOR.md](../../docs/connectors/types/demo/README.md#coherent-walks-a-group-that-moves-together)).
+A live sample ticks while someone watches it (the `demo` source, [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md#coherent-walks-a-group-that-moves-together)).
 Its `_meta.walk` (the `_meta` block keeps its lower-case keys; the paths inside the walk are the document's UPPER_SNAKE names) moves a headline **and everything that must agree with it**, so a table, a chart and a headline never
 disagree. The specs are built by `tools/packgen/common/walks.py` from the finished sample; `DemoPackWalksTest` ticks every sample of
 every kind below 40 times and checks the identities in the second column. The kinds of the seven packs that walk:
 
 | Kind (pack) | Moves together, and the identity that holds after any tick | Stays still, and why |
 |---|---|---|
-| [`ir-curve`](../contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve)) (market-data) | one shift for the curve (a small tilt and per-tenor blur): every `ZERO_RATE` (%), every `QUOTE`, every `FORWARDS[].RATE` (%); each `DF = exp(-ZERO_RATE/100 × tenor)`; `TEN_Y` is the 10Y zero rate; `SLOPE_2S_10S` is 10Y less 2Y in bp | `MATURITY`, instruments, conventions |
-| [`fx-spot`](../contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) | `MID` with `BID` and `ASK` by the same amount (the spread is constant); `CHANGE_1D = MID / previous close - 1`; today's `HISTORY` point is `MID` | the earlier history |
+| [`ir-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../../../docs/contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve)) (market-data) | one shift for the curve (a small tilt and per-tenor blur): every `ZERO_RATE` (%), every `QUOTE`, every `FORWARDS[].RATE` (%); each `DF = exp(-ZERO_RATE/100 × tenor)`; `TEN_Y` is the 10Y zero rate; `SLOPE_2S_10S` is 10Y less 2Y in bp | `MATURITY`, instruments, conventions |
+| [`fx-spot`](../../../docs/contracts/packs/market-data.md#example-market-data-fx-spot) ([contract](../../../docs/contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)) | `MID` with `BID` and `ASK` by the same amount (the spread is constant); `CHANGE_1D = MID / previous close - 1`; today's `HISTORY` point is `MID` | the earlier history |
 | `equity` | `PRICE`; `MARKET_CAP`; `CHANGE_1D`; today's history point and today's bar (`OHLC`: close is the price, high and low stretch, volume builds) | the bars before today, identifiers, beta |
-| [`equity-index`](../contracts/packs/market-data.md#example-market-data-equity-index) ([contract](../contracts/packs/market-data.md#eqx-equity-index-equity-index)) | `LEVEL`; `CHANGE_1D`; today's history point | constituents and weights (a rebalance, not a tick) |
+| [`equity-index`](../../../docs/contracts/packs/market-data.md#example-market-data-equity-index) ([contract](../../../docs/contracts/packs/market-data.md#eqx-equity-index-equity-index)) | `LEVEL`; `CHANGE_1D`; today's history point | constituents and weights (a rebalance, not a tick) |
 | `commodity` | `FRONT`; today's bar (close, high, low, volume) | contract specification |
-| [`commodity-curve`](../contracts/packs/market-data.md#example-market-data-commodity-curve) ([contract](../contracts/packs/market-data.md#cmdc-commodity-forward-curve-commodity-curve)) | `FRONT` with every month (parallel, a little blur); `FRONT` is the first month; `ROLL`; `SHAPE` flips between backwardation and contango when the first two months swap | open interest (end of day) |
-| [`credit-curve`](../contracts/packs/market-data.md#example-market-data-credit-curve) ([contract](../contracts/packs/market-data.md#cds-credit-curve-credit-curve)) | `SPREAD_5Y` with every tenor's spread; `HAZARD = SPREAD / 1e4 / (1 - recovery)`; `SURVIVAL = exp(-HAZARD × tenor)`; `PD_1Y = 1 - SURVIVAL(1Y)` | recovery, clause (terms) |
+| [`commodity-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-commodity-curve) ([contract](../../../docs/contracts/packs/market-data.md#cmdc-commodity-forward-curve-commodity-curve)) | `FRONT` with every month (parallel, a little blur); `FRONT` is the first month; `ROLL`; `SHAPE` flips between backwardation and contango when the first two months swap | open interest (end of day) |
+| [`credit-curve`](../../../docs/contracts/packs/market-data.md#example-market-data-credit-curve) ([contract](../../../docs/contracts/packs/market-data.md#cds-credit-curve-credit-curve)) | `SPREAD_5Y` with every tenor's spread; `HAZARD = SPREAD / 1e4 / (1 - recovery)`; `SURVIVAL = exp(-HAZARD × tenor)`; `PD_1Y = 1 - SURVIVAL(1Y)` | recovery, clause (terms) |
 | `bond` | `PRICE`; `YIELD` from the price and modified duration; `Z_SPREAD` moves against the price; today's history point | the coupon schedule, the terms |
-| [`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation)) (market-risk) | `MTM`; `PNL_1D = MTM - opening MTM` | the trade's terms (in the `trade` kind, which does not tick) |
-| [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) (counterparty-risk) | each listed trade's `MTM` walks; each asset class's total (`BY_ASSET`) is its trades (plus the unlisted ones, fixed) and `NET_MTM` is the sum; `UTILISATION` moves with it (exposure itself, EE and PFE, is not stored on the netting set: the exposure engine computes it) | collateral (moves on margin calls), the agreement |
+| [`trade-valuation`](../../../docs/contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../../../docs/contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation)) (market-risk) | `MTM`; `PNL_1D = MTM - opening MTM` | the trade's terms (in the `trade` kind, which does not tick) |
+| [`netting-set`](../../../docs/contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../../../docs/contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) (counterparty-risk) | each listed trade's `MTM` walks; each asset class's total (`BY_ASSET`) is its trades (plus the unlisted ones, fixed) and `NET_MTM` is the sum; `UTILISATION` moves with it (exposure itself, EE and PFE, is not stored on the netting set: the exposure engine computes it) | collateral (moves on margin calls), the agreement |
 | `book` (core) | each of the ten largest trades' `MTM` (`TOP_TRADES`) walks; `MTM` is those plus the rest (fixed) | trade count and DV01 (end of day) |
 
 The retired example packs in `examples/packs/` keep their own walks (key risk indicators, card and deposit accounts, LCR, intraday
@@ -2023,8 +2023,8 @@ Every loader except Delta Lake's reads the same JSON lines, one per entity per b
  "columns": {"TRADE_ID": "MX-20000001", …}}
 ```
 
-`columns` carries the fields the pack promotes (the trading pack's `layout.trade.columns`), taken from the same document. The trade's own fields are its [contract](../contracts/packs/trading.md#trd-trade-trade) and a whole record, every field explained, is its [example](../contracts/packs/trading.md#example-trades-murex). Two
-generators write it, by the load rules ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)): rows of several kinds or days go
+`columns` carries the fields the pack promotes (the trading pack's `layout.trade.columns`), taken from the same document. The trade's own fields are its [contract](../../../docs/contracts/packs/trading.md#trd-trade-trade) and a whole record, every field explained, is its [example](../../../docs/contracts/packs/trading.md#example-trades-murex). Two
+generators write it, by the load rules ([DATA_LAKE_GUIDE.md](../../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo)): rows of several kinds or days go
 in a tar of `<kind>/<YYYY-MM-DD>/rows.jsonl` folders, each row in its own date's folder, and the loaders file each row under its
 folder's date (never the row's `date`, which stays in the row as data):
 

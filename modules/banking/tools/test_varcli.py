@@ -15,7 +15,7 @@
 """`drishti.py var`: every command reaches the right path with the right query or body (a fake Api), a headline and a contributions table
 print in a few readable lines, and a what-if makes a sandbox of the trades file and asks the Python engine. Stdlib only.
 
-    python3 -m unittest -q tools/test_varcli.py
+    python3 -m unittest -q modules/banking/tools/test_varcli.py
 """
 from __future__ import annotations
 
@@ -349,7 +349,7 @@ class VarCli(unittest.TestCase):
         self.assertIn("Market", m[0])
 
 class IntradayTest(unittest.TestCase):
-    """`drishti.py var intraday` (docs/guides/VAR_GUIDE.md section 8.4): a file's kind from its rows, its dates moved to another business
+    """`drishti.py var intraday` (modules/banking/guides/VAR_GUIDE.md section 8.4): a file's kind from its rows, its dates moved to another business
     date, a dry run that writes nothing, and the headline's intraday line."""
 
     ROWS = [{"VALUE_TYPE": "PV", "GRAIN": "TRADE", "TRADE_ID": "1000003", "CURRENCY": "EUR", "SOURCE_SYSTEM": "ENDUR",
@@ -426,7 +426,7 @@ if __name__ == "__main__":
 
 
 class Parametric(unittest.TestCase):
-    """PVAR on the command line (docs/guides/VAR_GUIDE.md section 11): the parametric line under the historical one, --no-parametric, --matrix,
+    """PVAR on the command line (modules/banking/guides/VAR_GUIDE.md section 11): the parametric line under the historical one, --no-parametric, --matrix,
     --measure parametric for the playground."""
 
     def setUp(self):

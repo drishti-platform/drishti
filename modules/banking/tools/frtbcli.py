@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """`drishti.py sens ...`, `drishti.py frtb ...` and `drishti.py play frtb ...`: position sensitivities and FRTB-SA from the command line
-(docs/guides/FRTB_SA_GUIDE.md section 9; the API: /api/v1/risk/sensitivities, /api/v1/risk/risk-factors, /api/v1/risk/frtb), as the token's user sees
+(modules/banking/guides/FRTB_SA_GUIDE.md section 9; the API: /api/v1/risk/sensitivities, /api/v1/risk/risk-factors, /api/v1/risk/frtb), as the token's user sees
 them: a scope's sensitivities summed by factor or bucket (sens show), the factor dictionary (sens factors), the FRTB-SA capital of a scope
 (frtb sa), its steps (frtb explain), its contributions (frtb contributions), and the playground: a comparison of one switch, the workbook
 of live formulas, a saved recipe and its replay to the cent (play frtb). Exit codes: 0, 1 (the server said no), 2 (usage)."""

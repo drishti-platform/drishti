@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The stress window selection page in a real browser (docs/guides/VAR_GUIDE.md section 18.9) on the VaR demo lake with its P&L history:
+"""The stress window selection page in a real browser (modules/banking/guides/VAR_GUIDE.md section 18.9) on the VaR demo lake with its P&L history:
 the page draws its controls, the chart and the candidates table across the page's width, with no script error."""
 import math
 

@@ -192,4 +192,4 @@ The date is in the name as `YYYY-MM-DD` (`-(\d{4}-\d{2}-\d{2})\.`; a name that d
 | *lake demo has no table for trading.trade_xyz* | the lake file has no entry for the table | add it (above) |
 | 404 *no source holds trade/ID ... for DATE* | the id is not in that date's file | ask the date that has it; send full dates |
 
-More: [DATA_LAKE_GUIDE.md section 16.2](../DATA_LAKE_GUIDE.md#162-production-trades-from-the-source-systems) (the runbook, sizing and the field maps) and [BANK_DATA_GUIDE.md section 8](../BANK_DATA_GUIDE.md#8-the-trading-module) (the trading module).
+More: [DATA_LAKE_GUIDE.md section 16.2](../DATA_LAKE_GUIDE.md#162-production-trades-from-the-source-systems) (the runbook, sizing and the field maps) and [BANK_DATA_GUIDE.md section 8](../../../modules/banking/guides/BANK_DATA_GUIDE.md#8-the-trading-module) (the trading module).

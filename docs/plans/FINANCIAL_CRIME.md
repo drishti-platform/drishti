@@ -18,7 +18,7 @@
 Status: design, not built. Requested by the product owner on 2026-11-02 ("put AML / fraud / financial-crime unit engines on the
 roadmap; design first"); proposed for releases 2.9.21 and 2.9.22, placement to confirm
 ([the release notes](../../RELEASE_NOTES.md)). It follows the engine pattern of
-[SENSITIVITIES_AND_FRTB_SA.md](../guides/FRTB_SA_GUIDE.md) and [IFRS9_ECL.md](IFRS9_ECL.md): method, data contracts, outputs, API and
+[SENSITIVITIES_AND_FRTB_SA.md](../../modules/banking/guides/FRTB_SA_GUIDE.md) and [IFRS9_ECL.md](IFRS9_ECL.md): method, data contracts, outputs, API and
 screens, playground, hand-built cases, parameters as configuration, decisions.
 
 **What Drishti is, and is not, here.** Drishti provides **explainable, testable engines**: scenarios and scores that run in Java on the
@@ -297,7 +297,7 @@ with drop-downs), Curve (`COUNTIFS` of measures ≥ θ and of outcomes per θ st
 `RAND`-free rank so it reproduces), Sample (the sample-size formula), Main (the figures at θ against the engine's), Explain, Provenance.
 The switches: θ per segment, the outcome counted as productive (`ESCALATED` or `STR_FILED`), the history window, the BTL band.
 
-**Recipes and reproduction** as every playground ([SENSITIVITIES_AND_FRTB_SA.md section 12.1a](../guides/FRTB_SA_GUIDE.md#81-critique-the-choices-panel)):
+**Recipes and reproduction** as every playground ([SENSITIVITIES_AND_FRTB_SA.md section 12.1a](../../modules/banking/guides/FRTB_SA_GUIDE.md#81-critique-the-choices-panel)):
 a tuning run is a recipe (the scenario version, the data versions, the switches), replayable to the same counts.
 
 **Size:** M.
@@ -454,7 +454,7 @@ log's signatures; an auditor role reads, never changes.
 ## 12. Regulatory reporting
 
 On 2.9.8's report framework (definitions, checks, frozen runs, sign-off;
-[REGULATORY_VAR_REPORTING.md section 6](../guides/REGULATORY_VAR_REPORTING.md#6-controls-definitions-checks-frozen-runs-and-sign-off)):
+[REGULATORY_VAR_REPORTING.md section 6](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#6-controls-definitions-checks-frozen-runs-and-sign-off)):
 a report is a definition mapping Drishti's records to the regulator's fields, checked, signed off by the reporting officer, and exported in
 the regulator's electronic format. **Drishti prepares; the bank submits** through its FINTRAC reporting channel (the API or web
 reporting) unless the bank later asks Drishti to submit.

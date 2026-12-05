@@ -13,7 +13,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 #}
-{# The VaR Playground, PLAY VAR <scope|ids> (docs/guides/VAR_GUIDE.md, the approved option A with option B's Rest of scope):
+{# The VaR Playground, PLAY VAR <scope|ids> (modules/banking/guides/VAR_GUIDE.md, the approved option A with option B's Rest of scope):
    the spreadsheet-like grid (positions across, scenarios down, results below) with its formula bar on the left, the tall explanation of
    the selected cell on the right, the VaR page's pickers above, and Export to Excel with the count chosen and its estimate stated before
    the download. A shell: drishti_var-playground.js fills it from /api/play/grid. On a phone the glance form: the headline and the explanation. #}
@@ -85,7 +85,7 @@
     <aside class="pg-explain" data-pg-explain aria-label="The explanation of the selected cell" aria-live="polite"></aside>
   </div>
   {% if measure == 'parametric' %}
-  {# the Parametric tab (docs/guides/VAR_GUIDE.md section 10): every figure from the server; the workbook's Parametric tab has them as formulas #}
+  {# the Parametric tab (modules/banking/guides/VAR_GUIDE.md section 10): every figure from the server; the workbook's Parametric tab has them as formulas #}
   <section class="pg-param" data-pg-param aria-label="Parametric VaR, worked">
     <h2>Parametric <span class="pg-param-note">a cross-check, not the official VaR · the workbook's Parametric tab has every figure as a formula</span></h2>
     <div class="pg-param-grid">

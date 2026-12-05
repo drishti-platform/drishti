@@ -24,7 +24,7 @@ title: 'Default risk inputs (the DRC, per position and obligor)'
 description: 'The jump-to-default inputs of the FRTB standardised default risk charge for non-securitisations (Basel MAR22): one row per
   position (or trade), obligor and business date, with the obligor''s bucket, the seniority, the credit quality, the bond-equivalent
   notional and market value and the maturity. Optional: without it the FRTB-SA answer says "DRC not computed: no default-risk inputs",
-  never 0. Planned: no command and no data yet; the engine reads it when a connector serves the kind (docs/guides/FRTB_SA_GUIDE.md).'
+  never 0. Planned: no command and no data yet; the engine reads it when a connector serves the kind (modules/banking/guides/FRTB_SA_GUIDE.md).'
 source: The bank's risk system or issuer master (obligor, seniority, rating) with the positions' notionals and market values
 grain: One row per position (or trade), obligor and BUSINESS_DATE, keyed by DEFAULT_RISK_ID (DRC-<POSITION_ID or TRADE_ID>-<OBLIGOR>-<BATCH_ID>).
 key:

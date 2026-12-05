@@ -26,7 +26,7 @@ guides:
 
   # ------------------------------------------------------------------------------------------------------------------------------ VaR
   - id: var
-    file: docs/guides/VAR_GUIDE.md
+    file: modules/banking/guides/VAR_GUIDE.md
     number: 36
     note: |
       **The minimum for a VaR number:** `scenario-set`, and for every trade either a `scenario-pv` row or a `pnl-vector` row carrying its
@@ -142,7 +142,7 @@ guides:
 
   # ------------------------------------------------------------------------------------------------------------------------- exposure
   - id: exposure
-    file: docs/guides/EXPOSURE_GUIDE.md
+    file: modules/banking/guides/EXPOSURE_GUIDE.md
     number: 29
     note: |
       **The minimum for an exposure profile:** a `simulation-run`, its `exposure-path` rows and the `netting-set` rows that group the trades.
@@ -211,7 +211,7 @@ guides:
 
   # ---------------------------------------------------------------------------------------------------------------------------- FRTB
   - id: frtb-sa
-    file: docs/guides/FRTB_SA_GUIDE.md
+    file: modules/banking/guides/FRTB_SA_GUIDE.md
     number: 13
     datasets:
       - kind: position-sensitivity
@@ -252,7 +252,7 @@ guides:
 
   # ---------------------------------------------------------------------------------------------------------------------------- SIMM
   - id: simm
-    file: docs/guides/SIMM_GUIDE.md
+    file: modules/banking/guides/SIMM_GUIDE.md
     number: 13
     datasets:
       - kind: parameters
@@ -479,7 +479,7 @@ guides:
         guide: "[3](PIVOT.md#3-sources-and-fields)"
         about: |
           The source `var` is the VaR engine's book of the date, built from these rows (or `pnl-vector` rows, [VAR_GUIDE.md section
-          36](../VAR_GUIDE.md#36-var-data-every-dataset-the-engine-reads)): its text columns (DESK, CURRENCY, PRODUCT_GROUP …) are the fields.
+          36](../../../modules/banking/guides/VAR_GUIDE.md#36-var-data-every-dataset-the-engine-reads)): its text columns (DESK, CURRENCY, PRODUCT_GROUP …) are the fields.
       - kind: position
         title: positions
         required: optional (a table source)
@@ -515,7 +515,7 @@ guides:
         sample: market-risk/position-sensitivity/position-sensitivity.*.jsonl.gz
         required: for the sensitivity measures
         for: "`dv01()`, `cs01()`, the ladder and the heat map"
-        guide: "[FRTB_SA_GUIDE.md 3](../FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)"
+        guide: "[FRTB_SA_GUIDE.md 3](../../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)"
         about: |
           The FRTB-SA engine's position sensitivities: `dv01()`, `cs01()`, the ladder and the heat map of tab C.
       - kind: risk-factor

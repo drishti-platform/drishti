@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# The bank's own names in the demo data (docs/guides/BANK_DATA_GUIDE.md section 9, "Your bank's names").
+# The bank's own names in the demo data (modules/banking/guides/BANK_DATA_GUIDE.md section 9, "Your bank's names").
 #
 # The committed test data (data/testdata) and the packs' samples carry the defaults below. Change a name here, and the demo lakes built
 # from that data use your names: `drishti.py lake demo` and `drishti.py lake demo-all` (both take --names FILE, default this file)

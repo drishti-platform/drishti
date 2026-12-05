@@ -47,7 +47,7 @@ class Reach(unittest.TestCase):
         self.assertEqual(L.lanes_for("drishti-console/tests/snapshots/var-desk/1366-dark.png"), {"browser", "other"})
 
     def test_documents_reach_their_readers(self):
-        self.assertTrue({"browser", "other", "java21", "tools-a"} <= L.lanes_for("docs/guides/VAR_GUIDE.md"))
+        self.assertTrue({"browser", "other", "java21", "tools-a"} <= L.lanes_for("modules/banking/guides/VAR_GUIDE.md"))
 
     def test_shared_data_and_config_reach_every_lane(self):
         for p in ("config/profiles/demo.ini", "data/testdata/core/desk/a.jsonl.gz", "drishti-console/web/static/vendor/drishti-elements/any/data/formats.yaml"):

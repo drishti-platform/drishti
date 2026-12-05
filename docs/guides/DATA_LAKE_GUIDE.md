@@ -160,7 +160,7 @@ before this layout keeps its old partitions: a load into such a table is refused
 
 Positions are scenario-PV rows of `GRAIN: POSITION` (a `POSITION_ID`, placed by its book and naming its trades in `TRADE_IDS`); a
 position the VaR engine derives from trades needs no table of its own. The shape of every VaR input, field by field, is the
-[VaR guide's data contract](VAR_GUIDE.md).
+[VaR guide's data contract](../../modules/banking/guides/VAR_GUIDE.md).
 
 Check the file before you load: `drishti.py lake show` lists it as the server reads it (*captured*):
 
@@ -1374,7 +1374,7 @@ risk/scenario-pv would keep 59 business dates (newest 2026-11-13)
   `<lake>/_drishti-lake/runs.log` and the run's summary to `runs/<run>.json` (`lake status` lists it).
 - **The server is told.** With `--server URL` (or `DRISHTI_SERVER`; `--token-file` or `DRISHTI_TOKEN` for the token, `loads:write`) it
   sends the data-load signal with status `deleted`, one per date (`POST /api/v1/packs/{pack}/loads`): the server drops the kind's
-  connector caches and every engine drops the date at once (the VaR engine: [VAR_GUIDE.md section 15.8](VAR_GUIDE.md#158-cadence-delivery-and-the-load-signal));
+  connector caches and every engine drops the date at once (the VaR engine: [VAR_GUIDE.md section 15.8](../../modules/banking/guides/VAR_GUIDE.md#158-cadence-delivery-and-the-load-signal));
   nothing is verified, alerted or captured, and the load history records it as *scenario-pv for 2026-11-16 deleted from the lake: 15,000
   rows*. `--no-signal` tells no server; a running server then notices within its version check (`drishti.var.version-check`, 30 s).
   `--pack NAME` names the pack when no pack has the kind.
@@ -2029,7 +2029,7 @@ and a partial file **replaces the whole date** (there is no per-system slice of 
 VaR page, Explain and **Why it moved** are fast: a date opens from one memory-mapped hot file. The kind is `scenario-pv` (command `SPV`); its contract
 is [`scenario-pv.contract.yaml`](../../modules/banking/packs/market-risk/contracts/scenario-pv.contract.yaml), published as
 [SPV](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv). The engine's rules for
-forms and grains are [VAR_GUIDE.md section 15.13](VAR_GUIDE.md#1513-inputs-any-form-any-grain); this section is the procedure.
+forms and grains are [VAR_GUIDE.md section 15.13](../../modules/banking/guides/VAR_GUIDE.md#1513-inputs-any-form-any-grain); this section is the procedure.
 
 **Every input a position-grain date needs.**
 
@@ -2048,7 +2048,7 @@ forms and grains are [VAR_GUIDE.md section 15.13](VAR_GUIDE.md#1513-inputs-any-f
 | Check | Value | Where |
 |---|---|---|
 | Java | 21 or newer | `java -version` |
-| Server heap | **8 to 10 GB** for 1.3M positions and two to three open dates | `python tools/drishti.py start server --heap 10g` (Windows: `py -3.13 tools\drishti.py start server --heap 10g`). The measured book is about 0.77 GB of heap at 1M positions ([VAR_GUIDE.md 27.1](VAR_GUIDE.md#271-bytes-per-date)), so about 1 GB at 1.3M, and a date kept open about 1.5 GB of `-Xmx`; `-Xmx6g` served 1M positions with two dates |
+| Server heap | **8 to 10 GB** for 1.3M positions and two to three open dates | `python tools/drishti.py start server --heap 10g` (Windows: `py -3.13 tools\drishti.py start server --heap 10g`). The measured book is about 0.77 GB of heap at 1M positions ([VAR_GUIDE.md 27.1](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date)), so about 1 GB at 1.3M, and a date kept open about 1.5 GB of `-Xmx`; `-Xmx6g` served 1M positions with two dates |
 | Loader heap | `16g` | `DRISHTI_DATALOAD_LOADER_HEAP=16g` for the inbox (default `4g`; the loader's budget is half of it): a separate process, memory bounded, the rest spilled to disk; for the CLI, `DRISHTI_LAKE_LOADER_HEAP` |
 | Reporting currencies | `DRISHTI_VAR_CURRENCIES=USD` **for the first load** | the default builds EUR, CAD, JPY and GBP books ahead, each about 77% of the USD book's disk; add them when you need them |
 | Open dates | `DRISHTI_VAR_HOT_DATES=3` | the default 10 keeps up to ten dates open |
@@ -2101,7 +2101,7 @@ table is what happened when each was dropped from a test date:
 | `TRADE_ID` | **never** at position grain | a `TRADE`-grain row beside positions of one system refuses the date, `DRS-5210` |
 
 A position under two nodes of a hierarchy is one record per node, its id `<position>@<level value>`
-([VAR_GUIDE.md 15.13](VAR_GUIDE.md#1513-inputs-any-form-any-grain)). The pin `drishti.var.inputs` (`<SYSTEM>: {form: pv, grain: position}`) is
+([VAR_GUIDE.md 15.13](../../modules/banking/guides/VAR_GUIDE.md#1513-inputs-any-form-any-grain)). The pin `drishti.var.inputs` (`<SYSTEM>: {form: pv, grain: position}`) is
 optional; a record that disagrees with it is refused `DRS-5209`.
 
 **The layout the lake file gives it** (`config/lakes/demo.yaml`, `risk.scenario-pv`; the lake file is the truth, never a command line): partitioned by

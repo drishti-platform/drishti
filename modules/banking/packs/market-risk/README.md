@@ -108,13 +108,13 @@ trade valuations (mark-to-market, P&L and sensitivities per trade), and the **Va
 per live position or trade over the window's historical scenario days, the scenario set and the VaR limits of the hierarchies' nodes and of the system
 baskets (`var-limit`). The system baskets themselves (`PORT <id>`: a hierarchy node, a rule or a basket) are kept in Drishti's basket
 store, not data: the demo's are this pack's seed, `seeds/system-baskets.yaml`, imported once at a demo's first start
-([VAR_GUIDE.md section 5.7](../../../../docs/guides/VAR_GUIDE.md#57-system-baskets)). The hierarchies themselves are configured in this pack's `hierarchies:` block (any
+([VAR_GUIDE.md section 5.7](../../guides/VAR_GUIDE.md#57-system-baskets)). The hierarchies themselves are configured in this pack's `hierarchies:` block (any
 number): MGMT (`DIVISION > DESK > TT_BOOK`), LEGAL (`LEGAL_ENTITY > DESK > TT_BOOK`) and the limit letters LL (`LIMIT_LETTER > DESK`),
-each built by the server from the trades' promoted columns ([VAR_GUIDE.md section 15.14](../../../../docs/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns)). Value at risk is never stored: the VaR explorer (`VAR DESK DESK-RATES <GO>`,
-[VAR_GUIDE.md section 3](../../../../docs/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)) computes VaR, ES and contributions for any set of these trades, the system basket
+each built by the server from the trades' promoted columns ([VAR_GUIDE.md section 15.14](../../guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns)). Value at risk is never stored: the VaR explorer (`VAR DESK DESK-RATES <GO>`,
+[VAR_GUIDE.md section 3](../../guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)) computes VaR, ES and contributions for any set of these trades, the system basket
 and position pages (`PORT <id>`, `POS <id>`) show the engine's figures computed as they open, and each business date's official figures
 are the engine's end-of-day captures. Positions are Drishti's: derived from the trades by this pack's `positions:` rules (securities by
-book and security, listed by book and contract, OTC one per trade) when a date loads ([VAR_GUIDE.md Part II](../../../../docs/guides/VAR_GUIDE.md#14-the-contract-at-a-glance)).
+book and security, listed by book and contract, OTC one per trade) when a date loads ([VAR_GUIDE.md Part II](../../guides/VAR_GUIDE.md#14-the-contract-at-a-glance)).
 There is no stored `var` (VAR-<desk>) or `var-node` kind: `VAR VAR-COMM` opens the explorer at `DESK:COMM`.
 
 ## Data structures
@@ -261,7 +261,7 @@ Fields, from 765 sample documents:
 
 **Position** · mnemonic `POS` · read through connector `var-positions`.
 
-A position Drishti derives from the trades when it loads a date, by the pack's positions: rules (docs/guides/VAR_GUIDE.md section 15.6): served from the VaR engine by the var-positions connector, never stored
+A position Drishti derives from the trades when it loads a date, by the pack's positions: rules (modules/banking/guides/VAR_GUIDE.md section 15.6): served from the VaR engine by the var-positions connector, never stored
 
 **Id:** pattern `^POS-`.
 
@@ -314,7 +314,7 @@ Links: `POSITION_ID` → `position`, `TRADE_IDS` → `trade`.
 
 **System basket (the bank's baskets, kept in Drishti)** · mnemonic `PORT` · read through connector `var-system-baskets`.
 
-A system basket: one of the bank's own baskets (PORT <id>), kept in Drishti's basket store, never read from data (docs/guides/VAR_GUIDE.md section 5.7): a hierarchy node, a rule over the positions' columns, or a basket of positions and trades; served by the var-system-baskets connector. System baskets may overlap; their VaR is computed when asked
+A system basket: one of the bank's own baskets (PORT <id>), kept in Drishti's basket store, never read from data (modules/banking/guides/VAR_GUIDE.md section 5.7): a hierarchy node, a rule over the positions' columns, or a basket of positions and trades; served by the var-system-baskets connector. System baskets may overlap; their VaR is computed when asked
 
 **Id:** pattern `^PF-`.
 
@@ -756,8 +756,8 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `FRTB` | `frtb-sensitivity` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/market-risk/frtb-sensitivity/` → `lake demo` → connector `risk-store` |
 | `PNL` | `pnl-explain` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/market-risk/pnl-explain/` → `lake demo` → connector `risk-store` |
 | `TVAL` | `trade-valuation` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/market-risk/trade-valuation/` → `lake demo` → connector `risk-store` |
-| `POS` | `position` | computed by Drishti: (the VaR engine derives positions from the trades of pnl-vector when a date loads, docs/guides/VAR_GUIDE.md section 15.6); see the [VaR guide](../../../../docs/guides/VAR_GUIDE.md) (positions) | nothing to load: computed from its inputs when asked |
-| `PORT` | `system-basket` | computed by Drishti: (the basket store's system scope, var/system-baskets/, docs/guides/VAR_GUIDE.md section 5.7; the demo's from the market-risk pack's seed) | nothing to load: computed from its inputs when asked |
+| `POS` | `position` | computed by Drishti: (the VaR engine derives positions from the trades of pnl-vector when a date loads, modules/banking/guides/VAR_GUIDE.md section 15.6); see the [VaR guide](../../guides/VAR_GUIDE.md) (positions) | nothing to load: computed from its inputs when asked |
+| `PORT` | `system-basket` | computed by Drishti: (the basket store's system scope, var/system-baskets/, modules/banking/guides/VAR_GUIDE.md section 5.7; the demo's from the market-risk pack's seed) | nothing to load: computed from its inputs when asked |
 | `PNLV` | `pnl-vector` | synthetic: `python3 tools/packgen/var/make_var_data.py` | `data/testdata/market-risk/pnl-vector/` → connector `risk-store` |
 | `SPV` | `scenario-pv` | synthetic: `python3 tools/packgen/var/make_var_data.py` | `data/testdata/market-risk/scenario-pv/` → `lake demo` → connector `risk-store` |
 | `FXS` | `fx-scenario` | synthetic: `python3 tools/packgen/var/make_var_data.py` | `data/testdata/market-risk/fx-scenario/` → `lake demo` → connector `risk-store` |
@@ -767,9 +767,9 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `PNLH` | `pnl-history` | synthetic: `python3 tools/packgen/var/make_var_data.py` | `data/testdata/market-risk/pnl-history/` → `lake demo` → connector `risk-store` |
 | `SENS` | `position-sensitivity` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/market-risk/position-sensitivity/` → `lake demo` → connector `risk-store` |
 | `RFAC` | `risk-factor` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/market-risk/risk-factor/` → `lake demo` → connector `risk-store` |
-| `VRES` | `var-result` | computed by Drishti: the reactive connector var-engine (java engine com.ash.drishti.banking.var.VarResultEngine); see the [VaR guide](../../../../docs/guides/VAR_GUIDE.md) | nothing to load: computed from its inputs when asked |
-| `VOFF` | `var-official` | computed by Drishti: the official end-of-day capture (VarOfficial), appended by VarPublisher to risk-results/var-official; see the [VaR guide](../../../../docs/guides/VAR_GUIDE.md) (official results) | published by the server to `<data>/delta/risk-results/var-official/` |
-| `VOFS` | `var-official-synthetic` | computed by Drishti: the synthetic demo history (VarSyntheticHistory), appended by VarPublisher to risk-results/var-official-synthetic; see the [VaR guide](../../../../docs/guides/VAR_GUIDE.md) (official results) | published by the server to `<data>/delta/risk-results/var-official-synthetic/` |
+| `VRES` | `var-result` | computed by Drishti: the reactive connector var-engine (java engine com.ash.drishti.banking.var.VarResultEngine); see the [VaR guide](../../guides/VAR_GUIDE.md) | nothing to load: computed from its inputs when asked |
+| `VOFF` | `var-official` | computed by Drishti: the official end-of-day capture (VarOfficial), appended by VarPublisher to risk-results/var-official; see the [VaR guide](../../guides/VAR_GUIDE.md) (official results) | published by the server to `<data>/delta/risk-results/var-official/` |
+| `VOFS` | `var-official-synthetic` | computed by Drishti: the synthetic demo history (VarSyntheticHistory), appended by VarPublisher to risk-results/var-official-synthetic; see the [VaR guide](../../guides/VAR_GUIDE.md) (official results) | published by the server to `<data>/delta/risk-results/var-official-synthetic/` |
 | `SSPNL` | `stress-scenario-pnl` | computed by Drishti: the derived connector mr-derived over the kind stress-result | nothing to load: computed from its inputs when asked |
 
 ### Generators
@@ -788,5 +788,5 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 
 ## See also
 
-- [How to use the market-risk pack](../../../../docs/guides/VAR_GUIDE.md#market-risk-pack): what it holds, its screens and a walk-through, in VAR_GUIDE.md.
+- [How to use the market-risk pack](../../guides/VAR_GUIDE.md#market-risk-pack): what it holds, its screens and a walk-through, in VAR_GUIDE.md.
 - [Packs](../../../../docs/guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) and the [pack developer's guide](../../../../docs/guides/BUILD_GUIDE.md) (the README standard).

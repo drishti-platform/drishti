@@ -184,4 +184,4 @@ position_id,valid_dt,risk_metric_cd,dataset_cd,shock_group_nm,val,path_num,histo
 | memory error on the full extract | one chunk too large | `--chunk 20000` (default 50,000) |
 | Windows: *can't open file*, a path cut at a space | an unquoted path with a space | put the path in quotes |
 
-More: [BANK_DATA_GUIDE.md](../BANK_DATA_GUIDE.md) (every column, the join rules and the mapping) and [the mrloader README](../../../tools/loaders/mrloader/README.md).
+More: [BANK_DATA_GUIDE.md](../../../modules/banking/guides/BANK_DATA_GUIDE.md) (every column, the join rules and the mapping) and [the mrloader README](../../../tools/loaders/mrloader/README.md).

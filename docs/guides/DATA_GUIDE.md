@@ -24,7 +24,7 @@ Arrow to the browser where it pays), **external data** (section 4: every public 
 script), **a pack from a schema** (section 5), taking data out, **Export data** (section 6), and connecting the stores themselves:
 **connectors** (section 8: which plugin for which store, unions, combining history and live), **connector files and Admin → Connectors**
 (section 9: the files, live reload, the page, the API, the CLI, health), **TLS and the outbound proxy** (section 10). **The demo data** (the test data, the demo lakes, every other store, your bank's names) is
-[BANK_DATA_GUIDE.md section 9](BANK_DATA_GUIDE.md#9-the-demo-data). **Lakes and loading** (the lake file,
+[BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data). **Lakes and loading** (the lake file,
 the data inbox, the `.ready` file, `lake build`, the parallel loader, business dates, modes, undo, sizing, and reading a Databricks or
 Iceberg lakehouse) have their own guide: [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md); sections 2.7, 2.8, 3 and 7 below point there.
 
@@ -137,7 +137,7 @@ With the signal, the same four things happen every time, in order, and each leav
 
 **What this is not.** Drishti will not copy, parse, transform or schedule your data. `drishti.py data ingest`, `data ingest --watch` and
 `pack make` exist to stage data for a demo, a small team or a proof of concept; they are not a production ETL (see
-[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying) and [BANK_DATA_GUIDE.md section 9](BANK_DATA_GUIDE.md#9-the-demo-data)). In production your ETL loads the store and, as its
+[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying) and [BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data)). In production your ETL loads the store and, as its
 last step, makes the one call this guide describes.
 
 ### 2. Concepts

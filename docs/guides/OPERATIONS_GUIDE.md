@@ -934,7 +934,7 @@ Four settings choose who answers; each is `engine` as shipped (Drishti Risk's `m
   date's reference, and states the **intake** (the files and counts the loader read) as not read, each such key `null`. A `null` there means "the engine
   did not read this", never "zero". Ask the same call with `path=in-tree` for the intake.
 - **Access levels are row rules.** On the engine path a role's exposure access levels are the person's row rules on [`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)) (XPATH)
-  ([EXPOSURE_GUIDE.md](EXPOSURE_GUIDE.md)): the answers hold only the rows the viewer may see.
+  ([EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md)): the answers hold only the rows the viewer may see.
 - **Without the JARs** every route of an engine family answers one sentence naming the missing engine; switch the family to `in-tree`
   to keep answering from the module's code.
 
@@ -1301,7 +1301,7 @@ Never write into the folder the server reads while it is half-finished: write el
   lake or partitions, copy **the Parquet files first and `_delta_log/` last** (the log makes files visible):
   `rsync -a stage/trading/trade_endur/ live/trading/trade_endur/ --exclude _delta_log && rsync -a stage/trading/trade_endur/_delta_log/ live/trading/trade_endur/_delta_log/`
   (for `s3a://` the same order with `aws s3 sync`). A whole lake: `mv lake lake.old && mv lake.new lake`. Keep times when copying (`cp -p`,
-  `rsync -t`): *known at* reads them. Keep local test loads small ([BANK_DATA_GUIDE.md section 9](BANK_DATA_GUIDE.md#9-the-demo-data)).
+  `rsync -t`): *known at* reads them. Keep local test loads small ([BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data)).
 
 ### 8.8 Check it after a deploy
 
@@ -1926,7 +1926,7 @@ changed URL or secret needs a restart.
 
 ### 12.6 Deleting people's VaR baskets
 
-A VaR **basket** is an ad-hoc scope a person saved in the VaR explorer ([VAR_GUIDE.md](VAR_GUIDE.md#35-construct-your-basket)), kept in the content
+A VaR **basket** is an ad-hoc scope a person saved in the VaR explorer ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md#35-construct-your-basket)), kept in the content
 store at `var/baskets/<owner>/<name>.json`. Its owner deletes their own; an **administrator** may delete or edit anyone's:
 
 - **Admin → Ad-hoc scopes** (`/admin/scopes`, in the Risk and Trading editions) lists every basket (owner, name, scope, shared with, created,
@@ -2612,7 +2612,7 @@ too much (`max-drop-share`, `force-drop`) are described once, in Lake's [LOADER.
 table are in its lake file ([DATA_LAKE_GUIDE.md section 2.6](DATA_LAKE_GUIDE.md#26-retention-maintenance-time-travel-properties)).
 
 **The risk lake keeps 7 years.** The domains `risk` (the VaR engine's inputs) and `risk-results` (the official results) keep 7 years of dates and of time
-travel whatever the settings say ([VAR_GUIDE.md](VAR_GUIDE.md#231-open-questions-of-the-contract)): a lower value is raised (61,368 hours; 1,827
+travel whatever the settings say ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md#231-open-questions-of-the-contract)): a lower value is raised (61,368 hours; 1,827
 business days) and the run reports `retention-floor`; `lake build` creates their tables with 2,557 days of Delta log and removed files. A lake's
 `retain-years:` changes the floor per domain (`{risk: 10}`; `0` turns it off on purpose).
 
@@ -3422,7 +3422,7 @@ quote values with `{$.path}` so each reader sees their own.
 | A `CTRD`, `PTRD`, `LTRD` or `ITRD` page is slow or times out | its grouped pages are being built (after a load, or the first time: about 45 s a million trades); the log `derived pages trade-pages (…): reading every trade document in one pass` then `built in N s`. Wait; if every restart rebuilds, keep `<data>/derived/trade-pages` between runs |
 | Health `trade-pages DEGRADED: out of memory building the pages`, or `partial: … built from the first 100,000 of …` | `store: heap` did not fit or hit `max-stream`: `store: disk` (the trading pack's default), or more heap; then **Admin → Caches → Purge** the connector |
 | A page over many trades lists only 1,000 | not a fault: `max-members` (1,000); every total covers all; search for the rest |
-| VaR `OutOfMemoryError` with dates open, or `503 DRS-5204` opening a date | the heap is too small for the dates in use, or a date cannot be built for room (the mapped tier's disk under the guard, or the heap tier's `drishti.var.memory-budget-mb`). Size the heap ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); about 0.72 KB of heap a position per open date), lower `drishti.module.banking.var.hot-dates`, or free disk where `drishti.var.tier.dir` points ([VAR_GUIDE.md](VAR_GUIDE.md#268-dates-in-memory-over-years-of-history)) |
+| VaR `OutOfMemoryError` with dates open, or `503 DRS-5204` opening a date | the heap is too small for the dates in use, or a date cannot be built for room (the mapped tier's disk under the guard, or the heap tier's `drishti.var.memory-budget-mb`). Size the heap ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); about 0.72 KB of heap a position per open date), lower `drishti.module.banking.var.hot-dates`, or free disk where `drishti.var.tier.dir` points ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md#268-dates-in-memory-over-years-of-history)) |
 | `documents are not cached on disk (…): reads go on without it` | another process holds the document cache's lock: the previous server still stopping, or a second server on the same data folder. After a restart wait for *documents are cached on disk again*; otherwise give each server its own `DRISHTI_DATA_DIR`, or `doc-disk-cache.enabled: false` |
 | A page shows data from before the lake was restored or rewritten | a lake copied back with older versions: **Admin → Caches → Purge** all (`drishti.py server caches purge all`) |
 | A temp folder `drishti-<pid>` is left; the temp base fills during a big query | the process was killed: delete it when no such process runs; point `DRISHTI_TMP_DIR` at a disk with room ([14.2](#142-temporary-folders)) |

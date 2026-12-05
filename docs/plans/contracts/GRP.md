@@ -6,8 +6,8 @@
 
 # GRP: counterparty groups and their usage, the data contract
 
-*Version 1.0 · 2026-10-25 · Shared rules: [README.md](../../contracts/README.md) · Model contract: [VAR_GUIDE.md Part II](../../guides/VAR_GUIDE.md#14-the-contract-at-a-glance) · Netting and scopes:
-[NSET.md](NSET.md) · Exposure: [EXPOSURE_GUIDE.md](../../guides/EXPOSURE_GUIDE.md) · Limits: [LIM.md](LIM.md) · GLEIF: [packs/gleif.md](../../contracts/packs/gleif.md)*
+*Version 1.0 · 2026-10-25 · Shared rules: [README.md](../../contracts/README.md) · Model contract: [VAR_GUIDE.md Part II](../../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance) · Netting and scopes:
+[NSET.md](NSET.md) · Exposure: [EXPOSURE_GUIDE.md](../../../modules/banking/guides/EXPOSURE_GUIDE.md) · Limits: [LIM.md](LIM.md) · GLEIF: [packs/gleif.md](../../contracts/packs/gleif.md)*
 
 **Status:** proposed. PLANNED, not built. Every table, column, setting, kind, endpoint and code below is a proposal; names
 may change before the release, and each change will be recorded in [section 16](#16-open-questions-and-the-change-table).

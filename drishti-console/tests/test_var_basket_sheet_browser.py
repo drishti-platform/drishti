@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Construct your basket as a sheet in Chromium (docs/guides/VAR_GUIDE.md section 3.5), the console in-process against a stand-in
+"""Construct your basket as a sheet in Chromium (modules/banking/guides/VAR_GUIDE.md section 3.5), the console in-process against a stand-in
 engine that answers the sheet's checks (an id starting with X is not found; a minus on Z takes nothing away) and keeps the baskets saved:
 columns pasted from Excel fill downward (a block with headings lands under its headings), each cell is coloured by the engine's answer
 with its reason, "Remove the not found" drops them, Start from the whole bank goes as a flag, Save sends the lists (never a scope

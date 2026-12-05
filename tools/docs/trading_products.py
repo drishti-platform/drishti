@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The trading products catalogue of docs/guides/BANK_DATA_GUIDE.md, rendered from the product definitions (i7l).
+"""The trading products catalogue of modules/banking/guides/BANK_DATA_GUIDE.md, rendered from the product definitions (i7l).
 
     python3 tools/docs/trading_products.py            write the block
     python3 tools/docs/trading_products.py --check    fail if the guide differs from what would be written
@@ -36,7 +36,7 @@ import guide_data as GD  # noqa: E402
 import taxonomy as T  # noqa: E402
 import trade_shape as S  # noqa: E402
 
-GUIDE = ROOT / "docs" / "guides" / "BANK_DATA_GUIDE.md"
+GUIDE = ROOT / "modules" / "banking" / "guides" / "BANK_DATA_GUIDE.md"
 BEGIN = "<!-- trading-products:begin -->"
 END = "<!-- trading-products:end -->"
 REL = "../"
@@ -110,10 +110,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if new != text:
         if check:
-            print("trading-products: stale: docs/guides/BANK_DATA_GUIDE.md (run python3 tools/docs/trading_products.py)", file=sys.stderr)
+            print("trading-products: stale: modules/banking/guides/BANK_DATA_GUIDE.md (run python3 tools/docs/trading_products.py)", file=sys.stderr)
             return 1
         GUIDE.write_text(new, encoding="utf-8")
-        print("wrote docs/guides/BANK_DATA_GUIDE.md")
+        print("wrote modules/banking/guides/BANK_DATA_GUIDE.md")
     return 0
 
 

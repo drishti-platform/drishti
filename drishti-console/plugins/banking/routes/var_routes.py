@@ -12,16 +12,16 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The VaR explorer (docs/guides/VAR_GUIDE.md section 3): ``VAR DESK RATES <GO>`` opens
+"""The VaR explorer (modules/banking/guides/VAR_GUIDE.md section 3): ``VAR DESK RATES <GO>`` opens
 ``/var?scope=DESK:RATES``. The page is a shell; plugins/banking/static/js/drishti_var-explorer.js fills its panels from the same-origin JSON below, which
 asks the server's VaR engine (/api/v1/risk/var) with the user's own identity, so entitlements by node and masks apply as on every screen.
 
 Command words after VAR (``VAR BANK``, ``VAR LE LE-NY``, ``VAR DIV MARKETS``, ``VAR DESK RATES``, ``VAR BOOK BOOK-RATES-1``,
 ``VAR POS <position>``, ``VAR TRD <trade>``, ``VAR CPTY <counterparty>``, ``VAR PORT <portfolio>``, ``VAR SCOPE <basket or portfolio>``,
 ``VAR CAPTURE <id>``) are read here, each optionally followed by ``IN <currency>`` (``VAR DESK DESK-RATES IN EUR``: the page in that
-reporting currency, docs/guides/VAR_GUIDE.md section 15.11; the page's link carries it as ``ccy=EUR``) and by the lens (2.9.7, section
+reporting currency, modules/banking/guides/VAR_GUIDE.md section 15.11; the page's link carries it as ``ccy=EUR``) and by the lens (2.9.7, section
 18.6): a horizon ``10D`` (or ``1D``) with a method ``SUM`` or ``SQRT`` (none: the setting's), a VaR confidence ``95``, ``97.5``, ``99``,
-``99.5`` and an ES confidence ``ES 97.5``, in any order (``VAR BANK 10D SUM 97.5``; the link carries ``h=10d&m=sum&q=0.975&esq=0.975``). The stored ``var`` and ``var-node`` kinds were retired in 2.8.0 (docs/guides/VAR_GUIDE.md section 21):
+``99.5`` and an ES confidence ``ES 97.5``, in any order (``VAR BANK 10D SUM 97.5``; the link carries ``h=10d&m=sum&q=0.975&esq=0.975``). The stored ``var`` and ``var-node`` kinds were retired in 2.8.0 (modules/banking/guides/VAR_GUIDE.md section 21):
 an old id (``VAR VAR-COMM``, ``/v/var/VAR-COMM``, ``/v/var-node/VN-MGMT~DESK-RATES``) opens the explorer at the matching scope."""
 from __future__ import annotations
 
@@ -312,7 +312,7 @@ def _mr_cube_door(request: Request) -> bool:
 
 
 def pvar_command(words: list[str], user: str) -> str | None:
-    """Where ``PVAR <scope> [lens]`` goes (docs/guides/VAR_GUIDE.md, VAR_GUIDE.md section 3.12): the VaR explorer in parametric
+    """Where ``PVAR <scope> [lens]`` goes (modules/banking/guides/VAR_GUIDE.md, VAR_GUIDE.md section 3.12): the VaR explorer in parametric
     toggle on (``pm=1``: the parametric tiles, the tree's Parametric and Gap columns, the normal curve), the scope and the lens read as
     ``VAR`` reads them; ``PVAR`` alone: the bank. An alias of ``VAR``: no screen of its own. None when the words are not a PVAR command."""
     w = [x for x in words if x.upper() != "<GO>"]
@@ -370,7 +370,7 @@ async def stress_window_page(request: Request, scope: str = "BANK", hierarchy: s
 @router.get("/admin/scopes")
 async def scopes(request: Request, owner: str = ""):
     """Admin → Saved VaR baskets (the banking module's Admin page): every person's saved VaR baskets (their ad-hoc scopes kept by name),
-    filtered by owner, each with Delete and an optional reason (docs/guides/VAR_GUIDE.md section 3.5). Deleting goes through /m/banking/api/var/baskets/<owner>/<name>, which the server allows an administrator."""
+    filtered by owner, each with Delete and an optional reason (modules/banking/guides/VAR_GUIDE.md section 3.5). Deleting goes through /m/banking/api/var/baskets/<owner>/<name>, which the server allows an administrator."""
     me = ident(request)
     if not me.is_admin:
         from routes.admin_routes import _forbidden

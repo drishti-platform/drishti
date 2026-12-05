@@ -247,7 +247,7 @@ def build_parser(h) -> argparse.ArgumentParser:
                     "  drishti.py data load --store postgres jdbc:postgresql://localhost:5433/drishti --trades 10000 --user u --password p\n"
                     "  drishti.py data load --store cassandra localhost:9042 datacenter1 --create --create-keyspace 1\n"
                     "Each store's own options (--keep-days, --ttl-days, --create, ...) are listed in tools/storeload.py and docs/guides/CLI_REFERENCE.md; "
-                    "the loader's heap is DRISHTI_LOADER_HEAP (default 4g). Keep local runs small (10,000 trades); see docs/guides/BANK_DATA_GUIDE.md section 9.")
+                    "the loader's heap is DRISHTI_LOADER_HEAP (default 4g). Keep local runs small (10,000 trades); see modules/banking/guides/BANK_DATA_GUIDE.md section 9.")
     dl.add_argument("--store", required=True, choices=LOADERS)
     dl.add_argument("target", nargs="*", help="the store's root, URL or database (its default when omitted; mongodb takes a URI and a database, "
                                                 "aerospike hosts and a namespace, cassandra contact points and a datacenter)")
@@ -437,8 +437,10 @@ def build_parser(h) -> argparse.ArgumentParser:
     load_module("changecli", "changecli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})     # change propose|submit|list..., edits status (2.8.0)
     load_module("approvalscli", "approvalscli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})   # approvals list|show|approve|reject|withdraw|ask (2.9.11.e)
     play_ctx = {"Api": Api, "CliError": CliError, "say_json": say_json}
-    for mod in ("varcli", "expcli", "frtbcli", "simmcli", "pivotcli"):   # var show|parts|path|whatif; exposure; sens, frtb, play frtb; simm, play simm
-        load_module(mod, mod + ".py").register(groups, srv, play_ctx)
+    for mod in ("varcli", "expcli", "frtbcli", "simmcli"):    # the banking module's own commands (modules/banking/tools): var show|parts|path|whatif; exposure; sens, frtb, play frtb; simm, play simm
+        if (h.TOOLS.parent / "modules" / "banking" / "tools" / (mod + ".py")).is_file():          # a checkout without the module has none
+            load_module(mod, "../modules/banking/tools/" + mod + ".py").register(groups, srv, play_ctx)
+    load_module("pivotcli", "pivotcli.py").register(groups, srv, play_ctx)
     adm = load_module("capacitycli", "capacitycli.py").register(groups, srv, {"Api": Api, "CliError": CliError, "say_json": say_json})   # admin capacity (2.9.11)
     cl = group("cluster", "A cluster's operations: the rolling upgrade")
     ro = add(cl, "roll", lambda a, extra: load_module("rolling", "rolling.py").run(a), "cluster roll: upgrade a cluster one node at a time, no downtime (VMs or ECS): "

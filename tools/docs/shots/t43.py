@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the VaR tutorial, Part B, parametric VaR beside historical (docs/guides/VAR_GUIDE.md), written to
+"""Pictures of the VaR tutorial, Part B, parametric VaR beside historical (modules/banking/guides/VAR_GUIDE.md), written to
 docs/tutorials/img/t43/. Run it on its own: it builds the VaR pictures' scratch lake from the committed test data (2026-09-30, the
 tutorial's date) and starts its own scratch server and console (tools/docs/shots/_var.py):
 

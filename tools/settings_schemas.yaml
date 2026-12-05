@@ -207,7 +207,7 @@ schemas:
       - { key: "snippets[].example.*", type: map, meaning: "A worked example the tests run: inputs (tables), params and the expected output" }
   report-definition:
     area: reports
-    title: "A report definition: `modules/banking/reports/<report>.yaml` (docs/guides/VAR_GUIDE.md section 18.14)"
+    title: "A report definition: `modules/banking/reports/<report>.yaml` (modules/banking/guides/VAR_GUIDE.md section 18.14)"
     file: "modules/banking/reports/*.yaml"
     files: ["modules/banking/reports/*.yaml"]
     applies: server
@@ -238,7 +238,7 @@ schemas:
       - { key: "step-titles.*", type: string, meaning: "One step's title" }
   simm-parameters:
     area: simm
-    title: "A SIMM version's parameter file: `<drishti.module.banking.simm.parameters-dir>/<version>.yaml` (docs/guides/SIMM_GUIDE.md section 4)"
+    title: "A SIMM version's parameter file: `<drishti.module.banking.simm.parameters-dir>/<version>.yaml` (modules/banking/guides/SIMM_GUIDE.md section 4)"
     file: docs/architecture/capital-parameters/simm.yaml
     applies: server
     change: restart

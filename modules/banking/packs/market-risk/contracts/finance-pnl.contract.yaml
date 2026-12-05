@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# Planned data contract of the finance-pnl input (proposed command FPNL): docs/guides/REGULATORY_VAR_REPORTING.md section 6.2.
+# Planned data contract of the finance-pnl input (proposed command FPNL): modules/banking/guides/REGULATORY_VAR_REPORTING.md section 6.2.
 kind: finance-pnl
 mnemonic: FPNL
 pack: market-risk
@@ -24,7 +24,7 @@ title: 'Finance trading P&L by legal entity (daily)'
 description: 'Finance''s daily trading P&L of each legal entity from the general ledger, with the parts the regulatory actual P&L leaves
   out (fees and commissions, reserves, net interest income, intraday trading), so that the desks'' actual P&L (desk-pnl) reconciles to
   the books before a backtest is filed: the sum of the entity''s desk ACTUAL_PNL equals CLEAN_ACTUAL_PNL within the tolerance of the
-  report''s check. Planned: no command, no data and no engine reads it yet (docs/guides/REGULATORY_VAR_REPORTING.md section 6.2).'
+  report''s check. Planned: no command, no data and no engine reads it yet (modules/banking/guides/REGULATORY_VAR_REPORTING.md section 6.2).'
 source: The bank's general ledger or product control sub-ledger
 grain: One row per legal entity per BUSINESS_DATE, keyed by FINANCE_PNL_ID (FPNL-<LEGAL_ENTITY>-<BUSINESS_DATE>); the bank's total is the sum of the rows.
 key:

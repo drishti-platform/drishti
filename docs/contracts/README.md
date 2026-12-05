@@ -46,7 +46,7 @@ This page holds the rules every contract shares. A contract states only where it
 ## 1. Status of each contract
 
 **Scope (product owner, 2026-10-25): "Just fundamentals and VaR is good for now."** The active work is the contracts of every
-command (the fundamental data, [section 16](#16-contracts-of-every-command)), VaR ([VAR_GUIDE.md Part II](../guides/VAR_GUIDE.md#14-the-contract-at-a-glance)) and exposure ([EXPOSURE_GUIDE.md Part II](../guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance)). Every other computed measure is
+command (the fundamental data, [section 16](#16-contracts-of-every-command)), VaR ([VAR_GUIDE.md Part II](../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance)) and exposure ([EXPOSURE_GUIDE.md Part II](../../modules/banking/guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance)). Every other computed measure is
 **PARKED**: its contract stays here as a design, the stored kind it would replace stays active and unchanged, and nothing of it is built
 until the product owner brings it back. The twelve contracts that are not built (CVA, COLL, GRP, LIM, MC, NSET, PNL, SACCR, STR, TVAL,
 TRADING_GROUPINGS, WWR) are designs, not contracts of the running product: they live in [docs/plans/contracts](../plans/contracts/).
@@ -56,10 +56,10 @@ may still change before it ships, and the document records each change.
 
 | Contract (a name in code font is not written yet) | Commands (retired kind) | Status |
 |---|---|---|
-| [VAR_GUIDE.md Part II](../guides/VAR_GUIDE.md#14-the-contract-at-a-glance) | VAR (`var`), VNODE (`var-node`): both retired; also PORT, POS and DESK figures | BUILT (part 1: retirement, derived positions, official captures; part 2: memory tiering, the computed kinds and the Python engine); Part II of the VaR guide since 2026-10-26 |
-| [FRTB.md](FRTB.md) | FRSA, computed (`frtb-sa-result`); inputs SENS (`position-sensitivity`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires FRTB (`frtb-sensitivity`) | BUILT: the engine, FRSA, the playground ([FRTB_SA_GUIDE.md](../guides/FRTB_SA_GUIDE.md)); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
-| [SIMM.md](SIMM.md) | SIMM, computed per netting set and regime (`simm-result`) from the same SENS and RFAC; replaces SIMM (`simm`) for the netting sets with sensitivities | BUILT per netting set, collect and post, with the screen and the playground ([SIMM_GUIDE.md](../guides/SIMM_GUIDE.md)): ISDA SIMM 2.8+2512 structure, parameters shipped empty (the bank's licensed file by version) |
-| [EXPOSURE_GUIDE.md Part II](../guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance) | EXP (`exposure-result`; the stored `exposure-profile` retired) | BUILT (part 1: engine, API, computed kind, official results; part 2: the explorer, the what-if and its exact `paths` method in the Java engine, the CLI); Part II of the exposure guide since 2026-10-26 |
+| [VAR_GUIDE.md Part II](../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance) | VAR (`var`), VNODE (`var-node`): both retired; also PORT, POS and DESK figures | BUILT (part 1: retirement, derived positions, official captures; part 2: memory tiering, the computed kinds and the Python engine); Part II of the VaR guide since 2026-10-26 |
+| [FRTB.md](FRTB.md) | FRSA, computed (`frtb-sa-result`); inputs SENS (`position-sensitivity`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires FRTB (`frtb-sensitivity`) | BUILT: the engine, FRSA, the playground ([FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md)); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
+| [SIMM.md](SIMM.md) | SIMM, computed per netting set and regime (`simm-result`) from the same SENS and RFAC; replaces SIMM (`simm`) for the netting sets with sensitivities | BUILT per netting set, collect and post, with the screen and the playground ([SIMM_GUIDE.md](../../modules/banking/guides/SIMM_GUIDE.md)): ISDA SIMM 2.8+2512 structure, parameters shipped empty (the bank's licensed file by version) |
+| [EXPOSURE_GUIDE.md Part II](../../modules/banking/guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance) | EXP (`exposure-result`; the stored `exposure-profile` retired) | BUILT (part 1: engine, API, computed kind, official results; part 2: the explorer, the what-if and its exact `paths` method in the Java engine, the CLI); Part II of the exposure guide since 2026-10-26 |
 | [BUILD_GUIDE.md Part II](../guides/bi/GROUPINGS_AND_ANALYTICS.md#10-the-contract-at-a-glance) | LEIG, LEIC, SIC, ECG (`lei-group`, `lei-country`, `sic-sector`, `country-group`: stored pages retired, computed under the same kinds), CORR (`correlation-result`; the sets keep their factors), USEQ ratios, PXH analytics | BUILT (2026-10-26; Track B) |
 | `CONCENTRATION.md` | large exposures (new); the OSFI report once its template is supplied | PARKED (not written) |
 | `LIQUIDITY.md` | LCR, NSFR, NCCF, cash-flow gaps (new) | PARKED (not written) |
@@ -104,7 +104,7 @@ ${DRISHTI_DELTA_ROOT}                         default ${lake.data.dir}/delta
 |---|---|---|---|
 | **Fundamental: masters and terms** | Source systems, through their packs | Their own connectors | trades, counterparties, books, desks, legal entities, CSAs and agreements, market data, GLEIF |
 | **Fundamental: engine inputs** | Upstream engines, once per business date | The common risk lake | P&L vectors, sensitivities, scenario P&L, exposure paths, cash flows |
-| **Drishti-owned** | Drishti, from users' actions | The Drishti database and the content store ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#6-the-one-drishti-database-design-not-built), [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#5-the-content-store-user-content-every-node-reaches)) | derived positions, the system baskets (the bank's own, `system-basket`, [VAR_GUIDE.md section 5.7](../guides/VAR_GUIDE.md#57-system-baskets)), people's baskets, captures, official end-of-day captures |
+| **Drishti-owned** | Drishti, from users' actions | The Drishti database and the content store ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#6-the-one-drishti-database-design-not-built), [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#5-the-content-store-user-content-every-node-reaches)) | derived positions, the system baskets (the bank's own, `system-basket`, [VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)), people's baskets, captures, official end-of-day captures |
 | **Computed answers** | Drishti, when asked | Nowhere: computed, cached in memory, and stored only as a capture | VaR, FRTB charge, EAD, EE/PFE, LCR … |
 
 **The rule:** a computed figure is never stored in a fundamental or input table. A guard test fails the build when a table carries a
@@ -133,13 +133,13 @@ Every table in the risk lake joins to the masters and to each other through thes
 | `SCENARIO_ID` | A stress scenario | `SCN-…` | `stress-scenario` (SCN) |
 | `BUSINESS_DATE` | The close of business a row describes | `YYYY-MM-DD` | |
 
-**Scopes.** The scope grammar ([VAR_GUIDE.md section 5](../guides/VAR_GUIDE.md#5-scopes-system-baskets-and-baskets)) addresses any set of trades through these keys: `BANK`, `DESK:`, `BOOK:`,
+**Scopes.** The scope grammar ([VAR_GUIDE.md section 5](../../modules/banking/guides/VAR_GUIDE.md#5-scopes-system-baskets-and-baskets)) addresses any set of trades through these keys: `BANK`, `DESK:`, `BOOK:`,
 `POS:`, `TRD:`, `PORT:`, `BASKET:`, `CAPTURE:`, `WHERE:`, and `CPTY:`, `GROUP:` (a connected group, through GLEIF parents),
 `NSET:` and `LE:`. Terms combine with `+` (union), `-` (difference) and `&` (intersection). Every measure takes the same scope text.
 
 ## 5. Types, names and encodings
 
-- **Column names:** `UPPER_SNAKE`, as the trades use ([production-shaped trades](../guides/BANK_DATA_GUIDE.md#9-the-demo-data)). Nested objects keep the
+- **Column names:** `UPPER_SNAKE`, as the trades use ([production-shaped trades](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data)). Nested objects keep the
   same style (`LEGS[].NOTIONAL`).
 - **Types:** JSON in the test data, Delta types in the lake:
 
@@ -200,7 +200,7 @@ A **vector** is a fixed-length list of numbers that belongs to one row, such as 
 - **No missing elements:** a vector holds a number in every slot. A scenario a trade cannot be valued under is the engine's to fill
   (with its own rule, written in its run log), never `null` or `NaN`.
 - **In memory:** Drishti may hold a hot copy at lower precision (float32) under a memory budget, while every sum is done in float64.
-  The contract states which ([VAR_GUIDE.md section 25](../guides/VAR_GUIDE.md#25-one-business-date-in-memory)).
+  The contract states which ([VAR_GUIDE.md section 25](../../modules/banking/guides/VAR_GUIDE.md#25-one-business-date-in-memory)).
 - **Test data:** a vector is written as a JSON array in the `.jsonl.gz` files and becomes the `list<double>` column at `lake build`
   (`layout.<kind>.vectors` in the pack's connector settings).
 
@@ -362,7 +362,7 @@ are the contracts.
 |---|---|
 | `kind`, `mnemonic`, `pack`, `version` | Which command; the contract's version ([section 13](#13-versioning-a-contract)), `"1.0"` today |
 | `class` | `fundamental`, `input`, `drishti-owned` or `computed` ([section 3](#3-four-kinds-of-data)) |
-| `status` | `active`; `retiring` with `retiring-in` (the release) and `replaced-by` (the contract in this folder that replaces it); or `planned`: an input designed before its data exists, with no command, no test data and no engine reading it yet (its proposed mnemonic must not be a command; the pack's page lists it under *Planned inputs*; the inputs of [regulatory VaR reporting](../guides/REGULATORY_VAR_REPORTING.md#7-data-the-bank-supplies) are the first) |
+| `status` | `active`; `retiring` with `retiring-in` (the release) and `replaced-by` (the contract in this folder that replaces it); or `planned`: an input designed before its data exists, with no command, no test data and no engine reading it yet (its proposed mnemonic must not be a command; the pack's page lists it under *Planned inputs*; the inputs of [regulatory VaR reporting](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#7-data-the-bank-supplies) are the first) |
 | `title`, `description`, `source` | The command's label, what it shows, and the upstream system (or `public data: <publisher>`, or `computed by Drishti: ...`) |
 | `grain`, `key`, `id-pattern` | One sentence: one row per ...; the business key; the id patterns of the pack's graph |
 | `dated-by`, `cadence` | The business-date field (`business_date` for the lake's partition, `snapshot`, or `on request`); `frequency` (`daily`, `intraday`, `static`, `on change`) and `due` |

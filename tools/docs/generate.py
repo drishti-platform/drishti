@@ -49,7 +49,7 @@ GENERATORS: list[tuple[str, list[str], list[str]]] = [
     ("the IDE launchers and IDE_GUIDE section 4", ["tools/drishti.py", "launchers"], ["tools/drishti.py", "launchers", "--check"]),
     ("the guides' data sections", ["tools/docs/guide_data.py"], ["tools/docs/guide_data.py", "--check"]),
     ("the pack guides' Help addresses (console help.yaml moved:)", ["tools/docs/pack_guide_moves.py"], ["tools/docs/pack_guide_moves.py", "--check"]),
-    ("docs/guides/BANK_DATA_GUIDE.md (the trading products catalogue)", ["tools/docs/trading_products.py"], ["tools/docs/trading_products.py", "--check"]),
+    ("modules/banking/guides/BANK_DATA_GUIDE.md (the trading products catalogue)", ["tools/docs/trading_products.py"], ["tools/docs/trading_products.py", "--check"]),
     ("the guides' settings tables (tools/docs/guide_settings.yaml)", ["tools/docs/guide_settings.py"], ["tools/docs/guide_settings.py", "--check"]),
     ("the BI pages' navigation strips (docs/guides/bi)", ["tools/docs/bi_nav.py"], ["tools/docs/bi_nav.py", "--check"]),
     ("docs/products/ (the pinned Rachana and Elements documents, offline Help)", ["tools/docs/product_docs.py"], ["tools/docs/product_docs.py", "--check"]),

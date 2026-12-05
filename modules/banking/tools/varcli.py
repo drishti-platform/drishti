@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""`drishti.py var ...`: the VaR engine from the command line (docs/guides/VAR_GUIDE.md; the API: /api/v1/risk/var), as the token's user sees
+"""`drishti.py var ...`: the VaR engine from the command line (modules/banking/guides/VAR_GUIDE.md; the API: /api/v1/risk/var), as the token's user sees
 it: a scope's headline (show), its ranked P&L path (path), history and backtest (history), contributions (parts), the hierarchy
 (tree), a trade's, position's or node's scenario matrix over its last N business dates (matrix, 2.9.7), the engine's state and
 tiers (status), the shards across Drishti*net (shards: the date's shard map, owners, members; --drain), captures
@@ -36,7 +36,7 @@ from clitable import money, table
 
 def _demo_root() -> str:
     """The demo lake's root (config/lakes/demo.yaml): where intraday PVs are appended unless --lake says otherwise."""
-    p = str(__import__("pathlib").Path(__file__).resolve().parent / "lake")
+    p = str(__import__("pathlib").Path(__file__).resolve().parents[3] / "tools" / "lake")
     if p not in sys.path:
         sys.path.insert(0, p)
     import lakeconfig
@@ -104,7 +104,7 @@ def render_headline(h: dict, say) -> None:
     for w in p.get("warnings") or []:
         say(f"  warning: {w}")
     pm = h.get("parametric")
-    if pm:                                                              # PVAR (docs/guides/VAR_GUIDE.md): the cross-check, never official
+    if pm:                                                              # PVAR (modules/banking/guides/VAR_GUIDE.md): the cross-check, never official
         gp = pm.get("gapPct")
         say(f"  parametric VaR {money(pm.get('var'))} {cur} = z·σ − μ = {pm.get('z', 0):.4f} × {money(pm.get('sigma'))} − ({money(pm.get('mu'))})   "
             f"ES {money(pm.get('es'))}   fat-tail gap {'+' if (pm.get('gap') or 0) >= 0 else ''}{money(pm.get('gap'))}"
@@ -459,7 +459,7 @@ def load_intraday(path: str, lake: str, day: str | None, signal: str | None, tok
     if day:
         rows = move_dates(rows, day)
     import sys as _sys
-    _sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent / "lake"))
+    _sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[3] / "tools" / "lake"))
     import lakewheel  # noqa: F401  (the drishti-lake wheel on the path: tools/lake/lakewheel.py)
     from drishti_lake import filedate
     if why := filedate.date_error(src.name):
@@ -477,7 +477,7 @@ def load_intraday(path: str, lake: str, day: str | None, signal: str | None, tok
     if dry_run:
         say("dry run: nothing written")
         return 0
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[3]          # the checkout (modules/banking/modules/banking/tools/varcli.py)
     rc = 0
     for kind, kr in kinds.items():
         key = "SCENARIO_PV_ID" if kind == "scenario-pv" else "VECTOR_ID"
@@ -808,7 +808,7 @@ def register(groups, srv, ctx: dict) -> None:
     pg.add_argument("--count", default="500", help="positions in the workbook: 100, 500 (default), 1000, 10000 or all; the rest in Rest of scope")
     pg.add_argument("--estimate", action="store_true", help="each export size's estimated file size, recalculation time and the applications that open it")
     pg.add_argument("--measure", choices=["historical", "parametric"], default="historical",
-                    help="parametric: the playground's Parametric tab, the parametric figures and the workbook's Parametric tab (docs/guides/VAR_GUIDE.md section 10)")
+                    help="parametric: the playground's Parametric tab, the parametric figures and the workbook's Parametric tab (modules/banking/guides/VAR_GUIDE.md section 10)")
     ex = sub.add_parser("explain", help="why VaR moved (VAR EXPLAIN, VAR_GUIDE.md section 3.11): the change between two business dates in "
                         "causes that add up exactly (restatement, hierarchy, trades out, the window, the market, trades in), with who drove each",
                         parents=[srv])
@@ -902,7 +902,7 @@ def register(groups, srv, ctx: dict) -> None:
                         "to the lake and signals it", parents=[srv])
     it.add_argument("--date", metavar="YYYY-MM-DD", help="one date; with --load, the business date the file's rows are moved to")
     it.add_argument("--load", metavar="FILE.jsonl", help="an intraday batch file (scenario PVs or P&L vectors, RUN_KIND INTRADAY)")
-    it.add_argument("--lake", help="the Delta root to append to (default the demo lake's root, config/lakes/demo.yaml: <data>/delta/demo)")
+    it.add_argument("--lake", help="the lake root to append to (default the demo lake's root, config/lakes/demo.yaml)")
     it.add_argument("--no-signal", action="store_true", help="append only; no data-load signal")
     it.add_argument("--dry-run", action="store_true", help="read and say what would be appended; write nothing")
     cv = sub.add_parser("convert", help="add the fields every PV record says what it is with (VALUE_TYPE, GRAIN, CURRENCY, ...) to an "

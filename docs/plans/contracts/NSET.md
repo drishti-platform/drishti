@@ -6,7 +6,7 @@
 
 # NSET: netting sets, the data contract
 
-*Version 1.0 · 2026-10-25 · Shared rules: [README.md](../../contracts/README.md) · Model contract: [VAR_GUIDE.md Part II](../../guides/VAR_GUIDE.md#14-the-contract-at-a-glance) · Roadmap:
+*Version 1.0 · 2026-10-25 · Shared rules: [README.md](../../contracts/README.md) · Model contract: [VAR_GUIDE.md Part II](../../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance) · Roadmap:
 [the release notes](../../../RELEASE_NOTES.md)*
 
 **Status:** proposed. PLANNED, not built. Every table, column, setting, kind, endpoint and code below is a proposal; names
@@ -22,14 +22,14 @@ counterparty-risk contracts, in the order of the roadmap:
 | 2 | [SACCR.md](SACCR.md) | SA-CCR exposure at default | `saccr-trade` |
 | 3 | [COLL.md](COLL.md) | collateral values | `collateral-balance` (account), `collateral-holding` |
 | 4 | [MC.md](MC.md) | the expected margin call beside the actual one | `margin-call` |
-| 5 | [EXPOSURE_GUIDE.md](../../guides/EXPOSURE_GUIDE.md) | EE, EPE, EEPE, PFE from simulated paths | `simulation-run`, `exposure-path` |
+| 5 | [EXPOSURE_GUIDE.md](../../../modules/banking/guides/EXPOSURE_GUIDE.md) | EE, EPE, EEPE, PFE from simulated paths | `simulation-run`, `exposure-path` |
 | 6 | [LIM.md](LIM.md) | limit usage, headroom, pre-deal check | `credit-limit` |
 | 7 | [GRP.md](GRP.md) | connected groups and their usage | `counterparty-group`, connection rules |
 | 8 | [CVA.md](CVA.md) | CVA, DVA, FVA, BA-CVA | none (reads market data and EXP) |
 | 9 | [WWR.md](WWR.md) | wrong-way risk | `credit-path` (optional) |
 
 The shared rules of every contract are in [README.md](../../contracts/README.md). Where a rule is the same as VaR's (scope grammar, captures,
-provenance, entitlements, the reactive connector), this page refers to [VAR_GUIDE.md Part II](../../guides/VAR_GUIDE.md#14-the-contract-at-a-glance) and states only the difference.
+provenance, entitlements, the reactive connector), this page refers to [VAR_GUIDE.md Part II](../../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance) and states only the difference.
 
 **Sources read for this contract (2026-10-25):** `modules/banking/packs/counterparty-risk/contracts/*.contract.yaml`, its `samples/`,
 `data/testdata/counterparty-risk/`, `config/packs/core/core/contracts/counterparty.contract.yaml` and `counterparty-group.contract.yaml`,
@@ -360,7 +360,7 @@ set from the trade columns.
 ### 7.2 On disk
 
 Nothing beyond the lake: the netting-set figures are cheap to rebuild at load (a date of 1,000,000 trades loads in seconds). The
-heavy per-date files of the counterparty measures are EXP's path matrices ([EXPOSURE_GUIDE.md section 26](../../guides/EXPOSURE_GUIDE.md#26-one-date-in-memory-and-the-hot-file)).
+heavy per-date files of the counterparty measures are EXP's path matrices ([EXPOSURE_GUIDE.md section 26](../../../modules/banking/guides/EXPOSURE_GUIDE.md#26-one-date-in-memory-and-the-hot-file)).
 
 ### 7.3 Caching
 
@@ -468,7 +468,7 @@ The pack routes the kind (`routes: { nset-figures: nset-engine }`) and keeps `ne
 
 Every counterparty measure publishes its official end-of-day captures to the read-only results area of the lake
 ([README.md section 11](../../contracts/README.md#11-what-drishti-answers-computed-kinds-the-api-captures), product owner 2026-10-25; VaR's table in
-[VAR_GUIDE.md section 19](../../guides/VAR_GUIDE.md#19-official-end-of-day-results)). For counterparty measures the natural rows are not only hierarchy nodes, so this contract
+[VAR_GUIDE.md section 19](../../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results)). For counterparty measures the natural rows are not only hierarchy nodes, so this contract
 proposes **two tables per measure**, the same for all nine counterparty contracts:
 
 | Table | Rows per business date | Who may read the folder |

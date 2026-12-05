@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Rows limited by ``drishti.var.max-parts`` say so in a real browser (docs/guides/VAR_GUIDE.md section 27a.4): on the market-risk pack's
+"""Rows limited by ``drishti.var.max-parts`` say so in a real browser (modules/banking/guides/VAR_GUIDE.md section 27a.4): on the market-risk pack's
 committed VaR data, served with ``max-parts`` set to 3, a desk's contributions by position list the 3 largest positions and the line above
 the table says "3 of N positions shown (the largest by gross size); totals are over all N", N being the answer's ``total``; the totals
 row is the answer's sums over all N. Skipped when Playwright, Chromium, the built server jar or a JDK is missing."""

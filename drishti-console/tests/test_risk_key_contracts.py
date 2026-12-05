@@ -78,7 +78,7 @@ def test_the_contract_names_every_risk_reader():
     assert pages - named == set(), f"a risk page script the key contract does not name (add it to contracts/risk_keys.yaml): {sorted(pages - named)}"
     for r in named:
         assert (JS / r).is_file() or (ROOT / r).is_file(), f"{r}: no such reader file"
-    for tool in ("tools/varcli.py", "tools/expcli.py", "tools/simmcli.py"):
+    for tool in ("modules/banking/tools/varcli.py", "modules/banking/tools/expcli.py", "modules/banking/tools/simmcli.py"):
         assert tool in named, tool
 
 

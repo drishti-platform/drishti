@@ -433,7 +433,7 @@ The connector answers what the Delta connector answers on the same rows (`Iceber
   EE, PFE and EPE equal to the cent to Delta; intraday batches and the Kafka PV stream are Iceberg appends.
 - **Official results in Iceberg**: `drishti.var.official.format: iceberg` (and `drishti.ccr.exposure.official.format`) write append-only
   official tables kept seven years, read back through this connector over `domain: risk-results`
-  ([VAR_GUIDE.md section 19](../../docs/guides/VAR_GUIDE.md#19-official-end-of-day-results)).
+  ([VAR_GUIDE.md section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results)).
 
 ## Scale and memory
 

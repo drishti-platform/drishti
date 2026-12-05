@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* The VaR screen's layout (docs/guides/VAR_GUIDE.md section 3.1; the approved mock-up docs/lenses/mockups/var-layout/A.html). One thing:
+/* The VaR screen's layout (modules/banking/guides/VAR_GUIDE.md section 3.1; the approved mock-up docs/lenses/mockups/var-layout/A.html). One thing:
 
    - the baskets in two searchable drop-downs in the toolbar: System baskets (the bank's, kept in Drishti's basket store: VAR_GUIDE.md
      section 5.7) and My baskets (the baskets saved, mine and those shared with me). Each is a button that opens a popup with a

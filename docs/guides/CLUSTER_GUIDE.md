@@ -783,7 +783,7 @@ coordinators about 650 a second at peak, about 330 sustained with half kept free
 
 VaR sharding spreads each business date's position rows over the members, so adding a server lowers each member's disk and page cache.
 It is built and **off by default**. The full measure-side description (what is sharded, the partial and the combine, horizons, intraday,
-official records) is in the [VaR guide](VAR_GUIDE.md); the operator's facts are also in
+official records) is in the [VaR guide](../../modules/banking/guides/VAR_GUIDE.md); the operator's facts are also in
 [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md); how placement works inside is
 [ARCHITECTURE.md](../architecture/ARCHITECTURE.md). Exposure runs on one server.
 
@@ -2107,7 +2107,7 @@ server: a sharded cluster divides the hot files, page cache and loads among memb
   memory bandwidth (about 55 to 70 GB/s on 24 threads). Any scope's bits are the same whatever the core count. On a shard owner give VaR every
   core and turn BI off; on a coordinator that serves BI, half the cores.
 - **A date's first open** decodes its files on `drishti.var.read.threads` (half the cores, at most 8), bounded by `drishti.var.read.buffer-mb`
-  (64 MB); the date is the same to the bit ([VAR_GUIDE.md](VAR_GUIDE.md)).
+  (64 MB); the date is the same to the bit ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md)).
 - **Pools and read slots:** requests and fetches on virtual threads (a fetch cut at `drishti.sources.fetch-timeout`); panel binding on
   `drishti.engine.bind-parallelism` (0: a thread a core); Delta reads `max-concurrent-reads` 16 and `max-queued-reads` 4,096; BI queries
   `drishti.bi.query.max-concurrent` 8 and `max-concurrent-per-user` 3, DuckDB `drishti.bi.query.threads` 2 and `memory-limit` 768 MB; BI runs

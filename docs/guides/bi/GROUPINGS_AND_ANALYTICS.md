@@ -571,7 +571,7 @@ The code: `kernel/drishti-engine/.../source/derived/DerivedKind.java` (grouping,
 ### 20. The correlation engine
 
 `CORR` is not a grouping: it needs statistics over aligned time series, which a derived page cannot do. It is a **reactive connector**
-with a Java engine in the server's own process (the pattern of VaR's `var-result`, [VAR_GUIDE.md Part III](../VAR_GUIDE.md#24-where-the-engine-lives)):
+with a Java engine in the server's own process (the pattern of VaR's `var-result`, [VAR_GUIDE.md Part III](../../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives)):
 
 ```yaml
 # modules/market-data/packs/market-data/pack.yaml (written by tools/packgen/banking/make_packs.py from corr_kinds.py)
@@ -1253,6 +1253,6 @@ Further: [guide section 23](#23-the-retirement-guard).
 
 - The [groupings and analytics guide](GROUPINGS_AND_ANALYTICS.md): every column and formula, and the reconciliation with the
   retired pages ([section 18](#18-reconciliation-stored-against-computed)).
-- [The VaR tutorial, Part A](../VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade) and [the exposure tutorial](../EXPOSURE_GUIDE.md): the same rule (computed,
+- [The VaR tutorial, Part A](../../../modules/banking/guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade) and [the exposure tutorial](../../../modules/banking/guides/EXPOSURE_GUIDE.md): the same rule (computed,
   never stored) for VaR and exposure.
 - The data contracts of every command: [docs/contracts/packs/](../../contracts/packs/README.md).

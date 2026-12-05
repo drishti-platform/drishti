@@ -474,7 +474,7 @@ intro:
       TRADE_DATE: The trade's trade date
     position:
       _: |-
-        A position Drishti derives from the trades when it loads a date, by the pack's positions: rules (docs/guides/VAR_GUIDE.md section 15.6): served from the VaR engine by the var-positions connector, never stored
+        A position Drishti derives from the trades when it loads a date, by the pack's positions: rules (modules/banking/guides/VAR_GUIDE.md section 15.6): served from the VaR engine by the var-positions connector, never stored
       POSITION_ID: |-
         POS-<book>~<security> for securities and listed products (fungible: the trades net), POS-<book>~<trade> for an OTC trade
       POSITION_RULE: 'securities, listed or otc: the rule that keyed it'
@@ -484,7 +484,7 @@ intro:
       TRADES: Each trade's signed quantity, direction, PV, product and counterparty
     system-basket:
       _: |-
-        A system basket: one of the bank's own baskets (PORT <id>), kept in Drishti's basket store, never read from data (docs/guides/VAR_GUIDE.md section 5.7): a hierarchy node, a rule over the positions' columns, or a basket of positions and trades; served by the var-system-baskets connector. System baskets may overlap; their VaR is computed when asked
+        A system basket: one of the bank's own baskets (PORT <id>), kept in Drishti's basket store, never read from data (modules/banking/guides/VAR_GUIDE.md section 5.7): a hierarchy node, a rule over the positions' columns, or a basket of positions and trades; served by the var-system-baskets connector. System baskets may overlap; their VaR is computed when asked
       TYPE: HIERARCHY, RULE or BASKET
       DEFINITION: NODE (a hierarchy node), RULE (a condition) or MEMBERS (positions and trades)
       VALID_TO: |-
@@ -516,11 +516,11 @@ intro:
       per live position or trade over the window's historical scenario days, the scenario set and the VaR limits of the hierarchies' nodes and of the system
       baskets (`var-limit`). The system baskets themselves (`PORT <id>`: a hierarchy node, a rule or a basket) are kept in Drishti's basket
       store, not data: the demo's are this pack's seed, `seeds/system-baskets.yaml`, imported once at a demo's first start
-      ([VAR_GUIDE.md section 5.7](../../../../docs/guides/VAR_GUIDE.md#57-system-baskets)). The hierarchies themselves are configured in this pack's `hierarchies:` block (any
+      ([VAR_GUIDE.md section 5.7](../../../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)). The hierarchies themselves are configured in this pack's `hierarchies:` block (any
       number): MGMT (`DIVISION > DESK > TT_BOOK`), LEGAL (`LEGAL_ENTITY > DESK > TT_BOOK`) and the limit letters LL (`LIMIT_LETTER > DESK`),
-      each built by the server from the trades' promoted columns ([VAR_GUIDE.md section 15.14](../../../../docs/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns)). Value at risk is never stored: the VaR explorer (`VAR DESK DESK-RATES <GO>`,
-      [VAR_GUIDE.md section 3](../../../../docs/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)) computes VaR, ES and contributions for any set of these trades, the system basket
+      each built by the server from the trades' promoted columns ([VAR_GUIDE.md section 15.14](../../../../modules/banking/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns)). Value at risk is never stored: the VaR explorer (`VAR DESK DESK-RATES <GO>`,
+      [VAR_GUIDE.md section 3](../../../../modules/banking/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)) computes VaR, ES and contributions for any set of these trades, the system basket
       and position pages (`PORT <id>`, `POS <id>`) show the engine's figures computed as they open, and each business date's official figures
       are the engine's end-of-day captures. Positions are Drishti's: derived from the trades by this pack's `positions:` rules (securities by
-      book and security, listed by book and contract, OTC one per trade) when a date loads ([VAR_GUIDE.md Part II](../../../../docs/guides/VAR_GUIDE.md#14-the-contract-at-a-glance)).
+      book and security, listed by book and contract, OTC one per trade) when a date loads ([VAR_GUIDE.md Part II](../../../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance)).
       There is no stored `var` (VAR-<desk>) or `var-node` kind: `VAR VAR-COMM` opens the explorer at `DESK:COMM`.

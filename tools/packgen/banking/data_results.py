@@ -144,7 +144,7 @@ def credit_results(trades: dict, docs: dict) -> None:
             by_asset[t["assetClass"]] += t["mtm"]
         tag = ns[3:]
         docs["netting-set"][ns] = {
-            # no exposure figure (EE peak, PFE peak, profile): the exposure engine computes them from the paths (docs/guides/EXPOSURE_GUIDE.md
+            # no exposure figure (EE peak, PFE peak, profile): the exposure engine computes them from the paths (modules/banking/guides/EXPOSURE_GUIDE.md
             # section 22, retired in 2.9.0); the limit's utilisation and the CVA (parked, stored) still read this generator's profile
             # no UTILISATION (decision 13: its formula is not known to the source, F8); COLLATERAL is the balance's net after haircut (F3)
             "nettingSetId": ns, "tradeCount": len(members), "netMtm": net, "collateral": held - posted,
@@ -252,7 +252,7 @@ def market_results(trades: dict, docs: dict) -> None:
         contrib = {b: book_var(books[b]) for b in sorted(bl)}
         var99 = round(math.sqrt(fsum(v * v for v in contrib.values())) * 0.85)
         limit = round(var99 * r.uniform(1.25, 1.8), -4)
-        # the retired stored VaR (the var kind, 2.8.0: VaR is the engine's, docs/guides/VAR_GUIDE.md section 21) drew the desk's P&L
+        # the retired stored VaR (the var kind, 2.8.0: VaR is the engine's, modules/banking/guides/VAR_GUIDE.md section 21) drew the desk's P&L
         # series from this generator: the draws stay so every other result keeps its numbers
         for _ in days:
             r.gauss(0, 1)

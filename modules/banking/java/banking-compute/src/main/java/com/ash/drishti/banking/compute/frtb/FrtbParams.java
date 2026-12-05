@@ -35,7 +35,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The FRTB-SA parameters (docs/guides/FRTB_SA_GUIDE.md section 4): the two files of the market-risk pack ({@code capital/frtb-sa-sbm.yaml},
+ * The FRTB-SA parameters (modules/banking/guides/FRTB_SA_GUIDE.md section 4): the two files of the market-risk pack ({@code capital/frtb-sa-sbm.yaml},
  * MAR21; {@code capital/frtb-sa-drc-rrao.yaml}, MAR22 and MAR23), read and checked once. A value missing or out of its range refuses the
  * files with the list of what is wrong. Each answer names the regimes, versions and the SHA-256 of the two files' bytes; overrides (the
  * playground's {@code param.<path>=<value>}) are applied to the parsed tree and mark every figure they touch as not the regulatory one.

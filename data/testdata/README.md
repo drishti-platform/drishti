@@ -235,8 +235,8 @@ rules (mode replace).
 
 ## The VaR engine's data (market-risk, dated by its files)
 
-Nine more market-risk folders feed the VaR engine ([VaR guide, Part II](../../docs/guides/VAR_GUIDE.md#part-ii--the-data-contract),
-[the explorer](../../docs/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)). They are written by `tools/packgen/var/make_var_data.py` (which
+Nine more market-risk folders feed the VaR engine ([VaR guide, Part II](../../modules/banking/guides/VAR_GUIDE.md#part-ii--the-data-contract),
+[the explorer](../../modules/banking/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)). They are written by `tools/packgen/var/make_var_data.py` (which
 `make_testdata.py` runs) from the trades and desks above, and are **dated by their files** (`dated-by: BUSINESS_DATE` in
 `testdata.yaml`: each document's `BUSINESS_DATE` is its file's date): no snapshot and changes, `lake demo` loads each folder in one run,
 every date under its file's (or tar folder's) date, moved with the other business dates.
@@ -274,7 +274,7 @@ the engine computes them. `python3 tools/packgen/var/make_var_data.py --check` s
 
 ## The exposure engine's data (counterparty-risk, dated by its files)
 
-Two counterparty-risk folders feed the exposure engine ([EXPOSURE_GUIDE.md](../../docs/guides/EXPOSURE_GUIDE.md)). They are written by
+Two counterparty-risk folders feed the exposure engine ([EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md)). They are written by
 `tools/packgen/ccr/make_ccr_data.py` (which `make_testdata.py` runs) from the netting sets above, and are **dated by their files** (`simulation-run.<date>.jsonl.gz`, `exposure-path.tar` of `exposure-path/<date>/` parts),
 as the VaR folders are: `lake demo` loads each in one run into the risk lake's domain (`risk/`), moving the run id, the grid dates and the
 rows' ids with the business dates. 6.0 MB in all (2.9.2).

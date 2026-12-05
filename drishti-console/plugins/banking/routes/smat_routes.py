@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The scenario matrix (2.9.7, docs/guides/VAR_GUIDE.md section 3.9; the approved mock-up scenario-matrix-B): ``SMAT <id> [N] <GO>``
+"""The scenario matrix (2.9.7, modules/banking/guides/VAR_GUIDE.md section 3.9; the approved mock-up scenario-matrix-B): ``SMAT <id> [N] <GO>``
 opens ``/smat?id=<id>&days=N``, one trade, position or VaR node's scenario P&L (rows, by historical day) across its last N business
 dates (columns, 20 when N is not given; at most ``drishti.var.smat.max-days`` on the server, 60). The page is a shell:
 plugins/banking/static/js/drishti_scenario-matrix.js fills it from ``/api/smat/matrix``, which asks the server's VaR engine (``/api/v1/risk/var/matrix``) as the

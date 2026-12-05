@@ -63,6 +63,6 @@ In the UI: **Admin → Data loads** (inbox, outbox, failed, lakes, feeds).
 
 ## Where the depth is
 
-[BANK_DATA_GUIDE.md](../guides/BANK_DATA_GUIDE.md) (the bank's files), [WORLD_DATA_GUIDE.md](../guides/WORLD_DATA_GUIDE.md)
+[BANK_DATA_GUIDE.md](../../modules/banking/guides/BANK_DATA_GUIDE.md) (the bank's files), [WORLD_DATA_GUIDE.md](../guides/WORLD_DATA_GUIDE.md)
 (the public feeds), [DATA_GUIDE.md](../guides/DATA_GUIDE.md) and [DATA_LAKE_GUIDE.md](../guides/DATA_LAKE_GUIDE.md) (the
 inbox, lakes, `.ready` files), [CLI_REFERENCE.md](../guides/CLI_REFERENCE.md) (every command).

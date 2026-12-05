@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""What the stand-in pricing system's scripts share (docs/guides/VAR_GUIDE.md section 15.12, "Producing P&L vectors and scenario PVs").
+"""What the stand-in pricing system's scripts share (modules/banking/guides/VAR_GUIDE.md section 15.12, "Producing P&L vectors and scenario PVs").
 
 The rows a pricing system sends are the contract: one JSON object per line (JSONL, UTF-8; ``.jsonl``, or ``.jsonl.gz`` with
 ``--gzip``), each with exactly the fields of its kind's contract (``modules/banking/packs/market-risk/contracts/{scenario-pv,pnl-vector,
@@ -238,7 +238,7 @@ def id_field(r: dict) -> str:
 # ---------------------------------------------------------------------------------------------------------------- intraday updates
 
 class Updates:
-    """The day's intraday updates (docs/guides/VAR_GUIDE.md section 8.4), batch after batch, the same for a seed: amended trades (their
+    """The day's intraday updates (modules/banking/guides/VAR_GUIDE.md section 8.4), batch after batch, the same for a seed: amended trades (their
     quantity, and so every PV, moved by a factor of 0.8 to 1.2), new trades (a copy of a live trade in its book, a new id in its
     system's range) and cancels (``TRADE_STATUS: CANCELLED``, the vector null), each row marked ``RUN_KIND: INTRADAY`` with its batch's
     ``BATCH_ID`` and a ``COMPUTED_AT`` after the morning run's. A trade's update is sent as scenario PVs when its system is in
@@ -354,7 +354,7 @@ def mix_of(text: str) -> dict[str, int]:
 # ---------------------------------------------------------------------------------------------------------------- what the engine shows
 
 def expected(morning_rows: dict[str, list[dict]], intraday_rows: list[dict], business_date: str) -> dict[str, list[float]]:
-    """What the VaR engine should show after the morning run and every intraday row (docs/guides/VAR_GUIDE.md section 8.4): per scope
+    """What the VaR engine should show after the morning run and every intraday row (modules/banking/guides/VAR_GUIDE.md section 8.4): per scope
     (``BANK`` and ``DESK:<id>``), the USD P&L under each scenario: each live trade's USD P&L (a P&L vector as sent; scenario PVs through
     ``engine_pnl`` with the supplied scenario FX), the latest intraday row per trade by ``COMPUTED_AT`` replacing it (an equal one keeps
     the first; one before the morning run ignored), a cancel removing it."""

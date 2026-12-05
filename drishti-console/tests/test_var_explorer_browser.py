@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The VaR explorer in a real browser (docs/guides/VAR_GUIDE.md section 3), over the market-risk pack's committed VaR
+"""The VaR explorer in a real browser (modules/banking/guides/VAR_GUIDE.md section 3), over the market-risk pack's committed VaR
 data built into a scratch lake (lake demo --only market-risk/<the VaR kinds>) and served by its Delta connector, the demo connector OFF:
 
 - VAR DESK DESK-RATES <GO> opens the explorer on the desk; the bank, a division, the desk, a book, a position and a trade each move every
@@ -196,7 +196,7 @@ def test_the_command_opens_the_desk_and_a_drill_from_bank_to_trade_stays_in_plac
 
 
 def test_the_limit_letters_tree_a_letter_its_desk_and_a_trade(trade_stack, browser):
-    """2.9.5 (docs/guides/VAR_GUIDE.md section 15.14): the selector lists the date's hierarchies by title (the pack's MGMT, LEGAL and LL);
+    """2.9.5 (modules/banking/guides/VAR_GUIDE.md section 15.14): the selector lists the date's hierarchies by title (the pack's MGMT, LEGAL and LL);
     LL is kept in the link; a letter carries its limit bar; a drill from the letter to its desk node to a position and a trade stays in
     place; LL:<letter> in the scope box is the letter's node."""
     pg = open_var(browser, str(trade_stack), "/var?scope=BANK")

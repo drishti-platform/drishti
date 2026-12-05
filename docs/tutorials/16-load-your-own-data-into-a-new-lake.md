@@ -536,7 +536,7 @@ A failed batch, the same call through REST, the history on the command line, the
 
 - [Tutorial 13 · One file per lake](13-one-file-per-lake.md) and [tutorial 14 · Load files with the data inbox](14-load-files-with-the-data-inbox.md): the next two on the same lake.
 - [The data lake and data load guide](../guides/DATA_LAKE_GUIDE.md): sizing a real day (section 9), modes and repeats (section 5), a lake in S3 or Iceberg, reading an existing Databricks lakehouse (section 10).
-- [The VaR tutorial, Part A](../guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade): VaR from the bank to a trade, now on your own scenario PVs.
+- [The VaR tutorial, Part A](../../modules/banking/guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade): VaR from the bank to a trade, now on your own scenario PVs.
 - Wire your own job: [DATA_GUIDE.md](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed) section 11 has copy-ready recipes; make a token with only `loads:write` for it ([Permissions](../guides/DATA_GUIDE.md#10-permissions)).
 - [The reports tutorial, Part E](../guides/bi/DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): alerts on numbers in full.
 - [Data guide, section 1](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed): the data-load signal each load sends, expectations and late data.

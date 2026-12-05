@@ -14,7 +14,7 @@
 
 """Writes the banking packs' READMEs (modules/<module>/packs/<pack>/README.md) from pack.yaml, the samples, the Sutras and the
 contracts, so they cannot drift from what the packs contain. Each pack's story (an overview, the product catalogue, the market-data
-catalogue, the cross-pack data model) is a section of a feature guide since i7k (docs/guides/BANK_DATA_GUIDE.md, VAR_GUIDE.md,
+catalogue, the cross-pack data model) is a section of a feature guide since i7k (modules/banking/guides/BANK_DATA_GUIDE.md, VAR_GUIDE.md,
 EXPOSURE_GUIDE.md).
 
     python3 tools/packgen/banking/make_docs.py            write the READMEs

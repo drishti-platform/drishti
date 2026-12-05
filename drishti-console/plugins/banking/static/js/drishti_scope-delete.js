@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* Deleting a saved VaR basket (an ad-hoc scope kept by name, docs/guides/VAR_GUIDE.md section 3.5), shared by the VaR explorer's
+/* Deleting a saved VaR basket (an ad-hoc scope kept by name, modules/banking/guides/VAR_GUIDE.md section 3.5), shared by the VaR explorer's
    Ad-hoc scopes list and Admin -> Ad-hoc scopes. One modal dialog names the basket, its owner and whom it is shared with (they lose it
    too), says captures of it are kept, and, for an administrator deleting someone else's, takes an optional reason (the audit log and the
    owner's inbox carry it). It sends DELETE /m/banking/api/var/baskets/<owner>/<name>?version=<the version shown> so a basket changed meanwhile is

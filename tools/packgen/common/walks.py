@@ -252,7 +252,7 @@ STATIC_ON_PURPOSE = {
     "shipment": "the ETA delay is a single reading; the route and milestones are a record of what has happened",
 }
 
-# Fields a kind leaves alone while it ticks (documented in docs/guides/BANK_DATA_GUIDE.md section 9).
+# Fields a kind leaves alone while it ticks (documented in modules/banking/guides/BANK_DATA_GUIDE.md section 9).
 STATIC_FIELDS = {
     "bond": "the coupon schedule is fixed by the terms",
     "equity": "the 60-day bars before today are history",

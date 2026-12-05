@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The VaR page's Horizon and Confidence (2.9.7, docs/guides/VAR_GUIDE.md section 18.6; the approved mock-up var-horizon-picker), in a
+"""The VaR page's Horizon and Confidence (2.9.7, modules/banking/guides/VAR_GUIDE.md section 18.6; the approved mock-up var-horizon-picker), in a
 real browser over the market-risk pack's committed VaR data built into a scratch lake, the demo connector off:
 
 - the header's Horizon (1-day, 10-day √10, 10-day sum), Confidence and ES beside the Reporting currency; each choice redraws every

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# Planned data contract of the risk-type-map input (proposed command RTYP): docs/guides/REGULATORY_VAR_REPORTING.md section 7.
+# Planned data contract of the risk-type-map input (proposed command RTYP): modules/banking/guides/REGULATORY_VAR_REPORTING.md section 7.
 kind: risk-type-map
 mnemonic: RTYP
 pack: market-risk
@@ -25,7 +25,7 @@ description: 'Which regulatory risk type each trade belongs to, for VaR by risk 
   exchange, commodity) and its diversification line in the annual report, the US 217.212 disclosures and Pillar 3. A mapping names a
   hierarchy node, a product type or a single trade; the most specific wins (trade, then product type, then node). Each trade then
   belongs wholly to one risk type: the risk type''s VaR is the VaR of its trades and diversification is the total less the sum of the
-  risk types. Planned: no command, no data and no engine reads it yet (docs/guides/REGULATORY_VAR_REPORTING.md sections 4.5 and 7).'
+  risk types. Planned: no command, no data and no engine reads it yet (modules/banking/guides/REGULATORY_VAR_REPORTING.md sections 4.5 and 7).'
 source: The bank's market risk methodology team (a reference table kept with the risk hierarchies)
 grain: One row per mapped scope (a node, a product type or a trade) and validity start, keyed by MAP_ID (RTM-<SCOPE_TYPE>-<SCOPE_ID>-<VALID_FROM>).
 key:

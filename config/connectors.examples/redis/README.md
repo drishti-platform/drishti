@@ -100,4 +100,4 @@ other two off. Over TLS, see `config/connectors.examples/other/redis-tls.yaml`.
 ## See also
 
 - [The Redis connector](../../../plugins/drishti-plugin-redis/README.md) and the [redis connector README](../../../plugins/drishti-plugin-redis/README.md).
-- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../docs/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).

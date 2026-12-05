@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What the exposure explorer shows beside a scope's figures (docs/guides/EXPOSURE_GUIDE.md section 3): where the scope sits (the bank,
+ * What the exposure explorer shows beside a scope's figures (modules/banking/guides/EXPOSURE_GUIDE.md section 3): where the scope sits (the bank,
  * a legal entity, a counterparty, a netting set, a trade) for the breadcrumb; a counterparty's stored credit limit and the peak PFE it
  * is set on (read as the limits system stores it: LIM stays parked); a netting set's collateral terms, what it holds and what the
  * collateral takes off the exposure at the peak; a trade's own attributes; each tree node's EE sparkline; the path fan of a scope (its

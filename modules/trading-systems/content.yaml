@@ -14,5 +14,5 @@
 
 # The repository content the package brings in (not packed itself): the feature guides its Help names.
 copy:
-- from: ../../docs/guides/BANK_DATA_GUIDE.md
+- from: ../../modules/banking/guides/BANK_DATA_GUIDE.md
   to: guides/BANK_DATA_GUIDE.md

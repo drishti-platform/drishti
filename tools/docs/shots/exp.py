@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the exposure guide (docs/guides/EXPOSURE_GUIDE.md section 3, the explorer screen by screen), written to
+"""Pictures of the exposure guide (modules/banking/guides/EXPOSURE_GUIDE.md section 3, the explorer screen by screen), written to
 docs/guides/img/exp/, over the demo lake's exposure run (see _exp.py). Run it on its own (it builds its own lake and starts its own
 scratch server and console):
 

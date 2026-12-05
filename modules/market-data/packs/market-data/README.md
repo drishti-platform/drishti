@@ -892,5 +892,5 @@ The same with the Python you run Drishti with: `python3 tools/drishti.py feed ru
 
 ## See also
 
-- [How to use the market-data pack](../../../../docs/guides/BANK_DATA_GUIDE.md#market-data-pack): what it holds, its screens and a walk-through, in BANK_DATA_GUIDE.md.
+- [How to use the market-data pack](../../../banking/guides/BANK_DATA_GUIDE.md#market-data-pack): what it holds, its screens and a walk-through, in BANK_DATA_GUIDE.md.
 - [Packs](../../../../docs/guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) and the [pack developer's guide](../../../../docs/guides/BUILD_GUIDE.md) (the README standard).

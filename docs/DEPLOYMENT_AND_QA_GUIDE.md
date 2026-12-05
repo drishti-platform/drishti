@@ -1322,8 +1322,8 @@ the other lakes listed empty.
 **In the UI.** Type `VAR BANK` in the command line (or **Risk → VaR explorer**) and press Enter: the bank's historical VaR and expected
 shortfall, the scope tree with every node's figure and limit bar, the P&L path. Then `VAR DESK RATES`: one desk, the tree below it with a
 breadcrumb up. **Explain ›** on a row or on the VaR tile opens how the figure was built; **Why it moved** compares it with the previous
-day (or a week, a month end, a date you pick) in steps that add up ([VAR_GUIDE.md section 3.2](guides/VAR_GUIDE.md#32-the-screen),
-[section 3.11](guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained)).
+day (or a week, a month end, a date you pick) in steps that add up ([VAR_GUIDE.md section 3.2](../modules/banking/guides/VAR_GUIDE.md#32-the-screen),
+[section 3.11](../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained)).
 
 ![VAR BANK: the bank's VaR, its hierarchy and the P&L path](img/deploy/06-var-bank.jpg)
 
@@ -1346,7 +1346,7 @@ VAR BANK  ·  Drishti Bank  ·  node  ·  2026-12-04
 
 The date is the demo lake's last business date (the day it was built, here 2026-12-04); the VaR and ES do not move with it. The trade and position counts and the limit use follow the exposure the lake was built with.
 
-The figures and how they are computed: [VAR_GUIDE.md](guides/VAR_GUIDE.md).
+The figures and how they are computed: [VAR_GUIDE.md](../modules/banking/guides/VAR_GUIDE.md).
 
 ### 9.6a VaR on the engine
 
@@ -1385,7 +1385,7 @@ Then **Counterparties → Pre-deal check** (or `PREDEAL`): a proposed trade chec
 
 ![The pre-deal check](img/deploy/09-predeal.jpg)
 
-Details: [EXPOSURE_GUIDE.md](guides/EXPOSURE_GUIDE.md).
+Details: [EXPOSURE_GUIDE.md](../modules/banking/guides/EXPOSURE_GUIDE.md).
 
 ### 9.8 A BI report and the MR cube
 
@@ -1573,7 +1573,7 @@ data inbox ([12.2](#122-put-the-data-in-place)). The date answers again at once 
 captured again. `lake undo` cannot bring back a deleted date (it works on the rows of one load, and those rows are gone).
 
 More: [DATA_LAKE_GUIDE.md section 5.8](guides/DATA_LAKE_GUIDE.md#58-delete-business-dates),
-[VAR_GUIDE.md section 15.8](guides/VAR_GUIDE.md#158-cadence-delivery-and-the-load-signal),
+[VAR_GUIDE.md section 15.8](../modules/banking/guides/VAR_GUIDE.md#158-cadence-delivery-and-the-load-signal),
 [CLI_REFERENCE.md section 7.15](guides/CLI_REFERENCE.md#715-lake-delete-whole-business-dates-out-of-a-table).
 
 ### 9.15 GenUI: boards and Ask (optional)
@@ -2011,7 +2011,7 @@ antivirus scanning `data`).
 | another system's files | `--source-dir <folder> --system calypso --files-only` |
 | some datasets only | `--only trades/calypso,trades/murex --as-of <the lakes' last date>` |
 | one system in Iceberg, the others in Delta | `--store endur=delta --store calypso=iceberg` (`--store all=iceberg` for every system) |
-| your bank's names instead of the demo's | edit `config\demo\names.yaml`, then `--only core/legal-entity,market-risk/pnl-history --as-of <date>` ([BANK_DATA_GUIDE.md › 9.14 Your bank's names](guides/BANK_DATA_GUIDE.md#914-your-banks-names)) |
+| your bank's names instead of the demo's | edit `config\demo\names.yaml`, then `--only core/legal-entity,market-risk/pnl-history --as-of <date>` ([BANK_DATA_GUIDE.md › 9.14 Your bank's names](../modules/banking/guides/BANK_DATA_GUIDE.md#914-your-banks-names)) |
 | a running server told at once | `--server http://<host>:18480` with a `loads:write` token in `DRISHTI_TOKEN` (or `--token-file`) |
 
 **By hand, one file:**

@@ -286,7 +286,7 @@ has illustrative figures rounded from public figures, not for reporting. A sampl
 (*Admin, Packs, Hide samples from business users* or *from everyone*).
 
 **VaR in BI.** The sample report **Market risk: VaR** (model `market-risk-var`) reads the official end-of-day VaR the server publishes
-([VAR_GUIDE.md section 19](../VAR_GUIDE.md#19-official-end-of-day-results)), served by the market-risk pack as the read-only kind
+([VAR_GUIDE.md section 19](../../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results)), served by the market-risk pack as the read-only kind
 `var-official` (connector `var-results`). The table `market_risk_var_official` holds every result version; `market_risk_var_latest` keeps the
 latest version of each node and date, and the model reads that one. VaR is not additive, so no measure sums it: `VaR 99%` and `ES 97.5%` are
 `max()` of a node's one row (over several nodes, the largest, never a total), and `Bank VaR` and `Bank ES` are the bank node's own figures.
@@ -294,11 +294,11 @@ The report shows the bank's VaR, ES and limit use; VaR by desk and by legal enti
 over time and a desk chosen in a slicer over time; every node with VaR, ES, limit and limit use (over 90% in red). Every figure says what it
 is: `nodes.HORIZON` (`1D`), `nodes.METHOD`, and the measures **VaR confidence** and **ES confidence**; put `nodes.HORIZON` on a slicer to keep
 a 1-day figure apart from a 10-day one. A 10-day or another-confidence figure is the engine's on demand (`VRES <scope>~horizon=10d~method=sum`,
-[VAR_GUIDE.md section 18.6](../VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)). A node id opens the node in the
+[VAR_GUIDE.md section 18.6](../../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)). A node id opens the node in the
 terminal; `VAR NODE:<id> <GO>` opens the VaR explorer.
 
 **Exposure in BI.** Netting-set and counterparty records store no exposure: the exposure engine computes it and publishes its official
-end-of-day results ([EXPOSURE_GUIDE.md section 20](../EXPOSURE_GUIDE.md#20-official-end-of-day-results)), served as the read-only kind
+end-of-day results ([EXPOSURE_GUIDE.md section 20](../../../modules/banking/guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results)), served as the read-only kind
 `exposure-official-cpty` (command `XOFC`, connector `exposure-results`). The tables `counterparty_exposure_official_netting_sets` and
 `counterparty_exposure_official_counterparties` keep one row type each, the latest version of each scope and date. The models
 `counterparty-exposure` and `trading-risk` read them as two more facts, `set_exposure` and `cpty_exposure`, related to `counterparties.id`:
@@ -1458,7 +1458,7 @@ condition: {type: threshold, op: above, value: 1000000}
 - [USER_GUIDE.md › Scheduled reports](DISTRIBUTION_AND_ALERTS.md#11-the-reports-page-and-scheduled-searches) is the reference for the CSV reports.
 - Tutorial 1, Part C made the search; tutorial 12 told Drishti when the data lands, which is what `after-load` waits for.
 - [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 23](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles): every tile option, alerts on tiles and notifications, the API. [BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 7.1](TABLES_AND_MODELS.md#17-live-tables) is the live-table reference.
-- [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md) and [../guides/BANK_DATA_GUIDE.md section 9](../BANK_DATA_GUIDE.md#9-the-demo-data) say exactly what ticks and how.
+- [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md) and [../guides/BANK_DATA_GUIDE.md section 9](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data) say exactly what ticks and how.
 - [The Notebook tutorial](NOTEBOOK_AND_PYTHON.md): Python in a measure, a visual and a notebook.
 - [BI_GUIDE.md](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments): every rule, setting (`drishti.governance.four-eyes`, `drishti.bi.governance.refuse-breaking`) and error code of this tutorial.
 - [BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads): models, their contract and their versions.

@@ -304,7 +304,7 @@ Each dataset: what it is for, whether it is required and where its sample lives,
 | [`pnl-vector`](#55-pnl-vector-pl-vectors-per-trade) | the MR cube preset: every trade's vector; its columns as dimensions | **one of the two**, per trade | no sample in the demo data | [7.3](#73-the-inputs) |
 | [`scenario-set`](#56-scenario-set-the-scenario-days) | the scenario days of the histogram and the explain | for the MR cube | `market-risk/scenario-set/scenario-set.tar` | — |
 | [`var-limit`](#57-var-limit-var-limits) | `limit()` and `limit_use()` | optional | `market-risk/var-limit/var-limit.*.jsonl.gz` | — |
-| [`position-sensitivity`](#58-position-sensitivity-the-sensitivities) | `dv01()`, `cs01()`, the ladder and the heat map | for the sensitivity measures | `market-risk/position-sensitivity/position-sensitivity.*.jsonl.gz` | [FRTB_SA_GUIDE.md 3](../FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract) |
+| [`position-sensitivity`](#58-position-sensitivity-the-sensitivities) | `dv01()`, `cs01()`, the ladder and the heat map | for the sensitivity measures | `market-risk/position-sensitivity/position-sensitivity.*.jsonl.gz` | [FRTB_SA_GUIDE.md 3](../../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract) |
 | [`risk-factor`](#59-risk-factor-the-factor-dictionary) | each factor's class, tenor and curve for the ladder | for the sensitivity measures | `market-risk/risk-factor/risk-factor.*.jsonl.gz` | — |
 
 The pivot reads any stored kind through its connector ([section 3](PIVOT.md#3-sources-and-fields)); these are the sources the guide's examples
@@ -321,7 +321,7 @@ text fields are the rows and columns, its numbers the measures. The record shows
 ### 5.3 `scenario-pv`: the VaR book's vectors
 
 The source `var` is the VaR engine's book of the date, built from these rows (or `pnl-vector` rows, [VAR_GUIDE.md section
-36](../VAR_GUIDE.md#36-var-data-every-dataset-the-engine-reads)): its text columns (DESK, CURRENCY, PRODUCT_GROUP …) are the fields.
+36](../../../modules/banking/guides/VAR_GUIDE.md#36-var-data-every-dataset-the-engine-reads)): its text columns (DESK, CURRENCY, PRODUCT_GROUP …) are the fields.
 
 - **Data contract:** [`scenario-pv`](../../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv) (SPV), key `SCENARIO_PV_ID`; 40 fields, 28 required; the file [`scenario-pv.contract.yaml`](../../../modules/banking/packs/market-risk/contracts/scenario-pv.contract.yaml).
 - **Example:** [a real record of the test data](../../contracts/packs/market-risk.md#example-market-risk-scenario-pv) (files `data/testdata/market-risk/scenario-pv/scenario-pv-*.tar`).
@@ -389,7 +389,7 @@ cube asked the server for, for each form of `MCUBE`, and checks the preset asks 
 
 **The CCR cube** is *Under construction*: the preset, its word and its door exist, and its page says so; its source, the CCR provider, comes with
 the counterparty engines ([UNDER_CONSTRUCTION.md](../../admin/UNDER_CONSTRUCTION.md), `ccr-cube-preset`). Meanwhile every counterparty's computed exposure is the
-[Exposure explorer](../EXPOSURE_GUIDE.md) (`EXP`).
+[Exposure explorer](../../../modules/banking/guides/EXPOSURE_GUIDE.md) (`EXP`).
 
 A preset whose engine runs on no server of the cluster (the MR cube needs `mr-cube`) is refused in words (`DRS-1020`), like its word.
 
@@ -440,7 +440,7 @@ own trades, never by adding one cell's figure to another's.
 | `svar()` | no | stressed VaR: the cell's scope on the date's stress set (USD), computed scope by scope, for the first `stressed-max-cells` cells of a view |
 | `dv01()` | yes | the cell's GIRR delta sensitivities per basis point, from the position sensitivities |
 | `cs01()` | yes | the cell's credit-spread delta sensitivities |
-| `sbm()` | no | FRTB-SA sensitivities-based capital of the cell's own scope ([FRTB_SA_GUIDE.md](../FRTB_SA_GUIDE.md)), for the first `sbm-max-cells` cells |
+| `sbm()` | no | FRTB-SA sensitivities-based capital of the cell's own scope ([FRTB_SA_GUIDE.md](../../../modules/banking/guides/FRTB_SA_GUIDE.md)), for the first `sbm-max-cells` cells |
 
 **Always exact.** The cube's measures have one name each and no ≈ form: the pivot engine's sketches and its progressive first answer from
 a sample never apply to them; a large view waits for its exact figures, or is refused by the budget with its count.
@@ -470,10 +470,10 @@ engine's position sensitivities. Each input's fields are its data contract; the 
 | Scenario P&L vectors or scenario PVs | `pnl-vector`, `scenario-pv` (+ [`fx-scenario`](../../contracts/packs/market-risk.md#example-market-risk-fx-scenario) ([contract](../../contracts/packs/market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario))) | every trade's vector; its columns (`LEGAL_ENTITY`, `DIVISION`, `DESK`, `TT_BOOK`, `PRODUCT_GROUP`, `PRODUCT_TYPE`, `CURRENCY`, `COUNTERPARTY`, …) as dimensions |
 | Scenario set | `scenario-set` | the scenario days of the histogram and the explain |
 | Hierarchies and VaR limits | the trades' promoted columns, `var-limit` | the hierarchy levels as dimensions (`MGMT.DESK`, `LEGAL.LEGAL-ENTITY`, `LL.LIMIT_LETTER`), `limit()` and `limit_use()` |
-| Position sensitivities and the factor dictionary | `position-sensitivity`, `risk-factor` | `dv01()`, `cs01()`, the ladder and the heat map ([FRTB_SA_GUIDE.md section 3](../FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)) |
+| Position sensitivities and the factor dictionary | `position-sensitivity`, `risk-factor` | `dv01()`, `cs01()`, the ladder and the heat map ([FRTB_SA_GUIDE.md section 3](../../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)) |
 | Official captures and the open dates | the VaR engine | the time-travel slider's stops and the sparklines |
 
-**Positions** are the VaR engine's own ([VAR_GUIDE.md](../VAR_GUIDE.md)). A dimension that is a column of the positions puts a **whole
+**Positions** are the VaR engine's own ([VAR_GUIDE.md](../../../modules/banking/guides/VAR_GUIDE.md)). A dimension that is a column of the positions puts a **whole
 position** in one value, exactly as a `WHERE:` rule selects it, so the cell's scope text selects the same trades.
 
 **The risk class** (`RISK_CLASS`) is derived from each position's product group by configuration (`drishti.cube.mr.risk-classes`): a
@@ -493,7 +493,7 @@ source's **options**:
 | `set` | `normal` (default), `stressed` | the scenario set (stressed: in USD) |
 | `ccy` | `USD` (default), any reporting currency the engine offers | the reporting currency |
 
-The lens is the VaR engine's ([VAR_GUIDE.md section 18.6](../VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)).
+The lens is the VaR engine's ([VAR_GUIDE.md section 18.6](../../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)).
 A name that is not an option is refused in words.
 
 ```json
@@ -562,7 +562,7 @@ red, intensity by size, every cell printed).
 `FRTB-GIRR`: the regulator's vertices), net per bucket, a centre-zero bar (long right, short left), against the bucket's two-sided limit
 when one is configured (`use = max(net / limit, −net / limit)`, **near** from 80%, **breach** over 100%). The **what-if side by side**: add
 a booked trade copied and scaled (`× -1` unwinds it); every row of the view's first row dimension and the total, before, after and the change
-(the Java what-if on each row's scope, [VAR_GUIDE.md section 8.2](../VAR_GUIDE.md#82-the-what-if-the-java-engine)), a materially changed row
+(the Java what-if on each row's scope, [VAR_GUIDE.md section 8.2](../../../modules/banking/guides/VAR_GUIDE.md#82-the-what-if-the-java-engine)), a materially changed row
 outlined. **Explain the move** of the last cell clicked, or of the view's scope.
 
 A grid is configuration: each bucket `label: from-to` in years, starting where the last ended (a gap or an overlap is refused in words);
@@ -680,7 +680,7 @@ The environment and the token are those of [Pivot, Before you start](PIVOT.md#be
 
 **Part C · The MR cube: desks by risk class, with the right totals.**
 
-- The server and console running with the demo risk lake ([the VaR tutorial, Part A](../VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade)): `VAR BANK <GO>` answers.
+- The server and console running with the demo risk lake ([the VaR tutorial, Part A](../../../modules/banking/guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade)): `VAR BANK <GO>` answers.
 - The engines `var`, `pivot` and `mr-cube` on (Admin → Engines; `mr-cube` is on by default). For step 26, `sensitivities` and `frtb-sa` on too.
 
 ### What you will learn

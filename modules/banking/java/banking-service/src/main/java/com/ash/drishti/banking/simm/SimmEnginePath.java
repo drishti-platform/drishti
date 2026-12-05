@@ -542,7 +542,7 @@ public class SimmEnginePath {
         m.put("parametersDir", "the lake table of kind simm-parameters (config/engines/ccr.yaml), " + d);
         m.put("default", dv.isBlank() ? null : dv);
         m.put("versions", rows);
-        m.put("licence", "ISDA's SIMM parameters are licensed: " + com.ash.drishti.common.Branding.name("the product") + " ships none; the bank installs one file a version (docs/guides/SIMM_GUIDE.md section 4)");
+        m.put("licence", "ISDA's SIMM parameters are licensed: " + com.ash.drishti.common.Branding.name("the product") + " ships none; the bank installs one file a version (modules/banking/guides/SIMM_GUIDE.md section 4)");
         m.put("path", "engine");
         return m;
     }

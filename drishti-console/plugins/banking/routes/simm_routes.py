@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""ISDA SIMM in the console (docs/guides/SIMM_GUIDE.md sections 7 to 9): ``SIMM <GO>`` opens the SIMM screen (the decided mock-up A, every
+"""ISDA SIMM in the console (modules/banking/guides/SIMM_GUIDE.md sections 7 to 9): ``SIMM <GO>`` opens the SIMM screen (the decided mock-up A, every
 netting set with its IM to collect and post and the selected one's breakdown beside, with C, the margin against the counterparty's call,
 as its second tab); ``SIMM <netting set>`` opens it on that netting set, ``SIMM CPTY <id>`` on a counterparty's netting sets; ``PLAY SIMM
 <netting set>`` opens the SIMM Playground (the Choices panel with the parameter version, the concentration and HVR switches and the side,

@@ -26,7 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The JSON of the SIMM answers (docs/guides/SIMM_GUIDE.md section 9, the computed kind {@code simm-result} of SIMM.md section 9.1): the
+ * The JSON of the SIMM answers (modules/banking/guides/SIMM_GUIDE.md section 9, the computed kind {@code simm-result} of SIMM.md section 9.1): the
  * margin of a netting set both ways, its steps, the Choices panel, a comparison, and the margin against the counterparty's call. The
  * console only draws these: every figure is the engine's.
  */

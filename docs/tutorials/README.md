@@ -48,9 +48,9 @@ For everyone: sign in, find anything, share it, see an entity over time. Begin h
 VaR, exposure, FRTB-SA and SIMM, each from the bank (or the hand-built cases) down to a trade, with its playground; the computed groupings and analytics.
 
 Each risk measure has one document, its guide and its tutorial together: the tutorial is the document's last part.
-[VaR](../guides/VAR_GUIDE.md#tutorial-var-from-the-bank-to-a-trade), [exposure](../guides/EXPOSURE_GUIDE.md#tutorial-exposure-from-the-bank-to-a-trade),
-[FRTB-SA](../guides/FRTB_SA_GUIDE.md#tutorial-frtb-sa-from-the-hand-built-cases-to-a-desk) and
-[SIMM](../guides/SIMM_GUIDE.md#tutorial-simm-from-the-hand-built-examples-to-a-netting-set).
+[VaR](../../modules/banking/guides/VAR_GUIDE.md#tutorial-var-from-the-bank-to-a-trade), [exposure](../../modules/banking/guides/EXPOSURE_GUIDE.md#tutorial-exposure-from-the-bank-to-a-trade),
+[FRTB-SA](../../modules/banking/guides/FRTB_SA_GUIDE.md#tutorial-frtb-sa-from-the-hand-built-cases-to-a-desk) and
+[SIMM](../../modules/banking/guides/SIMM_GUIDE.md#tutorial-simm-from-the-hand-built-examples-to-a-netting-set).
 
 ### BI and analysis
 
@@ -105,8 +105,8 @@ step 1).
 1. Sign in and find your way around: [tutorial 1, steps 3 and 4](01-first-15-minutes.md#step-3--sign-in).
 2. Open a trade, follow its links, and look at another day: [tutorial 2, steps 3 to 6](02-look-up-anything.md#step-3--open-one-entity-or-pick-from-many).
 3. See what changed on a trade over the last 30 days: [tutorial 5, steps 1 to 3](05-an-entity-over-time.md#step-1--a-range-after-the-id).
-4. Your desk's VaR, down to a trade, and who makes it: [the VaR tutorial, steps 2 to 4](../guides/VAR_GUIDE.md#step-2--drill-down-from-the-bank-to-a-trade).
-5. What a hedge would do before you deal: [the VaR tutorial, step 11](../guides/VAR_GUIDE.md#step-11--what-would-a-hedge-do-the-what-if).
+4. Your desk's VaR, down to a trade, and who makes it: [the VaR tutorial, steps 2 to 4](../../modules/banking/guides/VAR_GUIDE.md#step-2--drill-down-from-the-bank-to-a-trade).
+5. What a hedge would do before you deal: [the VaR tutorial, step 11](../../modules/banking/guides/VAR_GUIDE.md#step-11--what-would-a-hedge-do-the-what-if).
 6. Your trades by product, as a pivot: [the pivot tutorial, steps 1 and 2](../guides/bi/PIVOT.md#step-1--a-first-pivot-of-the-trades).
 
 ## What you need once

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""`drishti.py simm ...` and `drishti.py play simm ...`: ISDA SIMM from the command line (docs/guides/SIMM_GUIDE.md section 9; the API:
+"""`drishti.py simm ...` and `drishti.py play simm ...`: ISDA SIMM from the command line (modules/banking/guides/SIMM_GUIDE.md section 9; the API:
 /api/v1/risk/simm), as the token's user sees it: a netting set's IM to collect and post (simm show), every netting set of the date (simm list),
 the steps (simm explain), the margin against the counterparty's call (simm against), the installed parameter versions (simm versions),
 and the playground: a comparison of one switch, the workbook of live formulas, a saved recipe and its replay to the cent (play simm).

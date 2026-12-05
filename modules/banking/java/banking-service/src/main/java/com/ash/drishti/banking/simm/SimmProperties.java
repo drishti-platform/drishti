@@ -19,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * ISDA SIMM on the server (docs/guides/SIMM_GUIDE.md section 9), {@code drishti.simm}.
+ * ISDA SIMM on the server (modules/banking/guides/SIMM_GUIDE.md section 9), {@code drishti.simm}.
  *
  * @param enabled the engine, its API, the SIMM screen and the playground (off: every request answers it is switched off)
  * @param parametersDir the folder of the licensed parameter files, one YAML a SIMM version (none shipped: ISDA's numbers are licensed)

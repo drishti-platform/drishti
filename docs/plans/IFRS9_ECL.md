@@ -17,7 +17,7 @@
 
 Status: design, not built. Requested by the product owner on 2026-11-02 ("put IFRS 9 expected credit loss on the roadmap; design
 first"); proposed for release 2.9.20, placement to confirm ([the release notes](../../RELEASE_NOTES.md)).
-It follows the engine pattern of [SENSITIVITIES_AND_FRTB_SA.md](../guides/FRTB_SA_GUIDE.md): the method with its formulas, the data
+It follows the engine pattern of [SENSITIVITIES_AND_FRTB_SA.md](../../modules/banking/guides/FRTB_SA_GUIDE.md): the method with its formulas, the data
 contracts, the API, command line and screens, the playground with its critique-and-reproduce switches, hand-built cases, parameters as
 configuration and the decisions.
 
@@ -250,7 +250,7 @@ coordinator adds the partials in shard order (the same equality rule as the VaR 
 ## 11. Why the provision moved
 
 The change of a scope's allowance from date *t−1* to *t* is explained in exact steps, in the manner of the VaR change explained
-([VAR_GUIDE.md section 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained)): states S0 to S10, each replacing one
+([VAR_GUIDE.md section 3.11](../../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained)): states S0 to S10, each replacing one
 group of inputs from *t−1* with its value at *t*, so the steps telescope exactly to `ECL(t) − ECL(t−1)`.
 
 | Step | State after the step | Replaces | Reported as |
@@ -408,7 +408,7 @@ ledger posting and the IFRS 7 notes; the ledger posting itself stays with the ba
 ## 15. The playground and its workbook
 
 Every calculation ships with its playground and an Excel workbook of live formulas equal to the engine to the cent
-([VAR_PLAYGROUND.md section 13](../guides/VAR_GUIDE.md#314-the-playground-frame-every-metrics-playground)). `PLAY ECL` opens the VaR Playground's frame
+([VAR_PLAYGROUND.md section 13](../../modules/banking/guides/VAR_GUIDE.md#314-the-playground-frame-every-metrics-playground)). `PLAY ECL` opens the VaR Playground's frame
 (the grid, the tall explanation panel, the formula bar, the export) on up to a configurable number of facilities (default 50) or one
 segment summarised.
 
@@ -430,7 +430,7 @@ segment summarised.
 
 ### 15.2 Critique and reproduce: the method choices as switches
 
-As [SENSITIVITIES_AND_FRTB_SA.md section 12.1a](../guides/FRTB_SA_GUIDE.md#81-critique-the-choices-panel):
+As [SENSITIVITIES_AND_FRTB_SA.md section 12.1a](../../modules/banking/guides/FRTB_SA_GUIDE.md#81-critique-the-choices-panel):
 every choice is a named switch on the *Choices* panel and on the Config tab, the alternative computed side by side with the difference
 explained per facility and step.
 

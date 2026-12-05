@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# Planned data contract of the capital-input input (proposed command CAPI): docs/guides/REGULATORY_VAR_REPORTING.md section 4.7.
+# Planned data contract of the capital-input input (proposed command CAPI): modules/banking/guides/REGULATORY_VAR_REPORTING.md section 4.7.
 kind: capital-input
 mnemonic: CAPI
 pack: market-risk
@@ -25,7 +25,7 @@ description: 'What the market risk capital needs besides VaR, stressed VaR and t
   it is higher than the backtesting table''s, a capital add-on, and the charges a separate engine computes (US specific risk,
   incremental risk, comprehensive risk and de minimis charges; the FRTB default risk charge as a placeholder). Per filer (a legal
   entity that files), regime and business date. Planned: no command, no data and no engine reads it yet
-  (docs/guides/REGULATORY_VAR_REPORTING.md section 4.7).'
+  (modules/banking/guides/REGULATORY_VAR_REPORTING.md section 4.7).'
 source: The bank's regulatory capital team (supervisory letters) and its specific-risk and default-risk engines
 grain: One row per filer, regime and BUSINESS_DATE, keyed by CAPITAL_INPUT_ID (CAPI-<FILER>-<REGIME>-<BUSINESS_DATE>); a date without a row takes the newest row before it.
 key:

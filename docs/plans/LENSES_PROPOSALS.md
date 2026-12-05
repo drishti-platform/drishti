@@ -96,12 +96,12 @@ The same rules apply to every lens section below.
 - **RL3.** With the bank's actual and hypothetical P&L per desk and the backtesting engine (exceptions over 250 days, the traffic light,
   the multiplier, 99% and 97.5%): the backtest tile shows **both** counts and the light; the map's node opens its backtest; Drishti's
   derived figure stays, named **risk-theoretical**. **Data:** actual and hypothetical P&L per desk (better per trade) per date (the planned
-  P&L contract; [REGULATORY_VAR_REPORTING section 8](../guides/REGULATORY_VAR_REPORTING.md#8-coverage-and-roadmap)).
+  P&L contract; [REGULATORY_VAR_REPORTING section 8](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#8-coverage-and-roadmap)).
 
 #### 1.3.2 RL4: why it moved, on the Risk desk
 
 The VaR change explanation (RO1, [section 5.3.1](#531-ro1-var-change-explanation)) is built as the VaR figure's Explain
-([VAR_GUIDE section 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained)). The Risk lens is where a business risk
+([VAR_GUIDE section 3.11](../../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained)). The Risk lens is where a business risk
 manager first needs it: a **Why VaR moved** card on the Risk desk (the bank, with a switch to any desk; a waterfall, each bar opening its
 contributors) and a **Why it moved** action on every node of the Risk map. Test: the bars add to the change to the cent on every demo node.
 
@@ -136,7 +136,7 @@ desks). The same allocation serves the Trading lens's largest-counterparty tile 
 #### 1.3.6 RL9: credit limits on computed PFE
 
 The demo's `credit-limit` records were sized on retired stored profiles (3 to 30 times the computed peaks), so exposure against the
-credit limit reads 0.1% to a few percent ([EXPOSURE_GUIDE section 28](../guides/EXPOSURE_GUIDE.md#28-open-items)). **Decided:**
+credit limit reads 0.1% to a few percent ([EXPOSURE_GUIDE section 28](../../modules/banking/guides/EXPOSURE_GUIDE.md#28-open-items)). **Decided:**
 regenerate the demo's credit limits from the computed PFE (a headroom distribution so some counterparties sit near and a few above), with
 the CCR cube; the LIM engine (limit use computed, never stored, [LIM.md](../plans/contracts/LIM.md)) when its work resumes. Test: on the demo,
 uses spread from 20% to 110%.
@@ -220,11 +220,11 @@ Today feed's events (R21).
 (`commands.words.SMAT: on`); refused in Market and World. **Code:** [`smat.html`](../../drishti-console/plugins/banking/templates/terminal/smat.html),
 [`drishti_scenario-matrix.js`](../../drishti-console/plugins/banking/static/js/drishti_scenario-matrix.js),
 [`smat_routes.py`](../../drishti-console/plugins/banking/routes/smat_routes.py). **Guide:**
-[VAR_GUIDE section 3.9](../guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) (interactions, states and the phone form are described there).
+[VAR_GUIDE section 3.9](../../modules/banking/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat) (interactions, states and the phone form are described there).
 
 | # | Panel | Data, API or contract | Status |
 |---|---|---|---|
-| S1 | Command and header (`SMAT <id> [N]`; id, grain, book, scenario set, dates, currency) | `/api/smat/matrix?id=…&days=N`; `GET /api/v1/risk/var/matrix` ([VAR_GUIDE section 11.1](../guides/VAR_GUIDE.md#111-the-endpoints)) | **Built** |
+| S1 | Command and header (`SMAT <id> [N]`; id, grain, book, scenario set, dates, currency) | `/api/smat/matrix?id=…&days=N`; `GET /api/v1/risk/var/matrix` ([VAR_GUIDE section 11.1](../../modules/banking/guides/VAR_GUIDE.md#111-the-endpoints)) | **Built** |
 | S2 | Values switch: P&L · PV · Change vs day before | the answer; PV = base PV + P&L | **Built** |
 | S3 | Grain switch: Position · By trade | `by=trade` | **Built** |
 | S4 | Tail chips: tail outlined (VaR, ES); only tail scenarios | per-date VaR rank and ES tail | **Built** (markers **V** and **E**, not colour alone) |
@@ -248,8 +248,8 @@ Today feed's events (R21).
 [Open the mock-up](../lenses/mockups/risk/var-horizon-picker.html). **Chosen:** the design shown, with a **Confidence** picker (and ES's own)
 added. **Code:** [`var.html`](../../drishti-console/plugins/banking/templates/terminal/var.html),
 [`drishti_var-explorer.js`](../../drishti-console/plugins/banking/static/js/drishti_var-explorer.js). **Guide:**
-[VAR_GUIDE section 3.1](../guides/VAR_GUIDE.md#31-open-it) and
-[section 18.6](../guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) (interactions and states).
+[VAR_GUIDE section 3.1](../../modules/banking/guides/VAR_GUIDE.md#31-open-it) and
+[section 18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen) (interactions and states).
 
 | # | Panel | Data, API or contract | Gap row | Status |
 |---|---|---|---|---|
@@ -257,7 +257,7 @@ added. **Code:** [`var.html`](../../drishti-console/plugins/banking/templates/te
 | H2 | Currency picker | `/scope/currencies` | — | **Built** (a drop-down) |
 | H3 | Tile: VaR with its rank and method line | `var`, `k`, `scenarios`, `lens` | — | **Built** |
 | H4 | Tile: ES | `es`, `esCount` | — | **Built** |
-| H5 | Tile: Limit use, like for like | `limitUse`, `limitComparable`; `var-limit` `HORIZON`, `CONFIDENCE` ([VAR_GUIDE section 15.15](../guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits)) | — | **Built** |
+| H5 | Tile: Limit use, like for like | `limitUse`, `limitComparable`; `var-limit` `HORIZON`, `CONFIDENCE` ([VAR_GUIDE section 15.15](../../modules/banking/guides/VAR_GUIDE.md#1515-var-limit-the-nodes-var-limits)) | — | **Built** |
 | H6 | Tile: Diversification | `diversification`, `sumStandalone` | — | **Built** |
 | H7 | Tile: vs √10 at the 10-day sum | two answers | RL15 | **Not built** |
 | H8 | Method strip | the answer's `lens` | — | **Built** |
@@ -299,7 +299,7 @@ file with the same switches (an item shows only when the lens keeps its command 
 the VaR explorer: the baskets leave the left-hand column for two drop-downs, and the explanation column becomes a drawer. **Code:**
 [`drishti_var-layout.js`](../../drishti-console/plugins/banking/static/js/drishti_var-layout.js),
 [`var.html`](../../drishti-console/plugins/banking/templates/terminal/var.html). **Guide:**
-[VAR_GUIDE sections 3.2](../guides/VAR_GUIDE.md#32-the-screen) and [3.6](../guides/VAR_GUIDE.md#36-how-this-number-was-built). **Guard:**
+[VAR_GUIDE sections 3.2](../../modules/banking/guides/VAR_GUIDE.md#32-the-screen) and [3.6](../../modules/banking/guides/VAR_GUIDE.md#36-how-this-number-was-built). **Guard:**
 `drishti-console/tests/test_var_layout_keeps_everything.py`.
 
 | # | Panel | Data, API or contract | Interaction | Status |
@@ -320,8 +320,8 @@ the VaR explorer: the baskets leave the left-hand column for two drop-downs, and
 page; layout B not built). **Code:** [`drishti_var-explorer.js`](../../drishti-console/plugins/banking/static/js/drishti_var-explorer.js),
 [`var.html`](../../drishti-console/plugins/banking/templates/terminal/var.html), `VarViews.treeWithin` (Java),
 [`drishti_insight-why.js`](../../drishti-console/web/static/elements/drishti-insight/src/drishti_insight-why.js) and `Explain.link`
-(drishti-insight). **Guide:** [VAR_GUIDE sections 3.2](../guides/VAR_GUIDE.md#32-the-screen) and
-[3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained). **Tests:** `test_var_page_scope_browser.py`,
+(drishti-insight). **Guide:** [VAR_GUIDE sections 3.2](../../modules/banking/guides/VAR_GUIDE.md#32-the-screen) and
+[3.11](../../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained). **Tests:** `test_var_page_scope_browser.py`,
 `test_var_explain_everywhere.py` (guard), `VarApiTest.aBasketsTreeIsItsOwnPositionsByTheChosenHierarchy`.
 
 | # | Item | Data, API or contract | Status |
@@ -406,7 +406,7 @@ the [Oversight lens's](#53-gaps-and-proposals).
 | TL14 | My VaR's change since the morning | S | — | proposed |
 
 **Decided: one near-limit threshold.** Trading's 0.8, the VaR explorer's amber 75% and red 90%
-([VAR_GUIDE section 3.2](../guides/VAR_GUIDE.md#32-the-screen)) and the limit catalogue's `WARNING_AT` unify on the limit's own warning
+([VAR_GUIDE section 3.2](../../modules/banking/guides/VAR_GUIDE.md#32-the-screen)) and the limit catalogue's `WARNING_AT` unify on the limit's own warning
 level, with a site default of 80%, configurable.
 
 #### 2.3.1 TL1: new trades on the demo data, and a searchable update time
@@ -426,7 +426,7 @@ Exposure is netted and collateralised per netting set, across desks. Two honest 
 
 | Answer | Method | Meaning |
 |---|---|---|
-| **Standalone** (built, `partial`) | `EXP DESK:RATES & CPTY:CP-X`: the desk's trades in each touched set treated as the set ([EXPOSURE_GUIDE section 4](../guides/EXPOSURE_GUIDE.md#4-scopes)) | the exposure the desk would have alone; ignores netting with other desks |
+| **Standalone** (built, `partial`) | `EXP DESK:RATES & CPTY:CP-X`: the desk's trades in each touched set treated as the set ([EXPOSURE_GUIDE section 4](../../modules/banking/guides/EXPOSURE_GUIDE.md#4-scopes)) | the exposure the desk would have alone; ignores netting with other desks |
 | **Allocated** (proposed) | on each path and date the set's netted collateralised exposure shared among its trades in proportion to their positive value (Euler-style for EE and EPE; PFE at the PFE path and date), summed by desk | the desk's part of the bank's real exposure; desks add up to the counterparty |
 
 **Design:** a `by=desk` grouping on the exposure engine's contributions and
@@ -488,7 +488,7 @@ check and *Book via write-back…*), and over the exposure paths through the exp
 #### 2.3.9 TL9: intraday P&L
 
 Where the intraday stream carries each trade's **base PV** (`BASE_PV` of `scenario-pv`,
-[VAR_GUIDE section 15.9](../guides/VAR_GUIDE.md#159-scenario-pv-scenario-pvs-per-trade-in-the-trades-currency)): Σ (intraday base PV −
+[VAR_GUIDE section 15.9](../../modules/banking/guides/VAR_GUIDE.md#159-scenario-pv-scenario-pvs-per-trade-in-the-trades-currency)): Σ (intraday base PV −
 yesterday's close MtM) over the trades updated, plus the closing P&L of the rest, labelled **intraday estimate** with the time. P&L
 vectors only: the tile stays end-of-day. **Tests:** a crafted batch moves the tile by its base-PV change; no base PV, no figure, said.
 
@@ -678,7 +678,7 @@ public-data packs show `PROVENANCE`.
 #### 3.3.1 ML1: who uses each item, and what is at stake
 
 Drishti's VaR does **not** read market data: an upstream batch revalues each trade under 509 historical scenarios and sends a P&L vector
-or scenario PVs per trade ([VAR_GUIDE section 1](../guides/VAR_GUIDE.md#1-the-question-var-answers)). So "VaR at stake" is not a
+or scenario PVs per trade ([VAR_GUIDE section 1](../../modules/banking/guides/VAR_GUIDE.md#1-the-question-var-answers)). So "VaR at stake" is not a
 recomputation with a corrected curve; it measures **how much of VaR and MtM rides on the trades that use the flagged item**.
 
 **Step 1, the usage map (M).** A computed kind `market-data-usage` (proposed), keyed by item and date, built from the trades by
@@ -702,7 +702,7 @@ A **Used by** panel on each market-data page and a column on the Quality list; u
 | Figure | How | Meaning |
 |---|---|---|
 | **MtM at stake** | Σ \|MtM\| of the users | valuations exposed to an error |
-| **Component VaR at stake** | Σ of the users' component VaR in `BANK` ([VAR_GUIDE section 18.3](../guides/VAR_GUIDE.md#183-decomposition-of-a-scope-into-parts)) | how much of today's VaR rides on them |
+| **Component VaR at stake** | Σ of the users' component VaR in `BANK` ([VAR_GUIDE section 18.3](../../modules/banking/guides/VAR_GUIDE.md#183-decomposition-of-a-scope-into-parts)) | how much of today's VaR rides on them |
 | **Incremental VaR** | `VAR BANK` − `VAR BANK - TRD:<those trades>` | an upper bound of the error's reach |
 | **Sensitivity at stake** (with per-trade sensitivities) | Σ sensitivity to the flagged pillar × the suspected error | a first-order P&L of the error |
 
@@ -1258,7 +1258,7 @@ the trades that moved, not the book. Any two dates (a month for the committee, a
 The guide is the reference for the states, the steps, the drivers, the three views (**Waterfall · Matrix · Sentences**, kept in the
 address as `view=` and in the person's settings), the panel kinds, the workbook, the settings, the API (`GET
 /api/v1/explain?kind=var&part=why`), the CLI (`drishti.py var explain`) and the command `VAR EXPLAIN <scope>`:
-[VAR_GUIDE section 3.11](../guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained). Mock-ups and checklist:
+[VAR_GUIDE section 3.11](../../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained). Mock-ups and checklist:
 [5.4.1](#541-ro1-var-change-explanation-checklist).
 
 **Decided:** one screen, Waterfall the default view, Matrix and Sentences as views of the same answer; the default sequence above; the
@@ -1394,7 +1394,7 @@ two sides and governance fields every limit type needs; its fields are written o
 sensitivities, RO9 stress, RO5 P&L), `use = measure ÷ limit` (two-sided: the side approached), status `ok`, `warning`, `breach`. One
 endpoint answers every limit of a date; the official run records each limit's use beside the VaR record (append-only), feeding the
 history, the statistics (average, peak, days above warning) and the annual review. Volcker's limit metrics need it too
-([REGULATORY_VAR_REPORTING section 3.11](../guides/REGULATORY_VAR_REPORTING.md#311-volcker-metrics-us)). **Tests:** each limit type, both
+([REGULATORY_VAR_REPORTING section 3.11](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#311-volcker-metrics-us)). **Tests:** each limit type, both
 sides, the warning level, validity dates; a limit naming no node is reported, never silently unused (as `DRS-5212` does for `var-limit`).
 
 #### 5.3.4 RO4: sensitivity aggregation and sensitivity limits
@@ -1413,7 +1413,7 @@ limit breached by a crafted trade; long and short netting within a bucket; two-s
 - **Stop-loss (RO5), proposed, S:** cumulative P&L of a scope over the month and the year against a loss limit, from `desk-pnl` (built;
   per trade when delivered, so any scope). A sum over dates at desk grain; computed at trade grain for arbitrary scopes.
 - **Position and notional limits (RO6), proposed, S:** a position's quantity or market value, a scope's gross or net notional, from the
-  derived positions ([VAR_GUIDE section 4](../guides/VAR_GUIDE.md#4-positions-derived-never-delivered)) and `trade-valuation.NOTIONAL`,
+  derived positions ([VAR_GUIDE section 4](../../modules/banking/guides/VAR_GUIDE.md#4-positions-derived-never-delivered)) and `trade-valuation.NOTIONAL`,
   whose unit must be settled first (F10, [the release notes](../../RELEASE_NOTES.md)).
 
 #### 5.3.6 RO7: the RNIV register
@@ -1432,7 +1432,7 @@ computed amount frozen at approval and unchanged after a restatement; the overdu
 **Proposed, M.** For a scope and date: market value, gross and net notional and VaR (standalone and component) **by issuer, sector,
 country, currency, tenor bucket**; the top N and their shares; a Herfindahl index per dimension; against concentration limits from the
 catalogue. Sums are additive over positions; the VaR columns are the engine's contributions by a grouping
-([VAR_GUIDE section 18.3](../guides/VAR_GUIDE.md#183-decomposition-of-a-scope-into-parts)). Missing: the dimension on every position
+([VAR_GUIDE section 18.3](../../modules/banking/guides/VAR_GUIDE.md#183-decomposition-of-a-scope-into-parts)). Missing: the dimension on every position
 (issuer, sector, country of risk from the security master; a tenor bucket from the maturity) and, for concentration of **risk**, the
 sensitivities by factor (RO15, built): CS01 by issuer and sector, DV01 by curve and tenor, delta by issuer and currency. Counterparty
 exposure is read for concentration (**decided**). **Tests:** shares add to 100%; component VaR by dimension adds to the scope's VaR; a
@@ -1460,7 +1460,7 @@ spreads; a position without volume is *unknown*, never zero days.
 #### 5.3.10 RO11: the daily risk report and the committee pack
 
 **Proposed, M.** Report definitions on the built report framework
-([REGULATORY_VAR_REPORTING section 6](../guides/REGULATORY_VAR_REPORTING.md#6-controls-definitions-checks-frozen-runs-and-sign-off)).
+([REGULATORY_VAR_REPORTING section 6](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#6-controls-definitions-checks-frozen-runs-and-sign-off)).
 **The daily report:** appetite measures and their limits; every limit at warning or in breach with status and commentary (RO2); VaR change
 explained for the bank and each business (RO1); the backtest and yesterday's exception (RO14); the data-trust card (RO13); the top
 concentrations (RO8). Generated after the official run, checked (a missing explanation for a breach blocks sign-off), frozen, signed off
@@ -1574,7 +1574,7 @@ with the parallel Java loader. Scenario PVs of the same positions are 20 GB or m
 
 **Computed from it** (on demand, never stored): sums by any scope and bucket; utilisation against sensitivity limits and ladders (RO4);
 concentration of risk (RO8); RO1's factor overlay; hedge suggestions for a breached bucket through the what-if (later); FRTB SA
-([FRTB_SA_GUIDE.md](../guides/FRTB_SA_GUIDE.md)); stress by sensitivities (RO9).
+([FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md)); stress by sensitivities (RO9).
 
 ### 5.4 Mock-ups and build checklist
 
@@ -1756,8 +1756,8 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#6-mr-cub
 | **Market risk manager near the desks** | morning VaR by desk × risk class, the tail scenarios, DV01 ladders against limits, what changed | `MCUBE` in the Risk lens ([section 1](../architecture/LENSES.md#1-risk-lens)) |
 | **Second-line oversight** | bank-wide pivots, limit use of every kind, why VaR moved, data trust | the cube is the explorer of the proposed Oversight lens ([section 5](../architecture/LENSES.md#5-oversight-lens)) |
 | **Desk head and trader** | my books by product and currency, my VaR contribution, what a trade does | `MCUBE` on the desk's scope ([section 2](../architecture/LENSES.md#2-trading-lens)) |
-| **Regulatory capital team** | FRTB SA by risk class and correlation scenario; IMA ES by liquidity horizon, PLA and backtesting by desk | `sbm()` in the cube and the FRSA screen ([FRTB_SA_GUIDE.md](../guides/FRTB_SA_GUIDE.md)); IMA proposed (MC8 to MC10) |
-| **Product control** | actual and hypothetical P&L against the risk-theoretical P&L | `desk-pnl` loaded ([REGULATORY_VAR_REPORTING.md](../guides/REGULATORY_VAR_REPORTING.md)); PLA proposed (MC10) |
+| **Regulatory capital team** | FRTB SA by risk class and correlation scenario; IMA ES by liquidity horizon, PLA and backtesting by desk | `sbm()` in the cube and the FRSA screen ([FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md)); IMA proposed (MC8 to MC10) |
+| **Product control** | actual and hypothetical P&L against the risk-theoretical P&L | `desk-pnl` loaded ([REGULATORY_VAR_REPORTING.md](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md)); PLA proposed (MC10) |
 | **Model validation** | the scenario set, proxies, NMRF, PLA statistics, the provenance of every number | provenance per cell built; NMRF and PLA proposed |
 
 | When | Question | The cube's answer | Status |
@@ -1778,11 +1778,11 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#6-mr-cub
 
 | Row | What | Status |
 |---|---|---|
-| MC1 | Position sensitivities in the lake: contract, loader, factor dictionary, bucket grids, sums | **Built** ([FRTB_SA_GUIDE.md section 3](../guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)); bucket grids are the cube's configuration (`drishti.cube.mr.grids`), not a separate `sensitivity-buckets.yaml` |
+| MC1 | Position sensitivities in the lake: contract, loader, factor dictionary, bucket grids, sums | **Built** ([FRTB_SA_GUIDE.md section 3](../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)); bucket grids are the cube's configuration (`drishti.cube.mr.grids`), not a separate `sensitivity-buckets.yaml` |
 | MC2 | The cube core | **Built** as the pivot engine and the VaR provider; streaming patches, corrections and the Power Query endpoint open ([6.5](#65-the-shared-cube-core-mr-and-ccr)) |
 | MC3 | Ladders and the factor heat map | **Partly built**: the DV01 ladder (two grids) and the DV01 heat map; CS01 and vega heat maps, concentration, limits from the limit table open ([6.3.3](#633-mc3-and-mc4-the-remaining-visuals)) |
 | MC4 | Cube visuals | **Partly built**: sparklines, waterfall, histograms, slider, provenance; in-cell limit bars, hover popover, histogram interactions open |
-| MC5 to MC7 | FRTB SA: SBM, DRC, RRAO | **Built** in the FRTB-SA engine ([FRTB_SA_GUIDE.md](../guides/FRTB_SA_GUIDE.md)); the cube offers `sbm()` per cell; DRC and RRAO per cell not offered |
+| MC5 to MC7 | FRTB SA: SBM, DRC, RRAO | **Built** in the FRTB-SA engine ([FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md)); the cube offers `sbm()` per cell; DRC and RRAO per cell not offered |
 | MC8 to MC10 | FRTB IMA: ES by liquidity horizon, NMRF and SES, PLA and backtesting by desk | proposed ([6.3.8](#638-mc8-to-mc10-frtb-ima)) |
 | MC11 | Corrections in the cube | proposed, unscheduled ([6.3.6](#636-mc11-corrections-in-the-cube)) |
 | MC12 | Explain the move | **Partly built**: exact steps built; the factor overlay proposed ([6.3.4](#634-mc12-the-factor-overlay-of-explain)) |
@@ -1847,7 +1847,7 @@ are included in the official run by default, with the list on the run. **Data:**
 
 | Method | When | How | Status |
 |---|---|---|---|
-| **copy** | the new trade resembles a booked one | a booked trade's vector scaled (1, −1, 0.5) | **Built** ([VAR_GUIDE section 8.5](../guides/VAR_GUIDE.md#85-the-pre-deal-what-if-under-the-baskets-sheet); side by side per row in tab C) |
+| **copy** | the new trade resembles a booked one | a booked trade's vector scaled (1, −1, 0.5) | **Built** ([VAR_GUIDE section 8.5](../../modules/banking/guides/VAR_GUIDE.md#85-the-pre-deal-what-if-under-the-baskets-sheet); side by side per row in tab C) |
 | **price** | new terms | QLRisk prices the trade on the base market and under each scenario move; its vector joins the scope; its sensitivities feed the ladder and SBM | proposed (QLRisk design only until its API is stable; [bi/TABLES_AND_MODELS.md section 9.2](../architecture/ARCHITECTURE.md#298-pricing-engines-planned)) |
 | **delta-gamma** | no pricer, or a quick answer | `P&L_s ≈ Σ_f s_f Δx_{f,s} + ½ Σ_f Γ_f Δx_{f,s}²` from the trade's sensitivities and each scenario's factor moves; flagged, its error shown as the gap on the same product's booked trades | proposed |
 
@@ -1930,8 +1930,8 @@ is the benchmark. Its public claims are marketing and award material, not techni
 | Risk | Mitigation |
 |---|---|
 | IMA vectors are the bank's to produce | accept desk-level vectors; synthetic subsets in the demo; "no subsets delivered" per desk, never a substitute |
-| SIMM parameters are licensed by ISDA | the client loads its own licensed file; none shipped ([SIMM_GUIDE.md section 4](../guides/SIMM_GUIDE.md#4-the-licensed-parameter-file)) |
-| FRTB parameters differ by jurisdiction | parameters as configuration, BCBS first ([FRTB_SA_GUIDE.md section 12](../guides/FRTB_SA_GUIDE.md#12-parameters-as-configuration)) |
+| SIMM parameters are licensed by ISDA | the client loads its own licensed file; none shipped ([SIMM_GUIDE.md section 4](../../modules/banking/guides/SIMM_GUIDE.md#4-the-licensed-parameter-file)) |
+| FRTB parameters differ by jurisdiction | parameters as configuration, BCBS first ([FRTB_SA_GUIDE.md section 12](../../modules/banking/guides/FRTB_SA_GUIDE.md#12-parameters-as-configuration)) |
 | Sensitivities and vectors from different runs | the consistency check of [D8](#6610-d8-position-sensitivity-sens-existing); the same `BATCH_ID` family |
 | Views of thousands of scopes | the cell budget, batched requests, busy protection |
 | Regulatory desks differ from management desks | `FRTB_DESK` on trades and vectors; the regulatory hierarchy configured |
@@ -2028,7 +2028,7 @@ CCR cube, [ARCHITECTURE.md section 26.4](../architecture/ARCHITECTURE.md#264-the
 
 A **cube view** is a scope, dimensions on rows and columns, measures, filters, a business date (or two for a change) and a lens (horizon,
 confidence, reporting currency). **Dimensions** come from any attribute the inputs carry, any hierarchy the engine holds
-([VAR_GUIDE section 15.14](../guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns)), the risk-factor parts
+([VAR_GUIDE section 15.14](../../modules/banking/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns)), the risk-factor parts
 of the sensitivities, reference data joined by id (an issuer's sector, a counterparty's country), and the scenario day.
 
 | Class | Examples | How a cell and a total are made |
@@ -2088,12 +2088,12 @@ A cube view as a ViewModel screen kind for the client renderer, and the phone ti
 #### 6.5.10 Lenses and permissions
 
 The cube reads as the person: entitlements per scope and kind, masks and audit per answer, as the VaR explorer
-([VAR_GUIDE section 9](../guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit)). A cell whose members the reader may see only in
+([VAR_GUIDE section 9](../../modules/banking/guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit)). A cell whose members the reader may see only in
 aggregate shows the aggregate and refuses drill with the reason. A lens hides; it does not secure.
 
 #### 6.5.11 Cluster execution: sharded cube views, bit-equal
 
-A cube view is many scopes. On a sharded cluster ([VAR_GUIDE section 28](../guides/VAR_GUIDE.md#28-sharding-across-drishtinet)) the
+A cube view is many scopes. On a sharded cluster ([VAR_GUIDE section 28](../../modules/banking/guides/VAR_GUIDE.md#28-sharding-across-drishtinet)) the
 coordinator splits each scope's rows by shard; each owner returns **one partial per scope**: its summed vector (vector measures) or its
 summed inputs per factor (formula measures, a sparse map factor → sum); the coordinator adds the partials **in shard order** and takes the
 statistic once. A view is **batched**: one call per owner carrying all its scopes, never one per cell. Partials are always the 1-day
@@ -2151,7 +2151,7 @@ input is the bank's**; the demo's synthetic data is labelled as such.
 | 8 | FX rates | the reporting currency | [D3](#665-d3-pnl-vector-scenario-pv-fx-scenario-existing-extended) | existing |
 | 9 | Position sensitivities | ladder, heat map, SBM, overlay, SIMM | [D8](#6610-d8-position-sensitivity-sens-existing) | existing |
 | 10 | Factor dictionary and bucket grids | factor parts, grids, liquidity horizons | [D9](#6611-d9-the-factor-dictionary-risk-factor-and-the-bucket-grids) | existing; RFET fields proposed |
-| 11 | FRTB parameters | SBM, DRC, RRAO | configuration ([FRTB_SA_GUIDE.md section 12](../guides/FRTB_SA_GUIDE.md#12-parameters-as-configuration)) | existing |
+| 11 | FRTB parameters | SBM, DRC, RRAO | configuration ([FRTB_SA_GUIDE.md section 12](../../modules/banking/guides/FRTB_SA_GUIDE.md#12-parameters-as-configuration)) | existing |
 | 12 | Issuers and ratings | heat map by issuer, DRC credit quality | existing core and market-data kinds | existing |
 | 13 | Calendars | business days for the slider and windows | `calendar` | existing |
 | 14 | IMA P&L vectors | ES by liquidity horizon | [D10](#6612-d10-ima-pnl-vector-new) | proposed |
@@ -2160,7 +2160,7 @@ input is the bank's**; the demo's synthetic data is labelled as such.
 | 17 | DRC and RRAO inputs | DRC, RRAO | [D13](#6615-d13-default-risk-and-residual-risk-existing) | existing |
 | 18 | Corrections | data corrections in the cube | [D14](#6616-d14-cube-correction-new-drishti-owned) | proposed |
 | 19 | Pre-deal requests and results | what-if per row; pricing | [D15](#6617-d15-predeal-request-and-predeal-result-new) | copy built; pricing proposed |
-| 20 | Official captures and the intraday batch list | sparklines, explain between dates, the slider | [VAR_GUIDE section 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results) | existing |
+| 20 | Official captures and the intraday batch list | sparklines, explain between dates, the slider | [VAR_GUIDE section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results) | existing |
 
 **Minimum data for a first answer** (all in the demo): the scenario P&L vectors (or scenario PVs with FX scenarios), the scenario set, the
 trades or the vectors' placement columns, the risk hierarchy and the VaR limits light up landing A; official captures of earlier dates add
@@ -2203,7 +2203,7 @@ measure) and the placement columns. A dimension that is a position column puts a
 
 One row per trade or position, date and scenario set; vector column `PNL` (USD, gain positive, oldest scenario first) or `SCENARIO_PV` with
 `fx-scenario` turning PVs into USD ([contract](../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector); load checks
-[VAR_GUIDE section 20.3](../guides/VAR_GUIDE.md#203-what-the-load-checks)). About 20 GB of JSON a day at 2.3M; 4.7 GB float32 hot, 14 GB at
+[VAR_GUIDE section 20.3](../../modules/banking/guides/VAR_GUIDE.md#203-what-the-load-checks)). About 20 GB of JSON a day at 2.3M; 4.7 GB float32 hot, 14 GB at
 1,518 values across 27 shards of 0.52 GB.
 
 | Proposed field | Type | Meaning |
@@ -2257,7 +2257,7 @@ dictionary's `MARKET_DATA_REF`), so the overlay reads each factor's move and QLR
 #### 6.6.10 D8 `position-sensitivity` (SENS): existing
 
 **Built** ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity),
-[FRTB_SA_GUIDE.md section 3](../guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)): one record per position or trade, date
+[FRTB_SA_GUIDE.md section 3](../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)): one record per position or trade, date
 and batch, key `SENSITIVITY_ID`, the run fields as the vectors, placement (with `FRTB_DESK`) and a sparse `SENSITIVITIES[]` list
 ([FRTB.md section 3.2](../contracts/FRTB.md#32-the-shared-sensitivity-table-position-sensitivity-sens)). One table feeds FRTB SA, SIMM, the cube and sensitivity
 stress. Sizes: 23M to 115M elements a day (10 to 50 factors a position), 0.3 to 1.7 GB of Parquet a day, 0.5 to 3 TB over seven years.
@@ -2289,7 +2289,7 @@ against the normal vector (0.01%, a warning). The alternative: desk-level vector
 #### 6.6.13 D11 `desk-pnl`: existing (actual, hypothetical and risk-theoretical P&L)
 
 **Built** ([contract](../contracts/packs/market-risk.md#dpnl-desk-pl-actual-and-hypothetical-daily-desk-pnl);
-[REGULATORY_VAR_REPORTING.md section 7.1](../guides/REGULATORY_VAR_REPORTING.md#71-inputs-that-exist)): actual and hypothetical P&L per
+[REGULATORY_VAR_REPORTING.md section 7.1](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#71-inputs-that-exist)): actual and hypothetical P&L per
 desk and date, read by backtesting. **Proposed for PLA:** `RTPL` (risk-theoretical P&L; when absent Drishti uses its own from the vectors,
 named as such), `EXCLUDED_ITEMS` (fees, commissions, reserves removed from actual, MAR32), and trade grain (10M rows a day, about 1 GB).
 
@@ -2304,7 +2304,7 @@ revaluation P&L per scenario (1M trades × 50 scenarios: 50M rows, about 600 MB 
 
 **Built** as inputs of the FRTB-SA engine ([contract](../contracts/packs/market-risk.md#drci-default-risk-inputs-the-drc-per-position-and-obligor-default-risk);
 [FRTB.md section 3.3](../contracts/FRTB.md#33-default-risk-the-drc-inputs-optional);
-[FRTB_SA_GUIDE.md sections 5 and 6](../guides/FRTB_SA_GUIDE.md#5-the-default-risk-charge)). The cube will read them for DRC and RRAO per
+[FRTB_SA_GUIDE.md sections 5 and 6](../../modules/banking/guides/FRTB_SA_GUIDE.md#5-the-default-risk-charge)). The cube will read them for DRC and RRAO per
 cell ([6.3.1](#631-measure-classes-still-to-serve-in-the-cube)).
 
 #### 6.6.16 D14 `cube-correction`: new, Drishti-owned
@@ -2351,7 +2351,7 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#7-ccr-cu
 |---|---|---|
 | **Credit risk officer** | counterparty and group exposure against limits by tenor, headroom, excesses, annual reviews | the Exposure explorer in the Risk lens ([section 1](../architecture/LENSES.md#1-risk-lens)) |
 | **CVA desk (XVA)** | CVA and its sensitivities by counterparty, hedges, CVA P&L, the pre-deal CVA charge | none (CVA stored, parked) |
-| **Collateral and margin operations** | margin calls, disputes, IM posted and held, SIMM against the counterparty's number | the SIMM screen ([SIMM_GUIDE.md](../guides/SIMM_GUIDE.md)); calls stored |
+| **Collateral and margin operations** | margin calls, disputes, IM posted and held, SIMM against the counterparty's number | the SIMM screen ([SIMM_GUIDE.md](../../modules/banking/guides/SIMM_GUIDE.md)); calls stored |
 | **Regulatory capital** | SA-CCR EAD by netting set and asset class, IMM EEPE and alpha, BA-CVA or SA-CVA | IMM EAD informational; SA-CCR stored |
 | **Trader, sales** | does this trade fit the counterparty's limit, what does it cost | the pre-deal check (`PREDEAL`, [section 2](../architecture/LENSES.md#2-trading-lens)) |
 | **Second line** | concentration by group, sector, country; wrong-way risk; stressed exposure | the proposed Oversight lens ([section 5](../architecture/LENSES.md#5-oversight-lens)) |
@@ -2407,7 +2407,7 @@ EE_desk(k) = Σ_n Σ_{i ∈ n ∩ desk} EE_i^alloc(k)                           
 PFE share of a part = mean of Σ_{i∈part} a_i over the paths ranked around the scope's quantile at its peak date, scaled to the peak
 ```
 
-The trade-level share is built inside a set ([EXPOSURE_GUIDE section 18.6](../guides/EXPOSURE_GUIDE.md#186-contributions-decomposition));
+The trade-level share is built inside a set ([EXPOSURE_GUIDE section 18.6](../../modules/banking/guides/EXPOSURE_GUIDE.md#186-contributions-decomposition));
 the proposal serves `exposure-allocation` (computed) per trade, desk, book, legal entity and limit letter, **computed at date load per
 owner and cached** (it reads each set's trades' paths once: 0.4 to 2 TB at the full bank, so never on request; about 30 s at load at the
 bank, 2 s on the demo). A desk × counterparty cell has two readings: **allocated** (Euler, adds up; the default, open decision recommended)
@@ -2429,7 +2429,7 @@ with their reason; a GLEIF parent outside the kept group is offered, never added
 `use(t) = PFE_q(t) / LIMIT(bucket(t))`; `headroom(t) = LIMIT(bucket(t)) − PFE_q(t)`; the binding tenor is `argmin_t headroom(t)`. A group
 is held against its own limit on its own PFE (members summed per path), never the sum of members' peaks
 ([LIM.md](../plans/contracts/LIM.md)). Built today: the pre-deal check holds the limit and each tenor bucket, before and after a trade, with
-`drishti.risk.limit-near` ([EXPOSURE_GUIDE section 18.9](../guides/EXPOSURE_GUIDE.md#189-the-pre-deal-check)). Proposed: the board,
+`drishti.risk.limit-near` ([EXPOSURE_GUIDE section 18.9](../../modules/banking/guides/EXPOSURE_GUIDE.md#189-the-pre-deal-check)). Proposed: the board,
 headroom shaded on the profile, group limits, limits re-sized on the computed PFE (the LIM engine). **Data:**
 [C9](#7612-c9-credit-limit-lim-existing-extended). **Size:** M.
 
@@ -2482,11 +2482,11 @@ figures (supervisory duration, delta, maturity factor, add-ons, RC, multiplier, 
 
 #### 7.3.8 CC8: SIMM in the cube
 
-**Built** in the SIMM engine ([SIMM_GUIDE.md](../guides/SIMM_GUIDE.md)): per netting set and regime from the shared sensitivities, ISDA's
+**Built** in the SIMM engine ([SIMM_GUIDE.md](../../modules/banking/guides/SIMM_GUIDE.md)): per netting set and regime from the shared sensitivities, ISDA's
 licensed parameters loaded by the bank (none shipped), the playground, the comparison with the counterparty's number by risk class.
 **Proposed in the cube:** SIMM pivots by risk class and product class across netting sets (each cell sums sets, never risk classes of
 different CSAs), the IM trend from `im-history`, the dispute view. What the engine still lacks (incremental IM, CRIF export, line-level
-comparison) is in [SIMM_GUIDE.md section 12](../guides/SIMM_GUIDE.md#12-what-is-not-built-yet).
+comparison) is in [SIMM_GUIDE.md section 12](../../modules/banking/guides/SIMM_GUIDE.md#12-what-is-not-built-yet).
 
 #### 7.3.9 CC9: wrong-way risk
 
@@ -2629,8 +2629,8 @@ The core is shared ([6.5](#65-the-shared-cube-core-mr-and-ccr); the comparison t
 
 The input is every live OTC trade's MtM on every simulated path *p* (200 in the demo, 2,000 to 5,000 at a bank) at every grid date *k*
 (13 primary tenors in the demo, 50 to 100 at a bank): P × G numbers a trade
-([EXPOSURE_GUIDE section 15.3](../guides/EXPOSURE_GUIDE.md#153-exposure-path-every-trades-mtm-on-every-path-the-large-input)). The order,
-as built ([EXPOSURE_GUIDE section 18](../guides/EXPOSURE_GUIDE.md#18-the-computation)):
+([EXPOSURE_GUIDE section 15.3](../../modules/banking/guides/EXPOSURE_GUIDE.md#153-exposure-path-every-trades-mtm-on-every-path-the-large-input)). The order,
+as built ([EXPOSURE_GUIDE section 18](../../modules/banking/guides/EXPOSURE_GUIDE.md#18-the-computation)):
 
 ```
 1. V_n(p,k) = Σ_{i∈n} MTM_i(p,k)                       net per netting set (linear)
@@ -2654,7 +2654,7 @@ Steps 2 and 3 are why trades cannot be summed across netting sets: exposures of 
 
 **Two hierarchies:** the legal one (GLEIF ultimate parent → … → netting set → trade; exact, sets summed per path) and the desk one
 (bank → division → desk → book → trade, and the legal-entity and limit-letter hierarchies,
-[VAR_GUIDE section 15.14](../guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns); allocated).
+[VAR_GUIDE section 15.14](../../modules/banking/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns); allocated).
 
 #### 7.5.2 Shards by counterparty and netting set
 
@@ -2671,7 +2671,7 @@ the risk hierarchies ([D5](#667-d5-the-hierarchies-and-var-limit-existing)) for 
 ([D8](#6610-d8-position-sensitivity-sens-existing)) read as CRIF for SIMM and SA-CVA hedges. CCR demo data lives in
 `data/testdata/counterparty-risk/<kind>/`; the built contracts are documented in
 [docs/contracts/packs/counterparty-risk.md](../contracts/packs/counterparty-risk.md) and
-[EXPOSURE_GUIDE section 29](../guides/EXPOSURE_GUIDE.md#29-exposure-data-every-dataset-the-engine-reads). Sizes at the reference bank:
+[EXPOSURE_GUIDE section 29](../../modules/banking/guides/EXPOSURE_GUIDE.md#29-exposure-data-every-dataset-the-engine-reads). Sizes at the reference bank:
 about 1M live OTC derivatives and SFTs of 10M trades, in about 100,000 netting sets with 20,000 counterparties (estimates).
 
 #### 7.6.1 Data needed: the CCR-specific list
@@ -2811,7 +2811,7 @@ The derived figures are never delivered (a guard test refuses them). About 1M ro
 
 #### 7.6.16 C14 SIMM inputs: the shared sensitivities as CRIF
 
-**Built** ([SIMM_GUIDE.md section 3](../guides/SIMM_GUIDE.md#3-the-inputs-and-their-data-contract);
+**Built** ([SIMM_GUIDE.md section 3](../../modules/banking/guides/SIMM_GUIDE.md#3-the-inputs-and-their-data-contract);
 [SIMM.md section 3.2](../contracts/SIMM.md#32-the-crif-mapping-drishti-columns-and-isda-crif)): the same `position-sensitivity` records
 as the MR cube, at trade grain for the netting set's trades, mapped to ISDA's CRIF through the factor dictionary (risk type, qualifier,
 bucket, labels); `simm-addon` and `crif-external` (the counterparty's CRIF and IM, compared, never computed from). The SIMM risk weights and

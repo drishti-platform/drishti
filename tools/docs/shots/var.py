@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the VaR guide (docs/guides/VAR_GUIDE.md), written to docs/guides/img/var/, over the committed VaR test data (see _var.py).
+"""Pictures of the VaR guide (modules/banking/guides/VAR_GUIDE.md), written to docs/guides/img/var/, over the committed VaR test data (see _var.py).
 Run it on its own (it builds its own lake and starts its own scratch server and console):
 
     python3 tools/docs/screenshots.py --guide var

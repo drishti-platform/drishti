@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * What one SIMM run reads (docs/guides/SIMM_GUIDE.md section 3): the netting set's trades (or a scope's records) with their product
+ * What one SIMM run reads (modules/banking/guides/SIMM_GUIDE.md section 3): the netting set's trades (or a scope's records) with their product
  * class, their sensitivity elements in the calculation currency with the factor's SIMM mapping (the CRIF terms), and the CSA's add-on
  * terms. The direction is not here: post is the same input with every sensitivity negated ({@link Simm#run}).
  *

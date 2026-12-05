@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# config/engines/simm.yaml: the ISDA SIMM engine (docs/guides/SIMM_GUIDE.md). Read at start, imported by application.yaml after the jar's copy of this
+# config/engines/simm.yaml: the ISDA SIMM engine (modules/banking/guides/SIMM_GUIDE.md). Read at start, imported by application.yaml after the jar's copy of this
 # file, so a key here wins over the shipped one and application.local.yaml and the environment win over both
 # (docs/guides/ADMIN_GUIDE.md section 3). Admin -> Engines never writes it (a switch is a switch-ledger entry); every other key is edited here.
 drishti:
@@ -25,7 +25,7 @@ drishti:
   engines:
     simm:
       enabled: ${DRISHTI_SIMM_ENABLED:true}   # run SIMM on this node: /api/v1/simm, SIMM, PLAY SIMM; needs sensitivities (live)
-  simm:                              # ISDA SIMM per netting set and regime, collect and post (docs/guides/SIMM_GUIDE.md section 9)
+  simm:                              # ISDA SIMM per netting set and regime, collect and post (modules/banking/guides/SIMM_GUIDE.md section 9)
     netting-set-kind: netting-set    # the netting sets and their trades
     csa-kind: csa                    # the CSAs; their SIMM terms (SIMM_VERSION, IM_COLLECT_REGIMES, IM_POST_REGIMES, IM_CALCULATION_CURRENCY, add-ons) when present
     add-on-kind: simm-addon          # the notional add-on lines; none served: no notional add-on

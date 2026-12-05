@@ -25,13 +25,13 @@ MR = ROOT + "/mr"
 
 
 async def var(backend, method: str, path: str, ident, /, body=None, raw: bool = False, accept: str = "", **params) -> Any:
-    """The VaR engine (``/api/v1/risk/var``, docs/guides/VAR_GUIDE.md section 11); ``path`` after it (``/scope``). The first answer of a
+    """The VaR engine (``/api/v1/risk/var``, modules/banking/guides/VAR_GUIDE.md section 11); ``path`` after it (``/scope``). The first answer of a
     business date loads its vectors: up to a minute. ``accept`` (with ``raw``): the Arrow stream of a P&L path or a contribution table."""
     return await backend.engine(method, VAR + path, ident, body=body, raw=raw, accept=accept, timeout=60.0, **params)
 
 
 async def exposure(backend, method: str, path: str, ident, /, body=None, raw: bool = False, **params) -> Any:
-    """The exposure engine (``/api/v1/risk/exposure``, docs/guides/EXPOSURE_GUIDE.md section 11); ``path`` after it."""
+    """The exposure engine (``/api/v1/risk/exposure``, modules/banking/guides/EXPOSURE_GUIDE.md section 11); ``path`` after it."""
     return await backend.engine(method, EXPOSURE + path, ident, body=body, raw=raw, timeout=60.0, **params)
 
 

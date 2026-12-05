@@ -24,7 +24,7 @@ title: 'Residual risk inputs (the RRAO, per trade)'
 description: 'The residual risk add-on''s inputs (Basel MAR23): one row per trade and business date with its class (an exotic
   underlying, other residual risks, or none), its gross notional and the exclusion flags no trade master holds. Optional: without it the
   engine derives the RRAO from each position''s PRODUCT_TYPE (the parameter file''s mapping) and its notional. Planned: no command and no
-  data yet; the engine reads it when a connector serves the kind (docs/guides/FRTB_SA_GUIDE.md).'
+  data yet; the engine reads it when a connector serves the kind (modules/banking/guides/FRTB_SA_GUIDE.md).'
 source: The bank's product control or risk system (the instruments with residual risk and their exclusions)
 grain: One row per trade and BUSINESS_DATE, keyed by RESIDUAL_RISK_ID (RRAO-<TRADE_ID>-<BATCH_ID>).
 key:

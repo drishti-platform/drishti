@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The VaR Playground (docs/guides/VAR_GUIDE.md, docs/guides/VAR_GUIDE.md section 3.10): ``PLAY VAR <scope|ids> <GO>`` opens
+"""The VaR Playground (modules/banking/guides/VAR_GUIDE.md, modules/banking/guides/VAR_GUIDE.md section 3.10): ``PLAY VAR <scope|ids> <GO>`` opens
 ``/play?scope=...`` (or ``/play?ids=...``), every VaR figure of the scope worked out in a spreadsheet-like grid (positions across,
 scenarios down, at most 500 positions, the rest in one Rest of scope column) with a tall explanation beside it, and exported as an .xlsx of
 real formulas that recalculates in Excel, LibreOffice and Google Sheets. The page is a shell: plugins/banking/static/js/drishti_var-playground.js fills it
@@ -41,7 +41,7 @@ from core import plugins as _plugins
 router = APIRouter(include_in_schema=False)
 
 WORD = "PLAY"
-#: the metric after PLAY: each metric's playground adds its word here (docs/guides/VAR_GUIDE.md section 13); FRTB: plugins/banking/routes/frtb_routes.py; SIMM:
+#: the metric after PLAY: each metric's playground adds its word here (modules/banking/guides/VAR_GUIDE.md section 13); FRTB: plugins/banking/routes/frtb_routes.py; SIMM:
 #: plugins/banking/routes/simm_routes.py
 METRICS = ("VAR", "FRTB", "SIMM")
 #: the link's lens words and the engine's names for them
@@ -100,7 +100,7 @@ async def page(request: Request, scope: str = "", ids: str = "", ccy: str = "", 
     """The playground's shell; the grid, the explanation and the export load in place (plugins/banking/static/js/drishti_var-playground.js)."""
     lens = var_routes.lens_of(request, h, m, q, esq, set)
     target = scope.strip() or ids.strip()
-    # the page's tabs (docs/guides/VAR_GUIDE.md section 10): the grid (VaR), and Parametric (measure=parametric): the same link otherwise
+    # the page's tabs (modules/banking/guides/VAR_GUIDE.md section 10): the grid (VaR), and Parametric (measure=parametric): the same link otherwise
     plain = request.url.remove_query_params("measure")
     tabs = {"var": plain.path + ("?" + plain.query if plain.query else ""),
             "parametric": plain.path + "?" + plain.include_query_params(measure="parametric").query}

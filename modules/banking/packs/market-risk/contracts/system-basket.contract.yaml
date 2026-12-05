@@ -22,7 +22,7 @@ class: drishti-owned
 status: active
 title: System basket (the bank's baskets, kept in Drishti)
 description: 'A system basket in terms of the positions inside it: longs and shorts, market value, VaR, ES and each position''s contribution.'
-source: Drishti (the basket store's system scope, var/system-baskets/, docs/guides/VAR_GUIDE.md section 5.7; the demo's from the market-risk pack's seed)
+source: Drishti (the basket store's system scope, var/system-baskets/, modules/banking/guides/VAR_GUIDE.md section 5.7; the demo's from the market-risk pack's seed)
 grain: One system basket per business date it is valid on (VALID_FROM to VALID_TO), served from the basket store, never stored as data.
 key:
 - PORTFOLIO_ID

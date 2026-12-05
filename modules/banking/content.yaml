@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The repository content the banking package brings in (not packed itself): its packs with their connector templates
-# (the read-only templates the site's connector files are merged over), its lenses and its tutorials. Every file keeps one home.
+# (the read-only templates the site's connector files are merged over). Its guides, lenses and the rest of its files sit in its own folders. Every file keeps one home.
 trim:
 - path: packs/market-risk
   leave-out:
@@ -23,14 +23,3 @@ trim:
   leave-out:
   - tests
   - tools
-copy:
-- from: ../../docs/guides/BANK_DATA_GUIDE.md
-  to: guides/BANK_DATA_GUIDE.md
-- from: ../../docs/guides/VAR_GUIDE.md
-  to: guides/VAR_GUIDE.md
-- from: ../../docs/guides/EXPOSURE_GUIDE.md
-  to: guides/EXPOSURE_GUIDE.md
-- from: ../../docs/guides/FRTB_SA_GUIDE.md
-  to: guides/FRTB_SA_GUIDE.md
-- from: ../../docs/guides/SIMM_GUIDE.md
-  to: guides/SIMM_GUIDE.md

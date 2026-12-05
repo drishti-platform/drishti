@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The exposure engine's kinds in the counterparty-risk pack (docs/guides/EXPOSURE_GUIDE.md): what make_packs.py adds to the pack's manifest
+"""The exposure engine's kinds in the counterparty-risk pack (modules/banking/guides/EXPOSURE_GUIDE.md): what make_packs.py adds to the pack's manifest
 beside the taxonomy's kinds, as var_kinds.py does for VaR. The engine's inputs (the simulation run and every trade's MtM on every path,
 ``simulation-run`` and ``exposure-path``) are written by tools/packgen/ccr/make_ccr_data.py into data/testdata/counterparty-risk/ and
 served by the pack's Delta connector exposure-store from the risk lake's domain (``risk/``), the paths as a list<double> column

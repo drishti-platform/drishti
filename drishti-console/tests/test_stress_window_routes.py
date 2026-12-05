@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The stress window selection (plugins/banking/routes/var_routes.py; docs/guides/VAR_GUIDE.md section 18.9): SWIN opens /var/stress-window on the node
+"""The stress window selection (plugins/banking/routes/var_routes.py; modules/banking/guides/VAR_GUIDE.md section 18.9): SWIN opens /var/stress-window on the node
 it names; the page is a shell; its JSON (the analysis, the proposals, the decision) goes to the engine as the user, nothing else."""
 from plugins.banking.routes.var_routes import swin_command
 

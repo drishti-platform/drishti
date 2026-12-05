@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The VaR Playground's Parametric tab (docs/guides/VAR_GUIDE.md section 10): the page has two tabs, VaR (the grid) and
+"""The VaR Playground's Parametric tab (modules/banking/guides/VAR_GUIDE.md section 10): the page has two tabs, VaR (the grid) and
 Parametric (measure=parametric, the same link otherwise); the Parametric tab carries the panel; the grid and the workbook ask the engine
 with measure=parametric. PLAY PVAR is gone: no command, no menu item."""
 from plugins.banking.routes.play_routes import play_command

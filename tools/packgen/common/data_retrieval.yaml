@@ -176,11 +176,11 @@ generators:
 
 # The guide that explains each engine (by the connector named in a computed kind's contract).
 engines:
-  var-engine: "the [VaR guide](../../../../../docs/guides/VAR_GUIDE.md)"
-  var-results: "the [VaR guide](../../../../../docs/guides/VAR_GUIDE.md) (official results)"
-  var-positions: "the [VaR guide](../../../../../docs/guides/VAR_GUIDE.md) (positions)"
-  exposure-engine: "the [Exposure guide](../../../../../docs/guides/EXPOSURE_GUIDE.md)"
-  exposure-results: "the [Exposure guide](../../../../../docs/guides/EXPOSURE_GUIDE.md) (official results)"
+  var-engine: "the [VaR guide](../../../../../modules/banking/guides/VAR_GUIDE.md)"
+  var-results: "the [VaR guide](../../../../../modules/banking/guides/VAR_GUIDE.md) (official results)"
+  var-positions: "the [VaR guide](../../../../../modules/banking/guides/VAR_GUIDE.md) (positions)"
+  exposure-engine: "the [Exposure guide](../../../../../modules/banking/guides/EXPOSURE_GUIDE.md)"
+  exposure-results: "the [Exposure guide](../../../../../modules/banking/guides/EXPOSURE_GUIDE.md) (official results)"
   correlation-engine: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   equity-analytics: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   gleif-groupings: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"

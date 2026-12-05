@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The committed stress scenario set (tools/packgen/var/stress.py; docs/guides/VAR_GUIDE.md section 18.8):
+"""The committed stress scenario set (tools/packgen/var/stress.py; modules/banking/guides/VAR_GUIDE.md section 18.8):
 
 - one stress set ``HS-STRESS-2008`` on the business date beside the normal ``HS-509``: ``SET_TYPE: STRESS``, labelled synthetic, the 250
   business days of 2008-07-01 to 2009-06-30 in date order;

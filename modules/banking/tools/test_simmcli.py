@@ -16,7 +16,7 @@
 server's figures, writes the workbook, and a recipe that does not reproduce exits 1 (a fake Api). `play simm` joins the `play` group
 frtbcli makes.
 
-    python3 -m unittest -q tools/test_simmcli.py
+    python3 -m unittest -q modules/banking/tools/test_simmcli.py
 """
 from __future__ import annotations
 

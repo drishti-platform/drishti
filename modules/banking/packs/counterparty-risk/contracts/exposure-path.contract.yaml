@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Data contract of the exposure-path kind (command XPATH): docs/contracts/README.md section 16.
-# Drafted by `drishti.py contract bootstrap exposure-path`; completed by hand; the measure's contract is docs/guides/EXPOSURE_GUIDE.md (section 3).
+# Drafted by `drishti.py contract bootstrap exposure-path`; completed by hand; the measure's contract is modules/banking/guides/EXPOSURE_GUIDE.md (section 3).
 kind: exposure-path
 mnemonic: XPATH
 pack: counterparty-risk

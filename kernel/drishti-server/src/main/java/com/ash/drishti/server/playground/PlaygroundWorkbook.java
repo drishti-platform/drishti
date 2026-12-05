@@ -23,7 +23,7 @@ import java.io.OutputStream;
 import java.util.Map;
 
 /**
- * A playground workbook written as it is made (docs/guides/VAR_GUIDE.md section 5), on the shared workbook writer ({@code tools-xlsx}):
+ * A playground workbook written as it is made (modules/banking/guides/VAR_GUIDE.md section 5), on the shared workbook writer ({@code tools-xlsx}):
  * straight into the response's stream, sheet after sheet and row after row, so a workbook of ten thousand positions is never held whole on
  * the server. The template gives the look and the document properties; the generator gives each sheet ({@link #sheet}) and the defined names
  * ({@link #name}). Excel is asked to recalculate on open; every formula also carries its cached result, so a viewer that never recalculates

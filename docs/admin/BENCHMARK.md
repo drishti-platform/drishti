@@ -22,7 +22,7 @@ This is the one home of every benchmark of Drishti: what is measured and why, th
 measurement again, the machine and the data, the results by area (VaR on one server and on a cluster, exposure, the loaders, trades at
 scale, the stores, memory and heap), the scaling fits with their extrapolations to 2.3 million and 10 million positions, and how to read
 the numbers. The server's own targets, and how to measure one installation, are in [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#16-tuning); how the engines
-work is in the [VaR guide](../guides/VAR_GUIDE.md) and the [exposure guide](../guides/EXPOSURE_GUIDE.md).
+work is in the [VaR guide](../../modules/banking/guides/VAR_GUIDE.md) and the [exposure guide](../../modules/banking/guides/EXPOSURE_GUIDE.md).
 
 **Measured and extrapolated are never mixed.** Every figure is one of three things, and says which:
 
@@ -510,7 +510,7 @@ at `-Xmx6g` with the default settings:
 | the bank minus a desk, p50 at 50 users | 5.7 s | 0.20 s |
 | the lake load, five kinds (Java loader) | 27.6 s | 28.4 s (a 2.8 GB lake for two dates; 20,000 trades a day per system, 2,000 counterparties, beside it) |
 
-What sets the current heap, as designed ([VAR_GUIDE.md sections 26.8, 27.1 and 27a](../guides/VAR_GUIDE.md#271-bytes-per-date)): each
+What sets the current heap, as designed ([VAR_GUIDE.md sections 26.8, 27.1 and 27a](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date)): each
 node's members are runs of positions, not a bit set as long as the date; the aggregates are mapped from the hot file, not copied to the
 heap; a scope's parts are summed run by run, not position by position (the walk that took 89% of the CPU in the earlier run, 4.9); the
 Parquet footer cache is weighed in bytes (`-Dlake.parquet.footer-cache-mb`, 64); and the byte safety net leaves a date read in the
@@ -518,7 +518,7 @@ last 120 seconds open (`-Ddrishti.open-dates.net-grace-seconds`). At 6 GB the au
 date: the dates in use stay open over it, so two dates asked in turn by 200 users never close and reload each other, and idle dates still
 leave. The mapped tier's rows are bounded by the disk, not by `memory-budget-mb`, so the date's float32 rows (2,036 MB) need no heap.
 
-**The per-book formula is confirmed.** [VAR_GUIDE.md section 27.1](../guides/VAR_GUIDE.md#271-bytes-per-date) predicted about **0.77 GB a
+**The per-book formula is confirmed.** [VAR_GUIDE.md section 27.1](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date) predicted about **0.77 GB a
 book** at these dimensions (T = P = 1,000,000, 27,024 nodes, 130,000 books and cells, 509 scenarios, USD); the run measured 0.58 and
 0.86 GB for its two dates, **0.72 GB on average**, within 7% and on the safe side. The resident memory is larger than the heap: at the
 end 11.2 GB of RSS against 6.7 GB committed by the JVM, the difference being the page cache of the two mapped hot files (3.14 GB each),
@@ -626,8 +626,8 @@ today's bandwidth-bound sums. The roadmap for native libraries and Java 25 featu
 
 ## 5. VaR: the store, a date's first open and the cost per request
 
-How a date is kept in memory and on disk is [VAR_GUIDE.md sections 25 and 26](../guides/VAR_GUIDE.md#26-the-tiered-memory-and-the-hot-file);
-the model of bytes a date is [section 27](../guides/VAR_GUIDE.md#27-sizes-performance-and-the-benchmark).
+How a date is kept in memory and on disk is [VAR_GUIDE.md sections 25 and 26](../../modules/banking/guides/VAR_GUIDE.md#26-the-tiered-memory-and-the-hot-file);
+the model of bytes a date is [section 27](../../modules/banking/guides/VAR_GUIDE.md#27-sizes-performance-and-the-benchmark).
 
 ### 5.1 Bytes and times a date, measured and extrapolated
 
@@ -687,7 +687,7 @@ the demo data for click to painted. Targets are p95, warm.
 
 ### 5.4 A date's first open
 
-The read decodes Parquet on several threads while the load takes the rows in order ([VAR_GUIDE.md section 27a.6](../guides/VAR_GUIDE.md#27a6-a-dates-first-open)).
+The read decodes Parquet on several threads while the load takes the rows in order ([VAR_GUIDE.md section 27a.6](../../modules/banking/guides/VAR_GUIDE.md#27a6-a-dates-first-open)).
 Measured at 50,000 positions (one workstation, 24 hardware threads, two data files of 25 row groups, `-Xmx4g`):
 
 | `drishti.var.read.threads` | First open | Of which the lake read |
@@ -704,7 +704,7 @@ intake's id lookups and the per-node ordinal sets grow faster than the rows.
 
 P is the scope's positions, S the scenarios (509). Measured: one user's medians of 15 requests, 50,000 positions, Java 21, `-Xmx4g`, warm.
 The 2.3M column is **extrapolated**, linear in the scope's positions. The work behind each answer is
-[VAR_GUIDE.md section 27a.7](../guides/VAR_GUIDE.md#27a7-cost-per-request).
+[VAR_GUIDE.md section 27a.7](../../modules/banking/guides/VAR_GUIDE.md#27a7-cost-per-request).
 
 | Answer | Measured, 50,000 positions | 2.3M positions (extrapolated) |
 |---|---|---|
@@ -761,7 +761,7 @@ value of the set's G × P, about 1,000 times the Java arithmetic.
 figure is scaled from the measured run nearest in shape by the dimension it is linear in (values for the load; trades for reopening and
 heap; a scope's own sets × G × P; the bank's sets × G × P from the 9,901-set run), one node with the pages resident; the factor from P =
 200, G = 24 is 20.8 to P = 2,000, G = 50 and 104 to P = 5,000, G = 100. Disk and memory follow the formulas of
-[EXPOSURE_GUIDE.md section 27.2](../guides/EXPOSURE_GUIDE.md#272-sizes), checked against the measured files.
+[EXPOSURE_GUIDE.md section 27.2](../../modules/banking/guides/EXPOSURE_GUIDE.md#272-sizes), checked against the measured files.
 
 | Measure | P = 2,000, G = 50 | P = 5,000, G = 100 | Target |
 |---|---|---|---|
@@ -784,7 +784,7 @@ heap; a scope's own sets × G × P; the bank's sets × G × P from the 9,901-set
 date is sharded. At P = 5,000, G = 100 a set and a counterparty are over 10 ms on their first answer (then cached), a group and
 contributions by set are about twice their targets, and contributions by trade meet 5 s only with the pruned lake read. What limits a
 large bank is the load (every set's V on one heap) and the trade-path read (the whole date streamed): both are open items
-([EXPOSURE_GUIDE.md section 28](../guides/EXPOSURE_GUIDE.md#28-open-items)). **To be measured on a server:** the full size, the lake
+([EXPOSURE_GUIDE.md section 28](../../modules/banking/guides/EXPOSURE_GUIDE.md#28-open-items)). **To be measured on a server:** the full size, the lake
 read of a real `exposure-path` table, and a cold first touch of a hot file.
 
 ## 7. The loaders
@@ -1388,7 +1388,7 @@ The 509 values, USD only, of this run set these figures; the design's 36 GB `-Xm
 earlier configuration's fit (H = H₀ + 2 × (b × P + a × N + P × N ÷ 16), 4.8) gave 8.8 GB and an `-Xmx` of about 15 to 19 GB at 2.3M,
 and about 37 GB and 61 GB at 10M; its P × N term made a bank with many nodes pay in heap before its vectors. Each further date kept open
 adds h × P to the heap after GC (0.72 GB at 1,000,000, 1.66 GB at 2.3M), about 1.2 GB and 2.7 GB of `-Xmx` (÷ 0.61); each currency book or
-stress book built ahead adds about one book more ([VAR_GUIDE.md section 27.1](../guides/VAR_GUIDE.md#271-bytes-per-date), whose per-book
+stress book built ahead adds about one book more ([VAR_GUIDE.md section 27.1](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date), whose per-book
 formula the 1,000,000-position run confirms: 0.77 GB predicted, 0.72 GB measured). At 10M the skeleton (ids and columns, most of h) sets
 `-Xmx`; mapping it (D1, [CLUSTER_GUIDE.md section 5.1](../architecture/ARCHITECTURE.md#3212-bounded-resources-inside-one-server)) is the
 designed lever.

@@ -37,7 +37,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Saved SIMM playground runs (docs/guides/SIMM_GUIDE.md section 8.3; the structure of FRTB-SA's recipes with the netting set and the SIMM
+ * Saved SIMM playground runs (modules/banking/guides/SIMM_GUIDE.md section 8.3; the structure of FRTB-SA's recipes with the netting set and the SIMM
  * version in place of the filer and regime): the netting set and date, the knowledge time the inputs were read at, the input digest, the
  * parameter file itself (its bytes: the bank's licensed file stays on the bank's server), the version asked, the switches and overrides,
  * the engine and the figures. {@code PLAY SIMM RUN <id>} reads the inputs as known then and compares to the cent.

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The demo's system baskets (docs/guides/VAR_GUIDE.md section 5.7): definitions only, of the three types, overlapping on purpose.
+"""The demo's system baskets (modules/banking/guides/VAR_GUIDE.md section 5.7): definitions only, of the three types, overlapping on purpose.
 They are not data: the generator writes them as the market-risk pack's seed (seeds/system-baskets.yaml, imported once into the basket
 store's system scope at a demo's first start) and their VaR limits as var-limit rows (HIERARCHY PORTFOLIO).
 

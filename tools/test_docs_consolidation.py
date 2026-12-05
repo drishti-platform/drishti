@@ -43,7 +43,7 @@ def test_every_rule_row_matches_and_totals_are_the_plans():
 
 def test_classify_first_match_wins():
     assert corpus.classify("docs/guides/PVF_LOADING.md")[0] == "rename"
-    assert corpus.classify("docs/guides/VAR_GUIDE.md")[0] == "keep"
+    assert corpus.classify("modules/banking/guides/VAR_GUIDE.md")[0] == "keep"
     assert corpus.classify("docs/guides/FUNCTIONS.md")[0] == "generate"
     assert corpus.classify("docs/architecture/FIGMA_INTEGRATION.md")[2] == "docs/plans/FIGMA_INTEGRATION.md"
     assert corpus.classify("README.md")[0] == "keep"
@@ -67,7 +67,7 @@ def test_moved_yaml_covers_every_file_that_goes():
     goes = {r[0] for r in rows if r[1] in ("merge", "delete", "move", "rename")}
     assert goes <= set(moved.table())
     assert moved.table()["docs/architecture/DOCS_PLAN.md"] == ""
-    assert moved.table()["docs/guides/PVF_LOADING.md"] == "docs/guides/BANK_DATA_GUIDE.md"
+    assert moved.table()["docs/guides/PVF_LOADING.md"] == "modules/banking/guides/BANK_DATA_GUIDE.md"
 
 
 ROWS = [{"from": "docs/architecture/ACCESS_MODEL.md", "to": "docs/architecture/KERNEL_AND_MODULES.md", "how": "merge"},

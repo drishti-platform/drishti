@@ -140,7 +140,7 @@ run, how long it took, split into **packages** (loading libraries the code impor
    same rule as the engine's, so `VAR TRD MX-20000274 <GO>` shows the same figures) and a histogram of the 509 scenarios.
 4. Change `0.01` to `0.025` and run again: the 97.5% VaR, in a few milliseconds this time.
 
-The VaR of a position, a portfolio, a desk or any set of trades is the engine's ([VAR_GUIDE.md section 3](../VAR_GUIDE.md#3-the-explorer-screen-by-screen)); the stored desk
+The VaR of a position, a portfolio, a desk or any set of trades is the engine's ([VAR_GUIDE.md section 3](../../../modules/banking/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)); the stored desk
 VaR records (`VAR VAR-RATES`) are not stored: those ids open the VaR explorer.
 
 ## 5. The `drishti` module

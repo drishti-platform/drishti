@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# modules/banking/lakes/ccr-official.yaml: the official results the server publishes (docs/guides/EXPOSURE_GUIDE.md section 20), read only by BI's reader. Its format, root and
+# modules/banking/lakes/ccr-official.yaml: the official results the server publishes (modules/banking/guides/EXPOSURE_GUIDE.md section 20), read only by BI's reader. Its format, root and
 # storage are the publisher's own settings (drishti.ccr.exposure.official.format, .root, .storage); this reader has its own, lake.ccr.official.format, .root and .storage:
 # one root serves both (the engine's official.root reads lake.ccr.official.root too); the production profile refuses to start while it is unset (docs/admin/PRODUCTION_STANDARD.md, R15).
 # Set both when the root, the format or the storage is not the default, or the publisher and the reader part (Delta by default; Iceberg: the server makes the reader an Iceberg connector). docs/guides/DATA_LAKE_GUIDE.md.

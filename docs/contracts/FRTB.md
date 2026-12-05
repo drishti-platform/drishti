@@ -9,14 +9,14 @@
 *Contract version 2.0 · **Status:** the inputs `position-sensitivity` and `risk-factor` are active and loaded with the demo data; the
 engine (SBM, DRC, RRAO), the capital screen `FRSA`, the playground and its recipes are built; the `default-risk` and `residual-risk`
 contracts are `planned`; the computed kind `frtb-sa-result`, the reactive connectors and the official captures are design · Method and
-use: [FRTB_SA_GUIDE.md](../guides/FRTB_SA_GUIDE.md) · Every field, every bucket grid and the worked records: sections 17 to 27 ·
+use: [FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md) · Every field, every bucket grid and the worked records: sections 17 to 27 ·
 Shared rules: [README.md](README.md) · The same sensitivities feed [SIMM.md](SIMM.md), [STR.md](../plans/contracts/STR.md) and [PNL.md](../plans/contracts/PNL.md)*
 
 This is the data contract of Drishti's **FRTB standardised approach** (FRTB-SA): the sensitivities-based method (SBM, Basel MAR21), the
 default risk charge for non-securitisations (DRC, MAR22) and the residual risk add-on (RRAO, MAR23). It says what an upstream team
 delivers, how Drishti checks it, what Drishti builds from it in memory, what it answers, and how an auditor follows every figure from the
 delivered sensitivity to the total. The method as a user meets it (every formula with its paragraph, the hand-built test cases, the
-screens and the playground) is in [FRTB_SA_GUIDE.md](../guides/FRTB_SA_GUIDE.md); this document states each formula once, briefly, so
+screens and the playground) is in [FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md); this document states each formula once, briefly, so
 that the contract can be read on its own, and holds every field of every record (sections 17 to 27).
 
 **Who reads this.** The teams that run the pricing and risk systems (what to send, in which unit and sign, by when), the market-risk and
@@ -67,7 +67,7 @@ reference, then OSFI CAR chapter 9, as for the regulatory VaR reports (decision 
 SBM and DRC of securitisations and the correlation trading portfolio (their inputs are accepted and counted, their charge is reported as
 *not computed* until their parameters are added, section 16); a jurisdiction's reporting templates.
 
-**Commands** (every parameter: [FRTB_SA_GUIDE.md section 9](../guides/FRTB_SA_GUIDE.md#9-api-command-line-and-settings)).
+**Commands** (every parameter: [FRTB_SA_GUIDE.md section 9](../../modules/banking/guides/FRTB_SA_GUIDE.md#9-api-command-line-and-settings)).
 
 | What | Command | API | CLI |
 |---|---|---|---|
@@ -195,7 +195,7 @@ volatilities are normal (in basis points) declares it in its load configuration,
 
 MAR21.19 to MAR21.25 define each sensitivity per unit of its factor. Drishti converts each element by a constant, in its own currency,
 and then into the reporting currency at the business date's FX, before anything is added
-([FRTB_SA_GUIDE.md section 3](../guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)):
+([FRTB_SA_GUIDE.md section 3](../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)):
 
 ```
 GIRR, CSR delta; equity repo      s_k = VALUE × 10,000          (DV01, IE01, CS01; DELTA of an EQ/REPO factor)    MAR21.19 to MAR21.24
@@ -276,7 +276,7 @@ Every field: [section 23](#23-residual-risk-rrao-inputs-every-field).
 One row per filer, regime and date ([contract](../../modules/banking/packs/market-risk/contracts/capital-input.contract.yaml)). FRTB-SA reads
 only `DEFAULT_RISK_CHARGE`, the bank's own DRC figure, and only to show it **beside** Drishti's computed DRC during a parallel run: it never
 enters the total. The rest of the row (multiplier override, add-on, the US specific, incremental and comprehensive risk charges) belongs
-to the regulatory VaR capital ([REGULATORY_VAR_REPORTING.md](../guides/REGULATORY_VAR_REPORTING.md)).
+to the regulatory VaR capital ([REGULATORY_VAR_REPORTING.md](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md)).
 
 ### 3.6 Delivery: cadence, batches, intraday and restatements
 
@@ -345,7 +345,7 @@ its liquidity horizon, and `SOURCE_NAMES`: the names each source system gives th
 | [`frtb-sa-sbm.yaml`](../../modules/banking/packs/market-risk/capital/frtb-sa-sbm.yaml) | SBM risk weights per class, bucket and vertex; ρ and γ; the scenario formulas; the curvature rules (factor, shock, correlation, FX divisor) | Basel MAR21 |
 | [`frtb-sa-drc-rrao.yaml`](../../modules/banking/packs/market-risk/capital/frtb-sa-drc-rrao.yaml) | LGDs, maturity floor and cap, DRC buckets and risk weights, netting rule, HBR; RRAO weights, exotic and other lists, exclusions, the product-type mapping | Basel MAR22, MAR23 |
 
-**Rules** ([FRTB_SA_GUIDE.md section 12](../guides/FRTB_SA_GUIDE.md#12-parameters-as-configuration); their keys: [section 24](#24-the-parameter-files-structure)): one file per regime (Basel,
+**Rules** ([FRTB_SA_GUIDE.md section 12](../../modules/banking/guides/FRTB_SA_GUIDE.md#12-parameters-as-configuration); their keys: [section 24](#24-the-parameter-files-structure)): one file per regime (Basel,
 then a jurisdiction's variant); each names its regime, its effective date and the paragraph of every value. A filer is configured with
 its regime. The engine loads every file at start and checks it (every value present and in range, every correlation matrix symmetric with
 a unit diagonal and positive semi-definite in each scenario, every paragraph reference present); a file that fails is refused and the
@@ -445,7 +445,7 @@ charge; RRAO is additive.
 ### 6.9 The method choices (switches)
 
 Every choice the method makes is a named switch with its decided default
-([FRTB_SA_GUIDE.md section 8.1](../guides/FRTB_SA_GUIDE.md#81-critique-the-choices-panel)):
+([FRTB_SA_GUIDE.md section 8.1](../../modules/banking/guides/FRTB_SA_GUIDE.md#81-critique-the-choices-panel)):
 
 | Switch | Default (decided) | Alternatives | Rule |
 |---|---|---|---|
@@ -501,7 +501,7 @@ precomputed, and the file's SHA-256.
 
 ## 8. Scopes
 
-Every VaR scope ([VAR_GUIDE.md section 5](../guides/VAR_GUIDE.md#5-scopes-system-baskets-and-baskets)): a hierarchy node (desk, legal entity,
+Every VaR scope ([VAR_GUIDE.md section 5](../../modules/banking/guides/VAR_GUIDE.md#5-scopes-system-baskets-and-baskets)): a hierarchy node (desk, legal entity,
 limit letter, FRTB desk), a portfolio, a basket, an ad-hoc set of positions. Positions' sensitivities to the same factor are added
 first; everything after the weighting is computed for the scope as a whole. **Non-additive:** the MR cube shows each cell's own charge
 and the diversification row `Σ cells − total`, as for VaR. **Filers:** the official capture is per filer (a legal entity that files)
@@ -555,7 +555,7 @@ runs the formula.
 ### 9.6 Official captures
 
 The official run captures FRTB-SA **per filer and business date** as VaR's official results are captured
-([VAR_GUIDE.md section 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results)): the figures of section 9.1 and the class, bucket and
+([VAR_GUIDE.md section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results)): the figures of section 9.1 and the class, bucket and
 factor tables, the batches and table versions of every input, the parameter file with its version and SHA-256, the dictionary version,
 the switches and the engine version. **An official capture uses the default switches only:** an override never reaches an official
 record, and a curvature estimated from gamma is captured only where the bank has recorded the supervisor's acceptance for that source.
@@ -564,10 +564,10 @@ A restatement after the capture makes a new capture version; the first stays.
 ### 9.7 The playground: recipes and the workbook
 
 `PLAY FRTB <scope>` opens the scope in the VaR Playground's frame
-([FRTB_SA_GUIDE.md section 8](../guides/FRTB_SA_GUIDE.md#8-the-frtb-sa-playground-play-frtb)): up to a configurable number of
+([FRTB_SA_GUIDE.md section 8](../../modules/banking/guides/FRTB_SA_GUIDE.md#8-the-frtb-sa-playground-play-frtb)): up to a configurable number of
 factors (default 2,000; beyond it the export states its size and offers one class at a time).
 
-**A recipe** makes every playground run reproducible ([FRTB_SA_GUIDE.md section 8.2](../guides/FRTB_SA_GUIDE.md#82-reproduce-recipes); every field: [section 25.3](#253-playground-recipe)):
+**A recipe** makes every playground run reproducible ([FRTB_SA_GUIDE.md section 8.2](../../modules/banking/guides/FRTB_SA_GUIDE.md#82-reproduce-recipes); every field: [section 25.3](#253-playground-recipe)):
 
 | Part | Holds |
 |---|---|
@@ -634,7 +634,7 @@ a refused scope or engine answers `403 DRS-5002`.
 
 ## 11. Entitlements and audit
 
-VaR's model ([VAR_GUIDE.md section 9](../guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit)) with the gate kind
+VaR's model ([VAR_GUIDE.md section 9](../../modules/banking/guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit)) with the gate kind
 `position-sensitivity`. A role limited to aggregates sees the headline, classes and buckets of its nodes, never a factor table filtered
 to one position, position contributions, the Data tab of a playground export, or a CSV below its nodes. **Audited:** every `FRSA` view of
 a node or of more than 10,000 positions, every export (CSV and workbook), every recipe saved and replayed, every override typed (who,
@@ -688,7 +688,7 @@ The engine is validated against the hand-built cases of section 15 and against t
 
 ## 15. A worked example
 
-The hand-built cases 1 to 5 ([FRTB_SA_GUIDE.md section 10](../guides/FRTB_SA_GUIDE.md#10-the-hand-built-cases)), small
+The hand-built cases 1 to 5 ([FRTB_SA_GUIDE.md section 10](../../modules/banking/guides/FRTB_SA_GUIDE.md#10-the-hand-built-cases)), small
 enough for a calculator. They are also the engine's unit tests, the playground's check cells and the numbers of the Explain tab.
 
 **GIRR delta (cases 1 and 2).** USD is a specified currency, so `RW = 1.1 % / √2 = 0.777817 %` at 5Y and 10Y and `1.3 % / √2` at 2Y.
@@ -731,7 +731,7 @@ The input records of this example, as an upstream team would send them, are in
 
 ## 16. Open questions and decisions
 
-**Decided** (product owner; the list with reasons: [FRTB_SA_GUIDE.md section 15](../guides/FRTB_SA_GUIDE.md#15-decisions-and-the-screens-chosen)):
+**Decided** (product owner; the list with reasons: [FRTB_SA_GUIDE.md section 15](../../modules/banking/guides/FRTB_SA_GUIDE.md#15-decisions-and-the-screens-chosen)):
 curvature from gamma accepted and labelled an estimate, an analysis figure until the supervisor accepts it (2, 7); rates vega in
 lognormal points by default, normal declared per source (3); Basel MAR21 to MAR23 first, then OSFI CAR chapter 9 (4); credit indices one
 SIMM qualifier (5); FX curvature ÷ 1.5 on by default for options not referencing the reporting currency, every FX instrument only with

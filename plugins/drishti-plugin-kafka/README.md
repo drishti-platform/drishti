@@ -534,7 +534,7 @@ an `https://` registry with `schema-registry.tls.*` kept); a refused proxy login
 The market-risk pack's connector `pv-updates` (plugin `var-pv-stream`, off by default: `DRISHTI_VAR_PV_STREAM=true`) reads a pricing
 system's **PV topic** the same way (every partition from the beginning, no consumer group, the same `bootstrap-servers`, security and
 `client.*` settings) and turns it into **intraday batches of the risk lake**
-([VAR_GUIDE.md, What-if pricing and intraday recomputes](../../docs/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
+([VAR_GUIDE.md, What-if pricing and intraday recomputes](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
 
 - **The topic:** a message's value is JSONL text, one row a line of the `scenario-pv` or `pnl-vector` contract with `COMPUTED_AT`
   ([market-risk contracts](../../docs/contracts/packs/market-risk.md)); the key is not read. A cancel is a line with `TRADE_STATUS:
@@ -553,7 +553,7 @@ system's **PV topic** the same way (every partition from the beginning, no consu
 - **The publisher:** `python3.13 tools/pvgen/publish_kafka.py` (`tools/pvgen/publish_kafka.py` with the console's Python on any system) sends amended, new and cancelled trades of
   the demo's date (`--per-message`, `--rate`, `--seconds`, `--seed`, `--pv-systems`, `--pnl-systems`, `--all-vectors`, `--dry-run`);
   `--save` writes the rows for `python3.13 tools/pvgen/check.py`, which recomputes the answer and compares it with the server's
-  ([VAR_GUIDE.md, Producing P&L vectors](../../docs/guides/VAR_GUIDE.md#1512-producing-pl-vectors-and-scenario-pvs)).
+  ([VAR_GUIDE.md, Producing P&L vectors](../../modules/banking/guides/VAR_GUIDE.md#1512-producing-pl-vectors-and-scenario-pvs)).
 
 ```bash
 DRISHTI_VAR_PV_STREAM=true BROKER_DEFAULT_BOOTSTRAP_SERVERS=localhost:9092 python3.13 tools/drishti.py start server

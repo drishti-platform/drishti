@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# config/engines/exposure.yaml: the exposure engine (docs/guides/EXPOSURE_GUIDE.md). Read at start, imported by application.yaml after the jar's copy of this
+# config/engines/exposure.yaml: the exposure engine (modules/banking/guides/EXPOSURE_GUIDE.md). Read at start, imported by application.yaml after the jar's copy of this
 # file, so a key here wins over the shipped one and application.local.yaml and the environment win over both
 # (docs/guides/ADMIN_GUIDE.md section 3). Admin -> Engines never writes it (a switch is a switch-ledger entry); every other key is edited here.
 drishti:
@@ -26,7 +26,7 @@ drishti:
     exposure:
       enabled: ${DRISHTI_EXPOSURE_ENABLED:true}   # run the exposure engine on this node: /api/v1/exposure, EXP, the exposure-engine connector (live)
   ccr:
-    exposure:                        # the exposure engine (docs/guides/EXPOSURE_GUIDE.md): EE, ENE, EEE, PFE, EPE, EEPE of any counterparty scope from the exposure paths
+    exposure:                        # the exposure engine (modules/banking/guides/EXPOSURE_GUIDE.md): EE, ENE, EEE, PFE, EPE, EEPE of any counterparty scope from the exposure paths
       confidence: [0.95, 0.99]       # PFE confidences computed for every answer (any q in (0.5, 1) may be asked)
       collateral-model: lagged       # lagged (called at the look-back point), current (today's collateral on every path) or none
       im-model: current              # current (the initial margin held today on every path) or none
@@ -36,7 +36,7 @@ drishti:
       refusal-ttl-seconds: 300       # a date refused for room (capacity, disk) is remembered this long: 503 at once with Retry-After, no lake read (0: not remembered)
       open-heap-mb: ${DRISHTI_EXPOSURE_OPEN_HEAP_MB:0}   # the byte safety net over the open dates' heap (0: automatic, as VaR's); over it the least recently used dates leave
       fiscal-year-end: ${DRISHTI_FISCAL_YEAR_END:}     # the bank's fiscal year-end, MM-DD; blank: none
-      pinned:                        # pinned dates, as drishti.var.pinned (docs/guides/VAR_GUIDE.md section 26.8)
+      pinned:                        # pinned dates, as drishti.var.pinned (modules/banking/guides/VAR_GUIDE.md section 26.8)
         month-end: { back: 0, keep: disk }        # each month's last business day (back: how many; 0: off)
         quarter-end: { back: 0, keep: disk }      # March, June, September, December
         year-end: { back: 0, keep: disk }         # December
@@ -68,7 +68,7 @@ drishti:
         group: counterparty-group  # the kind of the counterparty groups
         limit: credit-limit          # the stored credit limits, read as stored (the explorer's limit column; LIM stays parked)
       access: {}                     # per role, per counterparty, group or legal entity: trades | aggregate | none (drishti.ccr.exposure.access.<role>[CP-ALDERSHOT]=aggregate)
-      official:                      # the official end-of-day captures (docs/guides/EXPOSURE_GUIDE.md section 20)
+      official:                      # the official end-of-day captures (modules/banking/guides/EXPOSURE_GUIDE.md section 20)
         enabled: ${DRISHTI_EXPOSURE_OFFICIAL:true}   # capture every netting set, counterparty, group and hierarchy node when a date's run is complete
         publish: true                # also append them to <root>/risk-results/exposure-official and exposure-official-cpty (append-only)
         root: ${lake.ccr.official.root:${DRISHTI_DELTA_ROOT:${lake.data.dir}/delta}}   # a folder or s3://bucket/prefix; lake.ccr.official.root is also the reader's (modules/banking/lakes/ccr-official.yaml); production requires it (PRODUCTION_STANDARD R15)

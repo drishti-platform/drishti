@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# Data contract of the position-sensitivity input (command SENS): docs/guides/FRTB_SA_GUIDE.md
+# Data contract of the position-sensitivity input (command SENS): modules/banking/guides/FRTB_SA_GUIDE.md
 # section 2; the MR cube's D8 (docs/architecture/LENSES.md section 7.9). Demo data: tools/packgen/sensitivity/make_sensitivity_data.py.
 kind: position-sensitivity
 mnemonic: SENS
@@ -25,7 +25,7 @@ description: 'The first-order and curvature sensitivities of each position (or t
   pricing or risk system computes them after the close: rate, inflation and credit-spread sensitivities per basis point, spot and price
   deltas per one per cent, vegas per volatility point, and the curvature results of the regulatory shocks. One table feeds the FRTB
   standardised approach (the sensitivities-based method, Basel MAR21), ISDA SIMM, the MR cube''s ladders and heat maps, sensitivity
-  limits and P&L explain. Read by the server''s FRTB-SA engine (docs/guides/FRTB_SA_GUIDE.md); SENS <scope> sums it by factor or bucket.'
+  limits and P&L explain. Read by the server''s FRTB-SA engine (modules/banking/guides/FRTB_SA_GUIDE.md); SENS <scope> sums it by factor or bucket.'
 source: The bank's pricing and risk systems (the same run that produces the scenario PVs or P&L vectors)
 grain: One record per position (GRAIN POSITION) or trade (GRAIN TRADE), business date and batch, keyed by SENSITIVITY_ID
   (SENS-<POSITION_ID or TRADE_ID>-<BATCH_ID>); its sensitivities a sparse list, one element per risk factor and measure.
@@ -425,7 +425,7 @@ notes:
   the vega risk sensitivity is VEGA × IMPLIED_VOL.'
 - 'Decided (2026-11-01 and 2026-11-02, decisions 2 and 7): curvature is revalued (CURVATURE_UP and CURVATURE_DOWN) where the source can;
   a source that cannot sends GAMMA and the curvature Drishti derives is an estimate, an analysis figure until the supervisor accepts it.'
-- 'Conventions turned into the regulatory sensitivities by Drishti (docs/guides/FRTB_SA_GUIDE.md section 2.3): FRTB
+- 'Conventions turned into the regulatory sensitivities by Drishti (modules/banking/guides/FRTB_SA_GUIDE.md section 2.3): FRTB
   s_k = DV01 × 10,000 (MAR21.8''s per-unit definition), s_k = DELTA × 100, the vega risk sensitivity VEGA × 100 × IMPLIED_VOL; SIMM takes
   DV01 and CS01 per basis point and DELTA per one per cent as delivered.'
 review:

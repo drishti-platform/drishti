@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""`drishti.py exposure ...`: the exposure engine from the command line (docs/guides/EXPOSURE_GUIDE.md; the API: /api/v1/risk/exposure), as the
+"""`drishti.py exposure ...`: the exposure engine from the command line (modules/banking/guides/EXPOSURE_GUIDE.md; the API: /api/v1/risk/exposure), as the
 token's user sees it: a scope's figures and profile (show), its contributions (parts), the tree of legal entities, counterparties and
 netting sets (tree), the profile as CSV (profile), the exposure distribution at a date with the path fan (distribution), the engine's
 state (status), captures (capture, captures, compare), the official end-of-day record (official), the retention plan (retention), a

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# config/engines/frtb-sa.yaml: the FRTB-SA engine (docs/guides/FRTB_SA_GUIDE.md). Read at start, imported by application.yaml after the jar's copy of this
+# config/engines/frtb-sa.yaml: the FRTB-SA engine (modules/banking/guides/FRTB_SA_GUIDE.md). Read at start, imported by application.yaml after the jar's copy of this
 # file, so a key here wins over the shipped one and application.local.yaml and the environment win over both
 # (docs/guides/ADMIN_GUIDE.md section 3). Admin -> Engines never writes it (a switch is a switch-ledger entry); every other key is edited here.
 drishti:
@@ -23,7 +23,7 @@ drishti:
   engines:
     frtb-sa:
       enabled: ${DRISHTI_FRTB_ENABLED:true}   # run FRTB-SA on this node: /api/v1/frtb, FRSA, PLAY FRTB; needs var and sensitivities (live)
-  frtb:                              # position sensitivities and FRTB-SA, computed for any scope (docs/guides/FRTB_SA_GUIDE.md section 9)
+  frtb:                              # position sensitivities and FRTB-SA, computed for any scope (modules/banking/guides/FRTB_SA_GUIDE.md section 9)
     default-risk-kind: default-risk  # the DRC inputs; none served: "DRC not computed", never 0
     residual-risk-kind: residual-risk   # the RRAO inputs; none served: derived from the positions' product types and notionals
     rrao-from-positions: true        # derive the RRAO from PRODUCT_TYPE (the parameter file's mapping) and the VaR book's notionals

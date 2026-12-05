@@ -294,7 +294,7 @@ the hot file, outside the heap.
 from the hot file's `AGGS` section, mapped (the 642 MB of `double[]`), and written to it a batch at a time; every book reports
 `heapBytes()`; dates leave least recently used first with `hot-dates` 10, a byte safety net over every open book's heap closes currency
 and stress books first; refusals for room are remembered; the mapped tier is bounded by the disk, not a share of the heap; pinned dates
-(VAR_GUIDE section 26.8). The per-book formula is in VAR_GUIDE [section 27.1](../guides/VAR_GUIDE.md#271-bytes-per-date): about 0.77 GB
+(VAR_GUIDE section 26.8). The per-book formula is in VAR_GUIDE [section 27.1](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date): about 0.77 GB
 a book at 1,000,000 positions, **confirmed**: the same benchmark at `-Xmx6g` measured 0.77 GB at start, 1.35 GB with one date, 2.2 GB
 with two (0.58 and 0.86 GB a date, 0.72 on average) and 2.4 GB after 200 users, with 183, 138 and 124 requests a second at 50, 100 and
 200 users and no failure; item 0.7's aim, two dates of 1M positions within `-Xmx6g`, is met (0.72 KB a position). **Still on the heap, next:** the code and number columns, the ids and
@@ -330,7 +330,7 @@ with both.
 |---|---|---|---|---|
 | VaR scope sum (a basket, the bank minus a desk, an ad-hoc scope) | `MappedMatrix.addRangeInto`, `ParallelSums`, `SetSums`, `VarBook` | **bandwidth** (about 60 GB/s on 24 threads) | float32 rows copied to a scratch array, added into float64 | FFM without the copy (P1); many scopes in one pass (GEMM-shaped, P3); the Vector API for the widening add (P2) |
 | VaR selection (VaR, ES, standalone VaR of each part) | `VarMath.var`, `worst`, `order` | compute, small | the k worst kept in a buffer of k, O(S × k); the full order only when k > 64 or a NaN | already right; a SIMD min-scan for the threshold is a marginal gain |
-| VaR parts and totals (the headline and contributions) | `VarViews`, `VarSelection`, `VarPartTotals` | was **allocation** | the profiled path; the standalone values are now cached per book and lens ([VAR_GUIDE.md section 27a](../guides/VAR_GUIDE.md#27a-how-scopes-parts-and-totals-are-computed-and-why-it-scales)) | measure again first; fastutil maps and reused buffers where allocation remains |
+| VaR parts and totals (the headline and contributions) | `VarViews`, `VarSelection`, `VarPartTotals` | was **allocation** | the profiled path; the standalone values are now cached per book and lens ([VAR_GUIDE.md section 27a](../../modules/banking/guides/VAR_GUIDE.md#27a-how-scopes-parts-and-totals-are-computed-and-why-it-scales)) | measure again first; fastutil maps and reused buffers where allocation remains |
 | VaR first open (lake read, sort, sums, the hot file) | `VarLoader`, `VarIntake`, `VarHotFile`, `RowSpill`, the Delta and Iceberg readers | compute (decode, decompress) then bandwidth (sums) | decoded on several threads; written in batches of 1,024 positions | native zstd/snappy already; FFM writes; CRC32C already an intrinsic |
 | Exposure scope (sets' E, N and max(V, 0) summed, statistics) | `ExposureMath.addInto`, `statistics`, `mean`, `ExposureScopes` | bandwidth, then compute per row | about 2.6 ns a value at the bank | Vector API (P2); BLAS GEMV for the means (P3) |
 | Exposure PFE and incrementals | `ExposureMath.sortedRow`, `quantileSorted`, `order` | **compute and allocation** | a full `Arrays.sort` of each date's P paths per part; `order` sorts a boxed `Integer[]` | **selection** (quickselect or the k-worst buffer) for the quantile; a primitive index sort for `order` (P1) |
@@ -405,7 +405,7 @@ is expected, to be measured.
 
 ### 6.2 Precision and parity
 
-Drishti sums float32 rows in **float64** accumulators ([VAR_GUIDE.md section 26](../guides/VAR_GUIDE.md#26-the-tiered-memory-and-the-hot-file)).
+Drishti sums float32 rows in **float64** accumulators ([VAR_GUIDE.md section 26](../../modules/banking/guides/VAR_GUIDE.md#26-the-tiered-memory-and-the-hot-file)).
 Standard BLAS has no "float32 inputs, float64 accumulation" GEMM: `sgemm` accumulates in float32 (not acceptable for a bank's VaR),
 `dgemm` needs float64 inputs (double the bytes, losing the bandwidth gain). The design therefore:
 

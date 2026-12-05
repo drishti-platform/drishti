@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The committed VaR demo inputs (data/testdata/market-risk/, tools/packgen/var/make_var_data.py) are what an upstream batch delivers
-and nothing more (docs/guides/VAR_GUIDE.md):
+and nothing more (modules/banking/guides/VAR_GUIDE.md):
 
 - one P&L vector per live trade (every one: statuses NEW, VALIDATED, AMENDED, not matured), 509 finite values each, one batch run,
   unique trade ids; since 2.9.4 the Endur trades come as scenario PVs in their own currency instead (scenario-pv), with the supplied

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Pictures of the FRTB-SA tutorial, FRTB-SA from the hand-built cases to a desk (docs/guides/FRTB_SA_GUIDE.md), written to
+"""Pictures of the FRTB-SA tutorial, FRTB-SA from the hand-built cases to a desk (modules/banking/guides/FRTB_SA_GUIDE.md), written to
 docs/tutorials/img/t30/. Run it on its own (it builds its own lake and starts its own scratch server and console):
 
     python3 tools/docs/screenshots.py --guide t30

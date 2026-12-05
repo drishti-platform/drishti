@@ -33,7 +33,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * A business date's SIMM inputs (docs/guides/SIMM_GUIDE.md section 3; docs/contracts/SIMM.md sections 3 and 4): the position
+ * A business date's SIMM inputs (modules/banking/guides/SIMM_GUIDE.md section 3; docs/contracts/SIMM.md sections 3 and 4): the position
  * sensitivities, the dictionary and the FX of {@link FrtbData} (one table for FRTB-SA and SIMM), the dictionary's SIMM mapping (the CRIF
  * terms of each factor), the netting sets and their trades, the CSAs' SIMM terms, the notional add-on lines, the counterparty's calls and
  * the stored figures. Each record of the sensitivities is placed in the one netting set its trades lie in; a record whose trades span

@@ -25,7 +25,7 @@ settings is [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md) section 14; eve
 
 Use as little heap as possible. Data that can be mapped is mapped, shared, and held in one copy: the caches, the Arrow data and the mapped files
 are shared by the kernel, the modules and the engines. The tiers of data are in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md) and
-[VAR_GUIDE.md](../guides/VAR_GUIDE.md) Part III; they are not restated here.
+[VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md) Part III; they are not restated here.
 
 ## 2. The heap is read in one place
 

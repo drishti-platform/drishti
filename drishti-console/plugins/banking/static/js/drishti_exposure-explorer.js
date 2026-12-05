@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* The exposure explorer (docs/guides/EXPOSURE_GUIDE.md section 3), after the approved combined mock-up. One page for any scope: the
+/* The exposure explorer (modules/banking/guides/EXPOSURE_GUIDE.md section 3), after the approved combined mock-up. One page for any scope: the
    tree, the breadcrumb, a row of the counterparty board, a netting set in the contributions or a trade in the Trades tab moves every
    panel to the new scope in place (no page load); Back returns to the scope before. The headline tiles and the profile are always
    shown; the tabs below change with the scope's level: the counterparty board and the legal entities at the bank, the board at a legal

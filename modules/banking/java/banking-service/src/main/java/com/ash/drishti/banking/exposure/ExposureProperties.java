@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The exposure engine (docs/guides/EXPOSURE_GUIDE.md section 18.1): exposure profiles (EE, ENE, EEE, PFE, EPE, EEPE) for any counterparty scope
+ * The exposure engine (modules/banking/guides/EXPOSURE_GUIDE.md section 18.1): exposure profiles (EE, ENE, EEE, PFE, EPE, EEPE) for any counterparty scope
  * from the upstream exposure paths, in the server.
  *
  * @param enabled the engine and its API are on

@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# Planned data contract of the trade-cash-flow input (proposed command TCF): docs/guides/REGULATORY_VAR_REPORTING.md section 5.
+# Planned data contract of the trade-cash-flow input (proposed command TCF): modules/banking/guides/REGULATORY_VAR_REPORTING.md section 5.
 kind: trade-cash-flow
 mnemonic: TCF
 pack: market-risk
@@ -24,7 +24,7 @@ title: 'Trade cash flows (daily)'
 description: 'The cash each trade pays or receives on a business date (coupons, principal, option premiums, dividends, settlement at
   maturity), in the flow''s currency, so that Drishti can derive the hypothetical P&L of a desk from the base PVs it already holds:
   P&L(t) = the sum over the positions held at the end of t-1 of PV(t) x FX(t) - PV(t-1) x FX(t-1) + CF(t) x FX(t). Planned: no command,
-  no data and no engine reads it yet (docs/guides/REGULATORY_VAR_REPORTING.md section 5). A separate input, so the scenario PVs and P&L
+  no data and no engine reads it yet (modules/banking/guides/REGULATORY_VAR_REPORTING.md section 5). A separate input, so the scenario PVs and P&L
   vectors keep their fields unchanged and the flows may come from a different system than the PVs.'
 source: The bank's settlement or back-office cash-flow system (the flows a trade's PV stops counting on their payment date)
 grain: One row per trade, business date, flow type and currency, keyed by CASH_FLOW_ID (TCF-<TRADE_ID>-<BUSINESS_DATE>-<FLOW_TYPE>-<CURRENCY>).

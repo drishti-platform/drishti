@@ -6,7 +6,7 @@
 
 # WWR: wrong-way risk, the data contract
 
-*Version 1.0 · 2026-10-25 · Shared rules: [README.md](../../contracts/README.md) · Model contract: [VAR_GUIDE.md Part II](../../guides/VAR_GUIDE.md#14-the-contract-at-a-glance) · Exposure paths: [EXPOSURE_GUIDE.md](../../guides/EXPOSURE_GUIDE.md) ·
+*Version 1.0 · 2026-10-25 · Shared rules: [README.md](../../contracts/README.md) · Model contract: [VAR_GUIDE.md Part II](../../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance) · Exposure paths: [EXPOSURE_GUIDE.md](../../../modules/banking/guides/EXPOSURE_GUIDE.md) ·
 CVA: [CVA.md](CVA.md) · Groups: [GRP.md](GRP.md)*
 
 **Status:** proposed. PLANNED, not built. Every table, column, setting, kind, endpoint and code below is a proposal; names

@@ -74,4 +74,4 @@ In the console: **Admin → Data loads** (inbox, outbox, failed, lakes, feeds, *
 
 ## Depth
 
-[The loaders' READMEs](../../../tools/loaders/README.md) (the families and how the scripts work), [BANK_DATA_GUIDE.md](../BANK_DATA_GUIDE.md) (the bank's files, column by column), [WORLD_DATA_GUIDE.md](../WORLD_DATA_GUIDE.md) (the public data), [DATA_GUIDE.md](../DATA_GUIDE.md) and [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) (the inbox, lakes and `.ready` files), [CLI_REFERENCE.md](../CLI_REFERENCE.md) (every command).
+[The loaders' READMEs](../../../tools/loaders/README.md) (the families and how the scripts work), [BANK_DATA_GUIDE.md](../../../modules/banking/guides/BANK_DATA_GUIDE.md) (the bank's files, column by column), [WORLD_DATA_GUIDE.md](../WORLD_DATA_GUIDE.md) (the public data), [DATA_GUIDE.md](../DATA_GUIDE.md) and [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) (the inbox, lakes and `.ready` files), [CLI_REFERENCE.md](../CLI_REFERENCE.md) (every command).

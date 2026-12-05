@@ -300,7 +300,7 @@ Under `modules/banking/java/banking-service/src/main/java/com/ash/drishti/bankin
 
 | Documents | Change |
 |---|---|
-| `docs/guides/VAR_GUIDE.md`, `EXPOSURE_GUIDE.md`, `FRTB_SA_GUIDE.md`, `SIMM_GUIDE.md`, `REGULATORY_VAR_REPORTING.md` | method sections move to drishti-risk; Drishti keeps screens, commands, configuration and a link (design 5.4, D7) |
+| `modules/banking/guides/VAR_GUIDE.md`, `EXPOSURE_GUIDE.md`, `FRTB_SA_GUIDE.md`, `SIMM_GUIDE.md`, `REGULATORY_VAR_REPORTING.md` | method sections move to drishti-risk; Drishti keeps screens, commands, configuration and a link (design 5.4, D7) |
 | `docs/admin/CONFIGURATION.md` (generated), `tools/settings_schemas.yaml`, `tools/settings_catalogue.py`, `kernel/.../application.yaml` | the keys of `var.yaml`, `exposure.yaml`, `frtb-sa.yaml`, `simm.yaml`, `sensitivities.yaml`, `mr-cube.yaml`, `openblas.yaml` become `market-risk.yaml` and `ccr.yaml` options, old keys listed as aliases; regenerate |
 | `docs/guides/CLI_REFERENCE.md`, `API_REFERENCE.md`, `tools/api_docs.yaml` | the `var`, `exp`, `frtb`, `simm` commands; routes now aliases; `/api/v1/engines/{id}/...` |
 | `docs/guides/ADMIN_GUIDE.md`, `OPERATIONS_GUIDE.md`, `CLUSTER_GUIDE.md`, `BUILD_GUIDE.md`, `DEVELOPER_GUIDE.md`, `IDE_GUIDE.md`, `DATA_GUIDE.md`, `DATA_LAKE_GUIDE.md`, `FLIGHT_GUIDE.md`, `PVF_LOADING.md`, `USER_GUIDE.md`, `bi/{PIVOT,PIVOT_SCALE_AND_CUBES,GROUPINGS_AND_ANALYTICS}.md`, `docs/DEPLOYMENT_AND_QA_GUIDE.md` (and its PDF) | engine files, `lib/engines`, the licence line, the install order with drishti-risk, module paths |

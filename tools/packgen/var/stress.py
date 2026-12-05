@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The demo's **stress scenario set** for stressed VaR (docs/guides/VAR_GUIDE.md section 18.8): today's trades revalued under the moves
+"""The demo's **stress scenario set** for stressed VaR (modules/banking/guides/VAR_GUIDE.md section 18.8): today's trades revalued under the moves
 of a 12-month stress window, as a bank's pricing system would send them, beside the normal set of the same business date.
 
 - **The window.** The business days of 2008-07-01 to 2009-06-30 (the New York calendar): 250 scenario days, the set ``HS-STRESS-2008``

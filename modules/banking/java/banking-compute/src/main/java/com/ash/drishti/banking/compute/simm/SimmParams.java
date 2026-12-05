@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * One SIMM version's parameter file (docs/guides/SIMM_GUIDE.md section 4; the structure is
+ * One SIMM version's parameter file (modules/banking/guides/SIMM_GUIDE.md section 4; the structure is
  * docs/architecture/capital-parameters/simm.yaml, shipped with every number empty because ISDA's numbers are licensed). Every number is
  * read into one flat table by a stable key ({@code InterestRate.delta-risk-weights.1.5y}, {@code CreditQ.across-buckets.3.7},
  * {@code risk-class-correlation.InterestRate.FX}); the engine reads its numbers by key and records the keys it used, so the playground's

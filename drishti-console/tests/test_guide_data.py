@@ -44,7 +44,7 @@ def test_every_guide_data_section_is_current_and_in_its_contract():
 def test_a_missing_sample_and_a_kind_without_a_contract_are_reported():
     tool = _tool()
     cons = tool.contracts()
-    guide = {"id": "t", "number": 9, "file": "docs/guides/VAR_GUIDE.md", "datasets": [
+    guide = {"id": "t", "number": 9, "file": "modules/banking/guides/VAR_GUIDE.md", "datasets": [
         {"kind": "var-limit", "title": "u", "required": "yes", "for": "t", "about": "t", "sample": "market-risk/none/*.jsonl.gz"},
         {"kind": "no-such-kind", "title": "v", "required": "yes", "for": "t", "about": "t"}]}
     _, problems = tool.build(guide, cons)
@@ -55,7 +55,7 @@ def test_a_missing_sample_and_a_kind_without_a_contract_are_reported():
 @pytest.mark.static
 def test_a_dataset_links_its_contract_and_its_example_and_copies_neither():
     tool = _tool()
-    guide = {"id": "t", "number": 9, "file": "docs/guides/VAR_GUIDE.md", "datasets": [
+    guide = {"id": "t", "number": 9, "file": "modules/banking/guides/VAR_GUIDE.md", "datasets": [
         {"kind": "scenario-pv", "title": "t", "required": "yes", "for": "t", "about": "t",
          "sample": "market-risk/scenario-pv/scenario-pv-*.tar"}]}
     block, problems = tool.build(guide, tool.contracts())

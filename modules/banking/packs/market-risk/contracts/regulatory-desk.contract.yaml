@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# Planned data contract of the regulatory-desk input (proposed command RDSK): docs/guides/REGULATORY_VAR_REPORTING.md section 7.
+# Planned data contract of the regulatory-desk input (proposed command RDSK): modules/banking/guides/REGULATORY_VAR_REPORTING.md section 7.
 kind: regulatory-desk
 mnemonic: RDSK
 pack: market-risk
@@ -24,7 +24,7 @@ title: 'Regulatory trading desk definitions'
 description: 'The trading desks as the regulators see them, beside the management hierarchy''s desks: the desk id used in filings, its
   legal entity, whether it is eligible for internal models (OSFI IMA), its Volcker desk id and covered activities, its trading-day
   calendar, and whether it is backtested at desk level. Desk backtesting, the P&L attribution test, the Volcker metrics and the desk
-  rows of the reports read it. Planned: no command, no data and no engine reads it yet (docs/guides/REGULATORY_VAR_REPORTING.md section 7).'
+  rows of the reports read it. Planned: no command, no data and no engine reads it yet (modules/banking/guides/REGULATORY_VAR_REPORTING.md section 7).'
 source: The bank's market risk and Volcker compliance teams (the desk inventory approved with the models)
 grain: One row per desk and validity start, keyed by REG_DESK_ID (RDSK-<DESK_ID>-<VALID_FROM>).
 key:

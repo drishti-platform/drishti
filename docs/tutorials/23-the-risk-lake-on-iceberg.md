@@ -29,7 +29,7 @@ About 20 minutes.
 
 ## Before you start
 
-- [The VaR tutorial, Part A](../guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade) step 1 done once: you know the VaR test data and `VAR BANK` (112,041,646 USD on 2026-09-30).
+- [The VaR tutorial, Part A](../../modules/banking/guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade) step 1 done once: you know the VaR test data and `VAR BANK` (112,041,646 USD on 2026-09-30).
 - `lake demo-all` writes Iceberg with the loader in the server's jar, so the server is built first.
 - The Python you run Drishti with (`python3`; Windows `py -3.13`), its libraries installed with the two pip commands (`setup` checks them): it has the Drishti Lake wheel (the loader's Python path) and `pyarrow`.
 - Stop the server while you build the lake; the examples use the default data folder, `data/` (`data/delta/demo`, `data/iceberg`).
@@ -86,7 +86,7 @@ settings:
     …
 ```
 
-**In the UI.** Nothing to do yet; step 4 shows the tables, and [the VaR tutorial, step 26](../guides/VAR_GUIDE.md#step-26--the-same-var-on-iceberg) reads VaR from them, the same to the cent.
+**In the UI.** Nothing to do yet; step 4 shows the tables, and [the VaR tutorial, step 26](../../modules/banking/guides/VAR_GUIDE.md#step-26--the-same-var-on-iceberg) reads VaR from them, the same to the cent.
 
 **You should see** `data/iceberg/risk/<kind>/metadata` and `data` folders for the seven VaR kinds, `data/delta/demo/risk` empty, and
 `plugin: iceberg` at the top of `data/connectors/risk-store.yaml`.
@@ -95,13 +95,13 @@ These are standard Apache Iceberg v2 tables: Spark, Trino, Snowflake or pyiceber
 see [the data lake guide, section 15](../guides/DATA_LAKE_GUIDE.md#15-iceberg-spec-compliance).
 
 **Further:** [ICEBERG_CONNECTOR.md](../../plugins/drishti-plugin-iceberg/README.md) (the connector, sections 18 and 19),
-[../guides/DATA_GUIDE.md section 11](../guides/BANK_DATA_GUIDE.md#92-mixed-delta-and-iceberg-storage) (mixed storage). What Drishti reads and writes of the Iceberg spec:
+[../guides/DATA_GUIDE.md section 11](../../modules/banking/guides/BANK_DATA_GUIDE.md#92-mixed-delta-and-iceberg-storage) (mixed storage). What Drishti reads and writes of the Iceberg spec:
 [DATA_LAKE_GUIDE.md section 15](../guides/DATA_LAKE_GUIDE.md#15-iceberg-spec-compliance).
 
 ## Step 2 · Publish the official results to Iceberg
 
 The server captures every node of every hierarchy officially when a date loads, and appends the figures to
-`<root>/risk-results/var-official` for other systems ([VAR_GUIDE.md section 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results)).
+`<root>/risk-results/var-official` for other systems ([VAR_GUIDE.md section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results)).
 Delta is the default; Iceberg is one setting. **A table keeps the format it was created in**, so give the Iceberg table a root of its
 own; the Iceberg root of step 1 is the natural one.
 
@@ -136,8 +136,8 @@ and the official format is iceberg: an official table keeps its format; give the
 With the root of the YAML above it publishes (step 3). A date already captured is not published again by a restart; the new format
 applies from the next capture.
 
-**Further:** [VAR_GUIDE.md section 19](../guides/VAR_GUIDE.md#19-official-end-of-day-results),
-[EXPOSURE_GUIDE.md](../guides/EXPOSURE_GUIDE.md) (section 20), on S3: [CLUSTER_GUIDE.md › Drishti on AWS: ECS, EFS and S3, section 22](../guides/CLUSTER_GUIDE.md#1212-iceberg-on-aws-and-official-results-in-s3).
+**Further:** [VAR_GUIDE.md section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results),
+[EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md) (section 20), on S3: [CLUSTER_GUIDE.md › Drishti on AWS: ECS, EFS and S3, section 22](../guides/CLUSTER_GUIDE.md#1212-iceberg-on-aws-and-official-results-in-s3).
 
 ## Step 3 · Start the server and look at the connectors
 
@@ -248,7 +248,7 @@ a table keeps its format). A full build without `--store risk=…` also puts the
 - [DATA_LAKE_GUIDE.md](../guides/DATA_LAKE_GUIDE.md): every key, a Delta lake in S3, an Iceberg lake over REST, an in-memory store.
 - Your own lake on Iceberg, Databricks or a REST catalog: [Using Drishti with Databricks Delta Lake or Apache Iceberg](../guides/DATA_GUIDE.md#3-using-drishti-with-databricks-delta-lake-or-apache-iceberg).
 - On AWS (S3, Glue, S3 Tables, the scripts in `deploy/aws/iceberg/`): [CLUSTER_GUIDE.md › Drishti on AWS: ECS, EFS and S3, section 22](../guides/CLUSTER_GUIDE.md#1212-iceberg-on-aws-and-official-results-in-s3).
-- Exposure on the same lake: [the exposure tutorial](../guides/EXPOSURE_GUIDE.md) after a full `--store risk=iceberg` build.
+- Exposure on the same lake: [the exposure tutorial](../../modules/banking/guides/EXPOSURE_GUIDE.md) after a full `--store risk=iceberg` build.
 
 ## If something goes wrong
 

@@ -36,8 +36,6 @@ files:
   - {path: 'config/connectors.examples/redis/README.md', class: generate, lane: C, tool: 'tools/connector_readmes.py'}
   - {path: 'config/connectors.examples/s3tables/README.md', class: generate, lane: C, tool: 'tools/connector_readmes.py'}
   - {path: 'config/feeds/central-banks.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
-  - {path: 'modules/genomics/feeds/clinvar.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
-  - {path: 'modules/genomics/feeds/ensembl.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'config/feeds/funds.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'config/feeds/gdelt-events.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'config/feeds/gleif.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
@@ -190,7 +188,6 @@ files:
   - {path: 'docs/guides/AI_GUIDE.md', class: merge, lane: A}
   - {path: 'docs/guides/API_REFERENCE.md', class: keep, lane: A}
   - {path: 'docs/guides/APPROVALS_GUIDE.md', class: merge, lane: A}
-  - {path: 'docs/guides/BANK_DATA_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/BUILD_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/CLI_REFERENCE.md', class: keep, lane: A}
   - {path: 'docs/guides/CLUSTER_GUIDE.md', class: keep, lane: A}
@@ -200,9 +197,7 @@ files:
   - {path: 'docs/guides/DEVELOPER_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/EMBED_GUIDE.md', class: merge, lane: B}
   - {path: 'docs/guides/ENGINE_DEVELOPER_GUIDE.md', class: keep, lane: A}
-  - {path: 'docs/guides/EXPOSURE_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/FLIGHT_GUIDE.md', class: merge, lane: B}
-  - {path: 'docs/guides/FRTB_SA_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/FUNCTIONS.md', class: generate, lane: B, tool: 'FunctionCataloguePage'}
   - {path: 'docs/guides/GENUI_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/IDE_GUIDE.md', class: keep, lane: A}
@@ -211,10 +206,7 @@ files:
   - {path: 'docs/guides/OPERATIONS_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/PVF_LOADING.md', class: rename, lane: A}
   - {path: 'docs/guides/RACHANA_REFERENCE.md', class: keep, lane: A}
-  - {path: 'docs/guides/REGULATORY_VAR_REPORTING.md', class: keep, lane: A}
-  - {path: 'docs/guides/SIMM_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/USER_GUIDE.md', class: keep, lane: A}
-  - {path: 'docs/guides/VAR_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/VIEWS_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/WORLD_DATA_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/bi/CALC.md', class: keep, lane: A}
@@ -391,6 +383,12 @@ files:
   - {path: 'lib/README.md', class: note, lane: C}
   - {path: 'lib/engines/README.md', class: merge, lane: C}
   - {path: 'modules/banking/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
+  - {path: 'modules/banking/guides/BANK_DATA_GUIDE.md', class: keep, lane: A}
+  - {path: 'modules/banking/guides/EXPOSURE_GUIDE.md', class: keep, lane: A}
+  - {path: 'modules/banking/guides/FRTB_SA_GUIDE.md', class: keep, lane: A}
+  - {path: 'modules/banking/guides/REGULATORY_VAR_REPORTING.md', class: keep, lane: A}
+  - {path: 'modules/banking/guides/SIMM_GUIDE.md', class: keep, lane: A}
+  - {path: 'modules/banking/guides/VAR_GUIDE.md', class: keep, lane: A}
   - {path: 'modules/banking/packs/counterparty-risk/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/banking/packs/counterparty-risk/guides/counterparty-risk.md', class: merge, lane: A}
   - {path: 'modules/banking/packs/market-risk/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
@@ -418,6 +416,8 @@ files:
   - {path: 'modules/genomics/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
   - {path: 'modules/genomics/docs/guide.md', class: keep, lane: A}
   - {path: 'modules/genomics/docs/tutorial.md', class: merge, lane: A}
+  - {path: 'modules/genomics/feeds/clinvar.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
+  - {path: 'modules/genomics/feeds/ensembl.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
   - {path: 'modules/genomics/packs/genomics-showcase/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/genomics/packs/genomics-showcase/guides/genomics-showcase.md', class: merge, lane: A}
   - {path: 'modules/genomics/packs/genomics/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}

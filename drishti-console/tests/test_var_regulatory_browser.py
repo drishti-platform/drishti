@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Regulatory VaR's three screens in a real browser (docs/guides/VAR_GUIDE.md sections 18.10, 18.11 and 18.14), over the market-risk
+"""Regulatory VaR's three screens in a real browser (modules/banking/guides/VAR_GUIDE.md sections 18.10, 18.11 and 18.14), over the market-risk
 pack's committed VaR data and desk P&L built into a scratch lake (lake demo --as-of data --only market-risk/<the VaR kinds>,desk-pnl),
 served by its Delta connector with the demo connector off, sign-in on and ``drishti.regulatory.synthetic-history`` on; the administrator
 seeds the synthetic official history (``POST /api/v1/risk/var/official/synthetic-history?days=259``) once the server has captured the newest

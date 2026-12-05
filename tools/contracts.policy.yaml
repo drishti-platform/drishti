@@ -18,7 +18,7 @@
 #
 #   classes      kind -> class when it is not "fundamental" (a kind listed under retiring is "computed")
 #   retiring     kinds whose stored version is retired: release, the contract that replaces it (a path under docs/contracts/; VaR's
-#                is ../guides/VAR_GUIDE.md and exposure's ../guides/EXPOSURE_GUIDE.md, Part II of each, since their documents were
+#                is ../../modules/banking/guides/VAR_GUIDE.md and exposure's ../../modules/banking/guides/EXPOSURE_GUIDE.md, Part II of each, since their documents were
 #                consolidated on 2026-10-26), the measure that computes it, and
 #                the fields that are computed figures (path A[].B for a field of every element of list A)
 #   split        kinds whose terms are kept and whose figures are computed: status stays active, the figures are derived and retiring
@@ -45,22 +45,22 @@ split: {}
 retired:
   var:
     release: 2.8.0
-    contract: ../guides/VAR_GUIDE.md
+    contract: ../../modules/banking/guides/VAR_GUIDE.md
     measure: the VaR engine
     note: "VAR <id> and /v/var/<id> open the VaR explorer at the matching scope (VAR-COMM: DESK:COMM)"
   var-node:
     release: 2.8.0
-    contract: ../guides/VAR_GUIDE.md
+    contract: ../../modules/banking/guides/VAR_GUIDE.md
     measure: the VaR engine's official end-of-day captures
     note: "a node's history is its official end-of-day captures; VN-<node> opens the explorer at NODE:<node>"
   exposure-profile:
     release: 2.9.0
-    contract: ../guides/EXPOSURE_GUIDE.md
+    contract: ../../modules/banking/guides/EXPOSURE_GUIDE.md
     measure: the exposure engine (exposure-result)
     note: "EXP EXP-<cp>-<le> and /v/exposure-profile/EXP-<cp>-<le> open EXP NSET:NS-<cp>-<le> (the computed kind exposure-result)"
   portfolio:
     release: 2.9.11.g
-    contract: ../guides/VAR_GUIDE.md
+    contract: ../../modules/banking/guides/VAR_GUIDE.md
     measure: the system baskets of the basket store (VAR_GUIDE.md section 5.7), not data
     note: "PORT <id>, PORT:<id> and /v/portfolio/<id> open the same system basket, served as the kind system-basket from the basket store"
 
@@ -116,28 +116,28 @@ removed:
     figures: [AVERAGE, PAIRS, WINDOW, ESTIMATOR]
   position:
     release: 2.8.0
-    contract: ../guides/VAR_GUIDE.md
+    contract: ../../modules/banking/guides/VAR_GUIDE.md
     figures: [VAR_99, ES_975, COMPONENT_VAR, BOOK_VAR, PCT_OF_BOOK_VAR, PNL, "TRADE_QUANTITIES[].VAR_99", "TRADE_QUANTITIES[].COMPONENT_VAR"]
   desk:
     release: 2.8.0
-    contract: ../guides/VAR_GUIDE.md
+    contract: ../../modules/banking/guides/VAR_GUIDE.md
     figures: [VAR_99, VAR_RESULT]
   legal-entity:
     release: 2.9.2
-    contract: ../guides/VAR_GUIDE.md
+    contract: ../../modules/banking/guides/VAR_GUIDE.md
     figures: ["BOOKS[].VAR"]
   system-basket:            # the figures the portfolio record stored before 2.8.0: the engine's, as the page opens (VAR_ENGINE)
     release: 2.8.0
-    contract: ../guides/VAR_GUIDE.md
+    contract: ../../modules/banking/guides/VAR_GUIDE.md
     figures: [VAR_99, ES_975, LIMIT_USE, POSITION_COUNT, TRADE_COUNT, LONG_COUNT, SHORT_COUNT, GROSS_MV, NET_MV, POSITIONS, BY_PRODUCT,
               BY_CURRENCY, BY_DIRECTION, TOP_CONTRIBUTORS, PNL, ALL_TRADES, SCENARIO_SET_ID]
   netting-set:
     release: 2.9.0
-    contract: ../guides/EXPOSURE_GUIDE.md
+    contract: ../../modules/banking/guides/EXPOSURE_GUIDE.md
     figures: [EE_PEAK, PFE_PEAK, PROFILE, EXPOSURE_PROFILE]
   counterparty:
     release: 2.9.0
-    contract: ../guides/EXPOSURE_GUIDE.md
+    contract: ../../modules/banking/guides/EXPOSURE_GUIDE.md
     figures: [PFE_PEAK]
 
 engine-columns:
@@ -152,7 +152,7 @@ notes:
   margin-call:
     - "Actual calls and their events are kept (workflow); the expected call (MtM minus collateral minus threshold, then minimum transfer and rounding) is computed and shown beside the call. No stored field is the expected call today."
   position:
-    - "Positions are derived by Drishti when a date loads (docs/guides/VAR_GUIDE.md section 15.6), by the market-risk pack's positions: rules (securities by book and security id, listed by book and contract, OTC by book and trade), and served from the VaR engine's memory by the var-positions connector: no upstream delivers them and nothing stores them. Their VaR figures are computed as the page opens (VAR_ENGINE), never stored."
+    - "Positions are derived by Drishti when a date loads (modules/banking/guides/VAR_GUIDE.md section 15.6), by the market-risk pack's positions: rules (securities by book and security id, listed by book and contract, OTC by book and trade), and served from the VaR engine's memory by the var-positions connector: no upstream delivers them and nothing stores them. Their VaR figures are computed as the page opens (VAR_ENGINE), never stored."
   system-basket:
     - "The system baskets are kept in Drishti's basket store (VAR_GUIDE.md section 5.7), never read from data: a holder of the permission var:system-baskets creates, edits and retires them in Construct your basket or imports them as YAML; the demo's are the market-risk pack's seed (seeds/system-baskets.yaml). Their VaR limits are var-limit rows (HIERARCHY PORTFOLIO), their figures the engine's as the page opens (VAR_ENGINE), never stored."
   desk:
@@ -236,12 +236,12 @@ parked:
   split:
     book:
       release: 2.8.0
-      contract: ../guides/VAR_GUIDE.md
+      contract: ../../modules/banking/guides/VAR_GUIDE.md
       measure: the scope engine (counts, MtM and DV01 summed from the trades and their valuations)
       figures: [TRADE_COUNT, MTM, DV01, TOP_TRADES]
     trader:
       release: 2.8.0
-      contract: ../guides/VAR_GUIDE.md
+      contract: ../../modules/banking/guides/VAR_GUIDE.md
       measure: the scope engine (TRDR:, counted from the trades)
       figures: [TRADE_COUNT]
     counterparty:

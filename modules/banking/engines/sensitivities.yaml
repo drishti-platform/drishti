@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# config/engines/sensitivities.yaml: position sensitivities and the factor dictionary (docs/guides/FRTB_SA_GUIDE.md section 9). Read at start, imported by application.yaml after the jar's copy of this
+# config/engines/sensitivities.yaml: position sensitivities and the factor dictionary (modules/banking/guides/FRTB_SA_GUIDE.md section 9). Read at start, imported by application.yaml after the jar's copy of this
 # file, so a key here wins over the shipped one and application.local.yaml and the environment win over both
 # (docs/guides/ADMIN_GUIDE.md section 3). Admin -> Engines never writes it (a switch is a switch-ledger entry); every other key is edited here.
 drishti:

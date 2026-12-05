@@ -15,7 +15,7 @@
 """`drishti.py exposure`: every command reaches the right path with the right query or body (a fake Api), a headline, a contributions
 table and a what-if print in a few readable lines, and a what-if sends a copy of a booked trade or the candidates of a file. Stdlib only.
 
-    python3 -m unittest -q tools/test_expcli.py
+    python3 -m unittest -q modules/banking/tools/test_expcli.py
 """
 from __future__ import annotations
 

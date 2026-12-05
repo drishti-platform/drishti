@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # Data contract of the var-result kind (command VRES): docs/contracts/README.md section 16; the measure's contract is
-# docs/guides/VAR_GUIDE.md (section 8). Drafted by `drishti.py contract bootstrap var-result`, completed by hand.
+# modules/banking/guides/VAR_GUIDE.md (section 8). Drafted by `drishti.py contract bootstrap var-result`, completed by hand.
 kind: var-result
 mnemonic: VRES
 pack: market-risk
@@ -171,7 +171,7 @@ fields:
 - name: PARAMETRIC_VAR
   type: amount
   presence: optional
-  description: 'Parametric VaR, a cross-check beside historical (docs/guides/VAR_GUIDE.md): z·σ − μ at CONFIDENCE, positive for a loss; never official, never a limit''s measure.'
+  description: 'Parametric VaR, a cross-check beside historical (modules/banking/guides/VAR_GUIDE.md): z·σ − μ at CONFIDENCE, positive for a loss; never official, never a limit''s measure.'
   unit: CURRENCY
 - name: PARAMETRIC_ES
   type: amount

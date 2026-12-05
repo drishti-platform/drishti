@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Deleting a saved VaR basket in Chromium (docs/guides/VAR_GUIDE.md section 3.5), the console in-process against a stand-in server that
+"""Deleting a saved VaR basket in Chromium (modules/banking/guides/VAR_GUIDE.md section 3.5), the console in-process against a stand-in server that
 keeps two baskets (the test console signs in as ash, an administrator): on the VaR explorer's My baskets drop-down, Delete (reached from the keyboard) opens the confirm dialog naming the basket
 and whom it is shared with, Escape keeps it, Delete removes it, the list refreshes and the page says it was deleted; on Admin -> Ad-hoc
 scopes an administrator deletes someone else's with a reason, sent with the version the dialog showed. Skipped without Playwright or

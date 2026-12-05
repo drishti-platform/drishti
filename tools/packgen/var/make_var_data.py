@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Writes the VaR engine's demo inputs (docs/guides/VAR_GUIDE.md) into data/testdata/market-risk/, from the committed trades of the business
+"""Writes the VaR engine's demo inputs (modules/banking/guides/VAR_GUIDE.md) into data/testdata/market-risk/, from the committed trades of the business
 dates (data/testdata/trades/*) and the core pack's desks, as an upstream risk batch would deliver them, for the last VAR_DATES (three)
 business dates, each date in files of its own (docs/guides/DATA_LAKE_GUIDE.md section 5.2): each date's trades replayed to it, its scenario window a day further on (a day
 keeps its move on every date: factors.Market ``back``), one book moved between desks (MOVED_BOOK), so the VaR change explanation

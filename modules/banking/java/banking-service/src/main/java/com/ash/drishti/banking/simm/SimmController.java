@@ -41,7 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 /**
- * ISDA SIMM (docs/guides/SIMM_GUIDE.md section 9), as the person:
+ * ISDA SIMM (modules/banking/guides/SIMM_GUIDE.md section 9), as the person:
  * <pre>
  *   GET  /api/v1/risk/simm?nettingSet=|scope=&amp;version=&amp;concentration=&amp;hvr=&amp;override=key=value&amp;path=engine|in-tree   SIMM: collect and post, by product and risk class
  *   GET  /api/v1/risk/simm/netting-sets?counterparty=&amp;path=      every netting set: computed, stored (labelled) or why not computed
@@ -171,7 +171,7 @@ public class SimmController {
         m.put("parametersDir", Path.of(svc.props().parametersDir()).toAbsolutePath().toString());
         m.put("default", svc.defaultVersion().isBlank() ? null : svc.defaultVersion());
         m.put("versions", rows);
-        m.put("licence", "ISDA's SIMM parameters are licensed: " + com.ash.drishti.common.Branding.name("the product") + " ships none; the bank installs one file a version (docs/guides/SIMM_GUIDE.md section 4)");
+        m.put("licence", "ISDA's SIMM parameters are licensed: " + com.ash.drishti.common.Branding.name("the product") + " ships none; the bank installs one file a version (modules/banking/guides/SIMM_GUIDE.md section 4)");
         return m;
     }
 

@@ -110,7 +110,7 @@ class CommandLine(unittest.TestCase):
     def test_every_cli_export_offers_jsonl(self):
         tools = ROOT / "tools"
         self.assertIn('p.add_argument("--jsonl"', text(tools / "historycmd.py"))
-        self.assertIn('pf.add_argument("--jsonl"', text(tools / "expcli.py"))
+        self.assertIn('pf.add_argument("--jsonl"', text(ROOT / "modules" / "banking" / "tools" / "expcli.py"))
         self.assertIn('choices=("csv", "json", "jsonl", "arrow", "parquet")', text(tools / "biruns.py"))
         self.assertIn('choices=("csv", "xlsx", "jsonl")', text(tools / "biruns.py"))
         self.assertIn('choices=["table", "json", "csv", "jsonl"]', text(tools / "bilang.py"))

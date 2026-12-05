@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# Hand-written (docs/guides/VAR_GUIDE.md section 5.7): a system basket is a definition kept in the basket store (the var-system-baskets
+# Hand-written (modules/banking/guides/VAR_GUIDE.md section 5.7): a system basket is a definition kept in the basket store (the var-system-baskets
 # connector serves it); its positions and figures are the VaR engine's, added under VAR_ENGINE as the page opens (VarFigures), never stored.
 rachana: 1.3
 sutra: system-basket

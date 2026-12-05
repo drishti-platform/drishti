@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-# Planned data contract of the volcker-trade input (proposed command VTRD): docs/guides/REGULATORY_VAR_REPORTING.md section 3.11.
+# Planned data contract of the volcker-trade input (proposed command VTRD): modules/banking/guides/REGULATORY_VAR_REPORTING.md section 3.11.
 kind: volcker-trade
 mnemonic: VTRD
 pack: market-risk
@@ -24,7 +24,7 @@ title: 'Volcker trade attributes'
 description: 'The trade-level facts the Volcker metrics (12 CFR 248 appendix A) need that a trade record does not carry: the trading
   desk the metrics are reported for, the covered activity, who the counterparty is for the transaction-volume split (customer,
   non-customer, another desk of the same or another banking entity), and the value counted. One row per trade on the business date it
-  was executed or amended. Planned: no command, no data and no engine reads it yet (docs/guides/REGULATORY_VAR_REPORTING.md section 3.11).'
+  was executed or amended. Planned: no command, no data and no engine reads it yet (modules/banking/guides/REGULATORY_VAR_REPORTING.md section 3.11).'
 source: The bank's trade capture or compliance system (the Volcker desk mapping and customer classification)
 grain: One row per trade per BUSINESS_DATE on which it was executed or amended, keyed by VOLCKER_TRADE_ID (VTRD-<TRADE_ID>-<BUSINESS_DATE>).
 key:

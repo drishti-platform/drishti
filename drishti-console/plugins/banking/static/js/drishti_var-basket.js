@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* "Construct your basket" (docs/guides/VAR_GUIDE.md section 3.5): the VaR of any mix of trades, positions, portfolios, books, desks, limit
+/* "Construct your basket" (modules/banking/guides/VAR_GUIDE.md section 3.5): the VaR of any mix of trades, positions, portfolios, books, desks, limit
    letters and counterparties, built in one sheet like Excel (drishti_var-basket-sheet.js draws the grid).
 
    The sheet has a column per kind of part and the Op column (+ adds the row, − takes it away; a leading "-" on an id takes it away too).

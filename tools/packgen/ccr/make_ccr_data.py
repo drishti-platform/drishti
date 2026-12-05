@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Writes the exposure engine's demo inputs (docs/guides/EXPOSURE_GUIDE.md section 23) into data/testdata/counterparty-risk/, from the committed
+"""Writes the exposure engine's demo inputs (modules/banking/guides/EXPOSURE_GUIDE.md section 23) into data/testdata/counterparty-risk/, from the committed
 netting sets of the business date (their member trades, MtM, notional, maturity and asset class), as an upstream exposure simulator would
 deliver them:
 

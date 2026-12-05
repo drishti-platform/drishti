@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The demo's **long-history P&L** of today's portfolio per hierarchy node (``pnl-history``; docs/guides/VAR_GUIDE.md section 18.9): what
+"""The demo's **long-history P&L** of today's portfolio per hierarchy node (``pnl-history``; modules/banking/guides/VAR_GUIDE.md section 18.9): what
 a bank's monthly batch sends so the stress window selection tool can value every 12-month window since 2007 as a stressed VaR.
 
 - **The days.** Every business day (the New York calendar) from 2007-01-02 to the last scenario day of the normal set: about 5,000.

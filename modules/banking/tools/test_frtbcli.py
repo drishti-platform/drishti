@@ -15,7 +15,7 @@
 """`drishti.py sens|frtb|play frtb`: each command asks the right API with the switches and overrides passed through, prints the server's
 figures, writes the workbook, and a recipe that does not reproduce exits 1 (a fake Api).
 
-    python3 -m unittest -q tools/test_frtbcli.py
+    python3 -m unittest -q modules/banking/tools/test_frtbcli.py
 """
 from __future__ import annotations
 

@@ -1313,4 +1313,4 @@ where a measure has no total.
 - [BI_GUIDE.md](README.md) sections 19 to 22: the languages, the harness, approval, explain, what-if, BI's totals.
 - [ARCHITECTURE.md section 26](../../architecture/ARCHITECTURE.md#26-the-pivot-engine) sections 8, 10 and 12: the design.
 - The guide: [BI_GUIDE.md section 29](PIVOT_SCALE_AND_CUBES.md#7-the-mr-cube-preset) (every measure, option, setting and code).
-- The pivot screen: [BI_GUIDE.md](PIVOT.md); the VaR engine: [VAR_GUIDE.md](../../guides/VAR_GUIDE.md).
+- The pivot screen: [BI_GUIDE.md](PIVOT.md); the VaR engine: [VAR_GUIDE.md](../../../modules/banking/guides/VAR_GUIDE.md).

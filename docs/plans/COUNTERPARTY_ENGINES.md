@@ -19,9 +19,9 @@ Status: design, not built. The data contracts are written (`status: planned`); t
 design to build. The product owner decided every open point on 2026-11-02 ([section 14](#14-decisions)). The plan's rows are in the implementation plan.
 Companion to [SACCR.md](contracts/SACCR.md) (the SA-CCR contract this document narrows to a build), [NSET.md](contracts/NSET.md)
 (netting sets and CSAs), [COLL.md](contracts/COLL.md) (collateral values), [CVA.md](contracts/CVA.md) (the xVA formulas, FVA among
-them), [LIM.md](contracts/LIM.md) (limits), [EXPOSURE_GUIDE.md](../guides/EXPOSURE_GUIDE.md) (the exposure engine, built),
+them), [LIM.md](contracts/LIM.md) (limits), [EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md) (the exposure engine, built),
 [CCR_CUBE_LENS.md](../architecture/LENSES.md#7-ccr-cube-lens) (the CCR cube: landing A with tabs B and C, decided) and the
-[VaR Playground](../guides/VAR_GUIDE.md) (the playground frame every metric here reuses).
+[VaR Playground](../../modules/banking/guides/VAR_GUIDE.md) (the playground frame every metric here reuses).
 
 Drishti computes counterparty figures the way it computes VaR: **from trade-grain inputs, when asked, for any scope, never stored as a
 figure.** SA-CCR exposure at default comes from one classification row per derivative (`saccr-trade`) and the netting set's terms;
@@ -238,7 +238,7 @@ never shown as a decomposition.
 
 ## 4. The Exposure playground: EE, EPE, EEPE and PFE for one netting set
 
-The exposure engine is built ([EXPOSURE_GUIDE.md section 18](../guides/EXPOSURE_GUIDE.md#18-the-computation)); the playground shows its
+The exposure engine is built ([EXPOSURE_GUIDE.md section 18](../../modules/banking/guides/EXPOSURE_GUIDE.md#18-the-computation)); the playground shows its
 calculation for one netting set: **the simulated paths are the data, every step after them a formula.** Drishti does not simulate markets:
 the paths are the bank's (`exposure-path`).
 
@@ -403,7 +403,7 @@ C1's **Incremental EAD (SA-CCR)** tile is answered by SA-CCR's what-if.
 **As built: the exposure what-if in Java**. The `addon` and `paths` what-if that CCP4 overlays are
 both the server's exposure engine's: `POST /api/v1/risk/exposure/what-if` computes the exact method with `ExposureWhatIfMath`
 (`drishti-compute-banking`, `com.ash.drishti.banking.compute.ccr`) over `ExposureMath`'s collateral and statistics, the scope and each joined netting set
-read as the asker, no sandbox, no compute pool, no Python ([EXPOSURE_GUIDE.md section 19.5](../guides/EXPOSURE_GUIDE.md#195-the-exact-what-if-in-the-java-engine)).
+read as the asker, no sandbox, no compute pool, no Python ([EXPOSURE_GUIDE.md section 19.5](../../modules/banking/guides/EXPOSURE_GUIDE.md#195-the-exact-what-if-in-the-java-engine)).
 The request and the answer are unchanged; reference answers on four netting sets under the three collateral models and both rank rules
 are given to the cent (`ExposureWhatIfMathTest`). The pre-deal check is the word `EXP`'s (the explorer's Pre-deal tab, the Trading
 landing's check, C's pre-deal tab); there is no separate what-if kind or command.
@@ -432,7 +432,7 @@ landing and tabs (decided), the three playgrounds on the VaR Playground's frame.
 
 ## 8. The playgrounds
 
-Every metric ships with its playground ([VAR_PLAYGROUND.md section 13](../guides/VAR_GUIDE.md#314-the-playground-frame-every-metrics-playground)): the grid
+Every metric ships with its playground ([VAR_PLAYGROUND.md section 13](../../modules/banking/guides/VAR_GUIDE.md#314-the-playground-frame-every-metrics-playground)): the grid
 with the tall explanation panel beside it, the formula bar, Export to Excel from a version-controlled template with real formulas and
 check cells, the ALL CHECKS PASS band at the top of Main. Each playground below adds its model (the cached values), its generator (the tabs
 and formulas through `SeriesLayout`), its inputs as the person and its endpoints.
@@ -887,7 +887,7 @@ drishti.ccr.saccr.playground:
 ## 12. Mock-ups: the screens to build
 
 Decided already: the CCR cube's landing A with tabs B and C ([CCR_CUBE_LENS.md section 6.7](LENSES_PROPOSALS.md#74-mock-ups-and-build-checklist)),
-and the playgrounds' frame ([VAR_PLAYGROUND.md section 16](../guides/VAR_GUIDE.md#313-the-var-playgrounds-workbook-cell-by-cell)). **Still to make before
+and the playgrounds' frame ([VAR_PLAYGROUND.md section 16](../../modules/banking/guides/VAR_GUIDE.md#313-the-var-playgrounds-workbook-cell-by-cell)). **Still to make before
 the build (mock-ups first):** the SA-CCR page that replaces the stored Sutra (three options: the EAD waterfall from RC and add-ons by class
 with the hedging-set table; the netting-set list with the selected set's breakdown; the counterparty's sets side by side), and the FVA
 figures on the netting-set and counterparty pages (the term bars per date beside CVA's future bars). Each option self-contained HTML, dark

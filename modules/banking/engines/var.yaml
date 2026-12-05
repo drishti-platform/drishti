@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# config/engines/var.yaml: the VaR engine, with regulatory VaR (docs/guides/VAR_GUIDE.md). Read at start, imported by application.yaml after the jar's copy of this
+# config/engines/var.yaml: the VaR engine, with regulatory VaR (modules/banking/guides/VAR_GUIDE.md). Read at start, imported by application.yaml after the jar's copy of this
 # file, so a key here wins over the shipped one and application.local.yaml and the environment win over both
 # (docs/guides/ADMIN_GUIDE.md section 3). Admin -> Engines never writes it (a switch is a switch-ledger entry); every other key is edited here.
 drishti:
@@ -40,15 +40,15 @@ drishti:
       enabled: ${DRISHTI_VAR_ENABLED:true}   # run the VaR engine on this node: /api/v1/var, VAR, SMAT, PLAY VAR, regulatory VaR (live)
   risk:
     limit-near: 0.8                  # one rule for every limit the banking module holds a figure to (VaR limits, the pre-deal check's credit limit and buckets, sensitivity limits): near from this share, a breach over 100%
-  var:                               # the VaR engine (docs/guides/VAR_GUIDE.md): VaR of any set of trades from the stored P&L vectors
+  var:                               # the VaR engine (modules/banking/guides/VAR_GUIDE.md): VaR of any set of trades from the stored P&L vectors
     # the confidences a page or a command may choose (the default above is always offered; official records keep the default)
     confidences: [0.95, 0.975, 0.99, 0.995]   # the VaR confidences offered on the VaR page, in commands and the API (the default is always offered)
     es-confidences: [0.95, 0.975, 0.99]       # the ES confidences offered the same way (es-confidence is always offered)
-    stress:                          # stressed VaR: VaR and ES on the date's stress scenario set (docs/guides/VAR_GUIDE.md section 18.8)
+    stress:                          # stressed VaR: VaR and ES on the date's stress scenario set (modules/banking/guides/VAR_GUIDE.md section 18.8)
       enabled: ${DRISHTI_VAR_STRESS_ENABLED:true}   # offer Normal / Stressed (off: a stressed request is refused; the stress set's rows are still kept apart)
       id-prefix: HS-STRESS-          # a scenario set is the stress set when its SET_TYPE is STRESS, or (no SET_TYPE) its id starts with this
       average-weeks: 12              # the stressed VaR average over the official records: this many weeks to the date
-    stress-window:                   # the stress window selection (docs/guides/VAR_GUIDE.md section 18.9): which 12-month period is worst
+    stress-window:                   # the stress window selection (modules/banking/guides/VAR_GUIDE.md section 18.9): which 12-month period is worst
       enabled: ${DRISHTI_VAR_STRESS_WINDOW_ENABLED:true}   # the tool and its API (off: refused in words)
       kind: pnl-history              # the kind of the long-history P&L rows (one per hierarchy node and date)
       length: 250                    # the days of a window (about 12 months); a request may ask for another (at least 20)
@@ -59,7 +59,7 @@ drishti:
     refusal-ttl-seconds: 300         # a date refused for room (capacity, disk) is remembered this long: asked again, 503 at once with Retry-After, no lake read; forgotten sooner when room is freed (0: not remembered)
     open-heap-mb: ${DRISHTI_VAR_OPEN_HEAP_MB:0}        # the byte safety net over every open book's heap (0: automatic, 0.4 x heap - 512 MB - load-threads x 1.6 GB, at least a tenth of the heap); over it the least recently used dates' currency, then stress books, then whole dates leave
     fiscal-year-end: ${DRISHTI_FISCAL_YEAR_END:}       # the bank's fiscal year-end, MM-DD (for example 10-31); blank: none (the fiscal-year-end pin is off)
-    pinned:                          # pinned dates (docs/guides/VAR_GUIDE.md section 26.8): the last business day in every calendar of drishti.business-date.calendar; back: how many, newest first (0: off); keep: disk (hot file built after the official record, never trimmed) or memory (open, counted in hot-dates)
+    pinned:                          # pinned dates (modules/banking/guides/VAR_GUIDE.md section 26.8): the last business day in every calendar of drishti.business-date.calendar; back: how many, newest first (0: off); keep: disk (hot file built after the official record, never trimmed) or memory (open, counted in hot-dates)
       month-end: { back: 0, keep: disk }        # each month's last business day (for example back: 13)
       quarter-end: { back: 0, keep: disk }      # March, June, September, December (for example back: 8)
       year-end: { back: 0, keep: disk }         # December (for example back: 7)
@@ -69,7 +69,7 @@ drishti:
       dates-keep: disk               # how the named dates are kept: disk or memory
     view-cache-mb: 64                # most memory the viewers' views (bitsets per date, version, currency, role set) take; idle 1 h, released with the date
     load-threads: 2                  # threads that load dates (and shard books, currencies) from the lake: their own pool, never the common pool
-    read:                            # how a date's first open decodes its vectors from the lake (docs/guides/VAR_GUIDE.md section 27a.6)
+    read:                            # how a date's first open decodes its vectors from the lake (modules/banking/guides/VAR_GUIDE.md section 27a.6)
       threads: ${DRISHTI_VAR_READ_THREADS:0}   # files (or runs of row groups) decoded at once for one load, delivered in file order (0: half the cores, at most 8; 1: on the load's own thread)
       buffer-mb: 64                  # most decoded rows waiting for one load, in MB (never above a thirty-second of the heap)
     version-check: ${DRISHTI_VAR_VERSION_CHECK:30s}   # an open date compares its lake version this often on a request; moved: reloaded in the background (0: off)
@@ -91,7 +91,7 @@ drishti:
       export-choices: [100, 500, 1000, 10000, 0]   # the export's drop-down: positions as their own columns (0: All); the rest in Rest of scope
       export-default: 500            # the choice selected first
       export-max-cells: ${DRISHTI_VAR_PLAYGROUND_EXPORT_MAX_CELLS:20000000}   # the most cells one export may hold (about 19,000 positions at 509 scenarios, some 160 MB of server memory while it is written); larger is refused in words
-    explain:                         # why VaR moved (VAR EXPLAIN, GET /api/v1/explain?kind=var, the Explain drawer's Why it moved tab; docs/guides/VAR_GUIDE.md section 3.11): the change between two dates in causes that add up exactly; a GET read, never stored
+    explain:                         # why VaR moved (VAR EXPLAIN, GET /api/v1/explain?kind=var, the Explain drawer's Why it moved tab; modules/banking/guides/VAR_GUIDE.md section 3.11): the change between two dates in causes that add up exactly; a GET read, never stored
       enabled: ${DRISHTI_VAR_EXPLAIN_ENABLED:true}   # the tab, the command, the API and the workbook
       order: [restatement, hierarchy, trades-out, window, market, trades-in]   # the causes in sequence, each a full VaR state; restatement and trades-out before market, trades-in after, window next to market
       window-lines: two              # two (oldest scenario dropped, newest added) or one (one window-roll line)
@@ -121,7 +121,7 @@ drishti:
     #   REGION: { title: Regions, levels: "REGION > DESK", word: REG, limits: var-limit }   # (the market-risk pack's: MGMT, LEGAL, LL)
     sharding:                        # VaR sharding (docs/architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built): on only with the market-risk pack's sharding: block or enabled: true
       release-after-seconds: 900     # a shard book of a date nobody has open (outside the newest hot-dates), unread this long, is released
-    tier:                            # the tiered memory (docs/guides/VAR_GUIDE.md section 26): where a loaded date's vectors live
+    tier:                            # the tiered memory (modules/banking/guides/VAR_GUIDE.md section 26): where a loaded date's vectors live
       mode: ${DRISHTI_VAR_TIER:mapped}                 # mapped: each date a float32 hot file, memory-mapped (heap: aggregates, columns, links); heap: float64 rows on the heap
       dir: ${DRISHTI_VAR_HOT_DIR:${drishti.data.dir}/var/hot}   # one folder per business date; never under the repository
       disk-dates: 60                 # hot files kept on disk (least recently used beyond are deleted); a date not open maps its file again, no lake read
@@ -142,7 +142,7 @@ drishti:
     positions:                       # how positions are derived from the trades when no loaded pack has a positions: section (the market-risk pack's wins)
       live-statuses: [NEW, VALIDATED, AMENDED]   # trade statuses that count on their date (a row with no status counts)
       rules: []                      # first match wins: {name, groups: [PRODUCT_GROUP...], types: [PRODUCT_TYPE...], key: [SECURITY_ID, ISIN...]}; none: one position per trade
-    official:                        # the official end-of-day captures (docs/guides/VAR_GUIDE.md section 19)
+    official:                        # the official end-of-day captures (modules/banking/guides/VAR_GUIDE.md section 19)
       enabled: ${DRISHTI_VAR_OFFICIAL:true}       # capture every node of every hierarchy when a date's inputs are complete (after the data-load signal)
       publish: true                  # also append them to <root>/risk-results/var-official (append-only) for other systems
       root: ${lake.var.official.root:${DRISHTI_DELTA_ROOT:${lake.data.dir}/delta}}   # a folder or s3://bucket/prefix; lake.var.official.root is also the reader's (modules/banking/lakes/var-official.yaml); production requires it (PRODUCTION_STANDARD R15)
@@ -152,11 +152,11 @@ drishti:
       on-start: true                 # at start, capture the newest date when it has no official record yet
       currencies: [USD]              # reporting currencies captured officially (USD always, and the only one published); e.g. [USD, EUR]
       jsonl: true                    # also write each published date as JSON Lines: <root>/risk-results/jsonl/var-official/<date>/
-  regulatory:                       # regulatory VaR: backtesting, period statistics, report runs and sign-off (docs/guides/VAR_GUIDE.md sections 18.10, 18.11 and 18.14)
+  regulatory:                       # regulatory VaR: backtesting, period statistics, report runs and sign-off (modules/banking/guides/VAR_GUIDE.md sections 18.10, 18.11 and 18.14)
     fiscal-year-end: ${DRISHTI_FISCAL_YEAR_END:10-31}   # the last day of the fiscal year, MM-DD: FY2026 is 2025-11-01 to 2026-10-31 with 10-31
     pnl-kind: desk-pnl               # the kind with each desk's actual and hypothetical P&L per business date (the backtest's input)
     average-days: 60                 # the business days of the VaR average the capital formula takes
-    reports-dir: ${DRISHTI_REPORTS_DIR:${drishti.config.dir}/reports/banking}   # the report definitions, one YAML per report (docs/guides/VAR_GUIDE.md section 18.14)
+    reports-dir: ${DRISHTI_REPORTS_DIR:${drishti.config.dir}/reports/banking}   # the report definitions, one YAML per report (modules/banking/guides/VAR_GUIDE.md section 18.14)
     synthetic-history: ${DRISHTI_SYNTHETIC_HISTORY:false}  # a demo server may seed synthetic official records before its oldest one; never on a bank's server
     history-kinds:                   # the market-risk engine's var-history kinds by synthetic-history (config/engines/market-risk.yaml reads the line)
       # the line is pasted inside the quotes of market-risk.yaml (placeholders resolve as text before the YAML is read), so a list of kinds closes and reopens them

@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""FRTB-SA in the console (docs/guides/FRTB_SA_GUIDE.md sections 7 to 9): ``FRSA <scope> <GO>`` opens the capital screen (the decided
+"""FRTB-SA in the console (modules/banking/guides/FRTB_SA_GUIDE.md sections 7 to 9): ``FRSA <scope> <GO>`` opens the capital screen (the decided
 mock-up B, the capital stack with the class × measure grid and the bucket drill, and A's three scenarios as its second tab); ``PLAY FRTB
 <scope> <GO>`` opens the FRTB-SA Playground (the grid of weighted sensitivities with its formula bar and the explanation beside it, the
 Choices panel with every method switch, a switch compared side by side with the difference explained by step, Save recipe and Export to

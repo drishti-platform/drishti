@@ -19,8 +19,8 @@ moved:
   - {from: 'bin/README.md', to: 'docs/guides/OPERATIONS_GUIDE.md', how: merge}
   - {from: 'compute/drishti-compute/README.md', to: 'docs/guides/DEVELOPER_GUIDE.md', how: merge}
   - {from: 'config/packs/core/compute-demo/guides/compute-demo.md', to: 'docs/guides/bi/NOTEBOOK_AND_PYTHON.md', how: merge}
-  - {from: 'config/packs/core/core/guides/banking-data-model.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'config/packs/core/core/guides/core.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'config/packs/core/core/guides/banking-data-model.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'config/packs/core/core/guides/core.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'config/packs/core/gleif/guides/gleif.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'data/dataload/README.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'data/dataload/failed/README.md', to: '', how: delete, note: 'deleted outright'}
@@ -103,7 +103,7 @@ moved:
   - {from: 'docs/guides/EMBED_GUIDE.md', to: 'docs/guides/INTEGRATION_GUIDE.md', how: merge}
   - {from: 'docs/guides/FLIGHT_GUIDE.md', to: 'docs/guides/INTEGRATION_GUIDE.md', how: merge}
   - {from: 'docs/guides/LIVE_RESULTS_GUIDE.md', to: 'docs/guides/USER_GUIDE.md', how: merge}
-  - {from: 'docs/guides/PVF_LOADING.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: rename}
+  - {from: 'docs/guides/PVF_LOADING.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: rename}
   - {from: 'docs/guides/bi/MODELS_AND_DATASETS_FOR_REPORTS.md', to: 'docs/guides/bi/TABLES_AND_MODELS.md', how: merge}
   - {from: 'docs/guides/examples/all-panels-showcase.md', to: 'docs/guides/examples/README.md', how: merge}
   - {from: 'docs/guides/examples/embed/README.md', to: 'docs/guides/INTEGRATION_GUIDE.md', how: merge}
@@ -150,10 +150,10 @@ moved:
   - {from: 'examples/packs/operational-risk/guides/operational-risk.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/retail-banking/guides/retail-banking.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'lib/engines/README.md', to: 'lib/README.md', how: merge}
-  - {from: 'modules/banking/packs/counterparty-risk/guides/counterparty-risk.md', to: 'docs/guides/EXPOSURE_GUIDE.md', how: merge}
-  - {from: 'modules/banking/packs/market-risk/guides/market-risk.md', to: 'docs/guides/VAR_GUIDE.md', how: merge}
-  - {from: 'modules/banking/packs/trading/guides/trading-products.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/banking/packs/trading/guides/trading.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/banking/packs/counterparty-risk/guides/counterparty-risk.md', to: 'modules/banking/guides/EXPOSURE_GUIDE.md', how: merge}
+  - {from: 'modules/banking/packs/market-risk/guides/market-risk.md', to: 'modules/banking/guides/VAR_GUIDE.md', how: merge}
+  - {from: 'modules/banking/packs/trading/guides/trading-products.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/banking/packs/trading/guides/trading.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/capital-markets/packs/funds/guides/funds.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/capital-markets/packs/us-equities/guides/us-equities.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/economy/packs/central-banks/guides/central-banks.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
@@ -167,20 +167,20 @@ moved:
   - {from: 'modules/genomics/docs/tutorial.md', to: 'modules/genomics/docs/guide.md', how: merge}
   - {from: 'modules/genomics/packs/genomics-showcase/guides/genomics-showcase.md', to: 'modules/genomics/docs/guide.md', how: merge}
   - {from: 'modules/genomics/packs/protein-engineering/guides/protein-engineering.md', to: 'modules/genomics/docs/guide.md', how: merge}
-  - {from: 'modules/market-data/packs/market-data/guides/market-data-catalogue.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/market-data/packs/market-data/guides/market-data.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-calypso/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-endur/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-ici/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-murex/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-swapone/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/source-wss/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/trading/docs/guide.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/market-data/packs/market-data/guides/market-data-catalogue.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/market-data/packs/market-data/guides/market-data.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source-calypso/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source-endur/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source-ici/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source-murex/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source-swapone/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/source-wss/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'modules/trading/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'testing/connectors/README.md', to: 'docs/architecture/TEST_HARNESS.md', how: merge}
   - {from: 'tools/dev/asset_prefix_docs.md', to: 'docs/guides/DEVELOPER_GUIDE.md', how: merge}
-  - {from: 'tools/mrloader/README.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'tools/mrloader/docs/DAILY_RUNBOOK.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
-  - {from: 'tools/mrloader/docs/README.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'tools/mrloader/README.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'tools/mrloader/docs/DAILY_RUNBOOK.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'tools/mrloader/docs/README.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'tools/mrloader/docs/agreement.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
   - {from: 'tools/mrloader/docs/book.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
   - {from: 'tools/mrloader/docs/collateral-balance.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
@@ -196,7 +196,7 @@ moved:
   - {from: 'tools/mrloader/docs/risk-factor.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
   - {from: 'tools/mrloader/docs/trade-valuation.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
   - {from: 'tools/mrloader/docs/var-limit.md', to: '', how: delete, note: 'tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)'}
-  - {from: 'tools/mrloader/samples/README.md', to: 'docs/guides/BANK_DATA_GUIDE.md', how: merge}
+  - {from: 'tools/mrloader/samples/README.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   # --- lane rows below (appended by hand; kept by --write) ---
   # lane C (READMEs under the README standard)
   - {from: 'plugins/drishti-plugin-redis/README.md#loading (input, business dates)', to: 'plugins/drishti-plugin-jdbc/README.md#table-mode-loading', how: merge, note: 'the loader-row and business-date bullets of redis, aerospike, cassandra and mongodb are one text, kept in the jdbc README; the rules themselves stay in DATA_LAKE_GUIDE section 5'}
@@ -766,19 +766,19 @@ moved:
   - {from: 'docs/guides/USER_GUIDE.md#one-connector-its-own-page', to: 'docs/guides/ADMIN_GUIDE.md#2932-one-connector-its-own-page', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/USER_GUIDE.md#one-pack-its-own-page', to: 'docs/guides/ADMIN_GUIDE.md#2931-one-pack-its-own-page', how: redirect, note: 'section moved'}
   # lane A (i7n: the appended parts of WORLD_DATA_GUIDE are 19 and 20, of BANK_DATA_GUIDE 7 and 8)
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#1-switch-it-on-tutorial', to: 'docs/guides/BANK_DATA_GUIDE.md#81-switch-it-on-tutorial', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#1-the-files-and-the-day-file', to: 'docs/guides/BANK_DATA_GUIDE.md#71-the-files-and-the-day-file', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#2-bind-the-trades', to: 'docs/guides/BANK_DATA_GUIDE.md#82-bind-the-trades', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#2-the-one-command', to: 'docs/guides/BANK_DATA_GUIDE.md#72-the-one-command', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#3-edit-a-trade-tutorial', to: 'docs/guides/BANK_DATA_GUIDE.md#83-edit-a-trade-tutorial', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#3-reading-a-reject-report', to: 'docs/guides/BANK_DATA_GUIDE.md#73-reading-a-reject-report', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#4-source-systems', to: 'docs/guides/BANK_DATA_GUIDE.md#84-source-systems', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#4-when-a-kind-is-refused', to: 'docs/guides/BANK_DATA_GUIDE.md#74-when-a-kind-is-refused', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#5-checking-the-load', to: 'docs/guides/BANK_DATA_GUIDE.md#75-checking-the-load', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#6-again-restate-remove', to: 'docs/guides/BANK_DATA_GUIDE.md#76-again-restate-remove', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#7-spreadsheets', to: 'docs/guides/BANK_DATA_GUIDE.md#77-spreadsheets', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#the-daily-run-csv-extracts-to-var-and-exposure-inputs', to: 'docs/guides/BANK_DATA_GUIDE.md#7-the-daily-run-csv-extracts-to-var-and-exposure-inputs', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/BANK_DATA_GUIDE.md#the-trading-module', to: 'docs/guides/BANK_DATA_GUIDE.md#8-the-trading-module', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#1-switch-it-on-tutorial', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#81-switch-it-on-tutorial', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#1-the-files-and-the-day-file', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#71-the-files-and-the-day-file', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#2-bind-the-trades', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#82-bind-the-trades', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#2-the-one-command', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#72-the-one-command', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#3-edit-a-trade-tutorial', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#83-edit-a-trade-tutorial', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#3-reading-a-reject-report', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#73-reading-a-reject-report', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#4-source-systems', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#84-source-systems', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#4-when-a-kind-is-refused', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#74-when-a-kind-is-refused', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#5-checking-the-load', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#75-checking-the-load', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#6-again-restate-remove', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#76-again-restate-remove', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#7-spreadsheets', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#77-spreadsheets', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#the-daily-run-csv-extracts-to-var-and-exposure-inputs', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#7-the-daily-run-csv-extracts-to-var-and-exposure-inputs', how: redirect, note: 'section moved'}
+  - {from: 'modules/banking/guides/BANK_DATA_GUIDE.md#the-trading-module', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#8-the-trading-module', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/WORLD_DATA_GUIDE.md#1-the-module', to: 'docs/guides/WORLD_DATA_GUIDE.md#191-the-module', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/WORLD_DATA_GUIDE.md#1-the-module-its-lens-and-its-functions', to: 'docs/guides/WORLD_DATA_GUIDE.md#201-the-module-its-lens-and-its-functions', how: redirect, note: 'section moved'}
   - {from: 'docs/guides/WORLD_DATA_GUIDE.md#10-later-sources', to: 'docs/guides/WORLD_DATA_GUIDE.md#2010-later-sources', how: redirect, note: 'section moved'}
@@ -983,24 +983,24 @@ moved:
   - {from: 'docs/guides/WORLD_DATA_GUIDE.md#step-8--run-them-every-day', to: 'docs/guides/WORLD_DATA_GUIDE.md#21-worked-example-from-a-feed-to-a-screen', how: redirect, note: 'section folded into one worked example'}
   - {from: 'docs/guides/WORLD_DATA_GUIDE.md#step-9--change-what-a-feed-pulls', to: 'docs/guides/WORLD_DATA_GUIDE.md#21-worked-example-from-a-feed-to-a-screen', how: redirect, note: 'section folded into one worked example'}
   # lane leftovers (i7n: the demo data of DATA_GUIDE is BANK_DATA_GUIDE 9)
-  - {from: 'docs/guides/DATA_GUIDE.md#11-the-demo-data', to: 'docs/guides/BANK_DATA_GUIDE.md#9-the-demo-data', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#111-the-test-data-and-the-demo-lakes-the-default', to: 'docs/guides/BANK_DATA_GUIDE.md#91-the-test-data-and-the-demo-lakes-the-default', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#112-mixed-delta-and-iceberg-storage', to: 'docs/guides/BANK_DATA_GUIDE.md#92-mixed-delta-and-iceberg-storage', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#113-the-sizes', to: 'docs/guides/BANK_DATA_GUIDE.md#93-the-sizes', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#114-delta-lake', to: 'docs/guides/BANK_DATA_GUIDE.md#94-delta-lake', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#115-postgresql', to: 'docs/guides/BANK_DATA_GUIDE.md#95-postgresql', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#116-apache-iceberg', to: 'docs/guides/BANK_DATA_GUIDE.md#96-apache-iceberg', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#117-duckdb', to: 'docs/guides/BANK_DATA_GUIDE.md#97-duckdb', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#118-mongodb', to: 'docs/guides/BANK_DATA_GUIDE.md#98-mongodb', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#119-redis', to: 'docs/guides/BANK_DATA_GUIDE.md#99-redis', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#1110-aerospike', to: 'docs/guides/BANK_DATA_GUIDE.md#910-aerospike', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#1111-apache-cassandra', to: 'docs/guides/BANK_DATA_GUIDE.md#911-apache-cassandra', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#1112-json-lines-files-no-store-at-all', to: 'docs/guides/BANK_DATA_GUIDE.md#912-json-lines-files-no-store-at-all', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#1113-your-own-jsonl', to: 'docs/guides/BANK_DATA_GUIDE.md#913-your-own-jsonl', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#1114-your-banks-names', to: 'docs/guides/BANK_DATA_GUIDE.md#914-your-banks-names', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#1115-the-samples', to: 'docs/guides/BANK_DATA_GUIDE.md#915-the-samples', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#1116-json-lines-one-format-for-every-loader', to: 'docs/guides/BANK_DATA_GUIDE.md#916-json-lines-one-format-for-every-loader', how: redirect, note: 'section moved'}
-  - {from: 'docs/guides/DATA_GUIDE.md#1117-the-scripts', to: 'docs/guides/BANK_DATA_GUIDE.md#917-the-scripts', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#11-the-demo-data', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#111-the-test-data-and-the-demo-lakes-the-default', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#91-the-test-data-and-the-demo-lakes-the-default', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#112-mixed-delta-and-iceberg-storage', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#92-mixed-delta-and-iceberg-storage', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#113-the-sizes', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#93-the-sizes', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#114-delta-lake', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#94-delta-lake', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#115-postgresql', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#95-postgresql', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#116-apache-iceberg', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#96-apache-iceberg', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#117-duckdb', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#97-duckdb', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#118-mongodb', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#98-mongodb', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#119-redis', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#99-redis', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#1110-aerospike', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#910-aerospike', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#1111-apache-cassandra', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#911-apache-cassandra', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#1112-json-lines-files-no-store-at-all', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#912-json-lines-files-no-store-at-all', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#1113-your-own-jsonl', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#913-your-own-jsonl', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#1114-your-banks-names', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#914-your-banks-names', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#1115-the-samples', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#915-the-samples', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#1116-json-lines-one-format-for-every-loader', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#916-json-lines-one-format-for-every-loader', how: redirect, note: 'section moved'}
+  - {from: 'docs/guides/DATA_GUIDE.md#1117-the-scripts', to: 'modules/banking/guides/BANK_DATA_GUIDE.md#917-the-scripts', how: redirect, note: 'section moved'}
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-10--a-failed-batch', to: 'docs/guides/DATA_LAKE_GUIDE.md#181-a-failed-batch', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-11--the-same-through-the-api', to: 'docs/guides/DATA_LAKE_GUIDE.md#182-the-same-through-the-api', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}
   - {from: 'docs/tutorials/16-load-your-own-data-into-a-new-lake.md#step-12--read-the-history-and-what-is-due', to: 'docs/guides/DATA_LAKE_GUIDE.md#183-read-the-history-and-what-is-due', how: redirect, note: 'tutorial 16 shortened: the reference steps moved to the guide (i8)'}

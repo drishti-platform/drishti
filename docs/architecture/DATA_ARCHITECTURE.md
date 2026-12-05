@@ -1948,7 +1948,7 @@ where it differs from the design below, is in [section 4.21](#421-built-r1-to-r4
 connectors is [the reactive connector's README](../connectors/types/reactive/README.md) and [tutorial 19, Part C](../tutorials/25-computed-panels.md).
 Everything named below that section 4.21 does not list as built is **planned**. Related designs:
 [README.md](../guides/bi/README.md) (the workers that run the computations, `requires:` and approval),
-[VAR_GUIDE.md Part III](../guides/VAR_GUIDE.md#24-where-the-engine-lives) (the first reactive connector: a generic VaR engine), [ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) (a saved change
+[VAR_GUIDE.md Part III](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives) (the first reactive connector: a generic VaR engine), [ARCHITECTURE.md › 31 Collaboration, write-back and approvals](ARCHITECTURE.md#31-collaboration-write-back-and-approvals) (a saved change
 can trigger a computation), [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#sutra-next-fragments-events-children-sources-layout-and-forms) (screens that read many sources), [section 1](#1-live-updates) (how results reach
 the screen), [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the connector SPI).
 
@@ -1980,7 +1980,7 @@ for the same business date, and each panel says on its own if its source failed.
 | **static** | read stored records | in the store, written by a loader | yes, from the store's dated partitions | only when a new load is published (the data version moves) | `delta`, `iceberg`, `jdbc`, `duckdb`, `cassandra`, `file` |
 | **live** | read the latest value and subscribe to its changes | in a stream or a cache fed by one | through a lake behind it, if any | yes, every message | `kafka`, `rabbitmq`, `activemq`, `redis` in subscribe mode |
 | **on-demand** | call a service; the id is the question | nowhere: the answer is fetched or worked out per call, then cached | only if the service can answer for a date | no | `news`, `yfinance`, `rest` |
-| **reactive** (new) | **run a computation** parameterised by the request, over data read from other connectors | the result is computed, stamped and cached; nothing is stored unless the connector says so | yes: the computation is run on the inputs **as of** the picked date | **yes: the result is recomputed and pushed when a declared trigger fires** | planned: `var-engine` ([VAR_GUIDE.md Part III](../guides/VAR_GUIDE.md#24-where-the-engine-lives)) |
+| **reactive** (new) | **run a computation** parameterised by the request, over data read from other connectors | the result is computed, stamped and cached; nothing is stored unless the connector says so | yes: the computation is run on the inputs **as of** the picked date | **yes: the result is recomputed and pushed when a declared trigger fires** | planned: `var-engine` ([VAR_GUIDE.md Part III](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives)) |
 
 - The first three exist today and do not change. Writing `mode:` in their connector files is optional (the plugin's manifest already
   says what it can do: `live`, `search`, `dated`); a planned `mode` field in the manifest makes it visible in Admin →
@@ -2128,7 +2128,7 @@ Inside the server every read of a reactive kind becomes one **compute request**:
 | Step | What happens | Where |
 |---|---|---|
 | 1. **Receive** | The router sends the read to the connector the kind is routed to, exactly as today. | server |
-| 2. **Authorise** | The viewer's roles may open the kind; the viewer holds the planned `compute` power for computed kinds; the scope is within the viewer's entitlements ([VAR_GUIDE.md section 9](../guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit)). Refused in words, before any work. | server |
+| 2. **Authorise** | The viewer's roles may open the kind; the viewer holds the planned `compute` power for computed kinds; the scope is within the viewer's entitlements ([VAR_GUIDE.md section 9](../../modules/banking/guides/VAR_GUIDE.md#9-who-sees-what-entitlements-and-audit)). Refused in words, before any work. | server |
 | 3. **Pin the as-of** | The request's as-of is resolved to concrete input versions (the Delta table version of `pnl-vector` for the date, the edit-log watermark), once, and recorded as a **pin** ([section 4.8](#48-point-in-time-stamping-ordering-and-idempotence)). | server |
 | 4. **Key** | The canonical key: connector, kind, id, normalised params, pin, the viewer's **view signature** ([section 4.9](#49-isolation-two-users-never-see-each-others-answers)), engine version, environment lock hash. | server |
 | 5. **Cache and single flight** | A cached result for the key is answered at once. A request for a key already being computed **joins** that computation (one computation, many waiters, each answered under its own request id). | server, then the key's owner node ([section 4.14](#414-several-servers-drishtinet)) |
@@ -2168,7 +2168,7 @@ Each trigger says which results it affects with `affects:`:
 - `subscribed`: only results some open screen is watching.
 - an **expression** over the event (Rachana-EL, as panels use): `"scopes_of(trade.TT_BOOK)"` returns the keys the event touches. The
   function `scopes_of` is supplied by the connector (for VaR: the book and its ancestors in the hierarchy, plus every saved ad-hoc
-  scope that contains the trade; [VAR_GUIDE.md section 8.4](../guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
+  scope that contains the trade; [VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
 
 Only affected results that **somebody is watching** are recomputed at once; the others are only marked stale and recompute on their
 next read. A trigger never computes for a screen nobody has open.
@@ -2302,7 +2302,7 @@ A burst of events for one key (twenty amendments to one book in a second) must n
 
 A connector may declare that a kind is **incremental**: given the previous result and the events since, it can produce the new result
 without starting again. For VaR this is natural: the P&L vector of a scope is a sum, so an amended trade changes the scope's vector by
-(new vector − old vector), and only the scopes above the trade change ([VAR_GUIDE.md section 8.4](../guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
+(new vector − old vector), and only the scopes above the trade change ([VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
 The connector's entry point receives `previous` (result plus stamp) and `events`; it may answer *full recompute needed* when the
 events are too many or of a kind it cannot apply incrementally. Every Nth incremental result (`incremental.verify-every`, default 50)
 is checked against a full recompute in the background; a difference beyond tolerance is a health warning and the full result wins.
@@ -2590,7 +2590,7 @@ compute-demo book screen, two computed sources and two 250-point charts, 5.0 ms.
 
 ### 4.22 How the VaR engine plugs in
 
-The VaR engine ([VAR_GUIDE.md Part III](../guides/VAR_GUIDE.md#24-where-the-engine-lives), steps V0 to V3) becomes the `var-engine` reactive connector (R5/V4) without new
+The VaR engine ([VAR_GUIDE.md Part III](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives), steps V0 to V3) becomes the `var-engine` reactive connector (R5/V4) without new
 machinery:
 
 1. **The file.** `config/connectors/var-engine.yaml` with `plugin: reactive`, the kinds of section 4.5 (`var-result`, `var-contribution`,
@@ -2927,7 +2927,7 @@ existence is the marker) and left in place. Per-pack overrides saved through Adm
 
 #### 10.6a The VaR engine's baskets: people's and the system's
 
-The basket store of the VaR engine ([VAR_GUIDE.md sections 5.7 and 5.8](../guides/VAR_GUIDE.md#57-system-baskets)) is two scopes of
+The basket store of the VaR engine ([VAR_GUIDE.md sections 5.7 and 5.8](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)) is two scopes of
 this store, one shape of document, read by every server:
 
 | Key | Holds | Who writes it |
@@ -3876,7 +3876,7 @@ One date of a large bank is 509 scenario P&L values for every trade: 2 GB of flo
 rows over the Drishti\*net members so each holds and reads from the lake only its part, while every member still answers every scope:
 adding a fourth member moves only about a quarter of the rows. It is **off by default** (no `sharding:` block in the market-risk pack and
 no `drishti.var.sharding.enabled`: every server holds whole dates). What a VaR user sees of it is
-[VAR_GUIDE.md section 28](../guides/VAR_GUIDE.md#28-sharding-across-drishtinet); running it is
+[VAR_GUIDE.md section 28](../../modules/banking/guides/VAR_GUIDE.md#28-sharding-across-drishtinet); running it is
 [section 14](#14-var-sharding-for-operators).
 
 ```

@@ -18,7 +18,7 @@
 
 # the .dmod content, packed as it is (java/: only the jars directly in it)
 content: [module.yaml, dataload.yaml, README.md, functions.yaml,
-          packs, console, data, docs, connectors, mappings, blotters, elements, lenses, homes, reports,
+          packs, console, data, docs, guides, connectors, mappings, blotters, elements, lenses, homes, reports,
           java, lib, python, engines, lakes, bi, feeds, settings, tokens, i18n, tests, NOTICES]
 
 # what only builds the module: allowed at its top, never packed (content.yaml is read by the packer, then dropped)

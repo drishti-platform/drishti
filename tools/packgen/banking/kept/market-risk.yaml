@@ -26,7 +26,7 @@ history:
   position:
     columns: [QUANTITY, MARKET_VALUE, TRADE_COUNT]
 
-# How Drishti derives positions from the trades of a business date when it loads the date (docs/guides/VAR_GUIDE.md section 15.6): the
+# How Drishti derives positions from the trades of a business date when it loads the date (modules/banking/guides/VAR_GUIDE.md section 15.6): the
 # VaR engine reads this section (else its drishti.var.positions setting). A trade counts when its TRADE_STATUS is live and it has not
 # matured; the first rule whose groups (PRODUCT_GROUP) or types (PRODUCT_TYPE) hold it keys its position by the first of the rule's key
 # fields the trade carries: POSITION_ID = POS-<TT_BOOK>~<key>, so a security's trades in one book are one fungible position. No key
@@ -44,7 +44,7 @@ positions:
       key: [SECURITY_ID, CONTRACT]
     - name: otc                         # everything else: one position per trade
 
-# The hierarchies the VaR and exposure engines build (docs/guides/VAR_GUIDE.md section 15.14), any number of them; drishti.var.hierarchies
+# The hierarchies the VaR and exposure engines build (modules/banking/guides/VAR_GUIDE.md section 15.14), any number of them; drishti.var.hierarchies
 # in the server's settings wins over this block. Every hierarchy is built from the trades' PROMOTED columns: levels names them, top first
 # (each must be in layout.scenario-pv.columns, layout.pnl-vector.columns and layout.exposure-path.columns), and every distinct path of
 # values is a node under one root (MGMT~BANK), its members the rows (a letter may hold part of a book). A row with an empty level value
@@ -53,7 +53,7 @@ positions:
 # ids: path (default, LL~LL-0003/DESK-RATES) or leaf (MGMT~DESK-RATES, when each value has one parent). word: the scope word naming a
 # node (LL:LL-0003). limits: the kind the nodes' VaR limits come from (var-limit, by hierarchy and node id; a node without one has no
 # limit). Every VaR limit lives in var-limit, with its currency (docs/architecture/DATA_ARCHITECTURE.md#12-computed-and-derived-attributes).
-# The system baskets (docs/guides/VAR_GUIDE.md section 5.7) are kept in Drishti's basket store, never read from data. seed: the demo's,
+# The system baskets (modules/banking/guides/VAR_GUIDE.md section 5.7) are kept in Drishti's basket store, never read from data. seed: the demo's,
 # imported once into an empty system scope at the first start while drishti.module.banking.var.system-baskets.seed is on (it follows
 # DRISHTI_DEMO_ENABLED); written by tools/packgen/var/make_var_data.py. A bank turns the seed off and imports its own file
 # (drishti.py var baskets import FILE --apply, the permission var:system-baskets).

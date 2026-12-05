@@ -92,12 +92,12 @@ generated-by: tools/packgen/banking/make_docs.py
 Counterparty credit risk over the trading pack's trades: master agreements and CSAs, netting sets, credit limits, CVA, SA-CCR,
 collateral balances, margin calls and SIMM initial margin, and the **exposure engine's inputs**: an upstream simulation run
 (`simulation-run`) and every trade's mark to market on every path of its grid (`exposure-path`). Exposure is never stored: `EXP
-NSET:NS-ALDERSHOT-FRA <GO>` (the computed kind `exposure-result`, [EXPOSURE_GUIDE.md Part II](../../../../docs/guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance)) nets the paths per
+NSET:NS-ALDERSHOT-FRA <GO>` (the computed kind `exposure-result`, [EXPOSURE_GUIDE.md Part II](../../guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance)) nets the paths per
 netting set, applies each CSA's collateral path by path with the margin period of risk, and reads EE, ENE, EEE, PFE 95% and 99%, EPE
 and EEPE for any scope (`NSET:`, `CPTY:`, `GROUP:`, `LE:`, `DESK:`, `TRD:`); the netting-set and counterparty pages show the engine's
 figures computed as they open. There is no stored `exposure-profile` kind (`EXP-<cp>-<le>`): `EXP EXP-ALDERSHOT-FRA`
-opens `EXP NSET:NS-ALDERSHOT-FRA`. The exposure explorer ([EXPOSURE_GUIDE.md section 3](../../../../docs/guides/EXPOSURE_GUIDE.md#3-the-explorer-screen-by-screen))
-walks from the bank to a trade; [the exposure tutorial](../../../../docs/guides/EXPOSURE_GUIDE.md) does it on the test data.
+opens `EXP NSET:NS-ALDERSHOT-FRA`. The exposure explorer ([EXPOSURE_GUIDE.md section 3](../../guides/EXPOSURE_GUIDE.md#3-the-explorer-screen-by-screen))
+walks from the bank to a trade; [the exposure tutorial](../../guides/EXPOSURE_GUIDE.md) does it on the test data.
 
 ## Data structures
 
@@ -398,7 +398,7 @@ No samples ship: documents are read live from its connector `collateral-store` (
 
 **Exposure simulation run** · mnemonic `XRUN` · read through connector `exposure-store`.
 
-An upstream exposure simulation of a business date (docs/guides/EXPOSURE_GUIDE.md section 15.2): the paths, the grid of future dates, the model; an input of the exposure engine
+An upstream exposure simulation of a business date (modules/banking/guides/EXPOSURE_GUIDE.md section 15.2): the paths, the grid of future dates, the model; an input of the exposure engine
 
 **Id:** pattern `^XR-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+$`.
 
@@ -437,7 +437,7 @@ Links: `NETTING_SETS` → `netting-set`, `RUN_ID` → `simulation-run`.
 
 **Exposure path (a trade's MtM on every path at a grid date)** · mnemonic `XPATH` · read through connector `exposure-store`.
 
-One trade's mark to market on every simulated path at one grid date (docs/guides/EXPOSURE_GUIDE.md section 15.3): the grain every exposure is netted, collateralised and counted from
+One trade's mark to market on every simulated path at one grid date (modules/banking/guides/EXPOSURE_GUIDE.md section 15.3): the grain every exposure is netted, collateralised and counted from
 
 **Id:** pattern `^XR-[^~]+~.+~[0-9]+$`.
 
@@ -667,8 +667,8 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 | `SIMMP` | `simm-parameters` | synthetic: `python3 tools/testdata/make_testdata.py` (and `python3 tools/packgen/banking/make_data.py` for samples/) | `data/testdata/counterparty-risk/simm-parameters/` → `lake demo` → connector `collateral-store` |
 | `XRUN` | `simulation-run` | synthetic: `python3 tools/packgen/ccr/make_ccr_data.py` | `data/testdata/counterparty-risk/simulation-run/` → `lake demo` → connector `exposure-store` |
 | `XPATH` | `exposure-path` | synthetic: `python3 tools/packgen/ccr/make_ccr_data.py` | `data/testdata/counterparty-risk/exposure-path/` → `lake demo` → connector `exposure-store` |
-| `EXP` | `exposure-result` | computed by Drishti: the reactive connector exposure-engine (java engine com.ash.drishti.banking.exposure.ExposureResultEngine); see the [Exposure guide](../../../../docs/guides/EXPOSURE_GUIDE.md) | nothing to load: computed from its inputs when asked |
-| `XOFC` | `exposure-official-cpty` | computed by Drishti: the official end-of-day exposure capture (ExposureOfficial), appended by ExposurePublisher to risk-results/exposure-official-cpty; see the [Exposure guide](../../../../docs/guides/EXPOSURE_GUIDE.md) (official results) | published by the server to `<data>/delta/risk-results/exposure-official-cpty/` |
+| `EXP` | `exposure-result` | computed by Drishti: the reactive connector exposure-engine (java engine com.ash.drishti.banking.exposure.ExposureResultEngine); see the [Exposure guide](../../guides/EXPOSURE_GUIDE.md) | nothing to load: computed from its inputs when asked |
+| `XOFC` | `exposure-official-cpty` | computed by Drishti: the official end-of-day exposure capture (ExposureOfficial), appended by ExposurePublisher to risk-results/exposure-official-cpty; see the [Exposure guide](../../guides/EXPOSURE_GUIDE.md) (official results) | published by the server to `<data>/delta/risk-results/exposure-official-cpty/` |
 | `NSMTM` | `nset-mtm` | computed by Drishti: the derived connector ccr-derived over the kind trade-valuation | nothing to load: computed from its inputs when asked |
 | `CPMTM` | `cpty-mtm` | computed by Drishti: the derived connector ccr-derived over the kind trade-valuation | nothing to load: computed from its inputs when asked |
 
@@ -688,5 +688,5 @@ Where each kind's data comes from, how it reaches the lake and how to check it. 
 
 ## See also
 
-- [How to use the counterparty-risk pack](../../../../docs/guides/EXPOSURE_GUIDE.md#counterparty-credit-risk-pack): what it holds, its screens and a walk-through, in EXPOSURE_GUIDE.md.
+- [How to use the counterparty-risk pack](../../guides/EXPOSURE_GUIDE.md#counterparty-credit-risk-pack): what it holds, its screens and a walk-through, in EXPOSURE_GUIDE.md.
 - [Packs](../../../../docs/guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) and the [pack developer's guide](../../../../docs/guides/BUILD_GUIDE.md) (the README standard).

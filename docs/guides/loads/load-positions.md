@@ -100,4 +100,4 @@ position_id,src_position_id,portfolio_id,currency_cd,portfolio_nm,transit_cd,pos
 | *has no usable path rows of DATE* | `--date` differs from the `valid_dt` in the file | use the file's date |
 | a position appears twice | the same `position_id` in two extracts of one date | send one file per date |
 
-More: [scenario PVs](load-scenario-pv.md), [BANK_DATA_GUIDE.md](../BANK_DATA_GUIDE.md) (section 1, what each file is) and [VAR_GUIDE.md](../VAR_GUIDE.md) (positions in the VaR).
+More: [scenario PVs](load-scenario-pv.md), [BANK_DATA_GUIDE.md](../../../modules/banking/guides/BANK_DATA_GUIDE.md) (section 1, what each file is) and [VAR_GUIDE.md](../../../modules/banking/guides/VAR_GUIDE.md) (positions in the VaR).

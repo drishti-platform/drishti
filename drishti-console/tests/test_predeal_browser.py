@@ -28,6 +28,7 @@ of kind predeal. The page draws what the server sent and computes nothing:
 Skipped when Playwright or its Chromium is missing."""
 from __future__ import annotations
 
+import re
 import threading
 import time
 from urllib.parse import quote, unquote
@@ -302,4 +303,5 @@ def test_with_banking_off_the_check_is_gone(backend, monkeypatch):
     assert c.get("/static/js/drishti_exposure-predeal.js").status_code == 404
     said = unquote(c.get("/go", params={"q": "PREDEAL CP-X LIKE T-1 5M <GO>"}, follow_redirects=False).headers["location"])
     assert said.startswith("/t?error=PREDEAL") and "is not available to you" in said
-    assert "/predeal" not in c.get("/t").text
+    # the page route is nowhere on the page (the stand-in's published link map names every fixture kind, /v/predeal/{id}: that is a record address, not the page)
+    assert not re.search(r"(?<!/v)/predeal(?![\w/])", c.get("/t").text)

@@ -27,6 +27,8 @@ A third party builds a module from this folder alone, with no kernel source::
                                          parent pom manages every one of them at the kernel's version, scope ``provided``
     <home>/sdk/typings/                  the Drishti Elements and renderer ``.d.ts`` files (the newest vendored release)
     <home>/sdk/schemas/                  the JSON schemas the product ships (``contract.schema.json``)
+    <home>/sdk/harness/sdk_harness.py    the start harness (tools/sdk_harness.py): boots an install with one module and checks what came up, so a
+                                         domain application's repository tests its own start against this framework version
 
 Maven builds the jars (``package``, never ``install``: nothing goes into ~/.m2); this file copies the jar and the flattened pom (the one
 version, ``${revision}``, resolved) of each artifact into the repository's layout. The repository is rewritten whole each time."""
@@ -242,6 +244,9 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
         rp = repo.joinpath(*GROUP.split("."), "drishti-module-parent", version, f"drishti-module-parent-{version}.pom")
         rp.write_text(manage(rp.read_text(encoding="utf-8"), libs), encoding="utf-8")
     written.extend(copy_typings_and_schemas(root, sdk))
+    (sdk / "harness").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(root / "tools" / "sdk_harness.py", sdk / "harness" / "sdk_harness.py")
+    written.append("harness/sdk_harness.py")
     (sdk / "settings.xml").write_text(_settings(repo), encoding="utf-8")
     written.append("settings.xml")
     return written

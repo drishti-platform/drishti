@@ -25,8 +25,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 /**
- * The server's view of the data feeds (docs/guides/WORLD_DATA_GUIDE.md): {@code drishti.feeds.config} (the feed files, default
- * {@code ./config/feeds}), {@code drishti.feeds.root} (where {@code tools/drishti.py} is, for Run now; default {@code .}),
+ * The server's view of the data feeds (docs/guides/WORLD_DATA_GUIDE.md): the feed files (the one resolution's {@code feeds}: the
+ * site's folder, default {@code ./config/feeds}, and the modules'), {@code drishti.feeds.root} (where {@code tools/drishti.py} is, for Run now; default {@code .}),
  * and {@code drishti.feeds.sample-seconds} (how often the ledger is read for the gauge {@code drishti.datafeed.failed}; default 60).
  */
 @Configuration
@@ -35,7 +35,7 @@ public class DataFeedsConfiguration {
     /** The data feeds, their gauge sampled every {@code drishti.feeds.sample-seconds}. */
     @Bean(destroyMethod = "stop")
     public DataFeeds dataFeeds(Environment env, ObjectProvider<MeterRegistry> registry, com.ash.engine.host.process.Supervisor workerSupervisor) {
-        DataFeeds f = new DataFeeds(Path.of(env.getProperty("drishti.feeds.config", com.ash.drishti.api.Roots.config("feeds"))),
+        DataFeeds f = new DataFeeds(DataFeeds.siteFolder(), DataFeeds.resolved(),
                 Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())), java.util.Optional.ofNullable(env.getProperty("drishti.feeds.root")).filter(s -> !s.isBlank()).map(com.ash.drishti.api.Roots::anchored).orElseGet(com.ash.drishti.api.Roots::home),
                 registry.getIfAvailable(), workerSupervisor);
         f.start(Math.max(5, env.getProperty("drishti.feeds.sample-seconds", Long.class, 60L)));

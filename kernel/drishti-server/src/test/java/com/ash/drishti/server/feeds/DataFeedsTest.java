@@ -94,6 +94,15 @@ class DataFeedsTest {
         assertThat(registry.get("drishti.datafeed.failed").tag("feed", "world-economy").gauge().value()).isEqualTo(0.0);
     }
 
+    @Test
+    void theFeedFilesCanComeFromAnyPlaceTheResolutionNames() throws Exception {
+        Path module = Files.createDirectories(tmp.resolve("module-feeds"));
+        Files.writeString(module.resolve("fx.yaml"), "feed: fx\ntitle: FX rates\nlake: marketlake\n");
+        DataFeeds f = new DataFeeds(tmp.resolve("site-feeds"), () -> List.of(module.resolve("fx.yaml")), tmp.resolve("data"), tmp.resolve("root"), null, jobs());
+        assertThat(f.feeds()).extracting(r -> r.get("feed")).containsExactly("fx");
+        assertThatThrownBy(() -> f.runNow("gleif", "admin")).isInstanceOf(IllegalArgumentException.class);
+    }
+
     private com.ash.engine.host.process.Supervisor jobs() {
         return new com.ash.engine.host.process.Supervisor(tmp.resolve("jobs"), com.ash.engine.host.process.Supervisor.Os.current(), null);
     }

@@ -61,6 +61,8 @@ public final class DataFeeds {
     static final long LEDGER_TAIL_BYTES = 4L << 20;
 
     private final Path config;
+    /** The feed files, in name order: the folder's, or the resolution's (site, modules that are on, kernel). */
+    private final java.util.function.Supplier<List<Path>> files;
     private final Path data;
     private final Path root;
     private final MultiGauge failed;
@@ -77,12 +79,49 @@ public final class DataFeeds {
      * @param supervisor the node's one worker supervisor, over the interpreter of {@code drishti.python}: Run now is its job
      */
     public DataFeeds(Path config, Path data, Path root, MeterRegistry registry, Supervisor supervisor) {
+        this(config, DataFeeds.folder(config), data, root, registry, supervisor);
+    }
+
+    /**
+     * @param config the site's feed folder (shown in Admin; where a new feed is written)
+     * @param files  the feed files, in name order: the one resolution's {@code feeds} ({@link #resolved})
+     */
+    public DataFeeds(Path config, java.util.function.Supplier<List<Path>> files, Path data, Path root, MeterRegistry registry, Supervisor supervisor) {
         this.config = config;
+        this.files = files;
         this.data = data;
         this.root = root;
         this.supervisor = supervisor;
         this.failed = registry == null ? null
                 : MultiGauge.builder("drishti.datafeed.failed").description("1 when a data feed's last run failed or was refused").register(registry);
+    }
+
+    /** The yaml files of a folder, in name order (a test's or a tool's own folder of feeds). */
+    static java.util.function.Supplier<List<Path>> folder(Path dir) {
+        return () -> {
+            if (!Files.isDirectory(dir)) {
+                return List.of();
+            }
+            try (Stream<Path> f = Files.list(dir)) {
+                return f.filter(p -> p.getFileName().toString().endsWith(".yaml")).sorted().toList();
+            } catch (IOException e) {
+                LOG.warn("data feeds: {} does not list: {}", dir, e.getMessage());
+                return List.of();
+            }
+        };
+    }
+
+    /** The site's feed folder, as the one resolution has it. */
+    public static Path siteFolder() {
+        var d = com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline().resources().dirs().get("feeds");
+        return d != null && d.site() != null ? d.site() : Path.of(com.ash.drishti.api.Roots.config()).resolve("feeds");
+    }
+
+    /** The feed files of the one resolution ({@code resources().all("feeds")}: the site's, the modules' that are on, the kernel's). */
+    public static java.util.function.Supplier<List<Path>> resolved() {
+        return () -> com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline().resources().all("feeds").stream()
+                .filter(l -> l.name().endsWith(".yaml")).sorted(java.util.Comparator.comparing(com.ash.drishti.api.resolution.ModuleResources.Located::name))
+                .map(com.ash.drishti.api.resolution.ModuleResources.Located::path).toList();
     }
 
     /** Samples the gauge now and every {@code seconds}. */
@@ -116,11 +155,8 @@ public final class DataFeeds {
     /** The feed files: name, title, lake, load route, schedule, licence, enabled; in name order. A file that does not read is listed with its problem. */
     public List<Map<String, Object>> feeds() {
         List<Map<String, Object>> out = new ArrayList<>();
-        if (!Files.isDirectory(config)) {
-            return out;
-        }
-        try (Stream<Path> files = Files.list(config)) {
-            for (Path f : files.filter(p -> p.getFileName().toString().endsWith(".yaml")).sorted().toList()) {
+        {
+            for (Path f : files.get()) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 String name = f.getFileName().toString().replaceFirst("\\.yaml$", "");
                 m.put("feed", name);
@@ -147,8 +183,6 @@ public final class DataFeeds {
                 }
                 out.add(m);
             }
-        } catch (IOException e) {
-            LOG.warn("data feeds: {} does not list: {}", config, e.getMessage());
         }
         return out;
     }
@@ -283,7 +317,9 @@ public final class DataFeeds {
      * starts and the answer says so.
      */
     public Map<String, Object> runNow(String feed, String user) throws IOException {
-        if (feed == null || !NAME.matcher(feed).matches() || !Files.isRegularFile(config.resolve(feed + ".yaml"))) {
+        Path file = feed == null || !NAME.matcher(feed).matches() ? null
+                : files.get().stream().filter(p -> p.getFileName().toString().equals(feed + ".yaml")).findFirst().orElse(null);
+        if (file == null) {
             throw new IllegalArgumentException("no data feed '" + feed + "' in " + config);
         }
         Path folder = data.resolve("datafeeds").resolve(feed);
@@ -310,7 +346,7 @@ public final class DataFeeds {
             return out;
         }
         JobSpec spec = new JobSpec("feed-" + feed, WorkerSpec.Kind.PYTHON, "drishti",
-                List.of("feed", "run", feed, "--trigger", "admin", "--config", config.toAbsolutePath().normalize().toString(),   // the feed files the server reads, not the command line's default
+                List.of("feed", "run", feed, "--trigger", "admin", "--config", file.toAbsolutePath().getParent().normalize().toString(),   // the feed files the server reads, not the command line's default
                         "--data-dir", data.toAbsolutePath().normalize().toString()),
                 folder.resolve("admin-run"), List.of(root.resolve("tools")), log, RUN_LIMIT, lock);
         pool().execute(() -> runJob(spec, log));

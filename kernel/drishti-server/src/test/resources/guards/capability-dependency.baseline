@@ -13,7 +13,6 @@ caches/CachesConfiguration.java lake-access>bi 2
 caches/CachesConfiguration.java lake-access>pivot 3
 caches/ServerCaches.java lake-access>bi 1
 cli/CliLauncher.java rachana-host>assembly 1
-collab/ShareService.java collab>lake-access 1
 connectors/ConnectorManager.java lake-access>live-tables 1
 connectors/ConnectorManager.java lake-access>shell 1
 connectors/ConnectorTypeReadmeController.java lake-access>shell 1

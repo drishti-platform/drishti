@@ -84,7 +84,7 @@ public final class AskService {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "the question is longer than " + cfg.maxQuestionChars() + " characters");
         }
         // a page of data held in memory only never goes to an outside AI provider (docs/architecture/DATA_ARCHITECTURE.md section 8)
-        com.ash.drishti.server.memlake.RetentionHolder.current().require(com.ash.lake.memory.Retention.Sink.AI_PROVIDER, List.of(ref.kind()),
+        com.ash.drishti.server.security.RetentionHolder.current().require(com.ash.lake.memory.Retention.Sink.AI_PROVIDER, List.of(ref.kind()),
                 "This page");
         PageContext ctx = explain.explain(ref, asOf, caller, null, null, locales);   // the caller's own explanation: masks and rights applied
         String pack = ctx.about() == null || ctx.about().pack() == null ? null : ctx.about().pack().name();

@@ -59,6 +59,21 @@ _presets: dict[str, Callable[[list[str]], dict]] = {}
 _landing_rules: list[Callable[..., str | None]] = []
 
 
+# ---- format 2: the hooks a module declares in its console/plugin.yaml (core/module_hooks.py) ------------------------------------------
+_declared: dict = {}                                   # module id -> module_hooks.Hooks, swapped whole when the hosted parts change (no lock, no person)
+_part_of: Callable[[str], Any] = lambda mid: None
+
+
+def declare(hooks: dict, part_of: Callable[[str], Any]) -> None:
+    """The declared hooks of the hosted module parts (``{module: Hooks}``), replacing the last set whole; ``part_of(module)``: its hosted part."""
+    global _declared, _part_of
+    _declared, _part_of = dict(hooks), part_of
+
+
+def declared() -> list:
+    return list(_declared.values())
+
+
 def _once(registry: list, item) -> None:
     if item not in registry:                       # a module imported twice (a test's second app) registers once
         registry.append(item)
@@ -112,7 +127,8 @@ def retired_link(kind: str, id_: str) -> str | None:
     for fn in _retired:
         if (to := fn(kind, id_)) is not None:
             return to
-    return None
+    from core import module_hooks
+    return module_hooks.retired_link(declared(), kind, id_)
 
 
 # ---- C3: the type-ahead ------------------------------------------------------------------------------------------------------------
@@ -128,7 +144,8 @@ def suggest(request, ed, text: str):
         m = t.rx.match(text)
         if m and all(ed.word_on(w) for w in t.needs):
             return t.fn(request, m)
-    return None
+    from core import module_hooks
+    return module_hooks.suggest(declared(), request, ed, text, _part_of)
 
 
 def hints(pattern: str, fn: Callable[[str], list], needs: tuple[str, ...] = ()) -> None:
@@ -195,7 +212,7 @@ def word(name: str, paths: tuple[str, ...] = (), mnemonic: bool = False) -> None
 
 def words() -> list[_Word]:
     load()
-    return list(_words)
+    return list(_words) + [w for h in declared() for w in h.words]
 
 
 def console_command(word_: str, pack: str, label: str, what: str, example: str, kind: str, needs: tuple[str, ...] = ()) -> None:
@@ -215,7 +232,7 @@ def figure_explainer(rule: dict) -> None:
 
 def figure_explainers() -> list[dict]:
     load()
-    return list(_figure_explainers)
+    return list(_figure_explainers) + [r for h in declared() for r in h.figure_explainers]
 
 
 def figure_explain(vm, c) -> dict | None:
@@ -236,7 +253,7 @@ def figure_explain(vm, c) -> dict | None:
 
 def console_commands() -> list[tuple]:
     load()
-    return list(_console_commands)
+    return list(_console_commands) + [c for h in declared() for c in h.console_commands]
 
 
 def phone_page(name: str, parts: dict) -> None:
@@ -246,7 +263,7 @@ def phone_page(name: str, parts: dict) -> None:
 
 def phone_pages() -> dict[str, dict]:
     load()
-    return dict(_phone_pages)
+    return {**_phone_pages, **{k: v for h in declared() for k, v in h.phone_pages.items()}}
 
 
 def connector_action(plugin: str, label: str, aria: str, title: str, url: str) -> None:
@@ -256,4 +273,4 @@ def connector_action(plugin: str, label: str, aria: str, title: str, url: str) -
 
 def connector_actions(plugin: str) -> list[dict]:
     load()
-    return list(_connector_actions.get(str(plugin or ""), []))
+    return list(_connector_actions.get(str(plugin or ""), [])) + [a for h in declared() for p, a in h.connector_actions if p == str(plugin or "")]

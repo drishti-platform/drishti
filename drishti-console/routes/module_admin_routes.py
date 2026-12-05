@@ -137,17 +137,8 @@ async def module_page(request: Request, module: str, rest: str):
     if p is not None:
         for route in p.routes:
             params = route.match(rest)
-            if params is None:
-                continue
-            if route.sutra:                                          # tier 1: the kernel draws the Sutra (the word's own page)
-                said = " ".join([route.function, *[v for v in params.values() if v]]).strip()
-                return RedirectResponse("/go?q=" + quote(f"{said} <GO>"), status_code=302)
-            if route.page:                                           # tier 2: the module's template, in its own environment
-                from starlette.templating import Jinja2Templates
-
-                env = request.app.state.module_parts.env(p, request.app.state.templates.env)
-                return render(request, f"{p.id}:{route.page}", _templates=Jinja2Templates(env=env), route={"id": route.id, "title": route.title},
-                              params=params, me=me)
+            if params is not None and (out := render_route(request, p, route, params, me)) is not None:
+                return out
     try:
         r = await request.app.state.backend._send("GET", "/modules/route", me, params={"path": path})
     except BackendError:
@@ -158,6 +149,42 @@ async def module_page(request: Request, module: str, rest: str):
     resp = render(request, "module_unavailable.html", route=r, path=path, me=me, status_code=404)
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+def render_route(request: Request, p, route, params: dict, me, canonical: str = ""):
+    """One declared route drawn: a Sutra route opened as the kernel's page of its word, a composed page rendered from the module's own
+    templates in its own environment. The page sees its path variables (``params``) and only the query parameters its route declares
+    (``query:``: the first value of each, else its default), never the raw request. ``canonical``: the address an alias answers for
+    (said as ``Link: <..>; rel="canonical"``). None for a route that draws nothing."""
+    if route.sutra:                                              # tier 1: the kernel draws the Sutra (the word's own page)
+        said = " ".join([route.function, *[v for v in params.values() if v]]).strip()
+        return RedirectResponse("/go?q=" + quote(f"{said} <GO>"), status_code=302)
+    if not route.page:
+        return None
+    from starlette.templating import Jinja2Templates
+
+    env = request.app.state.module_parts.env(p, request.app.state.templates.env)
+    query = route.read_query(request.query_params)
+    resp = render(request, f"{p.id}:{route.page}", _templates=Jinja2Templates(env=env),
+                  route={"id": route.id, "title": route.title, "query": query}, params=params, query=query, canonical=canonical, me=me)
+    if canonical:
+        resp.headers["Link"] = f'<{canonical}>; rel="canonical"'
+    return resp
+
+
+def alias_response(request: Request):
+    """The page a declared alias address (``alias:`` of a module's route) answers, or None when no hosted module declares this path.
+    The console asks it only after its own routes missed (core/notfound.py): an alias never shadows a kernel page. A module that went
+    off answers as a missing page, as its canonical address does."""
+    if request.method != "GET":
+        return None
+    hit = request.app.state.module_parts.alias(request.url.path)
+    if hit is None:
+        return None
+    p, route, params = hit
+    if _hosted(request, p.id) is None:
+        return None
+    return render_route(request, p, route, params, ident(request), canonical=route.url(p.id, **params))
 
 
 async def needs(request: Request, items: list[dict]) -> dict:

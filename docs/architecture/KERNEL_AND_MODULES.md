@@ -1523,6 +1523,7 @@ A tier-3 component is offered to Sutras as a panel type and to composed pages as
 | `csrf_token` | for forms posting through the proxy | — |
 | `module` | `id`, `version`, `title`, `settings` (only keys listed in `settings.expose-to-pages`) | secrets (there are none), other settings |
 | `route` | the route's id, typed params, title | the raw request |
+| `params`, `query` | the route's path variables (`{name}` one segment, `{name...}` the rest of the path), and the query parameters its route declares (`query: [lang, {tone: formal}]`: the first value of each, at most 2048 characters, else its default) | every other query parameter |
 | `url_for(route_id, **params)` | a link to the module's own route (canonical address) or `kernel:<page>` | another module's routes (use command words or `link()` to entities) |
 | `api(path, **query)` | the proxied URL of one of its declared API endpoints (9.5) | the server's address |
 | `asset(path)`, `elements(lib)` | versioned `<link>`/`<script type=module>` tags with SRI (9.7) | other modules' assets |
@@ -1613,6 +1614,10 @@ routes, read the raw request, set cookies or keep state (no mutable fields: an a
   the **reserved names**: the kernel's paths (`/t`, `/pivot`, `/bi`, `/build`, `/admin`, `/help`, `/data`, `/static`, `/m`, `/api`,
   `/embed`, `/public`, `/healthz`, `/readyz`, …), the kernel's words (`PIVOT`, `BI`, `FUNC`, `FORM`, `HELP`, `WHAT`, `DATAMAP`, `EXPORT`,
   …), the site's own list (`config/reserved-names.yaml`), and every name already claimed by an installed module.
+- `alias:` on a route is a path or a list of paths (the same `{name}` and `{name...}` variables as `path:`). The console answers an alias only
+  after its own routes missed (its 404 handler), with the page of the route, status 200 and `Link: </m/<id>/…>; rel="canonical"`; a module
+  that is off answers 404 there as at its canonical address. An alias on a kernel first segment (`/admin`, `/pivot`, every first segment
+  of the console's own routes) is refused.
 - **Conflicts are refused at load with the reason**, never resolved by order: *sample 0.1.0 refused: alias /explore is claimed by
   other 2.1.0 (route other:explore)*. The first-installed keeps it; the newcomer is refused whole (refused means absent).
 - Path aliases outside `/m/` are allowed for **Drishti-signed modules**; partner modules get them only when the site grants
@@ -1624,6 +1629,13 @@ routes, read the raw request, set cookies or keep state (no mutable fields: an a
 route, with its grammar), **Home cards and chips** per lens, **slots**, the **settings page** (generated from the settings schema), and extra
 **search** entries. The kernel builds every door from these declarations plus the module's Sutras, functions and Help; nothing is drawn
 from module code. That is what makes removal complete: withdrawing the declarations withdraws the doors (section 12.3).
+
+**Declared hooks.** What format 1 registered in code (`core/plugins.py`) are keys of the module's `plugin.yaml`, read by one reader
+(`core/module_hooks.py`) and withdrawn with the module: `words:` (reserved words and the paths they open), `console-commands:` (FUNC's lines),
+`figure-explainers:`, `phone-pages:`, `connector-actions:` (the url is under `/m/<id>/`), `type-ahead:` (a pattern, a title with `{text}`,
+a route), `retired:` (a kind and where `/v/<kind>/<id>` lives now) and `build-types:` (an object type of the Build home, its rows listed
+from one of the module's own declared `GET` endpoints). A typed word's grammar (command words, hints, Pivot presets) is not a declared key:
+the server's word resolver answers it (Java, in the module).
 
 ### 9.11 Example: banking's VaR explorer
 

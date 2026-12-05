@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 from pathlib import Path
 
@@ -650,6 +651,25 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.module_parts = ModuleParts(_console_data_dir(settings) / "module-parts", WEB,
                                          float(settings.get("modules.parts_refresh_seconds", 5) or 5))
     app.state.editions.modules.parts = app.state.module_parts
+    seen: dict = {}
+
+    def _paths(routes, prefix: str = "") -> set:
+        out = set()
+        for r in routes:
+            inner = getattr(r, "original_router", None)                  # an included router (FastAPI's own wrapper): its routes, under its prefix
+            if inner is not None:
+                out |= _paths(inner.routes, prefix + str(getattr(getattr(r, "include_context", None), "prefix", "") or "") + str(inner.prefix or ""))
+            elif getattr(r, "path", None):
+                out.add(prefix + r.path)
+        return out
+
+    def _own_first_segments() -> frozenset:
+        """The first path segment of every route of the console (a module's alias may not take one: KERNEL_AND_MODULES.md section 9.9)."""
+        if seen.get("n") != len(app.routes):
+            seen.update(n=len(app.routes), names=frozenset(p.strip("/").split("/")[0] for p in _paths(app.routes)) - {""})
+        return seen["names"]
+
+    app.state.module_parts.reserved = _own_first_segments
     app.state.bi_on = str(settings.get("bi.enabled", True)).lower() in ("true", "1", "yes", "on")      # false: no BI menu, no /bi pages
     console_dir = WEB.parent
     docs_dir = Path(settings.get("help.docs_dir", "../docs"))

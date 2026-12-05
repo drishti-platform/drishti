@@ -129,8 +129,8 @@ someone asks:
   or a new version of it lands (the lake's commit: a load, a publish), after the trigger's `quiet` period and at most its `max-wait`.
   A trigger's `ask` may be a list, run in order; consecutive prepare asks of one date are one preparation (the date shows "preparing"
   until the last is cached). An answer is kept under its request's stamp, so each prepare ask is a request a page makes: the same outputs,
-  its parameters read from the same settings as the page's (`config/engines/markets-pack.yaml`: the risk measure pages' index, node figures and
-  parametric node figures, `window` from `drishti.module.<domain>.var.window`, whose `all` is the engine's word for 0, the currency from
+  its parameters read from the same settings as the page's (`config/engines/<engine>.yaml`: the risk measure pages' index, node figures and
+  parametric node figures, `window` from `drishti.module.<domain>.<setting>`, whose `all` is the engine's word for 0, the currency from
   `.reporting-currency`).
   The data-version look is the one way the host learns that inputs changed, run for every engine whether or not its file has a
   `data-version` trigger (the trigger only adds the asks it runs): it polls every `drishti.engine-lib.poll-seconds`, and a

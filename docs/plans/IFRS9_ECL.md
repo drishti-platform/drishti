@@ -17,7 +17,7 @@
 
 Status: design, not built. Requested by the product owner on 2026-11-02 ("put IFRS 9 expected credit loss on the roadmap; design
 first"); proposed for release 2.9.20, placement to confirm ([the release notes](../../RELEASE_NOTES.md)).
-It follows the engine pattern of SENSITIVITIES_AND_regulatory-capital_SA.md: the method with its formulas, the data
+It follows the engine pattern of the sensitivities guide: the method with its formulas, the data
 contracts, the API, command line and screens, the playground with its critique-and-reproduce switches, hand-built cases, parameters as
 configuration and the decisions.
 
@@ -245,7 +245,7 @@ the coverage ratio (allowance ÷ gross carrying amount) for each; the stage-2 sh
 credit risk grade and stage.
 
 **Cluster.** Facilities are sharded by facility id; each owner computes its shard's facility ECLs and partial sums per requested cut; the
-coordinator adds the partials in shard order (the same equality rule as the risk measure sums, [DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)).
+coordinator adds the partials in shard order (the same equality rule as the risk measure sums, [DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built)).
 
 ## 11. Why the provision moved
 
@@ -430,7 +430,7 @@ segment summarised.
 
 ### 15.2 Critique and reproduce: the method choices as switches
 
-As SENSITIVITIES_AND_regulatory-capital_SA.md section 12.1a:
+As the sensitivities guide section 12.1a:
 every choice is a named switch on the *Choices* panel and on the Config tab, the alternative computed side by side with the difference
 explained per facility and step.
 

@@ -300,7 +300,7 @@ Under `modules/<domain>/java/domain-service/src/main/java/com/ash/drishti/domain
 
 | Documents | Change |
 |---|---|
-| `modules/<domain>/guides/VAR_GUIDE.md`, `EXPOSURE_GUIDE.md`, `regulatory-capital_SA_GUIDE.md`, `margin-model_GUIDE.md`, `REGULATORY_VAR_REPORTING.md` | method sections move to drishti-<app>; Drishti keeps screens, commands, configuration and a link (design 5.4, D7) |
+| `modules/<domain>/guides/VAR_GUIDE.md`, `EXPOSURE_GUIDE.md`, the regulatory capital guide, the margin model guide, `REGULATORY_VAR_REPORTING.md` | method sections move to drishti-<app>; Drishti keeps screens, commands, configuration and a link (design 5.4, D7) |
 | `docs/admin/CONFIGURATION.md` (generated), `tools/settings_schemas.yaml`, `tools/settings_catalogue.py`, `kernel/.../application.yaml` | the keys of `var.yaml`, `exposure.yaml`, `regulatory-capital-sa.yaml`, `margin-model.yaml`, `sensitivities.yaml`, `cube.yaml`, `openblas.yaml` become `markets-pack.yaml` and `counterparty-exposure.yaml` options, old keys listed as aliases; regenerate |
 | `docs/guides/CLI_REFERENCE.md`, `API_REFERENCE.md`, `tools/api_docs.yaml` | the `var`, `exp`, `regulatory-capital`, `margin-model` commands; routes now aliases; `/api/v1/engines/{id}/...` |
 | `docs/guides/ADMIN_GUIDE.md`, `OPERATIONS_GUIDE.md`, `CLUSTER_GUIDE.md`, `BUILD_GUIDE.md`, `DEVELOPER_GUIDE.md`, `IDE_GUIDE.md`, `DATA_GUIDE.md`, `DATA_LAKE_GUIDE.md`, `FLIGHT_GUIDE.md`, `PVF_LOADING.md`, `USER_GUIDE.md`, `bi/{PIVOT,PIVOT_SCALE_AND_CUBES,GROUPINGS_AND_ANALYTICS}.md`, `docs/DEPLOYMENT_AND_QA_GUIDE.md` (and its PDF) | engine files, `lib/engines`, the licence line, the install order with drishti-<app>, module paths |
@@ -478,7 +478,7 @@ desk-limited second viewer's first ask under 0.5 s):
    support in main, as `FeedFiles`).
 2. Explain: a defined name per measure of node-pvar (`OUT_NODE_MEASURE_HVAR` missing) and whatever the next run shows behind it.
 3. Coverage (139 gaps): 23 outputs no case asks (node-var, node-components, basket-var, node-pvar-components, the official outputs,
-   regulatory capital-sa, regulatory capital-contributions, the fourteen scope-* outputs), the enum values of curvature-source, girr-correlation, measure, scenario,
+   standardised-capital method, regulatory capital contributions, the fourteen scope-* outputs), the enum values of curvature-source, girr-correlation, measure, scenario,
    ten-day-method and of the options rank-rule, pvar-weighting, backtest-count; the declared columns no case reads (every scenario-values
    column: no case feeds scenario-values; most identity columns of result-vector; default-risk, residual-risk, fx-spot, ...: trim what the
    engine never reads or add the cases that read it); a NOT_FOUND case for fx-scenario; `markets-pack.codes.yaml` with a case per own
@@ -489,7 +489,7 @@ desk-limited second viewer's first ask under 0.5 s):
 
 R2_ENGINE_SPEED_DESIGN applied to the other the domain application engine. The general capabilities (EngineAnswer and the one cache, kept images,
 prepared dates, row sets, host fixed cost) are lanes S1 and S2's; this lane moves the counterparty exposure paths onto them as they land and removed the
-counterparty exposure-specific waste first. Every switch default unchanged (`in-tree`); nothing removed from in-tree; no tolerance loosened.
+Counterparty exposure-specific waste first. Every switch default unchanged (`in-tree`); nothing removed from in-tree; no tolerance loosened.
 
 **(A) The markets-pack causes, found again in counterparty exposure by reading (no run).** Engine (drishti-<app> `risk-engine-counterparty-exposure`):
 
@@ -567,7 +567,7 @@ Every switch default unchanged (`in-tree`); nothing removed; no tolerance loosen
   run refused it (the bucket's member list was given as int[] to a list column; fixed after the pause, unproved); the CSA's **add-ons**
   (params `margin-model-addon-fixed`, `-multipliers`, `-factors`, `-lines`): on the engine path, **no proof possible on the sample** (no CSA carries
   IM add-on terms and no `margin-model-addon` line is served); a proof needs a test CSA with IM_FIXED_ADDON / IM_PRODUCT_MULTIPLIERS /
-  IM_ADDON_FACTORS and margin model-addon lines.
+  IM_ADDON_FACTORS and margin model addon lines.
 - **margin model stays in the module**: the playground (workbook, recipes, compare) reads `margin-model.Result` internals; it moves only with the
   playground family (owner's list), so `compute/margin-model` stays until it does.
 - **risk measure leftovers, done and proved (mapped tier)**: the **tree through a lens** (`node-var-horizon` for every node; 10-day both methods,
@@ -592,7 +592,7 @@ Every switch default unchanged (`in-tree`); nothing removed; no tolerance loosen
 R2 split by the owner (2026-11-28): this lane owns margin model on the engine and the risk measure leftovers; the remaining consumers, the zero-copy
 handover, the speed check and the R2 gate brief are lane B's (`r2/consumers-speed`).
 
-- **margin model on the engine path** (`drishti.module.<domain>.margin-model.route`, `DRISHTI_margin-model_ROUTE`, default `in-tree`; Appendix A row): every margin model
+- **margin model on the engine path** (`drishti.module.<domain>.margin-model.route`, `DRISHTI_<ENGINE>_ROUTE`, default `in-tree`; Appendix A row): every margin model
   input is a lake table known by its kind and bound in `config/engines/counterparty-exposure.yaml` (`sensitivity-element` = the items of
   `position-input`'s SENSITIVITIES, `risk-factor`, `fx-spot`, `margin-model-parameters`). The licensed parameter files are the new kind
   `margin-model-parameters` of the counterparties-pack pack (command SIMMP, contract checked, lake table `collateral.margin-model-parameters` declared in
@@ -908,7 +908,7 @@ float32 position rows) and heap (`-Dsbs.tier=heap`, float64).
 | `<engine>.route` | `DRISHTI_VAR_ROUTE` | `in-tree` | every `/api/v1/risk/var/*` route listed in Appendix A (a request may name `path=`) |
 | `var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` | `in-tree` | what reads risk measure inside Drishti: role Homes, Home backtest, regulatory report runs, desk / legal-entity / system-basket / position pages |
 | `exposure.route` | `DRISHTI_EXPOSURE_ROUTE` | `in-tree` | every `/api/v1/risk/exposure/*` route in Appendix A, the exposure Home panels and pages |
-| `margin-model.route` | `DRISHTI_margin-model_ROUTE` | `in-tree` | the margin model routes (lane A) |
+| `margin-model.route` | `DRISHTI_<ENGINE>_ROUTE` | `in-tree` | the margin model routes (lane A) |
 
 **Routes and consumers, with proof and counts** (Appendix A has the detail of each row).
 

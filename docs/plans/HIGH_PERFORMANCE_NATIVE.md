@@ -44,11 +44,11 @@ move ([BENCHMARK.md](../admin/BENCHMARK.md)). What the profiles say today:
 
 | Finding | Where measured | What it means |
 |---|---|---|
-| The server is CPU-bound at about 30 requests a second under the risk measure mix, and the parts path took about 60% of the CPU and 93% of allocation | [BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run) | the first limit was **allocation**, not arithmetic: no SIMD or BLAS helps a path that is busy creating objects |
+| The server is CPU-bound at about 30 requests a second under the risk measure mix, and the parts path took about 60% of the CPU and 93% of allocation | [BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-risk-measure-and-cluster-run) | the first limit was **allocation**, not arithmetic: no SIMD or BLAS helps a path that is busy creating objects |
 | The whole bank summed from float32 rows runs at about 60 GB/s on 24 threads | [BENCHMARK.md section 5.2](../admin/BENCHMARK.md#52-the-tiered-store-vartierbenchmark) | the scope sum is **memory-bandwidth-bound**: at 1M positions a date is about 2 GB of rows a pass |
 | A date's first open is read-bound and was single-threaded | [BENCHMARK.md section 5.4](../admin/BENCHMARK.md#54-a-dates-first-open) | Parquet decoding and decompression: **compute** per byte, parallel by row group |
 | The Java loader: decompress 124 MB/s, parse 30,000 rows/s, write 24,500 rows/s per thread | [BENCHMARK.md section 7.2](../admin/BENCHMARK.md#72-the-java-parallel-loader-per-stage) | three **compute-bound** stages of similar size: no single one dominates |
-| The Python loader path is about 9 times slower than the Java loader (68 s against 7.7 s at 200,000 positions) | [BENCHMARK.md section 7.1](../admin/BENCHMARK.md#71-the-200000-position-var-inputs-the-python-path-and-the-java-loader) | single-threaded Python staging of JSON |
+| The Python loader path is about 9 times slower than the Java loader (68 s against 7.7 s at 200,000 positions) | [BENCHMARK.md section 7.1](../admin/BENCHMARK.md#71-the-200000-position-risk-measure-inputs-the-python-path-and-the-java-loader) | single-threaded Python staging of JSON |
 | Exposure profile with incrementals grows a little faster than P (a sort of each date's P paths per part) | [BENCHMARK.md section 6](../admin/BENCHMARK.md#6-exposure) | an **algorithm** cost: a full sort where a selection suffices |
 | Compact object headers: 5.2% less heap with two dates open | [BENCHMARK.md section 4.4](../admin/BENCHMARK.md#44-java-21-and-25-g1-and-zgc) | the heap is mostly arrays; headers matter more where small objects are many (strings, ids) |
 
@@ -472,7 +472,7 @@ and the identical-scenario check prevent that.
 
 ### 6.4 Measured (2026-11-03)
 
-`ManyScopeBenchmark` (drishti-benchmarks; [BENCHMARK.md section 17](../admin/BENCHMARK.md#17-many-var-scopes-at-once-blas)): float32
+`ManyScopeBenchmark` (drishti-benchmarks; [BENCHMARK.md section 17](../admin/BENCHMARK.md#17-many-risk-measure-scopes-at-once-blas)): float32
 hot-file rows, memory-mapped, 509 scenarios, 8 threads, best of 2. At **1M positions**:
 
 | Shape | K sets | One set at a time | MultiSums, Java | MultiSums, OpenBLAS |

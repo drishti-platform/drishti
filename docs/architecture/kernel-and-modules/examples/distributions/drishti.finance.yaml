@@ -44,7 +44,7 @@ modules:
   - { id: economy,        version: ">=1.4 <2", required: false, enabled: true }
 
 lenses:
-  offered: [risk, trading, market, cro, cube, counterparty exposure-cube, world, public-sector, cio, oversight]
+  offered: [risk, trading, market, cro, cube, counterparty exposure cube, world, public-sector, cio, oversight]
   default: risk
   titles: { risk: "Risk", world: "World & economy" }
 

@@ -30,7 +30,7 @@
 | 9 | [`pledge-balance`](#pledge-balance-pledge-balance-from-csv) | 2 | `counterparties-pack` | `--csv`, `--child POSITIONS=` | `grouping` | canonical |
 | 10 | [`credit-limit`](#credit-limit-credit-limit-from-csv) | 2 | `counterparties-pack` | `--csv`, `--child BUCKETS=` | `counterparty` | canonical |
 | 11 | [`risk-factor`](#risk-factor-risk-factor-dictionary-from-csv) | 1 | `markets-pack` | `--csv` | - | canonical |
-| 12 | [`measure-limit`](#measure-limit-measure-limit-of-a-hierarchy-node-from-csv) | 1 | `markets-pack` | `--csv` | `scenario-values` | canonical |
+| 12 | [`measure-limit`](#measure-limit-risk-measure-limit-of-a-hierarchy-node-from-csv) | 1 | `markets-pack` | `--csv` | `scenario-values` | canonical |
 | 13 | [`position-input`](#position-input-position-sensitivities-from-csv) | 1 | `markets-pack` | `--csv`, `--child SENSITIVITIES=` | `risk-factor`, `scenario-values` | canonical |
 | 14 | [`trade-valuation`](#trade-valuation-trade-valuation-from-csv) | 2 | `markets-pack` | `--csv` | `grouping`, `book`, `desk` | canonical |
 | 15 | [`desk-pnl`](#desk-pnl-desk-pl-actual-and-hypothetical-daily-from-csv) | 1 | `markets-pack` | `--csv` | `desk` | canonical |
@@ -748,15 +748,15 @@ The groupings, one row each: the counterparty, the legal entity, the agreement a
 Trades that net on close-out under one agreement and CSA, with exposure and collateral.
 
 - **Contract:** `modules/<domain>/packs/counterparties-pack/contracts/grouping.contract.yaml` (pack `counterparties-pack`, class `fundamental`), key `NETTING_SET_ID`.
-- **Mapping:** `tools/loaders/mrloader/kinds/grouping.yaml` (source `canonical`); wave 2 of the CSV loaders.
+- **Mapping:** `tools/loaders/mrloader/kinds/<kind>.yaml` (source `canonical`); wave 2 of the CSV loaders.
 - **Grain:** One row per grouping per business date, keyed by NETTING_SET_ID.
 
 ### 8.2 The command
 
 ```bash
-python3 tools/loaders/mrloader/csv_load.py --kind grouping --csv FILE --date YYYY-MM-DD --dry-run   # check; write nothing
-python3 tools/loaders/mrloader/csv_load.py --kind grouping --csv FILE --date YYYY-MM-DD --inbox     # convert and hand to the data inbox
-python3 tools/loaders/mrloader/csv_load.py --kind grouping --template                                       # the header and an example row
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --date YYYY-MM-DD --dry-run   # check; write nothing
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --date YYYY-MM-DD --inbox     # convert and hand to the data inbox
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --template                                       # the header and an example row
 ```
 
 In a day file: `grouping: {csv: "FILE"}`. A bank's own column names: a mapping file of its own, given with `--mapping FILE`.
@@ -778,7 +778,7 @@ The file's format: delimiter `,`, encoding `utf-8`, decimal `.`, thousands `,`, 
 
 ### 8.4 A sample
 
-The first rows of `tools/loaders/mrloader/samples/grouping.csv` (synthetic):
+The first rows of `tools/loaders/mrloader/samples/<kind>.csv` (synthetic):
 
 ```csv
 NETTING_SET_ID,COUNTERPARTY,AGREEMENT,CSA,CREDIT_LIMIT,COLLATERAL_BALANCE,LEGAL_ENTITY,NETTING_ENFORCEABLE
@@ -786,7 +786,7 @@ NS-ALDERSHOT-FUND,CP-ALDERSHOT-FUND,AGR-ALDERSHOT-FUND-master-agreement,CSA-ALDE
 NS-ALDERSHOT-TRUST,CP-ALDERSHOT-TRUST,AGR-ALDERSHOT-TRUST-master-agreement,CSA-ALDERSHOT-TRUST,LIM-ALDERSHOT-TRUST,COLL-ALDERSHOT-TRUST,LE-CDADMM-H4705,Y
 ```
 
-The first record of `tools/loaders/mrloader/samples/grouping.expected.jsonl` (records are written in key order):
+The first record of `tools/loaders/mrloader/samples/<kind>.expected.jsonl` (records are written in key order):
 
 ```json
 {"NETTING_SET_ID":"NS-ALDERSHOT-FUND","COUNTERPARTY":"CP-ALDERSHOT-FUND","AGREEMENT":"AGR-ALDERSHOT-FUND-master-agreement","CSA":"CSA-ALDERSHOT-FUND","CREDIT_LIMIT":"LIM-ALDERSHOT-FUND","COLLATERAL_BALANCE":"COLL-ALDERSHOT-FUND","LEGAL_ENTITY":"LE-GMO-SPOG","NETTING_ENFORCEABLE":true}
@@ -832,7 +832,7 @@ Each line of `<kind>.<date>.rejects.csv` gives FILE, ROW (as a spreadsheet shows
 
 - **Again for the same date:** the same command; the date's `grouping` rows are replaced as a whole (`mode: replace`).
 - **Restate a past date:** run with that `--date`; to change one row, send the whole file again.
-- **Remove the date:** `python3 tools/drishti.py lake delete --lake LAKE --kind grouping --date YYYY-MM-DD --dry-run` (then without `--dry-run`).
+- **Remove the date:** `python3 tools/drishti.py lake delete --lake LAKE --kind <kind> --date YYYY-MM-DD --dry-run` (then without `--dry-run`).
 
 ### 8.9 Spreadsheet warnings
 
@@ -848,7 +848,7 @@ Each line of `<kind>.<date>.rejects.csv` gives FILE, ROW (as a spreadsheet shows
 
 None shipped. A source with other column names gets a mapping file `kinds/grouping.<source>.yaml` (or a site's own, by `--mapping`).
 
-## pledge-balance: Collateral balance (from CSV)
+## pledge-balance: Pledge balance (from CSV)
 
 ### 9.1 What it is and who reads it
 
@@ -857,15 +857,15 @@ Today's collateral per grouping and CSA: one record a balance, its holdings (ass
 Collateral held and posted under a CSA, by asset, after haircuts.
 
 - **Contract:** `modules/<domain>/packs/counterparties-pack/contracts/pledge-balance.contract.yaml` (pack `counterparties-pack`, class `fundamental`), key `BALANCE_ID`.
-- **Mapping:** `tools/loaders/mrloader/kinds/pledge-balance.yaml` (source `canonical`); wave 2 of the CSV loaders.
+- **Mapping:** `tools/loaders/mrloader/kinds/<kind>.yaml` (source `canonical`); wave 2 of the CSV loaders.
 - **Grain:** One row per collateral balance per business date, keyed by BALANCE_ID.
 
 ### 9.2 The command
 
 ```bash
-python3 tools/loaders/mrloader/csv_load.py --kind pledge-balance --csv FILE --child POSITIONS=FILE --date YYYY-MM-DD --dry-run   # check; write nothing
-python3 tools/loaders/mrloader/csv_load.py --kind pledge-balance --csv FILE --child POSITIONS=FILE --date YYYY-MM-DD --inbox     # convert and hand to the data inbox
-python3 tools/loaders/mrloader/csv_load.py --kind pledge-balance --template                                       # the header and an example row
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --child POSITIONS=FILE --date YYYY-MM-DD --dry-run   # check; write nothing
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --child POSITIONS=FILE --date YYYY-MM-DD --inbox     # convert and hand to the data inbox
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --template                                       # the header and an example row
 ```
 
 In a day file: `pledge-balance: {csv: "FILE", child: {POSITIONS: "FILE"}}`. A bank's own column names: a mapping file of its own, given with `--mapping FILE`.
@@ -892,7 +892,7 @@ The file's format: delimiter `,`, encoding `utf-8`, decimal `.`, thousands `,`, 
 
 ### POSITIONS.4 A sample
 
-The first rows of `tools/loaders/mrloader/samples/pledge-balance.csv` (synthetic):
+The first rows of `tools/loaders/mrloader/samples/<kind>.csv` (synthetic):
 
 ```csv
 BALANCE_ID,AS_OF,CSA,NETTING_SET
@@ -900,7 +900,7 @@ COLL-ALDERSHOT-FUND,2026-11-18,CSA-ALDERSHOT-FUND,NS-ALDERSHOT-FUND
 COLL-ALDERSHOT-TRUST,2026-11-18,CSA-ALDERSHOT-TRUST,NS-ALDERSHOT-TRUST
 ```
 
-The first record of `tools/loaders/mrloader/samples/pledge-balance.expected.jsonl` (records are written in key order):
+The first record of `tools/loaders/mrloader/samples/<kind>.expected.jsonl` (records are written in key order):
 
 ```json
 {"BALANCE_ID":"COLL-ALDERSHOT-FUND","AS_OF":"2026-11-18","CSA":"CSA-ALDERSHOT-FUND","NETTING_SET":"NS-ALDERSHOT-FUND","POSITIONS":[{"ASSET":"USD cash","DIRECTION":"Received","MARKET_VALUE":800000.0,"HAIRCUT":0.0},{"ASSET":"UST 1-5Y","DIRECTION":"Posted","MARKET_VALUE":2800000.0,"HAIRCUT":0.02}]}
@@ -937,7 +937,7 @@ Each line of `<kind>.<date>.rejects.csv` gives FILE, ROW (as a spreadsheet shows
 
 - **Again for the same date:** the same command; the date's `pledge-balance` rows are replaced as a whole (`mode: replace`).
 - **Restate a past date:** run with that `--date`; to change one row, send the whole file again.
-- **Remove the date:** `python3 tools/drishti.py lake delete --lake LAKE --kind pledge-balance --date YYYY-MM-DD --dry-run` (then without `--dry-run`).
+- **Remove the date:** `python3 tools/drishti.py lake delete --lake LAKE --kind <kind> --date YYYY-MM-DD --dry-run` (then without `--dry-run`).
 
 ### POSITIONS.9 Spreadsheet warnings
 
@@ -1056,7 +1056,7 @@ None shipped. A source with other column names gets a mapping file `kinds/credit
 
 The risk-factor dictionary: each factor's standard name, parts, regulatory capital and margin model mapping, liquidity horizon and the source systems' names for it.
 
-Every risk factor the bank's sensitivities use, named by the factor naming standard, with its parts (class, qualifier, curve, underlying, tenor), its regulatory capital standardised mapping (risk class and bucket, regulatory MAR21), its master agreement margin model mapping (risk class, bucket and labels), its liquidity horizon (MAR33.12) and the names the source systems give it. A sensitivity whose factor is not here, or whose source name maps to no factor, is refused. Read by the server's standardised-capital method engine with the sensitivities (modules/<domain>/guides/regulatory-capital_SA_GUIDE.md).
+Every risk factor the bank's sensitivities use, named by the factor naming standard, with its parts (class, qualifier, curve, underlying, tenor), its regulatory capital standardised mapping (risk class and bucket, regulatory MAR21), its master agreement margin model mapping (risk class, bucket and labels), its liquidity horizon (MAR33.12) and the names the source systems give it. A sensitivity whose factor is not here, or whose source name maps to no factor, is refused. Read by the server's standardised-capital method engine with the sensitivities (the regulatory capital guide).
 
 - **Contract:** `modules/<domain>/packs/markets-pack/contracts/risk-factor.contract.yaml` (pack `markets-pack`, class `fundamental`), key `RISK_FACTOR`.
 - **Mapping:** `tools/loaders/mrloader/kinds/risk-factor.yaml` (source `canonical`); wave 1 of the CSV loaders.
@@ -1086,11 +1086,11 @@ The file's format: delimiter `,`, encoding `utf-8`, decimal `.`, thousands `,`, 
 | `UNDERLYING` | no | `UNDERLYING` | as written | The underlying of an equity, commodity, FX or volatility factor (an index, a name, a commodity, a currency pair). |  |
 | `TENOR` | no | `TENOR` | upper-cased | The tenor (curve point) or the option expiry (a volatility); empty for a spot or a whole curve. |  |
 | `UNDERLYING_TENOR` | no | `UNDERLYING_TENOR` | upper-cased | The tenor of the underlying swap of an interest-rate volatility (a swaption's 10Y). |  |
-| `regulatory-capital_BUCKET` | yes | `regulatory-capital_BUCKET` | as written | The regulatory capital bucket: the currency for GIRR and FX (MAR21.39, MAR21.86), 1 to 18 for CSR non-securitisation (MAR21.51), 1 to 13 for equity (MAR21.72), 1 to 11 for commodity (MAR21.82). |  |
-| `margin-model_RISK_CLASS` | yes | `margin-model_RISK_CLASS` | as written | The master agreement margin model risk class: InterestRate, CreditQ, CreditNonQ, Equity, Commodity or FX. |  |
-| `margin-model_BUCKET` | yes | `margin-model_BUCKET` | as written | The margin model bucket (the currency's volatility group for interest rates, the sector and quality for credit and equity, the commodity group); Residual when none applies. | text: "1" stays "1" |
-| `margin-model_LABEL1` | no | `margin-model_LABEL1` | as written | Margin model's Label1: the tenor (2w … 30y) of a rate or credit factor, the expiry of a volatility; Inf for inflation. |  |
-| `margin-model_LABEL2` | no | `margin-model_LABEL2` | as written | Margin model's Label2: the sub-curve of a rate (OIS, Libor3m, Prime) or the credit instrument (BOND, CDS). |  |
+| `REGULATORY_CAPITAL_BUCKET` | yes | `REGULATORY_CAPITAL_BUCKET` | as written | The regulatory capital bucket: the currency for GIRR and FX (MAR21.39, MAR21.86), 1 to 18 for CSR non-securitisation (MAR21.51), 1 to 13 for equity (MAR21.72), 1 to 11 for commodity (MAR21.82). |  |
+| `MARGIN_MODEL_RISK_CLASS` | yes | `MARGIN_MODEL_RISK_CLASS` | as written | The master agreement margin model risk class: InterestRate, CreditQ, CreditNonQ, Equity, Commodity or FX. |  |
+| `MARGIN_MODEL_BUCKET` | yes | `MARGIN_MODEL_BUCKET` | as written | The margin model bucket (the currency's volatility group for interest rates, the sector and quality for credit and equity, the commodity group); Residual when none applies. | text: "1" stays "1" |
+| `MARGIN_MODEL_LABEL1` | no | `MARGIN_MODEL_LABEL1` | as written | Margin model's Label1: the tenor (2w … 30y) of a rate or credit factor, the expiry of a volatility; Inf for inflation. |  |
+| `MARGIN_MODEL_LABEL2` | no | `MARGIN_MODEL_LABEL2` | as written | Margin model's Label2: the sub-curve of a rate (OIS, Libor3m, Prime) or the credit instrument (BOND, CDS). |  |
 | `SECTOR` | no | `SECTOR` | as written | The sector of a credit issuer or equity name, as the bucket grids use it. |  |
 | `CREDIT_QUALITY` | no | `CREDIT_QUALITY` | upper-cased | IG (investment grade) or HY (high yield and not rated) for a credit factor. |  |
 | `SENIORITY` | no | `SENIORITY` | upper-cased | The seniority of a credit factor's curve (margin model credit qualifiers and the CRIF are per issuer and seniority; the DRC nets by seniority, MAR22.19). SENIOR in the demo. |  |
@@ -1111,7 +1111,7 @@ The file's format: delimiter `,`, encoding `utf-8`, decimal `.`, thousands `,`, 
 The first rows of `tools/loaders/mrloader/samples/risk-factor.csv` (synthetic):
 
 ```csv
-RISK_FACTOR,FACTOR_TYPE,RISK_CLASS,QUALIFIER,CURVE,UNDERLYING,TENOR,regulatory-capital_BUCKET,margin-model_RISK_CLASS,margin-model_BUCKET,margin-model_LABEL1,LIQUIDITY_HORIZON,SOURCE_NAMES,VALID_FROM,SOURCE
+RISK_FACTOR,FACTOR_TYPE,RISK_CLASS,QUALIFIER,CURVE,UNDERLYING,TENOR,REGULATORY_CAPITAL_BUCKET,MARGIN_MODEL_RISK_CLASS,MARGIN_MODEL_BUCKET,MARGIN_MODEL_LABEL1,LIQUIDITY_HORIZON,SOURCE_NAMES,VALID_FROM,SOURCE
 IR/CURVE/USD/SOFR/2Y,CURVE,GIRR,USD,SOFR,,2Y,USD,InterestRate,1,2y,10,IR.CURVE.USD.SOFR.2Y,2026-01-02,synthetic-factor-master
 IR/CURVE/USD/SOFR/5Y,CURVE,GIRR,USD,SOFR,,5Y,USD,InterestRate,1,5y,10,IR.CURVE.USD.SOFR.5Y|USD-SOFR-5Y,2026-01-02,synthetic-factor-master
 ```
@@ -1119,7 +1119,7 @@ IR/CURVE/USD/SOFR/5Y,CURVE,GIRR,USD,SOFR,,5Y,USD,InterestRate,1,5y,10,IR.CURVE.U
 The first record of `tools/loaders/mrloader/samples/risk-factor.expected.jsonl` (records are written in key order):
 
 ```json
-{"RISK_FACTOR":"CM/PRICE/BRENT","FACTOR_TYPE":"PRICE","RISK_CLASS":"COMM","QUALIFIER":"BRENT","UNDERLYING":"BRENT","regulatory-capital_BUCKET":"2","margin-model_RISK_CLASS":"Commodity","margin-model_BUCKET":"2","LIQUIDITY_HORIZON":20,"SOURCE_NAMES":["CM.PRICE.BRENT"],"VALID_FROM":"2026-01-02","BUSINESS_DATE":"2026-11-18","SOURCE":"synthetic-factor-master"}
+{"RISK_FACTOR":"CM/PRICE/BRENT","FACTOR_TYPE":"PRICE","RISK_CLASS":"COMM","QUALIFIER":"BRENT","UNDERLYING":"BRENT","REGULATORY_CAPITAL_BUCKET":"2","MARGIN_MODEL_RISK_CLASS":"Commodity","MARGIN_MODEL_BUCKET":"2","LIQUIDITY_HORIZON":20,"SOURCE_NAMES":["CM.PRICE.BRENT"],"VALID_FROM":"2026-01-02","BUSINESS_DATE":"2026-11-18","SOURCE":"synthetic-factor-master"}
 ```
 
 ### 11.5 What is not loaded
@@ -1165,15 +1165,15 @@ The risk measure limit of a hierarchy node or a system basket, for one business 
 The risk measure limit of one node of a hierarchy, keyed by the hierarchy and the node's id, in USD; 1-day 99% unless the row's HORIZON and CONFIDENCE say otherwise
 
 - **Contract:** `modules/<domain>/packs/markets-pack/contracts/measure-limit.contract.yaml` (pack `markets-pack`, class `input`), key `LIMIT_ID`.
-- **Mapping:** `tools/loaders/mrloader/kinds/measure-limit.yaml` (source `canonical`); wave 1 of the CSV loaders.
+- **Mapping:** `tools/loaders/mrloader/kinds/<kind>.yaml` (source `canonical`); wave 1 of the CSV loaders.
 - **Grain:** One row per hierarchy node with a limit per BUSINESS_DATE, keyed by LIMIT_ID (VL-<NODE_ID>).
 
 ### 12.2 The command
 
 ```bash
-python3 tools/loaders/mrloader/csv_load.py --kind measure-limit --csv FILE --date YYYY-MM-DD --dry-run   # check; write nothing
-python3 tools/loaders/mrloader/csv_load.py --kind measure-limit --csv FILE --date YYYY-MM-DD --inbox     # convert and hand to the data inbox
-python3 tools/loaders/mrloader/csv_load.py --kind measure-limit --template                                       # the header and an example row
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --date YYYY-MM-DD --dry-run   # check; write nothing
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --date YYYY-MM-DD --inbox     # convert and hand to the data inbox
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --template                                       # the header and an example row
 ```
 
 In a day file: `measure-limit: {csv: "FILE"}`. A bank's own column names: a mapping file of its own, given with `--mapping FILE`.
@@ -1197,7 +1197,7 @@ The file's format: delimiter `,`, encoding `utf-8`, decimal `.`, thousands `,`, 
 
 ### 12.4 A sample
 
-The first rows of `tools/loaders/mrloader/samples/measure-limit.csv` (synthetic):
+The first rows of `tools/loaders/mrloader/samples/<kind>.csv` (synthetic):
 
 ```csv
 HIERARCHY,NODE,NODE_ID,LIMIT_VAR,CURRENCY,HORIZON,CONFIDENCE,VALID_FROM,VALID_TO
@@ -1205,7 +1205,7 @@ MGMT,DESK-RATES-TRADING-LON,,6100000,USD,1D,0.99,2026-01-02,
 MGMT,DESK-FX-OPTIONS-ZRH,,3900000,USD,1D,0.99,2026-01-02,
 ```
 
-The first record of `tools/loaders/mrloader/samples/measure-limit.expected.jsonl` (records are written in key order):
+The first record of `tools/loaders/mrloader/samples/<kind>.expected.jsonl` (records are written in key order):
 
 ```json
 {"HIERARCHY":"LEGAL","NODE_ID":"LEGAL~LE-CDADMM-H4705/DESK-VOL-POSITIONING-CRCHI-TOR","LIMIT_ID":"VL-LEGAL~LE-CDADMM-H4705/DESK-VOL-POSITIONING-CRCHI-TOR","LIMIT_VAR":4700000.0,"CURRENCY":"USD","HORIZON":"1D","CONFIDENCE":0.99,"BUSINESS_DATE":"2026-11-18","VALID_FROM":"2026-01-02"}
@@ -1237,7 +1237,7 @@ Each line of `<kind>.<date>.rejects.csv` gives FILE, ROW (as a spreadsheet shows
 
 - **Again for the same date:** the same command; the date's `measure-limit` rows are replaced as a whole (`mode: replace`).
 - **Restate a past date:** run with that `--date`; to change one row, send the whole file again.
-- **Remove the date:** `python3 tools/drishti.py lake delete --lake LAKE --kind measure-limit --date YYYY-MM-DD --dry-run` (then without `--dry-run`).
+- **Remove the date:** `python3 tools/drishti.py lake delete --lake LAKE --kind <kind> --date YYYY-MM-DD --dry-run` (then without `--dry-run`).
 
 ### 12.9 Spreadsheet warnings
 
@@ -1255,18 +1255,18 @@ None shipped. A source with other column names gets a mapping file `kinds/measur
 
 The sensitivities of each position (or trade) to its risk factors, from the bank's risk run: one record a position, its sensitivities a list.
 
-The first-order and curvature sensitivities of each position (or trade) to the standard risk factors, as the bank's pricing or risk system computes them after the close: rate, inflation and credit-spread sensitivities per basis point, spot and price deltas per one per cent, vegas per volatility point, and the curvature results of the regulatory shocks. One table feeds the regulatory capital standardised approach (the sensitivities-based method, regulatory MAR21), master agreement margin model, the MR cube's ladders and heat maps, sensitivity limits and P&L explain. Read by the server's standardised-capital method engine (modules/<domain>/guides/regulatory-capital_SA_GUIDE.md); SENS <scope> sums it by factor or bucket.
+The first-order and curvature sensitivities of each position (or trade) to the standard risk factors, as the bank's pricing or risk system computes them after the close: rate, inflation and credit-spread sensitivities per basis point, spot and price deltas per one per cent, vegas per volatility point, and the curvature results of the regulatory shocks. One table feeds the regulatory capital standardised approach (the sensitivities-based method, regulatory MAR21), master agreement margin model, the MR cube's ladders and heat maps, sensitivity limits and P&L explain. Read by the server's standardised-capital method engine (the regulatory capital guide); SENS <scope> sums it by factor or bucket.
 
 - **Contract:** `modules/<domain>/packs/markets-pack/contracts/position-input.contract.yaml` (pack `markets-pack`, class `input`), key `SENSITIVITY_ID`.
-- **Mapping:** `tools/loaders/mrloader/kinds/position-input.yaml` (source `canonical`); wave 1 of the CSV loaders.
+- **Mapping:** `tools/loaders/mrloader/kinds/<kind>.yaml` (source `canonical`); wave 1 of the CSV loaders.
 - **Grain:** One record per position (GRAIN POSITION) or trade (GRAIN TRADE), business date and batch, keyed by SENSITIVITY_ID (SENS-<POSITION_ID or TRADE_ID>-<BATCH_ID>); its sensitivities a sparse list, one element per risk factor and measure.
 
 ### 13.2 The command
 
 ```bash
-python3 tools/loaders/mrloader/csv_load.py --kind position-input --csv FILE --child SENSITIVITIES=FILE --source-system SYSTEM --date YYYY-MM-DD --dry-run   # check; write nothing
-python3 tools/loaders/mrloader/csv_load.py --kind position-input --csv FILE --child SENSITIVITIES=FILE --source-system SYSTEM --date YYYY-MM-DD --inbox     # convert and hand to the data inbox
-python3 tools/loaders/mrloader/csv_load.py --kind position-input --template                                       # the header and an example row
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --child SENSITIVITIES=FILE --source-system SYSTEM --date YYYY-MM-DD --dry-run   # check; write nothing
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --child SENSITIVITIES=FILE --source-system SYSTEM --date YYYY-MM-DD --inbox     # convert and hand to the data inbox
+python3 tools/loaders/mrloader/csv_load.py --kind <kind> --template                                       # the header and an example row
 ```
 
 In a day file: `position-input: {csv: "FILE", child: {SENSITIVITIES: "FILE"}}`. A bank's own column names: a mapping file of its own, given with `--mapping FILE`.
@@ -1297,7 +1297,7 @@ The file's format: delimiter `,`, encoding `utf-8`, decimal `.`, thousands `,`, 
 | `DESK` | yes | `DESK` | upper-cased, other characters `-`; prefixed `DESK-` unless it has it; text, kept as written | The desk of the management hierarchy, as on the P&L vectors. |  |
 | `TT_BOOK` | yes | `TT_BOOK` | upper-cased, other characters `-`; prefixed `BOOK-` unless it has it; text, kept as written | The trading book. |  |
 | `LIMIT_LETTER` | no | `LIMIT_LETTER` | text, kept as written | The limit letter of authority the position sits under (the LL hierarchy), as on the P&L vectors. |  |
-| `regulatory-capital_DESK` | no | `regulatory-capital_DESK` | text, kept as written | The regulatory trading desk (regulatory capital desk) when the bank's desk structure differs from the management desks; else the regulatory-desk mapping decides. |  |
+| `REGULATORY_CAPITAL_DESK` | no | `REGULATORY_CAPITAL_DESK` | text, kept as written | The regulatory trading desk (regulatory capital desk) when the bank's desk structure differs from the management desks; else the regulatory-desk mapping decides. |  |
 | `PRODUCT_GROUP` | yes | `PRODUCT_GROUP` | as written | The product group of the position's trades (Rates, Credit, FX, Equity, Commodity, Inflation, ...). |  |
 | `PRODUCT_TYPE` | yes | `PRODUCT_TYPE` | as written | The product type of the position's trades; with PRODUCT_GROUP it decides the residual-risk add-on's class. |  |
 | `TRADE_STATUS` | yes | `TRADE_STATUS` | upper-cased | The trades' status; a CANCELLED record carries an empty SENSITIVITIES list. |  |
@@ -1319,7 +1319,7 @@ The file's format: delimiter `,`, encoding `utf-8`, decimal `.`, thousands `,`, 
 
 ### SENSITIVITIES.4 A sample
 
-The first rows of `tools/loaders/mrloader/samples/position-input.csv` (synthetic):
+The first rows of `tools/loaders/mrloader/samples/<kind>.csv` (synthetic):
 
 ```csv
 GRAIN,POSITION_ID,LEGAL_ENTITY,DIVISION,DESK,TT_BOOK,PRODUCT_GROUP,PRODUCT_TYPE,TRADE_STATUS,MATURITY_DATE,CURRENCY
@@ -1327,7 +1327,7 @@ POSITION,POS-PVF-200000000,GMO_SPOG,MARKETS,RATES TRADING-LON,PORT_100000,Rates,
 POSITION,POS-PVF-200000001,GMO_SPOG,MARKETS,RATES TRADING-LON,PORT_100001,Rates,Swap,VALIDATED,2029-06-15,USD
 ```
 
-The first record of `tools/loaders/mrloader/samples/position-input.expected.jsonl` (records are written in key order):
+The first record of `tools/loaders/mrloader/samples/<kind>.expected.jsonl` (records are written in key order):
 
 ```json
 {"GRAIN":"POSITION","POSITION_ID":"POS-PVF-200000000","SOURCE_SYSTEM":"SYNTHETIC-RISK","SENSITIVITY_ID":"SENS-POS-PVF-200000000-B-SENS-2026-11-18-01","BUSINESS_DATE":"2026-11-18","BATCH_ID":"B-SENS-2026-11-18-01","RUN_KIND":"FULL","COMPUTED_AT":"2026-11-18T22:00:00Z","RESTATEMENT":0,"STATUS":"ok","LEGAL_ENTITY":"LE-GMO-SPOG","DIVISION":"DIV-MARKETS","DESK":"DESK-RATES-TRADING-LON","TT_BOOK":"BOOK-PORT-100000","PRODUCT_GROUP":"Rates","PRODUCT_TYPE":"Swap","TRADE_STATUS":"VALIDATED","MATURITY_DATE":"2033-06-15","CURRENCY":"USD","SENSITIVITIES":[{"RISK_FACTOR":"IR/CURVE/USD/SOFR/2Y","MEASURE":"DV01","VALUE":-45041.07,"CURRENCY":"USD","TENOR":"2Y"},{"RISK_FACTOR":"IR/CURVE/USD/SOFR/5Y","MEASURE":"DV01","VALUE":-27891.82,"CURRENCY":"USD","TENOR":"5Y"},{"RISK_FACTOR":"IR/CURVE/USD/SOFR/10Y","MEASURE":"DV01","VALUE":5666.49,"CURRENCY":"USD","TENOR":"10Y"}]}
@@ -1363,7 +1363,7 @@ Each line of `<kind>.<date>.rejects.csv` gives FILE, ROW (as a spreadsheet shows
 
 - **Again for the same date:** the same command; the date's `position-input` rows are replaced as a whole (`mode: replace`).
 - **Restate a past date:** run with that `--date` and `--restatement 1` (then 2 ...); to change one row, send the whole file again.
-- **Remove the date:** `python3 tools/drishti.py lake delete --lake LAKE --kind position-input --date YYYY-MM-DD --dry-run` (then without `--dry-run`).
+- **Remove the date:** `python3 tools/drishti.py lake delete --lake LAKE --kind <kind> --date YYYY-MM-DD --dry-run` (then without `--dry-run`).
 
 ### SENSITIVITIES.9 Spreadsheet warnings
 
@@ -1374,7 +1374,7 @@ Each line of `<kind>.<date>.rejects.csv` gives FILE, ROW (as a spreadsheet shows
 - `DESK`: an id: export the column as text (a long id saved as a number, `2.00001E+11`, is refused; leading zeros lost are not detectable without `pad:`)
 - `TT_BOOK`: an id: export the column as text (a long id saved as a number, `2.00001E+11`, is refused; leading zeros lost are not detectable without `pad:`)
 - `LIMIT_LETTER`: an id: export the column as text (a long id saved as a number, `2.00001E+11`, is refused; leading zeros lost are not detectable without `pad:`)
-- `regulatory-capital_DESK`: an id: export the column as text (a long id saved as a number, `2.00001E+11`, is refused; leading zeros lost are not detectable without `pad:`)
+- `REGULATORY_CAPITAL_DESK`: an id: export the column as text (a long id saved as a number, `2.00001E+11`, is refused; leading zeros lost are not detectable without `pad:`)
 - `MATURITY_DATE`: a date: a spreadsheet may rewrite it to the machine's locale; declare `csv.dates` or export ISO dates
 - `SENSITIVITIES[].RISK_FACTOR`: an id: export the column as text (a long id saved as a number, `2.00001E+11`, is refused; leading zeros lost are not detectable without `pad:`)
 

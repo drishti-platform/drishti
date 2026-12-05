@@ -248,7 +248,7 @@ modules-off: {sample: "not licensed for you"}
 functions:                           # by word: absent = may use
   VAR:  {state: refused, say: "risk measure opens to the roles risk and trader."}
   EXP:  {state: needs-data, say: "EXP needs data: profile-path is not bound.", title: "Exposure"}
-engines-opened: [var, regulatory capital-sa]       # the catalogue's opens: rules, evaluated for this person by the server
+engines-opened: [var, standardised-capital method]       # the catalogue's opens: rules, evaluated for this person by the server
 admin-pages: [users, packs, connectors, ...]   # the Admin pages this person's roles open
 grants: [layout, design, export, ...]          # what the pages ask as "may this person …"
 ```

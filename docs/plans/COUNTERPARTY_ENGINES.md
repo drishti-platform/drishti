@@ -20,7 +20,7 @@ design to build. The product owner decided every open point on 2026-11-02 ([sect
 Companion to [SACCR.md](contracts/SACCR.md) (the SA-CCR contract this document narrows to a build), [NSET.md](contracts/NSET.md)
 (netting sets and CSAs), [COLL.md](contracts/COLL.md) (collateral values), [CVA.md](contracts/CVA.md) (the xVA formulas, FVA among
 them), [LIM.md](contracts/LIM.md) (limits), [EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md) (the exposure engine, built),
-[CCR_CUBE_LENS.md](../architecture/LENSES.md#7-ccr-cube-lens) (the CCR cube: landing A with tabs B and C, decided) and the
+[CCR_CUBE_LENS.md](../architecture/LENSES.md#7-counterparty-exposure-cube-lens) (the CCR cube: landing A with tabs B and C, decided) and the
 [VaR Playground](../../modules/banking/guides/VAR_GUIDE.md) (the playground frame every metric here reuses).
 
 Drishti computes counterparty figures the way it computes VaR: **from trade-grain inputs, when asked, for any scope, never stored as a
@@ -54,7 +54,7 @@ results over counterparties, groups, desks and tenors.
 | SA-CCR playground (`PLAY SACCR`) | one netting set's EAD worked trade by trade and hedging set by hedging set, every derived cell a formula | the VaR Playground's frame |
 | Exposure playground (`PLAY EXP`) | one netting set's EE, ENE, EEE, PFE at a quantile, EPE, EEPE, CE, informational IMM EAD: the simulated paths as data, every step after them a formula | Basel CRE50 (definitions), CRE53 (effective EE, effective EPE, alpha) |
 | FVA engine and playground (`PLAY FVA`) | funding cost (FCA) on EE and funding benefit (FBA) on ENE, discounted, by the funding spread | market practice (IFRS 13 fair value; Gregory, *The xVA Challenge*) |
-| CCR cube core | the CCR cube on the shared cube core: the limit board (counterparty × tenor bucket), the treemap, the PFE fan with the limit line, allocated exposure by desk, the group roll-up over the legal tree, the netting-set drill, the pre-deal overlay | [CCR_CUBE_LENS.md](../architecture/LENSES.md#7-ccr-cube-lens) sections 6 to 8 and 12 |
+| CCR cube core | the CCR cube on the shared cube core: the limit board (counterparty × tenor bucket), the treemap, the PFE fan with the limit line, allocated exposure by desk, the group roll-up over the legal tree, the netting-set drill, the pre-deal overlay | [CCR_CUBE_LENS.md](../architecture/LENSES.md#7-counterparty-exposure-cube-lens) sections 6 to 8 and 12 |
 
 **Principles.**
 
@@ -339,7 +339,7 @@ carrying a second copy ([CVA.md section 16](contracts/CVA.md#16-open-questions-a
 
 ## 6. The CCR cube core: data flow
 
-The CCR cube is the shared cube core ([MR_CUBE_LENS.md section 4](LENSES_PROPOSALS.md#65-the-shared-cube-core-mr-and-ccr), MC2 and
+The CCR cube is the shared cube core ([MR_CUBE_LENS.md section 4](LENSES_PROPOSALS.md#65-the-shared-cube-core-mr-and-counterparty-exposure), MC2 and
 MCP1) with CCR measures. The layouts are decided: **landing A (limit board) with tabs B (netting-set drill) and C (pre-deal and XVA)**
 ([CCR_CUBE_LENS.md section 6.7](LENSES_PROPOSALS.md#74-mock-ups-and-build-checklist)).
 

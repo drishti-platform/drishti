@@ -83,7 +83,7 @@ escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
 | The risk measure of every short EUR position, of a basket | **Built**: scope words, rule portfolios, `WHERE:`, baskets | VAR_GUIDE section 3.5 |
 | Every number reproducible; seven years | **Built**: official captures with inputs' versions | VAR_GUIDE section 19; EXPOSURE_GUIDE section 20 |
 | Sharded across a cluster, equal to the bit | **Built** | VAR_GUIDE section 28 |
-| EE, ENE, exposure profile, exposure profile, EEPE for any scope after netting and collateral; the pre-trade check | **Built** | EXPOSURE_GUIDE sections 1, 4, 7 |
+| EE, ENE, exposure profile, EEPE for any scope after netting and collateral; the pre-trade check | **Built** | EXPOSURE_GUIDE sections 1, 4, 7 |
 | Counterparties near their credit limits | **Built as read**; the demo's stored limits read very low use (RL9) | EXPOSURE_GUIDE section 28 |
 | Is today's official run complete? | **Partly**: load checks, rejected rows, late loads; no completeness against trades booked | VAR_GUIDE section 20.3 |
 | Tell me when a desk crosses its limit intraday | **Partly**: alerts on BI and view numbers after a load (RL12) | [USER_GUIDE.md](../guides/USER_GUIDE.md#alerts-on-numbers) |
@@ -97,7 +97,7 @@ escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
 ## 2. Trading lens
 
 **Built.** The first line of defence's lens: "for traders and desk heads: my books, my P&L, my risk measure and limits, my counterparties, and
-'does this new trade fit?'" (`modules/<domain>/lenses/trading.yaml`). The lens opens the trader's Home; how to set it up and run it: [ADMIN_GUIDE.md section 16.2](../guides/ADMIN_GUIDE.md#162-drishti-<domain>).
+'does this new trade fit?'" (`modules/<domain>/lenses/trading.yaml`). The lens opens the trader's Home; how to set it up and run it: [ADMIN_GUIDE.md section 16.2](../guides/ADMIN_GUIDE.md#162-the-trading-lens).
 The proposals below (TL1 to TL14) are candidates in the plan's
 Lens product candidates.
 
@@ -105,7 +105,7 @@ Lens product candidates.
 
 | Need | Status | Where it is described |
 |---|---|---|
-| P&L today: MtM change of every trade valued on both the business date and the day before, by book, by trader, overnight movers | **Built** (MtM change only; the bank's struck P&L is not received; the pricing system's `PNL_1D` is not used) | [ADMIN_GUIDE.md, How the figures are made](../guides/ADMIN_GUIDE.md#162-drishti-<domain>) |
+| P&L today: MtM change of every trade valued on both the business date and the day before, by book, by trader, overnight movers | **Built** (MtM change only; the bank's struck P&L is not received; the pricing system's `PNL_1D` is not used) | [ADMIN_GUIDE.md, How the figures are made](../guides/ADMIN_GUIDE.md#162-the-trading-lens) |
 | My risk measure, Desk risk measure (any union of books), top positions and risk measure by trader from the server's contributions; labelled intraday after updates | **Built** | VAR_GUIDE section 5, section 11.3, section 8.4 |
 | 10-day risk measure and the confidence chosen | **Built** on the risk measure page; on the Home: TL5 | VAR_GUIDE section 18.6 |
 | The scenario matrix (`matrix`, "is this tail scenario new?") | **Built**, on in the lens (`matrix BOOK BOOK-RATES-1 20`) | VAR_GUIDE section 3.9 |
@@ -117,11 +117,11 @@ Lens product candidates.
 | The desk's largest counterparty | **Partly built**: by share of positive MtM, not exposure (TL2) | EXPOSURE_GUIDE section 4 |
 | Alerts on numbers and monitors | **Built**, each person sets their own (one-click watch: TL10) | [USER_GUIDE.md, Alerts on numbers](../guides/USER_GUIDE.md#alerts-on-numbers) |
 | The bank's market data a trader reads (`CRV`, `FX`, `FXV`, `EQ`, `EQX`, `CMD`, `CMDC`, `BND`, `CDS`, `FXF`, `IRV`, `CPV`, `FIX`, `REPO`) | **Built**, in one Markets menu | [section 2.2.3](#223-the-lens-is-configuration) |
-| "My": user → trader or desk (lens file, console, a matching trader record, then View as); Home by trading role; never widening access (tested) | **Built**; from the directory: TL13; `lens.roles` not wired | [ADMIN_GUIDE.md, "My": who a person is, configured](../guides/ADMIN_GUIDE.md#162-drishti-<domain>) |
+| "My": user → trader or desk (lens file, console, a matching trader record, then View as); Home by trading role; never widening access (tested) | **Built**; from the directory: TL13; `lens.roles` not wired | [ADMIN_GUIDE.md, "My": who a person is, configured](../guides/ADMIN_GUIDE.md#162-the-trading-lens) |
 | P&L explain (`PNL`) | **Partly built**: the stored explain is shown, its waterfall *under construction* (a generator's steps disagree with the bars); the engine is TL4 | [the release notes](../../RELEASE_NOTES.md), PNL.md |
 | Actual P&L, month-to-date and year-to-date, intraday P&L, stop-loss, sensitivity and notional limits, breach records | **Not built**: TL3, TL9, TL11, TL7, TL6 | section 2.3 |
 
-What the data does not give is left out or labelled, never invented: [ADMIN_GUIDE.md, What the data does not give](../guides/ADMIN_GUIDE.md#162-drishti-<domain>).
+What the data does not give is left out or labelled, never invented: [ADMIN_GUIDE.md, What the data does not give](../guides/ADMIN_GUIDE.md#162-the-trading-lens).
 
 #### 2.2.1 The Home
 
@@ -138,7 +138,7 @@ then the chosen book's, then the largest notional) and scales it (factor = notio
   set) → peak exposure profile before and after against the credit limit; the `addon` proxy, labelled, when `paths` cannot run.
 
 A scaled copy is exact for a **linear** product with the same terms; for an option, a different strike or tenor, or a new currency pair
-it is an approximation the answer does not yet quantify (TL8). Set-up: [ADMIN_GUIDE.md, The new-trade check](../guides/ADMIN_GUIDE.md#162-drishti-<domain>).
+it is an approximation the answer does not yet quantify (TL8). Set-up: [ADMIN_GUIDE.md, The new-trade check](../guides/ADMIN_GUIDE.md#162-the-trading-lens).
 
 #### 2.2.3 The lens is configuration
 
@@ -264,13 +264,13 @@ Everything below is built in the engines and lenses the Oversight lens would reu
 | 10-day risk measure (√10 and overlapping sum); stressed risk measure; the stress-window selection `MEASURE` | **Built** | VAR_GUIDE section 18.6, 18.8, 18.9 |
 | Several hierarchies (management, legal entity, limit letters `LL`) | **Built** | VAR_GUIDE section 15.14 |
 | Risk measure limits per node and system basket; `LIMIT_USE` on every answer and official record; near from `drishti.<app>.limit-near` (0.8) | **Built** | VAR_GUIDE section 15.15, 3.2, 19 |
-| Why risk measure moved (RO1) | **Built** | VAR_GUIDE section 3.11; [5.3.1](../plans/LENSES_PROPOSALS.md#531-ro1-var-change-explanation) |
+| Why risk measure moved (RO1) | **Built** | VAR_GUIDE section 3.11; [5.3.1](../plans/LENSES_PROPOSALS.md#531-ro1-risk-measure-change-explanation) |
 | Worst scenarios and who lost on them; the scenario matrix `matrix` | **Built** | VAR_GUIDE section 3.4, 3.9 |
 | Captures and compare; official end-of-day records, append-only, seven years, reproducible | **Built** | VAR_GUIDE section 6, 19 |
 | Backtesting (actual and hypothetical P&L, zone, multiplier, Kupiec, Christoffersen) | **Built, needs the bank's data** (`desk-pnl`) | REGULATORY_VAR_REPORTING section 4.6, VAR_GUIDE section 7 |
 | Period statistics; risk measure by risk type (by hierarchy) | **Built** (risk types need the bank's hierarchy) | REGULATORY_VAR_REPORTING sections 4.4, 4.5 |
 | Report definitions, checks, frozen runs with lineage, maker-checker-approver sign-off | **Built** (the pilot pack) | REGULATORY_VAR_REPORTING section 6 |
-| Position sensitivities by risk factor (`SENS`), the factor dictionary; regulatory capital standardised approach | **Built, needs the bank's data** | [PIVOT_GUIDE section 27.9](../guides/bi/PIVOT_SCALE_AND_CUBES.md#58-position-input-the-sensitivities), regulatory-capital_SA_GUIDE section 3 |
+| Position sensitivities by risk factor (`SENS`), the factor dictionary; regulatory capital standardised approach | **Built, needs the bank's data** | [PIVOT_GUIDE section 27.9](../guides/bi/PIVOT_SCALE_AND_CUBES.md#58-position-input-the-sensitivities), the regulatory capital guide section 3 |
 | DV01 ladder by currency and tenor bucket against configured two-sided bucket limits | **Built** (MR cube tab C) | [PIVOT_GUIDE section 29.6](../guides/bi/PIVOT_SCALE_AND_CUBES.md#76-tail-attribution-sensitivities-and-what-if) |
 | Intraday risk measure from files and Kafka; the pre-trade what-if | **Built** | VAR_GUIDE section 8.4, 8.5 |
 | Data trust: load checks and rejections, late loads, proxied/failed vector status, market-data quality | **Partly** (each in its own place; completeness against the trades booked not checked) | VAR_GUIDE section 20.3, [DATA_GUIDE section 8](../guides/DATA_GUIDE.md#8-expectations-and-late-data), the [Market lens](#3-market-lens) |
@@ -281,7 +281,7 @@ Everything below is built in the engines and lenses the Oversight lens would reu
 | Certified BI reports; entitlements and audit per answer | **Built** | [REPORTS_GUIDE, certification](../guides/bi/GOVERNANCE_AND_AI.md#24-certification-and-endorsement), VAR_GUIDE section 9 |
 | P&L explain by cause; PLA test; regulatory capital internal models | **Not built** (P&L explain stored per desk as read, `PNL`) | PNL.md, REGULATORY_VAR_REPORTING section 8.1 |
 
-## 6. MR cube lens
+## 6. Cube lens
 
 **Built, as a Pivot preset.** The MR cube is the Pivot's preset `mr` (`cube <GO>`, `/pivot?preset=mr`): the pivot engine on the risk measure
 source with the MR lens around it (headline strip, time-travel slider, tabs B and C). It puts market risk on any rows and columns with
@@ -369,7 +369,7 @@ section holds only what is specific to counterparty risk. Meanwhile every counte
 | Pre-trade what-if (exact paths, add-on proxy) and the pre-trade check against the credit limit and its tenor buckets | **Built** | EXPOSURE_GUIDE sections 7 and 18.9 |
 | Official records, captures, compare | **Built** | EXPOSURE_GUIDE section 20 |
 | The explorer: tree, tiles, profile, path fan, collateral, trades, pre-trade; phone layout | **Built** | EXPOSURE_GUIDE section 3 |
-| Margin model computed per grouping and regime from the shared sensitivities | **Built** (CC8) | Margin model_GUIDE.md |
+| Margin model computed per grouping and regime from the shared sensitivities | **Built** (CC8) | the margin model guide |
 | The counterparty exposure cube preset, its word and its door | **Built**, under construction | [PIVOT_SCALE_AND_CUBES.md section 28](../guides/bi/PIVOT_SCALE_AND_CUBES.md#6-presets-the-risk-cubes) |
 | Open items of the exposure engine (large-bank load, stored limits sized low, several runs a date, sharding) | open | EXPOSURE_GUIDE section 28 |
 
@@ -381,7 +381,7 @@ section holds only what is specific to counterparty risk. Meanwhile every counte
 As the MR cube ([6.2.1](#621-the-lens-a-pivot-preset-not-a-lens-file)), the counterparty exposure cube is a **Pivot preset**, not a lens file: the
 proposed `ccrcube` lens file is not built; its doors are the preset's (`CCUBE`, **Counterparties → counterparty exposure cube**), its landing
 `limit-board`, its help `counterparty-exposure-cube`. The grid will be the pivot engine's answer over a **counterparty exposure provider** (state per grouping: the path
-matrix netted and collateralised first; finish: EE, exposure profile, exposure profile, EEPE; [ARCHITECTURE.md section 26.4](ARCHITECTURE.md#264-the-providers)),
+matrix netted and collateralised first; finish: EE, exposure profile, EEPE; [ARCHITECTURE.md section 26.4](ARCHITECTURE.md#264-the-providers)),
 plus counterparty exposure lens endpoints for the board, the allocation, the group tree and the waterfall.
 
 **Decided** (the proof-of-concept decisions, kept as the design): build on the MR cube's core (P1); regenerate the demo's credit limits by

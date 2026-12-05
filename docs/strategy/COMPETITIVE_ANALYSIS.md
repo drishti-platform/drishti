@@ -41,13 +41,13 @@
 Drishti is a self-hosted, config-driven data terminal with business intelligence and on-demand risk on top. A short YAML grammar
 (Rachana, written as Sutras), domain packs and an inference engine turn any connected data into linked, live, keyboard-driven
 screens; Rūpaka adds models, reports and boards on the same data; and the risk engines compute risk measure, tail measure, stressed risk measure
-and counterparty exposure (EE, exposure profile, exposure profile, EEPE) **for any scope a person can type, from the trade-level inputs the bank's pricing
+and counterparty exposure (EE, exposure profile, EEPE) **for any scope a person can type, from the trade-level inputs the bank's pricing
 engines already produce**, with contributions that add up, explanations of every number and of every day's change, and a pre-trade
 what-if. In domain it sits **between the pricing engines and the people**: it competes head-on with risk aggregation cubes
 (ActiveViam Atoti, Opensee) and with the aggregation and reporting layers of enterprise risk systems, and it complements the trading
 platforms and pricing libraries it reads from. Outside domain it is a domain-grammar alternative to BI tools and internal-app
 builders for organisations that want one governed, on-premises, explainable view of their own data. It is young: one author, no
-reference client, no certifications; standardised-capital method and margin model are built (uncertified), while regulatory capital-IMA, standardised exposure method and the XVA family are planned,
+reference client, no certifications; standardised-capital method and margin model are built (uncertified), while regulatory capital IMA, standardised exposure method and the XVA family are planned,
 not built.
 
 ### 1.2 The five strongest differentiators
@@ -77,9 +77,9 @@ not built.
 1. **No pricing models and no market-data content of its own.** Drishti consumes P&L vectors, scenario PVs and exposure paths; it
    does not price a trade. A bank without a capable upstream engine cannot use the risk side alone. (A pre-trade pricing service from
    QLRisk is planned.)
-2. **Most capital engines are planned, not built:** regulatory capital-IMA, standardised exposure method, the XVA family (valuation adjustment, BA-valuation-adjustment, SA-valuation-adjustment, FVA, MVA, KVA) and
+2. **Most capital engines are planned, not built:** regulatory capital IMA, standardised exposure method, the XVA family (valuation adjustment, BA-valuation-adjustment, SA-valuation-adjustment, FVA, MVA, KVA) and
    wrong-way risk. These are what the incumbents sell first. Standardised-capital method (the sensitivities-based method, the DRC and the RRAO) and master agreement
-   Margin model are built, with their playgrounds (regulatory-capital_SA_GUIDE.md, margin-model_GUIDE.md), but
+   Margin model are built, with their playgrounds (the regulatory capital guide, the margin model guide), but
    not certified, and margin model needs the bank's licensed master agreement parameter file.
 3. **No institutional proof:** no reference client, never deployed at a supervised institution, no SOC 2 or ISO 27001, no model
    validation pack, no regulator acceptance, one author and no support organisation.
@@ -118,7 +118,7 @@ Drishti's own capabilities are given in two columns throughout:
   sensitivities, standardised-capital method, margin model, the markets-pack cube: today). The themes to come, in order: *counterparty engines* (standardised exposure method, the counterparty cube, FVA, the
   exposure playground); *Java 25 and performance*; *oversight* (breaches and escalation, the board pack, market-data checks);
   *regulatory reporting* (BCAR, Pillar 3 MR1/MR2, FFIEC 102, §217.212, Volcker); *native performance* (BLAS, direct lake scans);
-  *XVA and wrong-way risk* (valuation adjustment, BA-valuation-adjustment, SA-valuation-adjustment, MVA, KVA, WWR); *advanced market risk* (regulatory capital-IMA, pre-trade pricing through QLRisk);
+  *XVA and wrong-way risk* (valuation adjustment, BA-valuation-adjustment, SA-valuation-adjustment, MVA, KVA, WWR); *advanced market risk* (regulatory capital IMA, pre-trade pricing through QLRisk);
   *executive* (the CRO and CIO lenses, liquidity, capital, climate).
 
 A planned item is a design, not a promise to a customer: nothing in the plan starts without the product owner's go.
@@ -167,7 +167,7 @@ Drishti columns: **T** = today, **P** = after the planned releases. Groups as in
 | Regulatory capital-IMA (ES by liquidity horizon, NMRF, PLA) | ○ | ● | ● | ● | ◐ | ○ | ○ | ○ |
 | Master agreement margin model | ◐ (built, not certified; the bank's licensed parameter file) | ● | ◐ | ● | ● | ○ | ○ | ◐ |
 | Standardised exposure method | ○ | ● | ◐ | ● | ● | ◐ | ○ | ○ |
-| EE / exposure profile / exposure profile / EEPE for any scope, with netting and collateral | ● (from supplied paths) | ● | ◐ | ● | ● | ○ | ○ | ○ |
+| EE / exposure profile / EEPE for any scope, with netting and collateral | ● (from supplied paths) | ● | ◐ | ● | ● | ○ | ○ | ○ |
 | XVA family (valuation adjustment, DVA, FVA, MVA, KVA; BA-valuation-adjustment, SA-valuation-adjustment) | ○ | ● (aggregation of supplied paths and inputs) | ◐ | ● | ● | ○ | ○ | ○ |
 | Wrong-way risk | ○ | ● | ○ | ◐ | ◐ | ○ | ○ | ○ |
 | Limits and breaches | ◐ (risk measure limits per node, firm-wide limit) | ● (breaches, escalation, approvals) | ◐ | ● | ● | ○ | ● (as controls) | ● |
@@ -205,7 +205,7 @@ Each entry: what it is, its strengths (claimed), where Drishti wins, where it lo
 - **Where Drishti wins.** The day's change explained and the formula workbook; any-scope algebra typed as text; a terminal over the
   whole bank's data, not only risk cubes; BI and boards on the same data; open lake storage; a footprint a risk department can run
   itself; one grammar for every screen.
-- **Where Drishti loses.** standardised-capital method is certified there and built but uncertified here; regulatory capital-IMA is built there and planned here; reference clients and awards; a sales and
+- **Where Drishti loses.** standardised-capital method is certified there and built but uncertified here; regulatory capital IMA is built there and planned here; reference clients and awards; a sales and
   support organisation; pricing now in the same house.
 - **Position.** **Replace** for risk measure aggregation and explanation in a markets-pack department; **coexist** where Atoti regulatory capital is already
   live (Drishti as the terminal and explanation layer reading the same vectors) until the markets-pack capital release is built.
@@ -222,7 +222,7 @@ Each entry: what it is, its strengths (claimed), where Drishti wins, where it lo
 - **Where Drishti loses.** Tier-1 bank references; data volumes proven in production; a team and support.
 - **Position.** **Replace** in the same department-level sale; lead with explanation and the measured single-server footprint.
 
-#### 3.3.3 trading system MX.3
+#### 3.3.3 Trading system MX.3
 
 - **What it is.** A front-to-back trading, risk and processing platform. Its enterprise risk and regulatory suite covers internal market
   risk, regulatory capital (SA and IMA), XVA, standardised exposure method, credit risk and initial margin; trading system states that its standardised-capital method, standardised exposure method, margin model and SA-valuation-adjustment are
@@ -316,7 +316,7 @@ Each entry: what it is, its strengths (claimed), where Drishti wins, where it lo
   generation and NMRF proxying.
 - **Where Drishti wins / loses.** Drishti has no price-observation data and no RFET; S&P has no terminal or on-demand any-scope risk measure
   over the bank's vectors (**not verified** in detail).
-- **Position.** **Complement**: RFET results become an input to the planned regulatory capital-IMA.
+- **Position.** **Complement**: RFET results become an input to the planned regulatory capital IMA.
 
 #### 3.3.13 Vector Risk
 

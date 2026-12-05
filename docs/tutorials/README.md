@@ -79,7 +79,7 @@ Connecting a source, a lake of your own and loading it every day, the data inbox
 
 ### Build
 
-Packs and screens, and Drishti inside your own applications. Adding a source system is a tutorial of the [Build guide](../guides/BUILD_GUIDE.md#tutorial-add-a-source-system-swapone).
+Packs and screens, and Drishti inside your own applications. Adding a source system is a tutorial of the [Build guide](../guides/BUILD_GUIDE.md#tutorial-add-a-source-system-trading-system).
 
 | # | Tutorial | You will | Time | Status |
 |---|---|---|---|---|

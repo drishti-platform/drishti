@@ -57,8 +57,8 @@ may still change before it ships, and the document records each change.
 | Contract (a name in code font is not written yet) | Commands (retired kind) | Status |
 |---|---|---|
 | VAR_GUIDE.md Part II | VAR (`var`), VNODE (`var-node`): both retired; also PORT, POS and DESK figures | BUILT (part 1: retirement, derived positions, official captures; part 2: memory tiering, the computed kinds and the Python engine); Part II of the risk measure guide since 2026-10-26 |
-| Regulatory capital.md | MEASURE, computed (`regulatory-capital-sa-result`); inputs SENS (`position-input`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires regulatory capital (`regulatory-capital-sensitivity`) | BUILT: the engine, MEASURE, the playground (regulatory-capital_SA_GUIDE.md); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
-| Margin model.md | Margin model, computed per grouping and regime (`margin-model-result`) from the same SENS and RFAC; replaces margin model (`margin-model`) for the groupings with sensitivities | BUILT per grouping, collect and post, with the screen and the playground (margin-model_GUIDE.md): master agreement margin model 2.8+2512 structure, parameters shipped empty (the bank's licensed file by version) |
+| Regulatory capital.md | MEASURE, computed (`regulatory-capital-sa-result`); inputs SENS (`position-input`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires regulatory capital (`regulatory-capital-sensitivity`) | BUILT: the engine, MEASURE, the playground (the regulatory capital guide); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
+| the margin model contract | Margin model, computed per grouping and regime (`margin-model-result`) from the same SENS and RFAC; replaces margin model (`margin-model`) for the groupings with sensitivities | BUILT per grouping, collect and post, with the screen and the playground (the margin model guide): master agreement margin model 2.8+2512 structure, parameters shipped empty (the bank's licensed file by version) |
 | EXPOSURE_GUIDE.md Part II | EXP (`profile-result`; the stored `exposure-profile` retired) | BUILT (part 1: engine, API, computed kind, official results; part 2: the explorer, the what-if and its exact `paths` method in the Java engine, the CLI); Part II of the exposure guide since 2026-10-26 |
 | [BUILD_GUIDE.md Part II](../guides/bi/GROUPINGS_AND_ANALYTICS.md#10-the-contract-at-a-glance) | LEIG, LEIC, SIC, ECG (`lei-group`, `lei-country`, `sic-sector`, `country-group`: stored pages retired, computed under the same kinds), CORR (`correlation-result`; the sets keep their factors), USEQ ratios, PXH analytics | BUILT (2026-10-26; Track B) |
 | `CONCENTRATION.md` | large exposures (new); the OSFI report once its template is supplied | PARKED (not written) |
@@ -241,7 +241,7 @@ engine answers.
   [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)). It opens by command (`VAR DESK DESK-RATES <GO>`), by link
   (`/v/<kind>/<scope>`), by API, by CLI, by search, and to AI tools, with the same entitlements everywhere. Its id is the scope text.
 - **An API per measure** for programs and the explorer, under `/api/v1/<measure>` (risk measure: `/api/v1/var`,
-  [API_REFERENCE.md](../guides/API_REFERENCE.md#19-var-engine-apiv1riskvar)). Every answer carries a **provenance** block: business date, the input
+  [API_REFERENCE.md](../guides/API_REFERENCE.md#19-risk-measure-engine-apiv1riskvar)). Every answer carries a **provenance** block: business date, the input
   tables' versions and batch ids, the scenario or parameter set, the rows read, unmapped rows, the computation time, and cache hit or miss.
 - **Captures:** a user may capture any answer as an immutable record (who, when, scope, note, the inputs' versions, the figures and the
   vectors needed to reproduce it). It is kept in the Drishti database or content store, reopened by id (`CAPTURE:<id>` as a scope), and
@@ -257,7 +257,7 @@ engine answers.
   ├── risk/                                   inputs (section 2): engines read these
   └── risk-results/                           published official results: engines never read these
       ├── official-results/                       one Delta table per measure
-      ├── regulatory capital-official/
+      ├── regulatory capital official/
       └── ...
   ```
 

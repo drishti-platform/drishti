@@ -131,8 +131,8 @@ pass by the access rules, so the specification forbids it (8.4) and the kit runs
 |---|---|---|
 | JAR and engine file, the checks pass, `enabled: true` | `running` | |
 | the same, `enabled: false` | `off` | who, when, why (as today) |
-| JAR, no engine file | `not configured` | "markets-pack 1.0.0 is installed but has no config/engines/markets-pack.yaml. the Engines page (Admin) prints one from its descriptor." |
-| engine file, no JAR that registers the id | `not installed` | "config/engines/markets-pack.yaml names an engine that no JAR in /opt/drishti/lib/engines provides." |
+| JAR, no engine file | `not configured` | "markets-pack 1.0.0 is installed but has no config/engines/<engine>.yaml. the Engines page (Admin) prints one from its descriptor." |
+| engine file, no JAR that registers the id | `not installed` | "config/engines/<engine>.yaml names an engine that no JAR in /opt/drishti/lib/engines provides." |
 | JAR that fails a check | `blocked` | the sentence of 0.6 |
 
 None of these stops the server, a module or another engine (the optional-externals rule). A JAR whose descriptor cannot be read
@@ -396,7 +396,7 @@ above, for the whole home named (not only its arithmetic).
 | 8 | Sensitivities, the MR cube | sensitivities, positions | grids; pivot measures | on demand; offered to the pivot as a provider | `MrSensitivities`, `MrCubeExtras`, `VarPivotProvider` (835), `VarPivotLens` | R, supplier to Q | `markets-pack` outputs; the provider classes go (row 16) |
 | 9 | Standardised-capital method | sensitivities, default and residual inputs | SBM, DRC, RRAO, total, comparisons | on demand | `domain-compute/regulatory-capital` (12), `domain-service/regulatory-capital` (8) | R | `markets-pack` |
 | 10 | Margin model | sensitivities by grouping | margin by class, comparisons | on demand | `domain-compute/margin-model` (7), `domain-service/margin-model` (8) | R | `counterparty-exposure` |
-| 11 | Exposure: EE, exposure profile, exposure profile | supplied exposure paths, groupings, CSA terms | profiles by counterparty and tenor | on demand over a date held open; official capture | `domain-compute/counterparty-exposure` (8: `ExposureCalc`, `ExposureGrid`, `ExposureBook`), `domain-service/exposure` (27) | R | `counterparty-exposure` (Risk JAR) |
+| 11 | Exposure: EE, exposure profile | supplied exposure paths, groupings, CSA terms | profiles by counterparty and tenor | on demand over a date held open; official capture | `domain-compute/counterparty-exposure` (8: `ExposureCalc`, `ExposureGrid`, `ExposureBook`), `domain-service/exposure` (27) | R | `counterparty-exposure` (Risk JAR) |
 | 12 | Exposure what-if, pre-trade check | a template trade's paths scaled, or an add-on proxy; the credit limit | profile with the trade, fits or not, by bucket | on demand | `ExposureWhatIfMath`, `ExposurePreDeal` | W | `counterparty-exposure`, a `table` parameter |
 | 13 | Limit use and status (within, near, breach) | a figure and its limit | share and status | with every figure | `RiskLimits` | R | columns of the engines' outputs |
 | 14 | Correlations, betas | price histories | matrix; beta, alpha, R² | reactive kinds, on demand | `CorrelationEngine`, `BetaEngine` (old reactive SPI) | R | `markets-pack` outputs (EN-24) |
@@ -787,13 +787,13 @@ the reason.
 |---|---|---|
 | 1 | The site's file names it: a lake table, or a kind | `inputs.positions.kind: position` |
 | 2 | Exactly one kind of the modules that are **on** conforms to the contract at that major | `risk/position@1` is met only by `markets-pack`'s `position` |
-| 3 | Several conform: the engine is **blocked** with the candidates listed. The host never guesses | "markets-pack needs positions (risk/position@1): `position` (markets-pack) and `fund-position` (funds) both conform; name one in config/engines/markets-pack.yaml" |
+| 3 | Several conform: the engine is **blocked** with the candidates listed. The host never guesses | "markets-pack needs positions (risk/position@1): `position` (markets-pack) and `fund-position` (funds) both conform; name one in config/engines/<engine>.yaml" |
 | 4 | None conforms, the input is required: the engine is **blocked**: "no kind conforms to risk/position@1; modules on: …" | |
 | 5 | None conforms, the input is optional: the engine runs; the outputs that need it answer `NOT_FOUND` naming it | stressed risk measure without a stress set |
 
 - **Several packs and modules feed one engine** without any of them knowing: positions from `trading`, scenario PVs from
   `markets-pack`, FX from `market-data`. The engine sees three inputs.
-- **Several kinds into one input** (positions from trading system and from trading system, kept as separate Delta sources): the site lists them
+- **Several kinds into one input** (positions from each trading system, kept as separate Delta sources): the site lists them
   under one input; the host presents their union with a source column. The engine sees one table.
 - **Column names that differ** are mapped in the site's file (`columns: { DESK: TT_DESK }`); a row filter is one Rachana-EL
   expression. Nothing else is allowed there.
@@ -853,7 +853,7 @@ engine offers fails the build (today's "server computes risk" check, made genera
    `date`; outputs `var`, `contributions`, `path`, `history`, `backtest`, `parametric`, `stress-window`, `sensitivities`,
    `cube`; capabilities explain, workbook, incremental (the intraday overlay), partition (shards).
 2. The `markets-pack` pack's kinds declare `conforms` (4.1). `trading` and `market-data` declare theirs.
-3. `drishti-<app>-1.0.0.jar` is copied into `lib/engines`; the site's `config/engines/markets-pack.yaml` names no artifact (under
+3. `drishti-<app>-1.0.0.jar` is copied into `lib/engines`; the site's `config/engines/<engine>.yaml` names no artifact (under
    trust `pinned` it carries the version and the hash). Binding rule 2 resolves
    every input; nothing is written by hand. The site adds only what is its own: `hot` snapshots, memory, the nightly official
    capture, who opens it.
@@ -1149,7 +1149,7 @@ only thing a Drishti install receives.
 | `Principal` out, visibility in (RK-9) | the engine API's `Visibility` |
 | `RSK-` codes (RK-2) | declared in the descriptors; mapped to `DRS-` by the generic host once |
 | 7 `risk-tck` | the engine kit plus Risk's cases; the reference recorder and the raw-bit rule are unchanged (RK-18) |
-| 5.3 `drishti-<app>-host` | **DELETED.** There is no Risk adapter module in Drishti: the generic host and `config/engines/markets-pack.yaml`, `counterparty-exposure.yaml` do its work; the visibility rules stay in the domain module as host rules |
+| 5.3 `drishti-<app>-host` | **DELETED.** There is no Risk adapter module in Drishti: the generic host and `config/engines/<engine>.yaml`, `counterparty-exposure.yaml` do its work; the visibility rules stay in the domain module as host rules |
 | 5.2 the 14 controllers and 12 properties classes that stay | properties become `options` (old keys as aliases). A route that is a plain ask becomes an alias of the generic endpoint; a controller with a host workflow (sign-off, saved views, basket edits) stays and asks through the generic host (9.3) |
 | 8 repository layout, RK-19 the pin | adds `risk-engine-market`, `risk-engine-counterparty-exposure` and the merged engine JAR; `risk-api` depends on `engine-api`. Drishti has **no Maven dependency** on any Risk artifact: a distribution lists the JAR's version and hash, and packaging copies the file into `lib/engines` |
 | 9.1 guard "names no host" | unchanged: `com.ash.engine` is not a host |

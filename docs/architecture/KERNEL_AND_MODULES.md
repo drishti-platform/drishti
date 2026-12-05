@@ -891,7 +891,7 @@ parts go on fewer nodes than light ones.
 # module.yaml (the publisher declares the parts; never where they go)
 parts:
   api:      { class: light,     contains: [rest, view-augmenters, explain, functions] }   # the façade
-  compute:  { class: heavy,     contains: [engines: [var, regulatory capital-sa, margin model], kind-providers, python-items], memory-mb: 6144 }
+  compute:  { class: heavy,     contains: [engines: [var, standardised-capital method, margin model], kind-providers, python-items], memory-mb: 6144 }
   exposure: { class: heavy,     contains: [engines: [exposure]], memory-mb: 4096 }
   feeds:    { class: feed,      contains: [feeds] }                                         # always singleton
   jobs:     { class: singleton, contains: [scheduled-jobs, official-results-publish] }
@@ -2372,7 +2372,7 @@ of modules that are on. The platform's own engines (FORM search, mnemonics, [liv
 The kernel in every one: lakes and connectors, bindings, Rachana, Pivot and BI, Sutras, forms, data loads and the Inbox, Health,
 Admin, Help, AI, Drishti Elements, the cluster.
 
-### 20.2 the domain application (traders and risk analysts)
+### 20.2 The domain application (traders and risk analysts)
 
 **Functions (commands), all from the `domain` module:**
 
@@ -2381,7 +2381,7 @@ Admin, Help, AI, Drishti Elements, the cluster.
 | Risk measure and ES | MEASURE (risk measure explorer, scoped tree, Why it moved, compare date), VTRD, VOFF, MEASURE (limits), PORT (system and own baskets), POS, BANK, SCN, SSET, SPV, backtest, stressed risk measure, parametric risk measure, matured-items switch |
 | P&L | PNL, PNLH, PNLV, PNLX, DPNL, FPNL, SSPNL, TCF |
 | Sensitivities and market risk | SENS, RFAC, RTYP, RRAI, MRSK, MR cube, FXS, TVAL, STR |
-| Regulatory capital | Regulatory capital (SA: SBM, DRC, RRAO), DRCI, CAPI, regulatory reporting |
+| Regulatory capital (SA: SBM, DRC, RRAO), DRCI, CAPI, regulatory reporting |
 | Counterparty | EXP, XPATH, XRUN, XOFC, SACCR, margin model, counterparty exposure, valuation adjustment, CSA, AGR, grouping, NSMTM, CPMTM, COLL, MC, CMP, LIM |
 | Trading | TRD, CTRD, ITRD, LTRD, PTRD, TRDS, LEGS, SWAP, FUT, DEP, CSH, FLOWS, PAY, PAYM, EVT, EVTL, MAT, DLV, BAS, INV, PROD, IDX, DES |
 | Market data (the shared `market-data` module, also in Finance) | MKT, CRV, IRV, SURF, FX, FXF, FXV, EQ, EQV, EQB, EQX, CMD, CMDC, CMDV, INF, INFC, BND, CDS, REPO, DIV, CORR, CORRC, CPV, FIX, OHLC |
@@ -2625,12 +2625,12 @@ Everything else (the shell, BI, Pivot, Build, designer, admin, Help, embed, phon
 
 | Kind | Domain |
 |---|---|
-| Guides | `VAR_GUIDE`, `REGULATORY_VAR_REPORTING`, `EXPOSURE_GUIDE`, `regulatory-capital_SA_GUIDE`, `margin-model_GUIDE`, `MR_CUBE_GUIDE`, `FUNDS_GUIDE` |
+| Guides | `VAR_GUIDE`, `REGULATORY_VAR_REPORTING`, `EXPOSURE_GUIDE`, the regulatory capital guide, the margin model guide, `MR_CUBE_GUIDE`, `FUNDS_GUIDE` |
 | Tutorials | 24 (correct a trade: a core feature on domain data; moves with domain until it has a neutral twin), 25, 26, 28, 29, 30, 32, 38, 43 |
-| Lenses | `RISK_LENS`, `CRO_LENS`, `TRADING_LENS`, `MARKET_LENS`, `MR_CUBE_LENS`, `counterparty-exposure_CUBE_LENS` |
-| Architecture | `PARAMETRIC_VAR`, `SENSITIVITIES_AND_regulatory-capital_SA`, `VAR_PLAYGROUND`, `DATA_ARCHITECTURE.md section 13` (its machinery is core: the document is split when it moves) |
+| Lenses | `RISK_LENS`, `CRO_LENS`, `TRADING_LENS`, `MARKET_LENS`, `MR_CUBE_LENS`, the counterparty exposure cube lens |
+| Architecture | `PARAMETRIC_VAR`, the sensitivities guide, `VAR_PLAYGROUND`, `DATA_ARCHITECTURE.md section 13` (its machinery is core: the document is split when it moves) |
 | Help pages | the 19 listed under section `risk` and the domain pages of `analytics` (MR cube, funds) and `knowledge` (market risk, counterparty credit risk, trades and products, market data, companies, funds and ETFs) |
-| Contracts | `valuation-adjustment`, `regulatory-capital`, `regulatory-capital_DATA_STRUCTURES`, `PNL`, `SACCR`, `margin-model`, `TRADING_GROUPINGS`, `COLL`, `GRP`, `LIM`, `MC`, `grouping`, `STR`, `TVAL`, `WWR`, the domain packs' pages and samples |
+| Contracts | `valuation-adjustment`, `regulatory-capital`, `REGULATORY_CAPITAL_DATA_STRUCTURES`, `PNL`, `SACCR`, `margin-model`, `TRADING_GROUPINGS`, `COLL`, `GRP`, `LIM`, `MC`, `grouping`, `STR`, `TVAL`, `WWR`, the domain packs' pages and samples |
 
 `GROUPINGS_ANALYTICS_GUIDE` and tutorial 6 are mixed (generic groupings, equity beta and correlation): split when the analytics move.
 

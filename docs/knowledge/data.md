@@ -348,7 +348,7 @@ kind: grouping   mnemonic: grouping   pack: counterparties-pack   class: fundame
 grain: One row per grouping per business date, keyed by NETTING_SET_ID.     id-pattern: ^NS-     cadence: daily
 binding-hint: the lake table credit.grouping, test data data/testdata/counterparties-pack/grouping (the site binds the connector: config/bindings.yaml)
 fields: NETTING_SET_ID, TRADE_COUNT, NET_MTM (USD), COLLATERAL (USD, held less posted, after haircut), LIMIT, valuation adjustment, TRADES[], BY_ASSET[] ...
-links:  COUNTERPARTY → counterparty, AGREEMENT → agreement, CSA → csa, CREDIT_LIMIT → credit-limit, valuation-adjustment_RESULT → valuation adjustment, SACCR → standardised exposure method,
+links:  COUNTERPARTY → counterparty, AGREEMENT → agreement, CSA → csa, CREDIT_LIMIT → credit-limit, VALUATION_ADJUSTMENT_RESULT → valuation adjustment, SACCR → standardised exposure method,
         Margin model → margin model, COLLATERAL_BALANCE → pledge-balance, LEGAL_ENTITY → legal-entity, TRADE_IDS → trade
 ```
 
@@ -447,7 +447,7 @@ internal use only. The External data page says which is which.
 | <a id="term-kind"></a>**Kind** | One type of record (trade, grouping, economy) with its key and fields. Every command opens a kind. | `FUNC <GO>` |
 | <a id="term-mnemonic"></a>**Mnemonic** | The short word that opens a kind (TRD, CPTY, grouping): type it with an id and press Enter. | `FUNC <GO>` |
 | <a id="term-fundamental-data"></a>**Fundamental data** | Data as its owner delivers it (trades, counterparties, curves, GLEIF records). Drishti keeps it as it is and computes everything else from it. | `TRD 1000001 <GO>` |
-| <a id="term-computed-data"></a>**Computed data** | Figures Drishti works out from fundamental data when asked (risk measure, exposure, ownership groups, correlations), never stored, so they never drift from their inputs. | `MEASURE BANK <GO>` |
+| <a id="term-computed-data"></a>**Computed data** | Figures Drishti works out from fundamental data when asked (risk measure, exposure, ownership groups, correlations), never stored, so they never drift from their inputs. | `VAR BANK <GO>` |
 | <a id="term-input-data"></a>**Input data** | Large data an upstream engine delivers for Drishti to compute with: P&L vectors, exposure paths, scenario sets, hierarchies. | `XRUN XR-2026-10-26-01 <GO>` |
 | <a id="term-data-contract"></a>**Data contract** | The written agreement for one kind: its grain, key, every field with type and meaning, links, where it is stored and how often it comes. | `drishti.py contract show grouping` |
 | <a id="term-business-date"></a>**Business date** | The day the data describes. Every fundamental row is kept per business date; the top bar's date picks which one you read. |  |

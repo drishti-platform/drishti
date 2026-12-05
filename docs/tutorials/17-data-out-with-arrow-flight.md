@@ -51,7 +51,7 @@ About 20 minutes.
 The row first says *restart needed* (the port opens at start). After the restart the server's log says:
 
 ```text
-c.a.d.server.engines.EngineRegistry      : engines: 9 running here (var, exposure, sensitivities, regulatory capital-sa, margin model, pivot, cube, flight, openblas); not running: dataload off, memory-lake off
+c.a.d.server.engines.EngineRegistry      : engines: 9 running here (var, exposure, sensitivities, standardised-capital method, margin model, pivot, cube, flight, openblas); not running: dataload off, memory-lake off
 com.ash.drishti.flight.FlightService     : Arrow Flight on 0.0.0.0:18825 (TLS), Arrow memory cap 4294967296 bytes
 ```
 

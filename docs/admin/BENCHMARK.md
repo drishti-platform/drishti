@@ -35,8 +35,8 @@ work is in the risk measure guide and the exposure guide.
 1. [What is measured, and why](#1-what-is-measured-and-why)
 2. [The harness, and how to run each benchmark again](#2-the-harness-and-how-to-run-each-benchmark-again)
 3. [Machine and data](#3-machine-and-data)
-4. [The 200,000-position risk measure and cluster run](#4-the-200000-position-var-and-cluster-run)
-5. [risk measure: the store, a date's first open and the cost per request](#5-var-the-store-a-dates-first-open-and-the-cost-per-request)
+4. [The 200,000-position risk measure and cluster run](#4-the-200000-position-risk-measure-and-cluster-run)
+5. [risk measure: the store, a date's first open and the cost per request](#5-risk-measure-the-store-a-dates-first-open-and-the-cost-per-request)
 6. [Exposure](#6-exposure)
 7. [The loaders](#7-the-loaders)
 8. [Trades at scale](#8-trades-at-scale)
@@ -48,7 +48,7 @@ work is in the risk measure guide and the exposure guide.
 14. [Reading the numbers, and their limits](#14-reading-the-numbers-and-their-limits)
 15. [Raw results](#15-raw-results)
 16. [The pivot engine at scale](#16-the-pivot-engine-at-scale)
-17. [Many risk measure scopes at once (BLAS)](#17-many-var-scopes-at-once-blas)
+17. [Many risk measure scopes at once (BLAS)](#17-many-risk-measure-scopes-at-once-blas)
 18. [The browser test lane](#18-the-browser-test-lane)
 19. [The BI scale gate](#19-the-bi-scale-gate)
 20. [Drishti Elements: the grid engine at 1,000,000 rows](#20-drishti-elements-the-grid-engine-at-1000000-rows)
@@ -60,8 +60,8 @@ work is in the risk measure guide and the exposure guide.
 
 | Area | The question | Section |
 |---|---|---|
-| Risk measure, one server and a cluster | how fast a risk measure question is answered at 200,000 and 1,000,000 positions with 50, 100 and 200 users; what heap 1,000,000 positions need and where the time goes; what a three-node sharded cluster costs in memory and time; Java 21 against 25, G1 against ZGC | [4](#4-the-200000-position-var-and-cluster-run) |
-| Risk measure, the store | bytes a date, a date's first open, the sums behind every answer, the cost of each request against the scope's size | [5](#5-var-the-store-a-dates-first-open-and-the-cost-per-request) |
+| Risk measure, one server and a cluster | how fast a risk measure question is answered at 200,000 and 1,000,000 positions with 50, 100 and 200 users; what heap 1,000,000 positions need and where the time goes; what a three-node sharded cluster costs in memory and time; Java 21 against 25, G1 against ZGC | [4](#4-the-200000-position-risk-measure-and-cluster-run) |
+| Risk measure, the store | bytes a date, a date's first open, the sums behind every answer, the cost of each request against the scope's size | [5](#5-risk-measure-the-store-a-dates-first-open-and-the-cost-per-request) |
 | Exposure | loading a date of paths, scope answers, contributions, pre-trade, at workstation size and extrapolated to a large bank | [6](#6-exposure) |
 | Loaders | JSON Lines into the lake: the Python path and the Java loader, per stage, and the time to load 2.3M positions | [7](#7-the-loaders) |
 | Trades at scale | a million trades a day; 8.2 and 35.7 million trades with 50 users; a day restated while serving; sizing | [8](#8-trades-at-scale) |
@@ -89,11 +89,11 @@ three opt-in Java benchmarks that are never part of the default test run. Each i
 | `scale.sh <store> <trades-a-day>`, `measure.py`, `report.py` | the store benchmark ([9](#9-the-stores-compared-10000-to-50000-trades-a-day)): one store, one size; `report.py` writes the tables, the variance, a linear fit per measure and its value at a million, labelled |
 | `trades.py`, `users.py` | trades at scale ([8](#8-trades-at-scale)): synthetic trades of the real ENDUR, CALYPSO and MUREX shapes loaded day by day; simultaneous users against a server or a console |
 | `pivot_bench.py` | the pivot engine at scale ([16](#16-the-pivot-engine-at-scale)): synthetic trades into a Delta lake of 5, 25 and 75 GB, views V1 to V5 on one node and three, cold and warm, with and without a rollup; the report with 100 GB to 3 TB extrapolated |
-| `vargen.py`, `var_bench.py`, `jfr_summary.py` | the risk measure run ([4](#4-the-200000-position-var-and-cluster-run)): synthetic risk measure inputs; loader timing and the single and cluster runs with profiling; what the JFR recordings say |
+| `vargen.py`, `var_bench.py`, `jfr_summary.py` | the risk measure run ([4](#4-the-200000-position-risk-measure-and-cluster-run)): synthetic risk measure inputs; loader timing and the single and cluster runs with profiling; what the JFR recordings say |
 | `charts.py` | the charts of this document, drawn as SVG from the risk measure run's results files into `docs/admin/images/benchmark/`; rerun after every run |
 | `pinning.sh` (`pinload.py`, `mqpublish.py`, `pinned_summary.py`) | Java 21 against 25 under 200 clients, and virtual-thread pinning ([10](#10-java-21-and-25-under-200-clients)) |
 | `net_soak.py`, `soak_check.py` | the Drishti\*net soak on real processes ([OPERATIONS_GUIDE.md › section 13](../guides/CLUSTER_GUIDE.md#11-operations-and-disaster-recovery)) |
-| `VarTierBenchmark`, `VarScaleBenchmark` (`drishti-compute`) | the risk measure store alone: the tiered (mapped) store and the heap tier ([5](#5-var-the-store-a-dates-first-open-and-the-cost-per-request)) |
+| `VarTierBenchmark`, `VarScaleBenchmark` (`drishti-compute`) | the risk measure store alone: the tiered (mapped) store and the heap tier ([5](#5-risk-measure-the-store-a-dates-first-open-and-the-cost-per-request)) |
 | `ExposureTierBenchmark` (`drishti-server`) | the exposure store alone ([6](#6-exposure)) |
 | `ThroughputTest` (the Java loader's module) | the parallel loader per stage ([7.2](#72-the-java-parallel-loader-per-stage)) |
 
@@ -265,7 +265,7 @@ The data of each benchmark is synthetic and made by the harness, the same every 
 
 ## 4. The 200,000-position risk measure and cluster run
 
-> **This section is the run's template**, with the same commands ([2.4](#24-the-var-run)) for every size. It holds two sizes side by
+> **This section is the run's template**, with the same commands ([2.4](#24-the-risk-measure-run)) for every size. It holds two sizes side by
 > side: **200,000 positions with 1,500 portfolios** and **1,000,000 positions with 15,000 portfolios**, both measured on the machine of
 > section 3. At 1,000,000 positions two runs are kept: the **current** one at `-Xmx6g` and the **earlier configuration** at `-Xmx16g`
 > ([4.8](#48-1000000-positions-the-heap-and-what-the-formula-missed)); tables that name no heap at that size are the earlier run's. Cells
@@ -350,7 +350,7 @@ Requests a second (both mixes together), errors, and p50 / p95 / p99 in seconds 
 | 200 users | 231, 0 | 0.57 / 2.44 / 3.70 | 0.93 / 2.93 / 4.14 | 0.58 / 2.49 / 3.75 | 0.62 / 2.57 / 3.89 | 0.79 / 2.70 / 3.87 | 0.81 / **2.53** / 3.52 | 0.58 / 2.29 / 3.16 |
 
 The second cluster table is the same run (Java 21, G1, `-Xmx4g` each, the same lake and mix) with the contribution tables' and the
-standalone sums' remote reads fetched ahead, one `/partials` call per remote shard ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built));
+standalone sums' remote reads fetched ahead, one `/partials` call per remote shard ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built));
 the 50-user window ran its 60 s, the warm-up had no error either, and the run recorded no pinned virtual thread on any member. First
 opens 10.9 / 17.9 s; the bank's risk measure the same to the dollar; heap after GC at the end 1,546 / 1,686 / 1,632 MB, RSS 5.2 / 5.8 / 5.5 GB.
 
@@ -483,7 +483,7 @@ sets, the id index and the views' ordinal sets.
 
 | Measure | Target | 200,000 | 1,000,000 |
 |---|---|---|---|
-| heap per owner at 2.3M positions, extrapolated from this run | within a 20 GB `-Xmx` | | **met**: about 13 GB, whatever the nodes (current run; the earlier one needed about 27 GB with 27,024 nodes): [12.1](#121-var-from-the-200000-position-run) |
+| heap per owner at 2.3M positions, extrapolated from this run | within a 20 GB `-Xmx` | | **met**: about 13 GB, whatever the nodes (current run; the earlier one needed about 27 GB with 27,024 nodes): [12.1](#121-risk-measure-from-the-200000-position-run) |
 | a 50,000-position basket, p95 warm | ≤ 150 ms | 92 ms alone; 0.62 s at 50 users | 122 ms alone (earlier); 0.94 s at 50 users (current) |
 | the cluster's heap after GC under load | within `cache-share` × `-Xmx`; no `OutOfMemoryError` | 1.8 to 1.9 GB of 4 GB; none | *to be measured* |
 | compact headers (Java 25) | ≥ 10% less heap | 4.9% | 2.3% |
@@ -529,7 +529,7 @@ counted in RSS while read and taken back by the operating system when needed.
 *Read: the heap after GC at every phase falls to under a third, on a heap limit of 6 GB instead of 16; the requests a second at each
 number of users rise four to five times, with no failure.*
 
-**The earlier configuration.** The sizing formula of [12.1](#121-var-from-the-200000-position-run) as it then stood gave, for
+**The earlier configuration.** The sizing formula of [12.1](#121-risk-measure-from-the-200000-position-run) as it then stood gave, for
 1,000,000 positions and 27,024 nodes, 3.45 GB with two dates open and an `-Xmx` of 5.9 GB. Each configuration was run in turn; only the
 last served the users:
 
@@ -1346,7 +1346,7 @@ follows on Java 21 (no blocking inside `synchronized`) are in [CLUSTER_GUIDE.md 
 | Trades, 35.7 million over 30 dates, 50 users | 3.7 GB of 8 GB after the run | | [8.3](#83-thirty-days-and-a-day-restated-while-serving) |
 | Trades, a million a day on Delta | 2–3.5 GB in use of 15.6 GB | | [8.1](#81-a-million-trades-a-day-on-delta) |
 | The stores at 50,000 trades a day | 114–174 MB live of `-Xmx2g` | RSS 1.2–2.4 GB (DuckDB about 1 GB more: its own memory) | [9.4](#94-across-stores-at-50000-trades-a-day) |
-| The risk measure loaders, 400,000 rows × 509; 2,000,000 rows × 509 | Python path: peak 2.7 GB (`DRISHTI_LAKE_HEAP=4g`); Java loader: peak 4.0 GB; Java loader: peak 4.6 GB | | [7.1](#71-the-200000-position-var-inputs-the-python-path-and-the-java-loader) |
+| The risk measure loaders, 400,000 rows × 509; 2,000,000 rows × 509 | Python path: peak 2.7 GB (`DRISHTI_LAKE_HEAP=4g`); Java loader: peak 4.0 GB; Java loader: peak 4.6 GB | | [7.1](#71-the-200000-position-risk-measure-inputs-the-python-path-and-the-java-loader) |
 
 **Resident memory follows the heap limit**, the direct and mapped buffers and the native libraries, not the data; it is listed, not
 fitted. The heap a server needs is its heap after collection with the dates it serves open, plus its working set, divided by about 0.61
@@ -1360,7 +1360,7 @@ loads, use the planner workbook ([CLUSTER_GUIDE.md section 9.7](../guides/CLUSTE
 its coefficients are these measurements, calibrated to the 1,000,000-position run. A workstation does not run 2.3M or
 10M positions (one heavy job at a time); the full sizes run on a server.
 
-### 12.1 risk measure, from the 200,000-position run
+### 12.1 Risk measure, from the 200,000-position run
 
 Let P be the positions and N the hierarchy's nodes (3,424 at 200,000 and 27,024 at 1,000,000, measured; 5,000 assumed at 2.3M and 10M,
 the reference bank of 12.2). The heap rows scale the current 1,000,000-position run (`-Xmx6g`, 4.8) with P: with node members as
@@ -1393,7 +1393,7 @@ formula the 1,000,000-position run confirms: 0.77 GB predicted, 0.72 GB measured
 `-Xmx`; mapping it (D1, [CLUSTER_GUIDE.md section 5.1](../architecture/ARCHITECTURE.md#3212-bounded-resources-inside-one-server)) is the
 designed lever.
 
-### 12.2 risk measure, the reference bank
+### 12.2 Risk measure, the reference bank
 
 The design's reference bank: 2,000,000 positions (trades) a day, 509 scenarios, 5,000 hierarchy nodes (bank, 20 legal entities, divisions,
 400 desks, 4,500 books), 300 concurrent interactive users, 60 business days of vectors hot. Storage a day: 2,000,000 × 509 × 8 bytes =

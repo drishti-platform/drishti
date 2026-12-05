@@ -102,7 +102,7 @@ and the per-store documents; risk measure's intake is the parallel lake loader (
     - [4.19 Tests](#419-tests)
     - [4.20 Open questions for the product owner](#420-open-questions-for-the-product-owner)
     - [4.21 Built: R1 to R4](#421-built-r1-to-r4)
-    - [4.22 How the risk measure engine plugs in](#422-how-the-var-engine-plugs-in)
+    - [4.22 How the risk measure engine plugs in](#422-how-the-risk-measure-engine-plugs-in)
 5. [The content store: user content every node reaches](#5-the-content-store-user-content-every-node-reaches)
     - [5.1 The problem](#51-the-problem)
     - [5.2 The interface](#52-the-interface)
@@ -134,8 +134,8 @@ and the per-store documents; risk measure's intake is the parallel lake loader (
 10. [The parallel lake loader (lake-load)](#10-the-parallel-lake-loader-lake-load)
 11. [Arrow Flight: Drishti's data to any client](#11-arrow-flight-drishtis-data-to-any-client)
 12. [Computed and derived attributes](#12-computed-and-derived-attributes)
-13. [risk measure sharding: how it is built](#13-var-sharding-how-it-is-built)
-14. [risk measure sharding for operators](#14-var-sharding-for-operators)
+13. [risk measure sharding: how it is built](#13-risk-measure-sharding-how-it-is-built)
+14. [risk measure sharding for operators](#14-risk-measure-sharding-for-operators)
 
 ## 1. Live updates
 
@@ -3785,7 +3785,7 @@ the packs follow and the mechanisms that apply it; the open steps (the engines s
 |---|---|---|---|---|
 | **Fundamental** | a fact delivered by a source system or an upstream engine at the grain that engine owns; not reproducible from anything Drishti holds | source systems, upstream pricing and simulation engines | **yes**, with a contract | a trade's `MTM`, a CSA's thresholds, a collateral holding, a limit amount, an exposure path, a P&L vector |
 | **Derived** | a deterministic function of fields Drishti holds: a sum, count, max, difference, ratio or pick; no model, no parameters beyond a filter | Drishti, from configuration: a Sutra expression (one document) or a derived kind (across documents) | **no** | a grouping's net MtM = Σ trade MtM; utilisation = used ÷ limit; held collateral = Σ holdings' values |
-| **Computed** | needs an engine: scenarios, paths, quantiles, correlations, regulatory parameter tables, any scope, any date, what-if, per-reader entitlements | the engines (reactive connectors, Java or Python) | **no** (only as an immutable capture or a published official result) | Risk measure, ES, EE, exposure profile, exposure profile, standardised exposure method EAD, margin model IM, the regulatory capital charge, valuation adjustment |
+| **Computed** | needs an engine: scenarios, paths, quantiles, correlations, regulatory parameter tables, any scope, any date, what-if, per-reader entitlements | the engines (reactive connectors, Java or Python) | **no** (only as an immutable capture or a published official result) | Risk measure, ES, EE, exposure profile, standardised exposure method EAD, margin model IM, the regulatory capital charge, valuation adjustment |
 
 The contracts' four data kinds ([contracts README section 3](../contracts/README.md#3-four-kinds-of-data)) map onto these: fundamental
 and input are fundamental; Drishti-owned covers Drishti's derived records (positions) and definitions kept in Drishti (the system baskets, people's baskets);
@@ -3877,7 +3877,7 @@ rows over the Drishti\*net members so each holds and reads from the lake only it
 adding a fourth member moves only about a quarter of the rows. It is **off by default** (no `sharding:` block in the markets-pack pack and
 no `drishti.var.sharding.enabled`: every server holds whole dates). What a risk measure user sees of it is
 VAR_GUIDE.md section 28; running it is
-[section 14](#14-var-sharding-for-operators).
+[section 14](#14-risk-measure-sharding-for-operators).
 
 ```
               lake (Delta or Iceberg): result-vector, scenario-values, ... (every member reads the same tables)
@@ -4004,7 +4004,7 @@ sorted lake loader's per-file key ranges (today the first key column's statistic
 
 ## 14. Risk measure sharding for operators
 
-Everything an operator does with risk measure sharding; how it works is [section 13](#13-var-sharding-how-it-is-built). Every key below, with its
+Everything an operator does with risk measure sharding; how it works is [section 13](#13-risk-measure-sharding-how-it-is-built). Every key below, with its
 default and environment variable, is in [CONFIGURATION.md](../admin/CONFIGURATION.md).
 
 **Switch it on.** In the markets-pack pack (no block: off):

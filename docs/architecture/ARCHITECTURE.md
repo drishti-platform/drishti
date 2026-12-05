@@ -1094,7 +1094,7 @@ hot file with sharding, is kept for the few measures that cannot do without it.
 | A figure per entity derived from its inputs | **Computed (derived) kinds**, computed on demand, never stored ([DATA_ARCHITECTURE.md section 12](DATA_ARCHITECTURE.md#12-computed-and-derived-attributes)) | NSMTM, CPMTM, SSPNL, the Checks panels |
 | Heavy or non-linear models per request | **Python compute workers**, Arrow in and out ([NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md)) | pricing, Monte Carlo, what-ifs |
 | Aggregates for dashboards and reports | **The BI engine**: rollups and caches ([ARCHITECTURE.md §28](#28-business-intelligence-on-the-table-layer)) | desk reports, live exposure reports |
-| Large vectors per position, re-aggregated over any scope, interactively, beyond one server | **The hot file and sharding** ([DATA_ARCHITECTURE.md section 13](DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)) | Risk measure |
+| Large vectors per position, re-aggregated over any scope, interactively, beyond one server | **The hot file and sharding** ([DATA_ARCHITECTURE.md section 13](DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built)) | Risk measure |
 
 **The mechanism check.** A measure uses the hot file and sharding only if **all four** hold, answered with sizes at bank scale in its
 design document before anything is built:
@@ -1107,7 +1107,7 @@ design document before anything is built:
 
 If all four hold, the measure plugs into the measure-agnostic machinery: it brings a `ShardedMeasure<P>` (its name, key order, bytes per
 row, partial type and how two partials combine) and reuses the shard map, ownership, replicas, handover and scatter-gather
-([DATA_ARCHITECTURE.md section 13](DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)). If not, it uses one of the lighter mechanisms. Likely future users of the
+([DATA_ARCHITECTURE.md section 13](DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built)). If not, it uses one of the lighter mechanisms. Likely future users of the
 heavy one: exposure paths (sharded by grouping), stress P&L across hundreds of scenarios, regulatory capital internal-model ES and DRC simulations,
 climate scenario losses per position.
 
@@ -1130,7 +1130,7 @@ A hot file is a **copy** of lake data made for speed, so it must never be used a
 
 **Without a signal** (a table changed by hand, a loader that skipped its last step), the connectors see the new table version within
 `refresh-seconds` (10 s) and BI on its next query; an **engine's open date** notices it too, through the **version watch**
-(O9): on a request, at most every `drishti.var.version-check` (30 s; exposure's `drishti.counterparty-exposure.exposure.version-check`) the date's lake
+(O9): on a request, at most every `drishti.var.version-check` (30 s; exposure's `drishti.<engine>.<setting>`) the date's lake
 version is compared with the one it was loaded from; when it moved, the date is reloaded in the background and swapped in, and the
 answers meanwhile carry the warning "the lake's data of D changed at T; a new version is loading". A risk measure date with an intraday layer is
 left to its signal. Staleness without a signal is so bounded by the interval plus a load; the signal still makes the change visible at
@@ -1662,7 +1662,7 @@ sparse map, added in shard order); finish, the regulatory formula (bucket K_b, t
 each cell's own sums. They need those engines on.
 
 **Designed, not built.** The **counterparty exposure provider**: state per grouping, the path matrix of MtMs netted and collateralised per grouping
-first (non-linear), then summed across groupings per cell; finish EE, exposure profile, exposure profile quantiles, EEPE; EAD from standardised exposure method's formula provider; a
+first (non-linear), then summed across groupings per cell; finish EE, exposure profile quantiles, EEPE; EAD from standardised exposure method's formula provider; a
 grouping never split across shards (with the counterparty engines; the counterparty exposure cube preset waits for it). An **external distributed SQL
 backend** (Trino, StarRocks or ClickHouse) as a provider, for interactive views over tens of terabytes by many people at once: the tabular
 compiler would emit its dialect and its answers come back as mergeable states; parked unless the benchmark shows common views over five
@@ -1739,7 +1739,7 @@ a slow node's files are re-assigned (hedged) to an idle node holding the same da
 answer wins (both equal by construction). On shared storage files are assigned by hashing the file path over the nodes that run the
 `pivot` engine, so caches stay warm; node-owned data (risk measure shards, a pack bound to a node, memory-only tables) is computed by its owner and
 only partial states move; a small table runs on one node. One request per node carries all of a view's cell keys. The ordered combine is
-the one risk measure sharding uses ([DATA_ARCHITECTURE.md, risk measure sharding](DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)), lifted into the
+the one risk measure sharding uses ([DATA_ARCHITECTURE.md, risk measure sharding](DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built)), lifted into the
 core for every provider (`OrderedMerge`, `PartialCodec`, `PartialGather`).
 
 **Read less.** Only the plan's columns are read (Parquet is columnar); partition pruning and statistics skipping use Delta's per-file
@@ -1944,7 +1944,7 @@ the site's engine file, the jar copy, `application.yaml` (no engine keys). `dris
 presets (`EditionEnvironmentPostProcessor`) sit above the engine files.
 
 **Switch and source** (`EngineSwitches`) reads Spring's own property sources in order and reports which one decided each switch. The keys
-`drishti.var.enabled`, `drishti.counterparty-exposure.exposure.enabled`, `drishti.regulatory-capital.enabled`, `drishti.margin-model.enabled` and `drishti.pivot.enabled`, set above
+`drishti.var.enabled`, `drishti.<engine>.<setting>` and `drishti.pivot.enabled`, set above
 the shipped files, stop the start (the refusal names the key to use). Each lens's `config/distributions/kernel.yaml `features:`` entry names the engine switch
 (`var: { server: [drishti.engines.<engine>.enabled] }`).
 
@@ -3239,7 +3239,7 @@ do. A second site is a separate cluster, never one cluster over a WAN.
 ### 32.11 Exposure sharding (design, not built)
 
 Exposure runs on one server today. The design reuses `ShardMap`, `ShardOwners`, `ShardHandover`, `ShardMembership` and `ShardPeers` under a
-digest service of its own (`exp-shards`), behind `drishti.counterparty-exposure.exposure.sharding.enabled`:
+digest service of its own (`exp-shards`), behind `drishti.<engine>.<setting>`:
 
 - **Key** `[COUNTERPARTY, NETTING_SET]`, no group prefix: a grouping is never split, a counterparty's sets sit together.
 - **Sharded:** per set the V, E and N matrices (float32, `VMAT`, `EMAT`, `NMAT`) and the load itself, each owner streaming only its sets'

@@ -44,7 +44,7 @@ Its users sit **near the desks**: they know the books, talk to the traders every
 | Persona | Accountable for | What they need from the lens |
 |---|---|---|
 | **Business-aligned market risk manager** (rates, FX, credit, equities, commodities) | The risk measure of the businesses they cover: right, explained, within limits; the first explanation of a move or a breach | Risk measure and ES of any scope, bank to trade; why it moved; limit use by node; the driving scenarios; backtesting; intraday risk measure after a large trade |
-| **Counterparty credit risk officer** | Exposure against credit limits; pre-trade approval; collateral and netting assumptions | EE, exposure profile, exposure profile per grouping, counterparty and group; the pre-trade check; the trades that drive a peak |
+| **Counterparty credit risk officer** | Exposure against credit limits; pre-trade approval; collateral and netting assumptions | EE, exposure profile per grouping, counterparty and group; the pre-trade check; the trades that drive a peak |
 | **Risk analyst, risk reporting** | The daily numbers, their reproducibility, the official records, the reports | Official records, captures, BI over them |
 | *Also:* a **quant** or **model validator** | Methodology evidence | Scenario windows, confidences, decomposition, reproducibility |
 
@@ -100,7 +100,7 @@ The same rules apply to every lens section below.
 
 #### 1.3.2 RL4: why it moved, on the Risk desk
 
-The risk measure change explanation (RO1, [section 5.3.1](#531-ro1-var-change-explanation)) is built as the risk measure figure's Explain
+The risk measure change explanation (RO1, [section 5.3.1](#531-ro1-risk-measure-change-explanation)) is built as the risk measure figure's Explain
 (VAR_GUIDE section 3.11). The Risk lens is where a business risk
 manager first needs it: a **Why risk measure moved** card on the Risk desk (the bank, with a switch to any desk; a waterfall, each bar opening its
 contributors) and a **Why it moved** action on every node of the Risk map. Test: the bars add to the change to the cent on every demo node.
@@ -162,10 +162,10 @@ lens menus shared by the four built lenses under [`mockups/menus/`](../lenses/mo
 |---|---|---:|---:|---:|
 | [Risk landings](#141-the-risk-landings-risk-landinghtml) (A Risk desk, B Command first, C Risk map) | all three; A the default | 14 | 6 | 1 |
 | [Scenario matrix](#142-the-scenario-matrix-scenario-matrix-bhtml) | option B (matrix with a chart of the selected scenario) | 14 | 0 | 0 |
-| [risk measure horizon picker](#143-the-var-horizon-picker-var-horizon-pickerhtml) | the one design shown | 11 | 2 | 1 |
+| [risk measure horizon picker](#143-the-risk-measure-horizon-picker-var-horizon-pickerhtml) | the one design shown | 11 | 2 | 1 |
 | [Lens menus (LX1)](#144-the-lens-menus-lx1) | A, subject menus in the bar | 4 | 0 | 0 |
-| [risk measure screen layout](#145-the-var-screens-layout-var-layoutahtml) | A | 6 | 0 | 0 (2 folded) |
-| [risk measure page and Why it moved](#146-the-var-page-and-why-it-moved-varvar-pagehtml-varwhy-it-movedhtml) | the one design; Why it moved layout A | 13 | 1 | 0 |
+| [risk measure screen layout](#145-the-risk-measure-screens-layout-var-layoutahtml) | A | 6 | 0 | 0 (2 folded) |
+| [risk measure page and Why it moved](#146-the-risk-measure-page-and-why-it-moved-varvar-pagehtml-varwhy-it-movedhtml) | the one design; Why it moved layout A | 13 | 1 | 0 |
 
 #### 1.4.1 The Risk landings (`risk-landing.html`)
 
@@ -775,9 +775,9 @@ rank today and the risk measure without it). A monthly methodology task and BI r
 
 The **Since** column of the mock-up: the first date of the unbroken run of daily quality records holding the same exception (after ML7).
 
-#### 3.3.12 risk measure at stake, jumps and two sources: the build design
+#### 3.3.12 Risk measure at stake, jumps and two sources: the build design
 
-ML1's at-stake step, ML2, ML3 and ML11 as one build on the Quality landing. Mock-ups: [section 3.4.3](#343-quality-with-var-at-stake-jumps-and-two-sources-market-checks).
+ML1's at-stake step, ML2, ML3 and ML11 as one build on the Quality landing. Mock-ups: [section 3.4.3](#343-quality-with-risk-measure-at-stake-jumps-and-two-sources-market-checks).
 
 **What it shows.** Tiles **Critical**, **Warnings**, **Clean**, **risk measure at stake** (in place of today's note) and **Two sources**; the
 exceptions worst first with **Since**, **Used by**, **MtM at stake** and **Component risk measure at stake**; the opened exception's evidence (moves
@@ -885,7 +885,7 @@ The mock-ups follow [the mock-up rules](#mock-ups); the lens menus mock-up (LX1)
 |---|---|---:|---:|---:|
 | [Market landings](#341-the-market-landings-market-landinghtml) (A Market desk, B Explorer, C Quality) | all three: A the default, B and C behind the landing switch; C with the checks the data supports | 16 | 3 | 2 |
 | [Lens menus (LX1)](#342-the-lens-menus-in-market-lx1) | A, subject menus in the bar | 6 | 0 | 0 |
-| [Quality with risk measure at stake, jumps and two sources](#343-quality-with-var-at-stake-jumps-and-two-sources-market-checks) | one screen: A the default view, B and C views on it | 0 | 2 | 11 |
+| [Quality with risk measure at stake, jumps and two sources](#343-quality-with-risk-measure-at-stake-jumps-and-two-sources-market-checks) | one screen: A the default view, B and C views on it | 0 | 2 | 11 |
 
 #### 3.4.1 The Market landings (`market-landing.html`)
 
@@ -953,7 +953,7 @@ Self-contained HTML, dark by default, light with `#light`; the screenshot is tak
 guides' figure; the exceptions are crafted (the demo is clean). **Decided:** one screen, A the default view, B and C views on it
 (**Exceptions · Impact · Checks**). A completes the Quality landing already chosen and built, filling its two empty places and adding the
 two checks to the same list: one place that answers *what needs me now and what does it cost*. Design:
-[section 3.3.12](#3312-var-at-stake-jumps-and-two-sources-the-build-design).
+[section 3.3.12](#3312-risk-measure-at-stake-jumps-and-two-sources-the-build-design).
 
 | # | Panel | Contents on the mock-up | Data, API or contract | Status |
 |---|---|---|---|---|
@@ -1259,7 +1259,7 @@ The guide is the reference for the states, the steps, the drivers, the three vie
 address as `view=` and in the person's settings), the panel kinds, the workbook, the settings, the API (`GET
 /api/v1/explain?kind=var&part=why`), the CLI (`drishti.py var explain`) and the command `VAR EXPLAIN <scope>`:
 VAR_GUIDE section 3.11. Mock-ups and checklist:
-[5.4.1](#541-ro1-var-change-explanation-checklist).
+[5.4.1](#541-ro1-risk-measure-change-explanation-checklist).
 
 **Decided:** one screen, Waterfall the default view, Matrix and Sentences as views of the same answer; the default sequence above; the
 Shapley variant on request only, never official; two window lines by default; amendments as their own step where the feed marks them; any
@@ -1574,7 +1574,7 @@ with the parallel Java loader. Scenario PVs of the same positions are 20 GB or m
 
 **Computed from it** (on demand, never stored): sums by any scope and bucket; utilisation against sensitivity limits and ladders (RO4);
 concentration of risk (RO8); RO1's factor overlay; hedge suggestions for a breached bucket through the what-if (later); regulatory capital SA
-(regulatory-capital_SA_GUIDE.md); stress by sensitivities (RO9).
+(the regulatory capital guide); stress by sensitivities (RO9).
 
 ### 5.4 Mock-ups and build checklist
 
@@ -1598,7 +1598,7 @@ illustrative and each footer says which.
 
 Open option A. The waterfall answers *why did this number move* in one look, so it opens
 first; B's bridge is the sweep across the hierarchy; C's sentences are the phone's and the brief's form. Design:
-[5.3.1](#531-ro1-var-change-explanation).
+[5.3.1](#531-ro1-risk-measure-change-explanation).
 
 | # | Panel | Contents on the mock-up | Data or API | Status |
 |---|---|---|---|---|
@@ -1607,12 +1607,12 @@ first; B's bridge is the sweep across the hierarchy; C's sentences are the phone
 | E3 | Tab | *Why it moved* beside the risk measure page's tabs, standard panel kinds | the risk measure page | **Built** |
 | E3a | View switch | **Waterfall · Matrix · Sentences**, Waterfall the default | `view=`; the person's settings | **Built** |
 | E4 | Waterfall | Risk measure 09-29, the steps, risk measure 09-30; up orange, down blue; the order said under it; a bar opens its contributors | the steps | **Built** (a step opens its drivers from the Steps table) |
-| E5 | States | S0 to S7 (S7′ for amendments) with trades, vectors, days, hierarchy, risk measure, risk measure scenario, step; Σ = the change | the states | **Built** |
+| E5 | States | S0 to S7 (S7′ for amendments) with trades, vectors, days, hierarchy, risk measure scenario, step; Σ = the change | the states | **Built** |
 | E6 | Market contributors | each desk's component risk measure change S4 → S5, share; Σ = the step | component risk measure in both states | **Built** (each child or book; the drill to positions is the page's own) |
 | E7 | Trades out | count by reason; top 5 by incremental risk measure; *the others and the interaction* | `result-vector` / `scenario-values` status | **Built** |
 | E8 | Window | the day dropped and the day added with ranks and effects | the scenario sets | **Built** |
 | E9 | Order-free view | each desk's component today less yesterday; Σ = the change | component risk measure on both dates | **Built** |
-| E10 | Risk-factor overlay | Σ sensitivity × move by factor with its residual | `position-input`, `market-move` | **Not built**: needs each factor's move by date ([5.3.1](#531-ro1-var-change-explanation)); the screen says so |
+| E10 | Risk-factor overlay | Σ sensitivity × move by factor with its residual | `position-input`, `market-move` | **Not built**: needs each factor's move by date ([5.3.1](#531-ro1-risk-measure-change-explanation)); the screen says so |
 | E11 | Matrix view (B) | hierarchy down, steps across, risk measure before and after, change, limit use; a cell's contributors and sentence | the explanation per node | **Built** (a row opens its sentence and its steps) |
 | E12 | Sentences view (C) | the answer in sentences; sequence and Shapley side by side | `method=shapley` | **Partly built**: the Shapley column says planned |
 | E13 | Phone | the answer (must), steps as bars (glance), contributors (more), *Open on desktop* | the same API | **Built** |
@@ -1756,7 +1756,7 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#6-cube-l
 | **Market risk manager near the desks** | morning risk measure by desk × risk class, the tail scenarios, DV01 ladders against limits, what changed | `cube` in the Risk lens ([section 1](../architecture/LENSES.md#1-risk-lens)) |
 | **Second-line oversight** | bank-wide pivots, limit use of every kind, why risk measure moved, data trust | the cube is the explorer of the proposed Oversight lens ([section 5](../architecture/LENSES.md#5-oversight-lens)) |
 | **Desk head and trader** | my books by product and currency, my risk measure contribution, what a trade does | `cube` on the desk's scope ([section 2](../architecture/LENSES.md#2-trading-lens)) |
-| **Regulatory capital team** | Regulatory capital SA by risk class and correlation scenario; IMA ES by liquidity horizon, PLA and backtesting by desk | `sbm()` in the cube and the MEASURE screen (regulatory-capital_SA_GUIDE.md); IMA proposed (MC8 to MC10) |
+| **Regulatory capital team** | Regulatory capital SA by risk class and correlation scenario; IMA ES by liquidity horizon, PLA and backtesting by desk | `sbm()` in the cube and the MEASURE screen (the regulatory capital guide); IMA proposed (MC8 to MC10) |
 | **Product control** | actual and hypothetical P&L against the risk-theoretical P&L | `desk-pnl` loaded (REGULATORY_VAR_REPORTING.md); PLA proposed (MC10) |
 | **Model validation** | the scenario set, proxies, NMRF, PLA statistics, the provenance of every number | provenance per cell built; NMRF and PLA proposed |
 
@@ -1778,16 +1778,16 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#6-cube-l
 
 | Row | What | Status |
 |---|---|---|
-| MC1 | Position sensitivities in the lake: contract, loader, factor dictionary, bucket grids, sums | **Built** (regulatory-capital_SA_GUIDE.md section 3); bucket grids are the cube's configuration (`drishti.cube.mr.grids`), not a separate `sensitivity-buckets.yaml` |
+| MC1 | Position sensitivities in the lake: contract, loader, factor dictionary, bucket grids, sums | **Built** (the regulatory capital guide section 3); bucket grids are the cube's configuration (`drishti.cube.mr.grids`), not a separate `sensitivity-buckets.yaml` |
 | MC2 | The cube core | **Built** as the pivot engine and the risk measure provider; streaming patches, corrections and the Power Query endpoint open ([6.5](#65-the-shared-cube-core-mr-and-counterparty-exposure)) |
 | MC3 | Ladders and the factor heat map | **Partly built**: the DV01 ladder (two grids) and the DV01 heat map; CS01 and vega heat maps, concentration, limits from the limit table open ([6.3.3](#633-mc3-and-mc4-the-remaining-visuals)) |
 | MC4 | Cube visuals | **Partly built**: sparklines, waterfall, histograms, slider, provenance; in-cell limit bars, hover popover, histogram interactions open |
-| MC5 to MC7 | Regulatory capital SA: SBM, DRC, RRAO | **Built** in the standardised-capital method engine (regulatory-capital_SA_GUIDE.md); the cube offers `sbm()` per cell; DRC and RRAO per cell not offered |
+| MC5 to MC7 | Regulatory capital SA: SBM, DRC, RRAO | **Built** in the standardised-capital method engine (the regulatory capital guide); the cube offers `sbm()` per cell; DRC and RRAO per cell not offered |
 | MC8 to MC10 | Regulatory capital IMA: ES by liquidity horizon, NMRF and SES, PLA and backtesting by desk | proposed ([6.3.8](#638-mc8-to-mc10-regulatory-capital-ima)) |
 | MC11 | Corrections in the cube | proposed, unscheduled ([6.3.6](#636-mc11-corrections-in-the-cube)) |
 | MC12 | Explain the move | **Partly built**: exact steps built; the factor overlay proposed ([6.3.4](#634-mc12-the-factor-overlay-of-explain)) |
 | MC13 | Pre-trade pricing (shared with CC12) | proposed ([6.3.7](#637-mc13-pre-trade-pricing-of-new-terms)) |
-| — | Per-class vectors | proposed ([6.3.2](#632-per-class-vectors-var-by-risk-class)) |
+| — | Per-class vectors | proposed ([6.3.2](#632-per-class-vectors-risk-measure-by-risk-class)) |
 | — | The cube's playground and formula workbook | proposed (the risk measure statistic of a cell opens in `PLAY VAR <scope>` today) |
 
 #### 6.3.1 Measure classes still to serve in the cube
@@ -1930,11 +1930,11 @@ is the benchmark. Its public claims are marketing and award material, not techni
 | Risk | Mitigation |
 |---|---|
 | IMA vectors are the bank's to produce | accept desk-level vectors; synthetic subsets in the demo; "no subsets delivered" per desk, never a substitute |
-| Margin model parameters are licensed by master agreement | the client loads its own licensed file; none shipped (margin-model_GUIDE.md section 4) |
-| Regulatory capital parameters differ by jurisdiction | parameters as configuration, BCBS first (regulatory-capital_SA_GUIDE.md section 12) |
+| Margin model parameters are licensed by master agreement | the client loads its own licensed file; none shipped (the margin model guide section 4) |
+| Regulatory capital parameters differ by jurisdiction | parameters as configuration, BCBS first (the regulatory capital guide section 12) |
 | Sensitivities and vectors from different runs | the consistency check of [D8](#6610-d8-position-input-sens-existing); the same `BATCH_ID` family |
 | Views of thousands of scopes | the cell budget, batched requests, busy protection |
-| Regulatory desks differ from management desks | `regulatory-capital_DESK` on trades and vectors; the regulatory hierarchy configured |
+| Regulatory desks differ from management desks | `REGULATORY_CAPITAL_DESK` on trades and vectors; the regulatory hierarchy configured |
 | Corrections misused to hide losses | four eyes, reasons, expiry, markers, the official run's list; breaches unaffected unless approved |
 | Over-claiming against FIS | only claims shown in the demo |
 
@@ -1955,7 +1955,7 @@ seen only in aggregate shows the aggregate and says drill is not allowed); **sta
 
 #### 6.4.1 A: the landing (pivot first)
 
-![MR Cube, layout A: the landing, pivot first](../lenses/mockups/cube/A.png)
+![MR Cube, layout A: the landing, pivot first](../lenses/mockups/mr-cube/A.png)
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -1970,7 +1970,7 @@ seen only in aggregate shows the aggregate and says drill is not allowed); **sta
 
 #### 6.4.2 B: tail and attribution (tab)
 
-![MR Cube, tab B: tail and attribution](../lenses/mockups/cube/B.png)
+![MR Cube, tab B: tail and attribution](../lenses/mockups/mr-cube/B.png)
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -1981,7 +1981,7 @@ seen only in aggregate shows the aggregate and says drill is not allowed); **sta
 
 #### 6.4.3 C: sensitivities and what-if (tab)
 
-![MR Cube, tab C: sensitivities and what-if](../lenses/mockups/cube/C.png)
+![MR Cube, tab C: sensitivities and what-if](../lenses/mockups/mr-cube/C.png)
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -2141,7 +2141,7 @@ input is the bank's**; the demo's synthetic data is labelled as such.
 
 | # | Dataset | Needed by | Contract | Status |
 |---|---|---|---|---|
-| 1 | Trades | dimensions, drill to the trade; `regulatory-capital_DESK`, `RRAO_CLASS` | [D1](#663-d1-trade-trd-existing-read-as-dimensions) | existing; extension proposed |
+| 1 | Trades | dimensions, drill to the trade; `REGULATORY_CAPITAL_DESK`, `RRAO_CLASS` | [D1](#663-d1-trade-trd-existing-read-as-dimensions) | existing; extension proposed |
 | 2 | Positions | the position grain; market value | [D2](#664-d2-position-pos-existing-derived-by-drishti) | existing |
 | 3 | Scenario P&L vectors, scenario PVs, FX scenarios | Risk measure, ES, components, histogram, explain | [D3](#665-d3-result-vector-scenario-values-fx-scenario-existing-extended) | existing; per-class vectors proposed |
 | 4 | Scenario sets, the stress set | scenario days; Normal / Stressed | [D4](#666-d4-scenario-set-sset-existing-extended) | existing; `PURPOSE` proposed |
@@ -2151,7 +2151,7 @@ input is the bank's**; the demo's synthetic data is labelled as such.
 | 8 | FX rates | the reporting currency | [D3](#665-d3-result-vector-scenario-values-fx-scenario-existing-extended) | existing |
 | 9 | Position sensitivities | ladder, heat map, SBM, overlay, margin model | [D8](#6610-d8-position-input-sens-existing) | existing |
 | 10 | Factor dictionary and bucket grids | factor parts, grids, liquidity horizons | [D9](#6611-d9-the-factor-dictionary-risk-factor-and-the-bucket-grids) | existing; RFET fields proposed |
-| 11 | Regulatory capital parameters | SBM, DRC, RRAO | configuration (regulatory-capital_SA_GUIDE.md section 12) | existing |
+| 11 | Regulatory capital parameters | SBM, DRC, RRAO | configuration (the regulatory capital guide section 12) | existing |
 | 12 | Issuers and ratings | heat map by issuer, DRC credit quality | existing core and market-data kinds | existing |
 | 13 | Calendars | business days for the slider and windows | `calendar` | existing |
 | 14 | IMA P&L vectors | ES by liquidity horizon | [D10](#6612-d10-ima-result-vector-new) | proposed |
@@ -2191,7 +2191,7 @@ the sparklines and explain; the sensitivities and factor dictionary light up tab
 One row per trade per date, key `TRADE_ID` (contract); about 10M trades, 3 KB each as
 JSON with legs and events (3 GB of Parquet a day). The cube reads identity and version, status (the one live rule), product fields,
 placement (`LEGAL_ENTITY`, `PORTFOLIO`, `TT_BOOK`, `TRADER_ID`), `COUNTERPARTY` (the counterparty exposure cube's link), terms for what-if, dates and legs.
-**Proposed optional fields:** `regulatory-capital_DESK` (the regulatory desk, often not the management desk; unknown is a warning per source),
+**Proposed optional fields:** `REGULATORY_CAPITAL_DESK` (the regulatory desk, often not the management desk; unknown is a warning per source),
 `RRAO_CLASS` (`EXOTIC`, `OTHER_RESIDUAL`; outside the list refused), `IMA_ELIGIBLE`, `HEDGE_DESIGNATION`.
 
 #### 6.6.4 D2 `position` (POS): existing, derived by Drishti
@@ -2208,8 +2208,8 @@ VAR_GUIDE section 20.3). About 20 GB of JSON a day at 2.3M; 4.7 GB float32 hot, 
 
 | Proposed field | Type | Meaning |
 |---|---|---|
-| `RISK_CLASS_VECTORS` | record list (`RISK_CLASS`, `PNL`) | the vector split by regulatory capital risk class from partial revaluations; residual reported ([6.3.2](#632-per-class-vectors-var-by-risk-class)) |
-| `regulatory-capital_DESK` | id | the regulatory desk |
+| `RISK_CLASS_VECTORS` | record list (`RISK_CLASS`, `PNL`) | the vector split by regulatory capital risk class from partial revaluations; residual reported ([6.3.2](#632-per-class-vectors-risk-measure-by-risk-class)) |
+| `REGULATORY_CAPITAL_DESK` | id | the regulatory desk |
 | `PROXY_REASON` | text | why `STATUS` is `proxied` (`NO_HISTORY`, `PROXY_CURVE`, `STALE_DATA`); counted on the data-trust card |
 
 #### 6.6.6 D4 `scenario-set` (SSET): existing, extended
@@ -2238,7 +2238,7 @@ LIM.md section 3.2 proposes. What every measure adds (no contract file yet):
 
 | Field | Meaning |
 |---|---|
-| `MEASURE` (values) | `VAR`, `stressed-risk-measure`, `ES`, `STR`, `DV01`, `CS01`, `VEGA`, `FX_DELTA`, `EQ_DELTA`, `CM_DELTA`, `NOTIONAL`, `POSITION`, `STOP_LOSS`, `regulatory-capital_SA`, `IMA_ES` |
+| `MEASURE` (values) | `VAR`, `stressed-risk-measure`, `ES`, `STR`, `DV01`, `CS01`, `VEGA`, `FX_DELTA`, `EQ_DELTA`, `CM_DELTA`, `NOTIONAL`, `POSITION`, `STOP_LOSS`, `REGULATORY_CAPITAL_SA`, `IMA_ES` |
 | `GRID`, `BUCKET` | the bucket grid and bucket (`BANK-IR-TENOR`, `USD/5-10Y`) |
 | `HORIZON`, `CONFIDENCE` | the lens the limit is set for |
 | `LIMIT_LONG`, `LIMIT_SHORT`, `CURRENCY` | two sides for sensitivities (`LOWER`, `UPPER`); a risk measure limit uses `LIMIT_LONG` |
@@ -2257,8 +2257,8 @@ dictionary's `MARKET_DATA_REF`), so the overlay reads each factor's move and QLR
 #### 6.6.10 D8 `position-input` (SENS): existing
 
 **Built** (contract,
-Regulatory capital_SA_GUIDE.md section 3): one record per position or trade, date
-and batch, key `SENSITIVITY_ID`, the run fields as the vectors, placement (with `regulatory-capital_DESK`) and a sparse `SENSITIVITIES[]` list
+the regulatory capital guide section 3): one record per position or trade, date
+and batch, key `SENSITIVITY_ID`, the run fields as the vectors, placement (with `REGULATORY_CAPITAL_DESK`) and a sparse `SENSITIVITIES[]` list
 (regulatory-capital.md section 3.2). One table feeds regulatory capital SA, margin model, the cube and sensitivity
 stress. Sizes: 23M to 115M elements a day (10 to 50 factors a position), 0.3 to 1.7 GB of Parquet a day, 0.5 to 3 TB over seven years.
 **Proposed:** the **consistency check**: for a sample of positions, the first-order P&L Σ sensitivity × factor move of each scenario
@@ -2280,7 +2280,7 @@ in years, a gap or overlap refused). **Proposed for IMA:** `RFET_OBSERVATIONS_12
 
 IMA's ES needs each desk's P&L under **subsets of risk factors** (each liquidity-horizon level, full and reduced set, current and
 stressed period, unconstrained and per risk class), which only the pricer can produce. One row per position (or trade), date, scenario set
-and subset, key `IMA-<POSITION_ID or TRADE_ID>-<SCENARIO_SET_ID>-<SUBSET>`; fields `regulatory-capital_DESK`, `CALIBRATION` (`FULL_CURRENT`,
+and subset, key `IMA-<POSITION_ID or TRADE_ID>-<SCENARIO_SET_ID>-<SUBSET>`; fields `REGULATORY_CAPITAL_DESK`, `CALIBRATION` (`FULL_CURRENT`,
 `REDUCED_CURRENT`, `REDUCED_STRESSED`), `LH_LEVEL` (10 to 120), `RISK_CLASS` (`ALL` or one class), `PNL` (250 values), status and run
 fields. At most 90 vectors a position, about 10 to 20 in practice: about **35 GB** a date in float32, only for IMA-approved desks.
 Validation: every subset the desk needs present or its ES refused with the missing subsets named; level 10 `ALL` of `FULL_CURRENT` checked
@@ -2304,7 +2304,7 @@ revaluation P&L per scenario (1M trades × 50 scenarios: 50M rows, about 600 MB 
 
 **Built** as inputs of the standardised-capital method engine (contract;
 Regulatory capital.md section 3.3;
-Regulatory capital_SA_GUIDE.md sections 5 and 6). The cube will read them for DRC and RRAO per
+the regulatory capital guide sections 5 and 6). The cube will read them for DRC and RRAO per
 cell ([6.3.1](#631-measure-classes-still-to-serve-in-the-cube)).
 
 #### 6.6.16 D14 `cube-correction`: new, Drishti-owned
@@ -2338,7 +2338,7 @@ Not created yet (mnemonics are placeholders, checked against every pack's at bui
 (failed rows counted); the scenario set and, for scenario PVs, the FX scenarios; placement columns; the management and legal hierarchies,
 limit letters and risk measure limits; the intraday file drop or Kafka topic with batch ids; sensitivities from the same run, in the naming
 standard or with a mapping; a limit catalogue for sensitivities; for the overlay, the curve points behind each factor; for regulatory capital SA the
-jurisdiction's parameters, DRC and RRAO inputs and `regulatory-capital_DESK`; for backtesting and PLA, the P&L by regulatory desk; for IMA the subsets,
+jurisdiction's parameters, DRC and RRAO inputs and `REGULATORY_CAPITAL_DESK`; for backtesting and PLA, the P&L by regulatory desk; for IMA the subsets,
 liquidity horizons, modellability and the approved stress period; retention, entitlements and reporting currencies agreed.
 
 ## 7. Counterparty exposure cube lens (proposals, designs and data)
@@ -2351,7 +2351,7 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#7-counte
 |---|---|---|
 | **Credit risk officer** | counterparty and group exposure against limits by tenor, headroom, excesses, annual reviews | the Exposure explorer in the Risk lens ([section 1](../architecture/LENSES.md#1-risk-lens)) |
 | **valuation adjustment desk (XVA)** | Valuation adjustment and its sensitivities by counterparty, hedges, valuation adjustment P&L, the pre-trade valuation adjustment charge | none (valuation adjustment stored, parked) |
-| **Collateral and margin operations** | margin calls, disputes, IM posted and held, margin model against the counterparty's number | the margin model screen (margin-model_GUIDE.md); calls stored |
+| **Collateral and margin operations** | margin calls, disputes, IM posted and held, margin model against the counterparty's number | the margin model screen (the margin model guide); calls stored |
 | **Regulatory capital** | Standardised exposure method EAD by grouping and asset class, IMM EEPE and alpha, BA-valuation-adjustment or SA-valuation-adjustment | IMM EAD informational; standardised exposure method stored |
 | **Trader, sales** | does this trade fit the counterparty's limit, what does it cost | the pre-trade check (`pre-trade`, [section 2](../architecture/LENSES.md#2-trading-lens)) |
 | **Second line** | concentration by group, sector, country; wrong-way risk; stressed exposure | the proposed Oversight lens ([section 5](../architecture/LENSES.md#5-oversight-lens)) |
@@ -2389,7 +2389,7 @@ What the lens answers today is in [LENSES.md](../architecture/LENSES.md#7-counte
 #### 7.3.1 CC1: the counterparty exposure pivot on the core
 
 **What:** the board, the treemap and the fan over the counterparty exposure provider; rows group, counterparty, legal entity, desk, rating, sector,
-country; columns tenor bucket or measure; measures EE, exposure profile, exposure profile, CE, limit use, headroom; each total the quantile of its own summed
+country; columns tenor bucket or measure; measures EE, exposure profile, CE, limit use, headroom; each total the quantile of its own summed
 matrix. Visuals: the **exposure profile and EE fan** (EE, exposure profile at q, the 5–95% and 25–75% path bands, the limit as a step line by tenor bucket, headroom
 shaded green, excess red, the peak marked; brush a time range for exposure profile over it); the **counterparty treemap** (area by exposure profile, peak exposure profile or CE,
 nested by group and counterparty, colour by rating band, a red edge over limit). Keys as the MR cube with `Q` (exposure profile confidence), `K`
@@ -2420,7 +2420,7 @@ standalone reading is the second. **Size:** M.
 hierarchy; a group's members' exposures **summed per path** before the quantile, against the group's own limit. Membership
 `connected(G) = kept(G) ∪ gleif(G) − excluded` (GRP.md); open decision, recommended: `connected` with approved
 exclusions, `kept` as the second reading. Exposure up the legal hierarchy is exact; up the desk hierarchy it is allocated (CC2). The
-**group tree** shows each node's peak exposure profile, exposure profile and limit use, GLEIF members marked apart from kept ones, excluded entities struck through
+**group tree** shows each node's peak exposure profile and limit use, GLEIF members marked apart from kept ones, excluded entities struck through
 with their reason; a GLEIF parent outside the kept group is offered, never added silently. **Data:**
 [C8](#7611-c8-the-legal-hierarchy-counterparty-counterparty-group-gleif). **Size:** M.
 
@@ -2482,17 +2482,17 @@ figures (supervisory duration, delta, maturity factor, add-ons, RC, multiplier, 
 
 #### 7.3.8 CC8: margin model in the cube
 
-**Built** in the margin model engine (margin-model_GUIDE.md): per grouping and regime from the shared sensitivities, master agreement's
+**Built** in the margin model engine (the margin model guide): per grouping and regime from the shared sensitivities, master agreement's
 licensed parameters loaded by the bank (none shipped), the playground, the comparison with the counterparty's number by risk class.
 **Proposed in the cube:** margin model pivots by risk class and product class across groupings (each cell sums sets, never risk classes of
 different CSAs), the IM trend from `im-history`, the dispute view. What the engine still lacks (incremental IM, CRIF export, line-level
-comparison) is in margin-model_GUIDE.md section 12.
+comparison) is in the margin model guide section 12.
 
 #### 7.3.9 CC9: wrong-way risk
 
 **Specific:** `wwr-flag` trades (a CDS on the counterparty or a member of its group, found from `saccr-trade.REFERENCE` against the GLEIF
 group) shown apart as their own grouping with jump-to-default exposure (CRE53). **General:** per counterparty and tenor
-`ρ(k) = corr_p( E(p,k), λ(p,k) )`; `valuation-adjustment_WWR = −LGD · Σ_k DF(t_k) · (1/P) Σ_p E(p,k) · ΔPD_p(k)`; `WWR_RATIO = valuation-adjustment_WWR / valuation-adjustment_independent`
+`ρ(k) = corr_p( E(p,k), λ(p,k) )`; `VALUATION_ADJUSTMENT_WWR = −LGD · Σ_k DF(t_k) · (1/P) Σ_p E(p,k) · ΔPD_p(k)`; `WWR_RATIO = VALUATION_ADJUSTMENT_WWR / valuation-adjustment_independent`
 (WWR.md); without credit paths, a Hull–White `λ = exp(a(k) + b·E)` calibrated to the survival curve. The **WWR
 scatter**: exposure profile against the correlation, size by valuation adjustment, specific names marked; brush a region to make a scope. **Data:**
 [C11, C12](#7614-c11-credit-path-and-c12-wwr-flag-new). **Size:** M.
@@ -2579,7 +2579,7 @@ flagged on every number it touched).
 
 #### 7.4.1 A: the landing (limit board)
 
-![counterparty exposure Cube, layout A: the landing, limit board](../lenses/mockups/counterparty-exposure-cube/A.png)
+![counterparty exposure Cube, layout A: the landing, limit board](../lenses/mockups/ccr-cube/A.png)
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -2593,7 +2593,7 @@ flagged on every number it touched).
 
 #### 7.4.2 B: the grouping drill (tab)
 
-![counterparty exposure Cube, tab B: grouping drill](../lenses/mockups/counterparty-exposure-cube/B.png)
+![counterparty exposure Cube, tab B: grouping drill](../lenses/mockups/ccr-cube/B.png)
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -2606,7 +2606,7 @@ flagged on every number it touched).
 
 #### 7.4.3 C: pre-trade and XVA (tab)
 
-![counterparty exposure Cube, tab C: pre-trade and XVA](../lenses/mockups/counterparty-exposure-cube/C.png)
+![counterparty exposure Cube, tab C: pre-trade and XVA](../lenses/mockups/ccr-cube/C.png)
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -2664,7 +2664,7 @@ together, so steps 1 to 3 run on one owner; the owner returns the **summed posit
 (as [6.5.11](#6511-cluster-execution-sharded-cube-views-bit-equal)). A group across owners is summed by the coordinator. Allocation needs a
 second round for exposure profile (the quantile paths), as contributions do today. Planned with CC14 = CD10.
 
-### 7.6 counterparty exposure data and contracts
+### 7.6 Counterparty exposure data and contracts
 
 The conventions and the shared contracts are [section 6.6](#66-data-and-contracts): `trade` ([D1](#663-d1-trade-trd-existing-read-as-dimensions)),
 the risk hierarchies ([D5](#667-d5-the-hierarchies-and-measure-limit-existing)) for allocation by desk, and `position-input`
@@ -2735,7 +2735,7 @@ date with `NETTING_SET`, `COUNTERPARTY`, `MTM` (USD, dirty, the bank's side); th
 #### 7.6.5 C2 `simulation-run` (XRUN): existing, extended
 
 One row per run and date (model, calibration `REAL_WORLD`, `RISK_NEUTRAL`, `STRESSED`, paths, seed, grid with look-back points).
-**Proposed:** `PURPOSE` (`exposure-profile`, `valuation-adjustment`, `IMM`, `STRESSED_IMM`, `STRESSED_valuation-adjustment`) so several runs a date are each read for their purpose;
+**Proposed:** `PURPOSE` (`exposure-profile`, `valuation-adjustment`, `IMM`, `STRESSED_IMM`, `STRESSED_VALUATION_ADJUSTMENT`) so several runs a date are each read for their purpose;
 `STRESS_PERIOD_START`, `STRESS_PERIOD_END`; `PARENT_RUN_ID`. Validation: one complete run per purpose and date; `valuation-adjustment` runs must be
 `RISK_NEUTRAL`; a cell names its run in its provenance.
 
@@ -2743,7 +2743,7 @@ One row per run and date (model, calibration `REAL_WORLD`, `RISK_NEUTRAL`, `STRE
 
 One row per trade, grid date and run, vector `MTM` (P values), sorted by `NETTING_SET` so files can be skipped by set; **0.4 TB** (G 50, P
 2,000) to **2 TB** (G 100, P 5,000) a date, the largest input of Drishti. **Proposed:** `CASHFLOW` (cash paid between grid dates),
-`regulatory-capital_DESK` (valuation adjustment desk hedges), `TRADE_VERSION`.
+`REGULATORY_CAPITAL_DESK` (valuation adjustment desk hedges), `TRADE_VERSION`.
 
 #### 7.6.7 C4 `grouping` and `agreement`: existing
 
@@ -2753,7 +2753,7 @@ type, governing law, close-out netting (grouping.md). The stored figures retire 
 #### 7.6.8 C5 `csa`: existing
 
 Thresholds and MTAs both ways, IA, frequency, `MPOR_DAYS`, `ELIGIBLE[]` with haircuts. **Proposed:** `ROUNDING` (amount and direction),
-`margin-model_VERSION`, `IM_REGIMES` (collect and post regulations; today read when the records carry them), `DISPUTE_THRESHOLD`. Validation: MPOR
+`MARGIN_MODEL_VERSION`, `IM_REGIMES` (collect and post regulations; today read when the records carry them), `DISPUTE_THRESHOLD`. Validation: MPOR
 + frequency − 1 against the run's look-back flagged `MPOR_MISMATCH`.
 
 #### 7.6.9 C6 `pledge-balance` and `collateral-holding`
@@ -2811,15 +2811,15 @@ The derived figures are never delivered (a guard test refuses them). About 1M ro
 
 #### 7.6.16 C14 margin model inputs: the shared sensitivities as CRIF
 
-**Built** (margin-model_GUIDE.md section 3;
-Margin model.md section 3.2): the same `position-input` records
+**Built** (the margin model guide section 3;
+the margin model contract section 3.2): the same `position-input` records
 as the MR cube, at trade grain for the grouping's trades, mapped to master agreement's CRIF through the factor dictionary (risk type, qualifier,
 bucket, labels); `margin-model-addon` and `crif-external` (the counterparty's CRIF and IM, compared, never computed from). The margin model risk weights and
 correlations are master agreement's licensed parameters: the bank loads its own.
 
 #### 7.6.17 C15 `valuation-adjustment-sensitivity`: new, for SA-valuation-adjustment
 
-`valuation-adjustment_SENS_ID` (`CVAS-<COUNTERPARTY>-<RISK_FACTOR>-<MEASURE>-<date>`), `COUNTERPARTY`, `NETTING_SET`, `RISK_FACTOR` (the factor
+`VALUATION_ADJUSTMENT_SENS_ID` (`CVAS-<COUNTERPARTY>-<RISK_FACTOR>-<MEASURE>-<date>`), `COUNTERPARTY`, `NETTING_SET`, `RISK_FACTOR` (the factor
 dictionary's name), `MEASURE` (`DELTA`, `VEGA`), `VALUE` (Δvaluation adjustment for the MAR50 shift), `HEDGE` (an eligible valuation adjustment hedge's own sensitivity),
 the risk-neutral run. From the XVA engine; 20,000 counterparties × 50 factors, about 1M rows. Spread sensitivities computed by Drishti;
 market-factor ones an input.
@@ -3144,10 +3144,10 @@ row. The retired example kinds `lcr`, `nsfr`, `liquidity-stress` map one to one.
 #### 8.5.4 CAPP: capital-position
 
 New, input from finance and regulatory reporting (the capital engine behind BCAR, FFIEC 101, FR Y-9C). Key `LEGAL_ENTITY`, `COMPONENT`
-(`CET1_CAPITAL`, `TIER1_CAPITAL`, `TOTAL_CAPITAL`, `RWA_TOTAL`, `RWA_CREDIT`, `RWA_counterparty-exposure`, `RWA_MARKET`, `RWA_valuation-adjustment`, `RWA_OPERATIONAL`,
+(`CET1_CAPITAL`, `TIER1_CAPITAL`, `TOTAL_CAPITAL`, `RWA_TOTAL`, `RWA_CREDIT`, `RWA_COUNTERPARTY_EXPOSURE`, `RWA_MARKET`, `RWA_VALUATION_ADJUSTMENT`, `RWA_OPERATIONAL`,
 `CET1_RATIO`, `LEVERAGE_RATIO`), `BUSINESS_DATE`, `VERSION`; plus `VALUE`, `APPROACH`, `STATUS_OF_FIGURE`. Monthly official, daily
 estimate. Validation: CET1 ratio equals capital over RWA within 0.00005; components sum to the total within 0.1%; Drishti's own standardised exposure method
-and regulatory capital are shown **beside** the bank's `RWA_counterparty-exposure` and `RWA_MARKET`, never replacing them.
+and regulatory capital are shown **beside** the bank's `RWA_COUNTERPARTY_EXPOSURE` and `RWA_MARKET`, never replacing them.
 
 #### 8.5.5 FEMS: financed-emissions
 
@@ -3231,7 +3231,7 @@ packs:
     economy: [news-and-markets, world-economy]
   allow-only: true
 commands:
-  allow: [CRO, VOFF, MEASURE, MEASURE, STR, SCN, SSPNL, EXP, XOFC, LIM, CPTY, GRP, LE, DESK, BOOK, NEWS, TOPIC, QUOTE, ECON, MACRO,
+  allow: [CRO, VOFF, MEASURE, STR, SCN, SSPNL, EXP, XOFC, LIM, CPTY, GRP, LE, DESK, BOOK, NEWS, TOPIC, QUOTE, ECON, MACRO,
           RAPM, RAPS, BRCH, LREQ, GCAL, LIQM, CAPP, FEMS]
   words: { BI: on, FUNC: on, WHAT: on, DATAMAP: off, VAR: on, EXP: on, matrix: on, FORM: off, RUPAKA: off }
 home: { landing: appetite, landings: [appetite, brief, detail], template: home/cro_landing.html }

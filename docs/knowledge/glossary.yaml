@@ -184,12 +184,12 @@ terms:
     synonyms: [regulatory capital sa, sbm, sensitivities based method]
     domain: risk
     meaning: "regulatory's markets-pack capital rules. Drishti stores the standardised approach's delta, vega and curvature charges per book from an upstream engine; it does not compute them."
-    command: regulatory capital regulatory capital-COMM-1
+    command: regulatory capital regulatory capital COMM-1
   - term: Sensitivity
     synonyms: [delta, vega, curvature, greeks, sensitivities]
     domain: risk
     meaning: "How much a value changes for a small move in one risk factor: delta for the price or rate, vega for volatility, curvature for what delta misses."
-    command: regulatory capital regulatory capital-COMM-1
+    command: regulatory capital regulatory capital COMM-1
   - term: P&L explain
     synonyms: [pnl explain, attribution, unexplained pnl, pnl attribution]
     domain: risk
@@ -213,7 +213,7 @@ terms:
     meaning: "Counterparties that belong together for credit (a parent and its subsidiaries), with one group limit. The scope `GROUP:<id>` adds their exposures."
     command: GRP GRP-ALDERSHOT
   - term: Master agreement
-    synonyms: [agr, master agreement, master agreement master agreement, gmra, gmsla, agreement]
+    synonyms: [agr, master agreement master agreement, gmra, gmsla, agreement]
     domain: risk
     meaning: "The legal contract (master agreement for derivatives, GMRA for repo, GMSLA for securities lending) under which all trades with a counterparty sit, including close-out netting."
     command: AGR AGR-ALDERSHOT-master-agreement
@@ -258,7 +258,7 @@ terms:
     synonyms: [im]
     domain: risk
     meaning: "Collateral held against how much the value could move before a defaulted counterparty is closed out. Usually segregated; the bank keeps what it receives on every path."
-    command: margin model margin model-ALDERSHOT
+    command: margin model margin model ALDERSHOT
   - term: MPOR
     name: margin period of risk
     synonyms: [margin period of risk, look-back, lookback]
@@ -380,13 +380,13 @@ terms:
     synonyms: [credit valuation adjustment, xva]
     domain: risk
     meaning: "The market price of the counterparty's possible default, taken off the trades' value: roughly loss given default times EE weighted by default probability. Stored from an upstream XVA engine; Drishti does not compute it yet."
-    command: valuation adjustment valuation adjustment-ALDERSHOT-FRA
+    command: valuation adjustment valuation adjustment ALDERSHOT-FRA
   - term: DVA
     name: debit valuation adjustment
     synonyms: [debit valuation adjustment, fva, kva]
     domain: risk
     meaning: "valuation adjustment's mirror: the value of the bank's own possible default. FVA prices funding and KVA the cost of capital. All stored on the valuation adjustment record; not computed by Drishti."
-    command: valuation adjustment valuation adjustment-ALDERSHOT-FRA
+    command: valuation adjustment valuation adjustment ALDERSHOT-FRA
   - term: standardised exposure method
     name: standardised approach for counterparty credit risk
     synonyms: [saccr, sa counterparty exposure, standardised approach]
@@ -398,7 +398,7 @@ terms:
     synonyms: [master agreement margin model]
     domain: risk
     meaning: "The industry model for initial margin on uncleared derivatives, from sensitivities by risk class. Stored, with IM posted and received."
-    command: margin model margin model-ALDERSHOT
+    command: margin model margin model ALDERSHOT
   - term: CCP
     name: central counterparty
     synonyms: [central counterparty, clearing house, ccp]

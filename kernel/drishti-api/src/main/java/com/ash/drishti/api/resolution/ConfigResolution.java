@@ -38,11 +38,13 @@ import java.util.function.Predicate;
  * @param packs     the packs
  * @param templates the modules' connector templates, by name
  * @param rules     the modules' inbox rules, in module order
+ * @param resources the module resources (lenses, homes, feeds, tables, bi, reports, lakes, engines): {@link ModuleResources}
  * @param problems  every problem, in words
  * @param version   changes whenever anything above does
  */
 public record ConfigResolution(ResolutionSettings settings, Predicate<String> active, PackResolver.Result packs,
-        Map<String, ModuleTemplates.Template> templates, List<ModuleTemplates.Rule> rules, List<String> problems, long version) {
+        Map<String, ModuleTemplates.Template> templates, List<ModuleTemplates.Rule> rules, ModuleResources.Result resources, List<String> problems,
+        long version) {
 
     private static final AtomicReference<ConfigResolution> CURRENT = new AtomicReference<>();
     private static final List<Consumer<ConfigResolution>> LISTENERS = new CopyOnWriteArrayList<>();
@@ -55,9 +57,12 @@ public record ConfigResolution(ResolutionSettings settings, Predicate<String> ac
         Map<String, ModuleTemplates.Template> templates = ModuleTemplates.of(packs.modules().values(), active, yaml, problems);
         List<ModuleTemplates.Rule> rules = new ArrayList<>(ModuleTemplates.rules(packs.modules().values(), active, yaml, problems));
         rules.addAll(ModuleTemplates.packRules(packs.packs().values(), yaml, problems));          // a pack's own rules (pack.yaml dataload:), after its module's
+        ModuleResources.Result resources = ModuleResources.resolve(settings.resources(), packs.modules(), active);
+        problems.addAll(resources.problems());
         long v = Objects.hash(packs.packs().keySet(), packs.packs().values().stream().map(PackResolver.Located::dir).toList(), packs.off(),
-                templates.keySet(), templates.values().stream().map(t -> t.definition().toString()).toList(), rules.size(), problems);
-        return new ConfigResolution(settings, active, packs, templates, rules, List.copyOf(problems), v);
+                templates.keySet(), templates.values().stream().map(t -> t.definition().toString()).toList(), rules.size(), problems,
+                resources.read().values().stream().flatMap(List::stream).map(ModuleResources.Located::path).toList(), resources.off());
+        return new ConfigResolution(settings, active, packs, templates, rules, resources, List.copyOf(problems), v);
     }
 
     /** As {@link #build}, "what is on" from the switch files when no server is there to ask (section 18.1). */
@@ -81,7 +86,7 @@ public record ConfigResolution(ResolutionSettings settings, Predicate<String> ac
         Path r = root.toAbsolutePath().normalize();
         Path site = r.resolve("config/packs");
         return build(new ResolutionSettings(site, site.resolve("no-installed-packs"), site.resolve("core"), r.resolve(ModuleHomes.SOURCE_MODULES),
-                List.of(), ModuleHomes.source(r)), id -> true);
+                List.of(), ModuleHomes.source(r), ModuleResources.dirsOf(r.resolve("config"))), id -> true);
     }
 
     /**

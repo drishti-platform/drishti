@@ -140,6 +140,42 @@ class Packs(Mapping):
         return [p.manifest for p in self._p.values()]
 
 
+@dataclass(frozen=True)
+class Resource:
+    """One module resource file (KERNEL_AND_MODULES.md 18.3): its kind, name (file name), layer, module and absolute path."""
+    kind: str
+    name: str
+    path: Path
+    rel: str
+    layer: str
+    module: str | None
+    origin: str
+
+
+class Resources:
+    """The module resources as the Java resolver found them (``resources`` of ``resolve --json``): ``all(kind)``, ``find(kind, name)``."""
+
+    def __init__(self, doc: dict):
+        self._read = {k: [Resource(k, n, Path(r["path"]), r.get("rel") or "", r.get("layer") or "", r.get("module"), r.get("origin") or "")
+                          for n, rows in (names or {}).items() for r in rows]
+                      for k, names in (doc.get("read") or {}).items()}
+        self.off = {k: dict(v or {}) for k, v in (doc.get("off") or {}).items()}
+        self.upgrade = [str(x) for x in doc.get("upgrade") or []]
+        self.dirs = {k: (_path((d or {}).get("site")), _path((d or {}).get("kernel"))) for k, d in (doc.get("dirs") or {}).items()}
+
+    def kinds(self) -> list[str]:
+        return list(self._read)
+
+    def all(self, kind: str) -> list[Resource]:
+        """Every file of a kind read, in the resolver's order (a merge kind's: the module's default, then the site's)."""
+        return list(self._read.get(kind, []))
+
+    def find(self, kind: str, name: str) -> Resource | None:
+        """The file of a name read for a kind (a merge kind's last: the site's when it has one)."""
+        found = [r for r in self._read.get(kind, []) if r.name == name]
+        return found[-1] if found else None
+
+
 class Connectors:
     """The effective connectors, as the Java resolver merged them for one connectors folder."""
 
@@ -169,7 +205,7 @@ class Layout:
 
 
 class Resolution:
-    """One answer of the Java resolver: ``packs``, ``off``, ``modules``, ``connectors``, ``rules``, ``problems``, ``layout``."""
+    """One answer of the Java resolver: ``packs``, ``off``, ``modules``, ``connectors``, ``rules``, ``resources``, ``problems``, ``layout``."""
 
     def __init__(self, doc: dict):
         self.doc = doc
@@ -190,6 +226,7 @@ class Resolution:
                  for n, c in (doc.get("connectors") or {}).items()}
         self.connectors = Connectors(_path(doc.get("connectorsDir")), templates, found, dict(doc.get("unused") or {}))
         self.rules = list(doc.get("rules") or [])
+        self.resources = Resources(doc.get("resources") or {})
         self.problems = [str(p) for p in doc.get("problems") or []]
 
     @property

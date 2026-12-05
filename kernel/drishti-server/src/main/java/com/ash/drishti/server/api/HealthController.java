@@ -139,6 +139,8 @@ public class HealthController {
     private final com.ash.drishti.server.security.MaskCoverage masks;
     /** What the module overrides rule did at this server's start (LaunchRoots), read once. */
     private final com.ash.drishti.api.resolution.ModuleOverrides.Result moduleOverrides;
+    /** The module resources of this server's resolution, asked when the page is (a rebuild replaces it). */
+    private final java.util.function.Supplier<com.ash.drishti.api.resolution.ModuleResources.Result> moduleResources;
     /** The AI layer's one switch ({@code drishti.ai.enabled}, off as shipped): Health says "AI: off" or "AI: on". */
     private final boolean aiOn;
 
@@ -168,6 +170,8 @@ public class HealthController {
         this.aiOn = Boolean.TRUE.equals(env.getProperty("drishti.ai.enabled", Boolean.class, false));
         this.masks = masks;
         this.moduleOverrides = env instanceof org.springframework.core.env.ConfigurableEnvironment c ? com.ash.drishti.packs.LaunchRoots.overrides(c) : null;
+        this.moduleResources = env == null ? com.ash.drishti.api.resolution.ModuleResources.Result::empty
+                : () -> com.ash.drishti.packs.PackPaths.resolution(env).resources();
         this.identityDataSource = identityDataSource;
         this.identity = identity;
         this.biFolder = biFolder;
@@ -322,6 +326,7 @@ public class HealthController {
                 "by", d.by() + " " + d.zone(), "line", d.line())).toList());
         out.put("overrides", overrides);
         out.put("moduleOverrides", moduleOverrides());                  // the site's overrides of module files (KERNEL_AND_MODULES.md 18.10)
+        out.put("moduleResources", moduleResources());                  // names held by two layers (DRS-1044) and the upgrade report (18.3)
         out.put("connectors", connectors.healthSummary());
         if (pageTimes != null) {
             out.put("pages", pageTimes.summary());             // per kind: views, p50, p95, p99 over ten minutes
@@ -478,6 +483,32 @@ public class HealthController {
     }
 
     /** The module files the site's override folders replace or add, each with its source, and the refused ones in words. */
+    /**
+     * The module resources' clashes (KERNEL_AND_MODULES.md 18.3, DRS-1044): each name a second layer holds, with the layer and absolute
+     * path of the file read and of the one not read; the upgrade report (each site copy of a module file: identical, safe to delete, or
+     * different, move it to the override folder); the problems in words.
+     */
+    private Map<String, Object> moduleResources() {
+        com.ash.drishti.api.resolution.ModuleResources.Result r;
+        try {
+            r = moduleResources.get();
+        } catch (RuntimeException e) {
+            return Map.of("problems", List.of("the module resources could not be resolved: " + e.getMessage()));
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("clashes", r.clashes().stream().map(c -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("kind", c.read().kind());
+            row.put("name", c.read().name());
+            row.put("read", Map.of("layer", c.read().origin(), "path", c.read().path().toString()));
+            row.put("notRead", Map.of("layer", c.skipped().origin(), "path", c.skipped().path().toString()));
+            return row;
+        }).toList());
+        out.put("upgrade", r.upgrade());
+        out.put("problems", r.problems());
+        return out;
+    }
+
     private Map<String, Object> moduleOverrides() {
         var r = moduleOverrides;
         Map<String, Object> out = new LinkedHashMap<>();

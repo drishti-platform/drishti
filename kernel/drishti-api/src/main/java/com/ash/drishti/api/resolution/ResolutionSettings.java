@@ -36,12 +36,19 @@ import java.util.function.Function;
  * @param kernelDir    the kernel's packs ({@code drishti.kernel.packs-dir}; default {@code ./config/packs/core}), never read as site packs
  * @param modulesHome  the modules folder, shown in the layout (null when the settings come from a process: its modules are the boot's)
  * @param homes        the module boot's result; null: none was booted
+ * @param resources    the site's and the release's folders of each module resource kind ({@link ModuleResources#dirs}); empty: none
  */
 public record ResolutionSettings(Path siteDir, Path installedDir, Path kernelDir, Path modulesHome, List<Path> extraDirs,
-        ModuleHomes homes) {
+        ModuleHomes homes, Map<String, ModuleResources.Dirs> resources) {
 
     public ResolutionSettings {
         extraDirs = extraDirs == null ? List.of() : List.copyOf(extraDirs);
+        resources = resources == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(resources));
+    }
+
+    /** As above, no folder of module resources outside the modules. */
+    public ResolutionSettings(Path siteDir, Path installedDir, Path kernelDir, Path modulesHome, List<Path> extraDirs, ModuleHomes homes) {
+        this(siteDir, installedDir, kernelDir, modulesHome, extraDirs, homes, Map.of());
     }
 
     /** As above, no module booted. */
@@ -51,7 +58,7 @@ public record ResolutionSettings(Path siteDir, Path installedDir, Path kernelDir
 
     /** These settings with the module boot's result as the modules. */
     public ResolutionSettings withHomes(ModuleHomes h) {
-        return new ResolutionSettings(siteDir, installedDir, kernelDir, modulesHome, extraDirs, h);
+        return new ResolutionSettings(siteDir, installedDir, kernelDir, modulesHome, extraDirs, h, resources);
     }
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
@@ -68,7 +75,7 @@ public record ResolutionSettings(Path siteDir, Path installedDir, Path kernelDir
                 abs(or(property.apply("drishti.kernel.packs-dir"), site + "/core")), null,
                 // a test's or a tool's own folders of packs (drishti.packs.extra-dirs, the retired example packs): part of the site, after it
                 java.util.Arrays.stream(or(property.apply("drishti.packs.extra-dirs"), "").split(",")).map(String::strip).filter(x -> !x.isEmpty())
-                        .map(ResolutionSettings::abs).toList(), ModuleHomes.of(property).orElse(null));
+                        .map(ResolutionSettings::abs).toList(), ModuleHomes.of(property).orElse(null), ModuleResources.dirs(property));
     }
 
     /** The pack resolver's layout of these settings. */

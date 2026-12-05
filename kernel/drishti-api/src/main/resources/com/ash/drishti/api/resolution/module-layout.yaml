@@ -18,8 +18,35 @@
 
 # the .dmod content, packed as it is (java/: only the jars directly in it)
 content: [module.yaml, dataload.yaml, README.md, functions.yaml,
-          packs, console, data, docs, connectors, mappings, blotters, elements, lenses,
+          packs, console, data, docs, connectors, mappings, blotters, elements, lenses, homes, reports,
           java, lib, python, engines, lakes, bi, feeds, settings, tokens, i18n, tests, NOTICES]
 
 # what only builds the module: allowed at its top, never packed (content.yaml is read by the packer, then dropped)
 build: [content.yaml, pom.xml, tools, target]
+
+# The module resources (KERNEL_AND_MODULES.md section 18.3, "Module resources"): the kinds of definition and settings files a module, the
+# site and the release each may hold, resolved by the one resolver (ModuleResources, through ConfigResolution.resources()) with the
+# waterfall of the packs: the site, then the modules that are on (each in the folder the module boot gave it), then the release (kernel).
+#   module:  the folder inside a module
+#   site:    the site's folder: the first of its settings that is set, else its default (config:<sub> the release's configuration folder,
+#            site:<sub> the site folder, which is the configuration folder in the developer layout)
+#   kernel:  the release's own folder, when the kind's readers read one apart from the site's (the same folder as the site's is read once)
+#   files:   which files are the kind's, as globs on the path under the layer's folder
+#   rule:    unique: a file's name (its file name) is held by one layer only; the same name in a second layer is a problem naming both
+#            paths (DRS-1044) and the shipped file is read (a site changes a module's file through the override folder, section 18.10);
+#            merge:  every layer's file is read, the module's default first, then the site's, key over key (the engine files)
+resources:
+  - {kind: lenses,  module: lenses,    site: {settings: [drishti.lenses-dir], default: "config:lenses"}, files: ["*.yaml", "*/*.yaml"], rule: unique}
+  - {kind: homes,   module: homes,     site: {settings: [drishti.homes.dir], default: "config:homes"},
+     files: ["**.home.yaml", "**.measures.yaml", "**.panels.yaml"], rule: unique}
+  - {kind: feeds,   module: feeds,     site: {settings: [drishti.feeds.config], default: "config:feeds"}, files: ["*.yaml", "*.md"], rule: unique}
+  - {kind: tables,  module: bi/tables, site: {settings: [drishti.tables.site], default: "site:tables"},
+     kernel: {settings: [drishti.tables.root], default: "config:tables"},
+     files: ["*.table.yaml", "*.model.yaml", "*/*.table.yaml", "*/*.model.yaml"], rule: unique}
+  - {kind: bi,      module: bi,        site: {settings: [drishti.bi.dir], default: "site:bi"}, kernel: {settings: [], default: "config:bi"},
+     files: ["reports/*.report.yaml", "reports/*/*.report.yaml", "boards/*.board.yaml", "boards/*/*.board.yaml",
+             "notebooks/*.notebook.yaml", "notebooks/*/*.notebook.yaml", "python/*.python.yaml", "python/*/*.python.yaml",
+             "themes/*.theme.yaml", "themes/*/*.theme.yaml"], rule: unique}
+  - {kind: reports, module: reports,   site: {settings: [], default: "config:reports"}, files: ["*.yaml", "*/*.yaml"], rule: unique}
+  - {kind: lakes,   module: lakes,     site: {settings: [lake.lakes.dir], default: "site:lakes"}, files: ["*.yaml", "*/*.yaml"], rule: unique}
+  - {kind: engines, module: engines,   site: {settings: [drishti.engines.dir], default: "site:engines"}, files: ["*.yaml"], rule: merge}

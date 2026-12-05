@@ -104,6 +104,9 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
         // where every pack is: the one resolution (KERNEL_AND_MODULES.md section 18), installed for every reader of this process
         com.ash.drishti.api.resolution.ConfigResolution resolution = PackPaths.resolve(env);
         resolution.problems().forEach(p -> System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.WARNING, p));
+        // the module resources' upgrade report (KERNEL_AND_MODULES.md 18.3): each site copy of a module's file, identical or different
+        resolution.resources().upgrade().forEach(u -> System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.WARNING,
+                "module resources, upgrade: {0}", u));
         names.removeIf(n -> resolution.packs().off().containsKey(n.trim()));        // a pack of a module that is off: not loaded (Health says why)
         SamplePolicy samples = SamplePolicy.of(env);                                    // hidden: sample packs are not loaded
         // one pack never stops the start (owner 2026-11-28): a pack that does not load is left out, logged and reported (Health, Admin -> Packs)

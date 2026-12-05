@@ -51,7 +51,8 @@ import java.util.function.UnaryOperator;
  * <p>The document: {@code version}, {@code layout} (site, kernel, modules, store, installed, extra), {@code packs} (name → {dir, manifest,
  * layer, module, origin}), {@code off} (pack → module), {@code modules} (id → {home, folder, packs, source, connectors, dataload,
  * requires}), {@code connectorsDir}, {@code templates} (name → {owner, definition}), {@code connectors} (name → {plugin, enabled, kinds,
- * description, settings, layer, origins, superseded, file}), {@code unused} (name → why), {@code rules}, {@code problems}.
+ * description, settings, layer, origins, superseded, file}), {@code unused} (name → why), {@code rules}, {@code resources} (the module
+ * resources: {@link #resources}), {@code problems}.
  */
 public final class ResolveCli {
 
@@ -253,8 +254,44 @@ public final class ResolveCli {
             rules.add(row);
         }
         doc.put("rules", rules);
+        doc.put("resources", resources(r.resources()));
         doc.put("problems", problems);
         return doc;
+    }
+
+    /**
+     * The module resources (KERNEL_AND_MODULES.md 18.3): {@code dirs} (kind -> {site, kernel}), {@code read} (kind -> name -> rows, one
+     * for a unique kind, a merge kind's in reading order: each {path, rel, layer, module, origin}), {@code off} (kind -> name -> module),
+     * {@code upgrade} (the site copies of module files, each identical or different).
+     */
+    static Map<String, Object> resources(com.ash.drishti.api.resolution.ModuleResources.Result res) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        Map<String, Object> dirs = new LinkedHashMap<>();
+        res.dirs().forEach((k, d) -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("site", text(d.site()));
+            row.put("kernel", text(d.kernel()));
+            dirs.put(k, row);
+        });
+        out.put("dirs", dirs);
+        Map<String, Object> read = new LinkedHashMap<>();
+        res.read().forEach((k, files) -> {
+            Map<String, List<Map<String, Object>>> byName = new TreeMap<>();
+            for (com.ash.drishti.api.resolution.ModuleResources.Located l : files) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("path", text(l.path()));
+                row.put("rel", l.rel());
+                row.put("layer", l.layer().name().toLowerCase(java.util.Locale.ROOT));
+                row.put("module", l.module());
+                row.put("origin", l.origin());
+                byName.computeIfAbsent(l.name(), x -> new ArrayList<>()).add(row);
+            }
+            read.put(k, byName);
+        });
+        out.put("read", read);
+        out.put("off", res.off());
+        out.put("upgrade", res.upgrade());
+        return out;
     }
 
     private static String text(Path p) {

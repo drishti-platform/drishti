@@ -38,6 +38,8 @@ public final class ModuleLayout {
     public static final Set<String> CONTENT;
     /** The names that only build the module: allowed at its top, never packed. */
     public static final Set<String> BUILD;
+    /** The module resources' kinds as the file declares them ({@code resources:}), in order; {@link ModuleResources#KINDS} reads them. */
+    static final List<Map<?, ?>> RESOURCES;
 
     static {
         try (InputStream in = ModuleLayout.class.getResourceAsStream("module-layout.yaml")) {
@@ -47,6 +49,7 @@ public final class ModuleLayout {
             Map<?, ?> m = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory()).readValue(in, Map.class);
             CONTENT = names(m, "content");
             BUILD = names(m, "build");
+            RESOURCES = m.get("resources") instanceof List<?> r ? r.stream().filter(Map.class::isInstance).<Map<?, ?>>map(x -> (Map<?, ?>) x).toList() : List.<Map<?, ?>>of();
         } catch (IOException e) {
             throw new UncheckedIOException("module-layout.yaml does not read: " + e.getMessage(), e);
         }

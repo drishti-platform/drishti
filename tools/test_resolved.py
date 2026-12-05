@@ -70,3 +70,18 @@ def test_a_rebuilt_module_changes_the_key(tmp_path):
 def test_the_cache_key_carries_the_fingerprint():
     src = Path(resolved.__file__).read_text(encoding="utf-8")
     assert "_fingerprints(args)" in src.split("def _ask", 1)[1].split("def _resolution", 1)[0]
+
+
+def test_the_module_resources_are_read_from_the_document():
+    doc = {"resources": {"dirs": {"lenses": {"site": "/s/lenses", "kernel": None}},
+                         "read": {"lenses": {"risk.yaml": [{"path": "/m/banking/lenses/risk.yaml", "rel": "risk.yaml", "layer": "module",
+                                                             "module": "banking", "origin": "module:banking"}]},
+                                  "engines": {"var.yaml": [{"path": "/m/banking/engines/var.yaml", "layer": "module", "module": "banking"},
+                                                           {"path": "/s/engines/var.yaml", "layer": "site", "module": None}]}},
+                         "off": {"feeds": {"clinvar.yaml": "genomics"}}, "upgrade": ["/s/lenses/banking/risk.yaml: identical: safe to delete"]}}
+    r = resolved.Resolution(doc).resources
+    assert r.find("lenses", "risk.yaml").origin == "module:banking"
+    assert [x.layer for x in r.all("engines")] == ["module", "site"]
+    assert r.find("engines", "var.yaml").path == resolved.Path("/s/engines/var.yaml")
+    assert r.off["feeds"] == {"clinvar.yaml": "genomics"} and r.upgrade and r.dirs["lenses"][0] == resolved.Path("/s/lenses")
+    assert r.find("lenses", "none.yaml") is None

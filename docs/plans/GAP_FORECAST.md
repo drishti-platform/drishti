@@ -36,7 +36,7 @@ By family and closer:
 | terminal-lists | 141 | 2 | 0 | 26 | 0 | 3 | 0 | 172 |
 | bi | 2 | 6 | 112 | 8 | 0 | 0 | 28 | 156 |
 | admin | 2 | 4 | 106 | 3 | 0 | 0 | 0 | 115 |
-| banking | 3 | 6 | 55 | 3 | 0 | 0 | 0 | 67 |
+| domain | 3 | 6 | 55 | 3 | 0 | 0 | 0 | 67 |
 | help | 25 | 6 | 0 | 7 | 0 | 0 | 0 | 38 |
 | personal | 6 | 7 | 0 | 6 | 0 | 0 | 0 | 19 |
 | state-pages | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 7 |
@@ -135,7 +135,7 @@ R1, R2, R5 to R9, R11 and R12, what is left is R3 and R10 (76), the shortfall of
   8. `help/section`: "only this section · all of Help" absent from the stand-in;
   9. `help/index`: "Most used" is a `links` panel of route links;
   10. `state-pages/explain`: one `explain` host kind with route action "Back to the screen": the gap is the address;
-  11. `banking/admin_scopes`: the intro prose is in the stand-in (a markdown panel); only tabs and the filter/headers differ;
+  11. `domain/admin_scopes`: the intro prose is in the stand-in (a markdown panel); only tabs and the filter/headers differ;
   12. `bi/usage`: the engine counters are in a `json-tree`; "duckdb" is present;
   13. `terminal/search`: the help text is in the stand-in; "Make the search" is not;
   14. `terminal/form_index`: pack and kind chips are route links with their field counts;

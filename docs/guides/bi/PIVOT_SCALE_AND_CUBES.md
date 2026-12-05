@@ -22,7 +22,7 @@
 Business intelligence: [Index](README.md) · [Pivot](PIVOT.md) · **Pivot at scale and the risk cubes** · [Tables and models](TABLES_AND_MODELS.md) · [Reports and the designer](REPORTS.md) · [The report file, formatting and statements](REPORT_FILE_FORMAT_STATEMENTS.md) · [Models and datasets for reports](TABLES_AND_MODELS.md#models-and-datasets-for-reports) · [Live reports, boards and background runs](LIVE_REPORTS_AND_BOARDS.md) · [Distribution, subscriptions and alerts](DISTRIBUTION_AND_ALERTS.md) · [Governing BI and AI in BI](GOVERNANCE_AND_AI.md) · [The Notebook and Python](NOTEBOOK_AND_PYTHON.md) · [Calc: Python in your own browser](CALC.md) · [Groupings and analytics](GROUPINGS_AND_ANALYTICS.md)
 <!-- nav:end -->
 
-Sketches, rollups, progressive answers and the cluster; the screen's switches, live pivots, cell comments, the pivot's data and presets, and the market-risk cube; with the tutorial.
+Sketches, rollups, progressive answers and the cluster; the screen's switches, live pivots, cell comments, the pivot's data and presets, and the markets-pack cube; with the tutorial.
 
 ## Contents
 
@@ -34,21 +34,21 @@ Sketches, rollups, progressive answers and the cluster; the screen's switches, l
   - [5. Pivot data: the sources of the examples](#5-pivot-data-the-sources-of-the-examples)
   - [5.1 At a glance](#51-at-a-glance)
   - [5.2 The trades: the examples' table](#52-the-trades-the-examples-table)
-  - [5.3 `scenario-pv`: the VaR book's vectors](#53-scenario-pv-the-var-books-vectors)
+  - [5.3 `scenario-values`: the risk measure book's vectors](#53-scenario-values-the-var-books-vectors)
   - [5.4 `position`: positions](#54-position-positions)
-  - [5.5 `pnl-vector`: P&L vectors per trade](#55-pnl-vector-pl-vectors-per-trade)
+  - [5.5 `result-vector`: P&L vectors per trade](#55-result-vector-pl-vectors-per-trade)
   - [5.6 `scenario-set`: the scenario days](#56-scenario-set-the-scenario-days)
-  - [5.7 `var-limit`: VaR limits](#57-var-limit-var-limits)
-  - [5.8 `position-sensitivity`: the sensitivities](#58-position-sensitivity-the-sensitivities)
+  - [5.7 `measure-limit`: risk measure limits](#57-measure-limit-var-limits)
+  - [5.8 `position-input`: the sensitivities](#58-position-input-the-sensitivities)
   - [5.9 `risk-factor`: the factor dictionary](#59-risk-factor-the-factor-dictionary)
   - [6. Presets: the risk cubes](#6-presets-the-risk-cubes)
-  - [7. The MR cube preset](#7-the-mr-cube-preset)
-- [Tutorial: The market-risk cube](#tutorial-the-market-risk-cube)
-  - [Part C · The MR cube: desks by risk class, with the right totals](#part-c--the-mr-cube-desks-by-risk-class-with-the-right-totals)
+  - [7. The MR cube preset](#7-the-cube-preset)
+- [Tutorial: The markets-pack cube](#tutorial-the-markets-pack-cube)
+  - [Part C · The MR cube: desks by risk class, with the right totals](#part-c--the-cube-desks-by-risk-class-with-the-right-totals)
 
 ## Guide
 
-This page continues [Pivot](PIVOT.md) (sections 1 to 22): the pivot at scale, live and as a preset, and the market-risk cube.
+This page continues [Pivot](PIVOT.md) (sections 1 to 22): the pivot at scale, live and as a preset, and the markets-pack cube.
 
 ### 1. Scale: sketches, rollups, progressive answers and the cluster
 
@@ -68,7 +68,7 @@ keep the two forms apart.
 | `median(x)`, `percentile(x, q)` | KLL | about 3k values (k = 200) | **±1.65% of rank** at k = 200; ±1.8% when made from DuckDB's quantile points |
 | `top_n` of a level | Space-Saving | 10·n counters | each count over by at most the summary's floor, never under; a member over 1/(10·n) of the rows always listed (a level's top N by a count, when ≈ is asked: [section 6](PIVOT.md#6-top-n-others-and-sorting)) |
 
-**Never approximate:** VaR, ES and every provider's own measure, the once-per-parent forms, custom functions: they have no sketch.
+**Never approximate:** risk measure, ES and every provider's own measure, the once-per-parent forms, custom functions: they have no sketch.
 
 A sketch merges like a sum: the distinct count of a desk-month total is the merge of its cells' registers (exact for the sketch, the same
 registers in any order), never the sum of the cells' counts. Every ≈ measure carries its error in the answer (`measures[].error`) and in
@@ -128,7 +128,7 @@ that grain, and a view at the same grain is answered from it.
 - **Smallest first.** Of the rollups that cover a view, the one with the fewest rows answers.
 - **Not for everyone.** A rollup answers only a person who reads every row and field of the source (row rules and masks apply before
   aggregation, and a rollup has aggregated already); never a view with `asOf`; never money that is guarded per cell or converted (the
-  table answers those). Holistic functions (an exact median, the once-per-parent forms, VaR) are never rollup material.
+  table answers those). Holistic functions (an exact median, the once-per-parent forms, risk measure) are never rollup material.
 - **Advice.** Grains that scanned the table `rollups.advise-after-scans` times (10) are proposed, with how often and how long:
   `GET /api/v1/pivot/rollups` lists the definitions, the rollups built (rows, bytes, version, last refresh) and the advice.
 - Kept on disk under `<data dir>/pivot/rollups/<id>/<date>.rollup`, read back at start.
@@ -146,7 +146,7 @@ sample of `progressive.sample-fraction` (2%) of the rows, then exact. The first 
 | `median`, `percentile` | the sample's quantile by its sketch, with its rank interval |
 | everything else (min, max, variance, distinct counts, the once-per-parent forms, custom functions) | "computing" until exact: never a guessed figure |
 
-Every cell of the first answer is marked `approximate`; it is never cached. **Never for VaR**, nor for a view with a holistic measure that
+Every cell of the first answer is marked `approximate`; it is never cached. **Never for risk measure**, nor for a view with a holistic measure that
 has no sketch or that is asked exact: those wait for exact (decision 7). On a document source the sample is of the view's rows at its
 grain (legs of a leg-grain view).
 
@@ -159,7 +159,7 @@ stay warm for the same files), otherwise one row shard each; each answers **part
 the coordinator merges them in node order, then cell-key order. The figures equal one node's (counts and registers exactly, sums to the
 last digits) and repeat on every run. A node late past `cluster.hedge-after-seconds` (20) has its share asked of the next node too (the
 first answer wins); a share with no answer by `cluster.deadline-seconds` (300) refuses the view in words (DRS-5720), never a figure from
-the other nodes alone. VaR keeps its own sharding; a view with a custom function or a holistic measure is computed on the node asked;
+the other nodes alone. Risk measure keeps its own sharding; a view with a custom function or a holistic measure is computed on the node asked;
 a document view (its lists read from the documents) is shared by row shards, never by files.
 
 #### 1.5 The scan estimate, refined
@@ -204,7 +204,7 @@ view says what is shown, these say how it is computed), and the line beside them
 Changing a switch asks again. The line reads, joined by `;`: `exact`; `≈ from a 2% sample` (a progressive first answer);
 `≈ from a sketch (<measures>)`; `top N ≈ by a summary, figures exact`; `from rollup <id>` (or the node route, on a cluster);
 `rollups off`; `live · checked 10:31:02`. Its tooltip lists each sketch's error and each route in full; the provenance popover of a cell
-repeats it ("Answered"). VaR, ES and every provider's own measure are exact whatever the switch says.
+repeats it ("Answered"). Risk measure, ES and every provider's own measure are exact whatever the switch says.
 
 Keyboard: the switches are ordinary radio buttons and check boxes in the tab order; `L` turns Live on and off. On a phone they wrap
 under the toolbar and grow to a comfortable tap size; the line moves to its own row. The browser computes nothing: every figure, ≈ or
@@ -299,13 +299,13 @@ Each dataset: what it is for, whether it is required and where its sample lives,
 | Dataset (kind) | What it is for | Required? | Sample files (`data/testdata/…`) | Guide |
 |---|---|---|---|---|
 | [The trades](#52-the-trades-the-examples-table) | the rows of the guide's examples (`"source": "trade"`) | for the table source `trade` | `trades/murex/trade_murex.*.jsonl.gz` | [3](PIVOT.md#3-sources-and-fields) |
-| [`scenario-pv`](#53-scenario-pv-the-var-books-vectors) | the positions' columns and vectors behind `var()`, `es()`, `pv()` | for the source `var` | `market-risk/scenario-pv/scenario-pv-*.tar` | [3](PIVOT.md#3-sources-and-fields) |
+| [`scenario-values`](#53-scenario-values-the-var-books-vectors) | the positions' columns and vectors behind `var()`, `es()`, `pv()` | for the source `var` | `markets-pack/scenario-values/scenario-values-*.tar` | [3](PIVOT.md#3-sources-and-fields) |
 | [`position`](#54-position-positions) | a stored position table, when the bank delivers one | optional (a table source) | no sample in the demo data | [3](PIVOT.md#3-sources-and-fields) |
-| [`pnl-vector`](#55-pnl-vector-pl-vectors-per-trade) | the MR cube preset: every trade's vector; its columns as dimensions | **one of the two**, per trade | no sample in the demo data | [7.3](#73-the-inputs) |
-| [`scenario-set`](#56-scenario-set-the-scenario-days) | the scenario days of the histogram and the explain | for the MR cube | `market-risk/scenario-set/scenario-set.tar` | — |
-| [`var-limit`](#57-var-limit-var-limits) | `limit()` and `limit_use()` | optional | `market-risk/var-limit/var-limit.*.jsonl.gz` | — |
-| [`position-sensitivity`](#58-position-sensitivity-the-sensitivities) | `dv01()`, `cs01()`, the ladder and the heat map | for the sensitivity measures | `market-risk/position-sensitivity/position-sensitivity.*.jsonl.gz` | [FRTB_SA_GUIDE.md 3](../../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract) |
-| [`risk-factor`](#59-risk-factor-the-factor-dictionary) | each factor's class, tenor and curve for the ladder | for the sensitivity measures | `market-risk/risk-factor/risk-factor.*.jsonl.gz` | — |
+| [`result-vector`](#55-result-vector-pl-vectors-per-trade) | the MR cube preset: every trade's vector; its columns as dimensions | **one of the two**, per trade | no sample in the demo data | [7.3](#73-the-inputs) |
+| [`scenario-set`](#56-scenario-set-the-scenario-days) | the scenario days of the histogram and the explain | for the MR cube | `markets-pack/scenario-set/scenario-set.tar` | — |
+| [`measure-limit`](#57-measure-limit-var-limits) | `limit()` and `limit_use()` | optional | `markets-pack/measure-limit/measure-limit.*.jsonl.gz` | — |
+| [`position-input`](#58-position-input-the-sensitivities) | `dv01()`, `cs01()`, the ladder and the heat map | for the sensitivity measures | `markets-pack/position-input/position-input.*.jsonl.gz` | Regulatory capital_SA_GUIDE.md 3 |
+| [`risk-factor`](#59-risk-factor-the-factor-dictionary) | each factor's class, tenor and curve for the ladder | for the sensitivity measures | `markets-pack/risk-factor/risk-factor.*.jsonl.gz` | — |
 
 The pivot reads any stored kind through its connector ([section 3](PIVOT.md#3-sources-and-fields)); these are the sources the guide's examples
 use. A field's type and unit (money, rate) come from the kind's data contract.
@@ -315,59 +315,59 @@ use. A field's type and unit (money, rate) come from the kind's data contract.
 The trades (`trade_murex`, `trade_endur`, `trade_calypso` under `data/testdata/trades/<system>/`): a stored kind read as a table; its
 text fields are the rows and columns, its numbers the measures. The record shows the fields a pivot of trades usually groups by.
 
-- **Data contract:** [`trade`](../../contracts/packs/trading.md#trd-trade-trade) (TRD), key `TRADE_ID`; 48 fields, 25 required; the file [`trade.contract.yaml`](../../../modules/trading-systems/packs/trading/contracts/trade.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/trading.md#example-trades-murex) (files `data/testdata/trades/murex/trade_murex.*.jsonl.gz`).
+- **Data contract:** `trade` (TRD), key `TRADE_ID`; 48 fields, 25 required; the file `trade.contract.yaml`.
+- **Example:** a real record of the test data (files `data/testdata/trades/murex/trade_murex.*.jsonl.gz`).
 
-### 5.3 `scenario-pv`: the VaR book's vectors
+### 5.3 `scenario-values`: the risk measure book's vectors
 
-The source `var` is the VaR engine's book of the date, built from these rows (or `pnl-vector` rows, [VAR_GUIDE.md section
-36](../../../modules/banking/guides/VAR_GUIDE.md#36-var-data-every-dataset-the-engine-reads)): its text columns (DESK, CURRENCY, PRODUCT_GROUP …) are the fields.
+The source `var` is the risk measure engine's book of the date, built from these rows (or `result-vector` rows, [VAR_GUIDE.md section
+36](../../../modules/<domain>/guides/VAR_GUIDE.md#36-var-data-every-dataset-the-engine-reads)): its text columns (DESK, CURRENCY, PRODUCT_GROUP …) are the fields.
 
-- **Data contract:** [`scenario-pv`](../../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv) (SPV), key `SCENARIO_PV_ID`; 40 fields, 28 required; the file [`scenario-pv.contract.yaml`](../../../modules/banking/packs/market-risk/contracts/scenario-pv.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-risk.md#example-market-risk-scenario-pv) (files `data/testdata/market-risk/scenario-pv/scenario-pv-*.tar`).
+- **Data contract:** `scenario-values` (SPV), key `SCENARIO_PV_ID`; 40 fields, 28 required; the file `scenario-values.contract.yaml`.
+- **Example:** a real record of the test data (files `data/testdata/markets-pack/scenario-values/scenario-values-*.tar`).
 
 ### 5.4 `position`: positions
 
-A stored position table, pivoted like any other kind. The demo derives its positions in the VaR engine instead.
+A stored position table, pivoted like any other kind. The demo derives its positions in the risk measure engine instead.
 
-- **Data contract:** [`position`](../../contracts/packs/market-risk.md#pos-position-position) (POS), key `POSITION_ID`; 32 fields, 30 required; the file [`position.contract.yaml`](../../../modules/banking/packs/market-risk/contracts/position.contract.yaml).
+- **Data contract:** `position` (POS), key `POSITION_ID`; 32 fields, 30 required; the file `position.contract.yaml`.
 - **Example:** no sample in the demo data.
 
-### 5.5 `pnl-vector`: P&L vectors per trade
+### 5.5 `result-vector`: P&L vectors per trade
 
 Each trade's scenario P&L; its columns (`LEGAL_ENTITY`, `DIVISION`, `DESK`, `TT_BOOK`, `PRODUCT_GROUP`, `PRODUCT_TYPE`, `CURRENCY`,
 `COUNTERPARTY`, …) are the cube's dimensions.
 
-- **Data contract:** [`pnl-vector`](../../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector) (PNLV), key `VECTOR_ID`; 39 fields, 27 required; the file [`pnl-vector.contract.yaml`](../../../modules/banking/packs/market-risk/contracts/pnl-vector.contract.yaml).
-- **Example:** none in the demo data (it ships scenario PVs); the record's shape is [its sample](../../contracts/packs/market-risk.md#example-market-risk-pnl-vector).
+- **Data contract:** `result-vector` (PNLV), key `VECTOR_ID`; 39 fields, 27 required; the file `result-vector.contract.yaml`.
+- **Example:** none in the demo data (it ships scenario PVs); the record's shape is its sample.
 
 ### 5.6 `scenario-set`: the scenario days
 
 The ordered scenario days: the histogram's and the explain's dates.
 
-- **Data contract:** [`scenario-set`](../../contracts/packs/market-risk.md#sset-scenario-set-scenario-set) (SSET), key `SCENARIO_SET_ID`; 13 fields, 10 required; the file [`scenario-set.contract.yaml`](../../../modules/banking/packs/market-risk/contracts/scenario-set.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-risk.md#example-market-risk-scenario-set) (files `data/testdata/market-risk/scenario-set/scenario-set.tar`).
+- **Data contract:** `scenario-set` (SSET), key `SCENARIO_SET_ID`; 13 fields, 10 required; the file `scenario-set.contract.yaml`.
+- **Example:** a real record of the test data (files `data/testdata/markets-pack/scenario-set/scenario-set.tar`).
 
-### 5.7 `var-limit`: VaR limits
+### 5.7 `measure-limit`: risk measure limits
 
-A node's VaR limit: the `limit()` and `limit_use()` measures.
+A node's risk measure limit: the `limit()` and `limit_use()` measures.
 
-- **Data contract:** [`var-limit`](../../contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit) (VLIM), key `LIMIT_ID`; 10 fields, 7 required; the file [`var-limit.contract.yaml`](../../../modules/banking/packs/market-risk/contracts/var-limit.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-risk.md#example-market-risk-var-limit) (files `data/testdata/market-risk/var-limit/var-limit.*.jsonl.gz`).
+- **Data contract:** `measure-limit` (MEASURE), key `LIMIT_ID`; 10 fields, 7 required; the file `measure-limit.contract.yaml`.
+- **Example:** a real record of the test data (files `data/testdata/markets-pack/measure-limit/measure-limit.*.jsonl.gz`).
 
-### 5.8 `position-sensitivity`: the sensitivities
+### 5.8 `position-input`: the sensitivities
 
-The FRTB-SA engine's position sensitivities: `dv01()`, `cs01()`, the ladder and the heat map of tab C.
+The standardised-capital method engine's position sensitivities: `dv01()`, `cs01()`, the ladder and the heat map of tab C.
 
-- **Data contract:** [`position-sensitivity`](../../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity) (SENS), key `SENSITIVITY_ID`; 28 fields, 19 required; the file [`position-sensitivity.contract.yaml`](../../../modules/banking/packs/market-risk/contracts/position-sensitivity.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) (files `data/testdata/market-risk/position-sensitivity/position-sensitivity.*.jsonl.gz`).
+- **Data contract:** `position-input` (SENS), key `SENSITIVITY_ID`; 28 fields, 19 required; the file `position-input.contract.yaml`.
+- **Example:** a real record of the test data (files `data/testdata/markets-pack/position-input/position-input.*.jsonl.gz`).
 
 ### 5.9 `risk-factor`: the factor dictionary
 
 The factor dictionary the sensitivities name their factors by.
 
-- **Data contract:** [`risk-factor`](../../contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor) (RFAC), key `RISK_FACTOR`; 27 fields, 12 required; the file [`risk-factor.contract.yaml`](../../../modules/banking/packs/market-risk/contracts/risk-factor.contract.yaml).
-- **Example:** [a real record of the test data](../../contracts/packs/market-risk.md#example-market-risk-risk-factor) (files `data/testdata/market-risk/risk-factor/risk-factor.*.jsonl.gz`).
+- **Data contract:** `risk-factor` (RFAC), key `RISK_FACTOR`; 27 fields, 12 required; the file `risk-factor.contract.yaml`.
+- **Example:** a real record of the test data (files `data/testdata/markets-pack/risk-factor/risk-factor.*.jsonl.gz`).
 <!-- guide-data:end -->
 
 ### 6. Presets: the risk cubes
@@ -379,81 +379,81 @@ asking, exactly as on `PIVOT <GO>`. The presets are defined in `drishti-console/
 
 | Preset | Word | Source | Lens and landing | Doors |
 |---|---|---|---|---|
-| `mr`, the **MR cube** | `MCUBE` | `var` (the VaR engine's book of the date) | the MR lens (headline strip, time-travel slider, tabs B and C); lands on the source's default view: desks by risk class, the VaR, the bank | `MCUBE <GO>`; **VaR → MR cube**; the VaR explorer's **MR cube ›** link (its scope and date); `/mcube` |
-| `ccr`, the **CCR cube** | `CCUBE` | the CCR provider (each netting set's exposure paths, netted and collateralised first) | lands on the limit board and the netting-set drill | `CCUBE <GO>`; **Counterparties → CCR cube** |
+| `mr`, the **MR cube** | `cube` | `var` (the risk measure engine's book of the date) | the MR lens (headline strip, time-travel slider, tabs B and C); lands on the source's default view: desks by risk class, the risk measure, the bank | `cube <GO>`; **risk measure → MR cube**; the risk measure explorer's **MR cube ›** link (its scope and date); `/cube` |
+| `counterparty-exposure`, the **counterparty exposure cube** | `CCUBE` | the counterparty exposure provider (each grouping's exposure paths, netted and collateralised first) | lands on the limit board and the grouping drill | `CCUBE <GO>`; **Counterparties → counterparty exposure cube** |
 
-**The MR cube.** `MCUBE <scope> [BY rows[,columns]] [MEASURE m,...] [DATE d] [SORT desc] <GO>` lays what you type over the landing
-(`MCUBE DESK:RATES BY MGMT.BOOK,CURRENCY MEASURE VAR,COMP_VAR`); `MCUBE @owner/name <GO>` opens a saved view; in the VaR explorer, **MR cube ›**
-opens the scope and date you are looking at. Its measures, lens and figures are [section 29](#7-the-mr-cube-preset). A test records the view the
-cube asked the server for, for each form of `MCUBE`, and checks the preset asks for exactly the same (`tests/test_cube_presets.py`).
+**The MR cube.** `cube <scope> [BY rows[,columns]] [MEASURE m,...] [DATE d] [SORT desc] <GO>` lays what you type over the landing
+(`cube DESK:RATES BY MGMT.BOOK,CURRENCY MEASURE VAR,COMP_VAR`); `cube @owner/name <GO>` opens a saved view; in the risk measure explorer, **MR cube ›**
+opens the scope and date you are looking at. Its measures, lens and figures are [section 29](#7-the-cube-preset). A test records the view the
+cube asked the server for, for each form of `cube`, and checks the preset asks for exactly the same (`tests/test_cube_presets.py`).
 
-**The CCR cube** is *Under construction*: the preset, its word and its door exist, and its page says so; its source, the CCR provider, comes with
-the counterparty engines ([UNDER_CONSTRUCTION.md](../../admin/UNDER_CONSTRUCTION.md), `ccr-cube-preset`). Meanwhile every counterparty's computed exposure is the
-[Exposure explorer](../../../modules/banking/guides/EXPOSURE_GUIDE.md) (`EXP`).
+**The counterparty exposure cube** is *Under construction*: the preset, its word and its door exist, and its page says so; its source, the counterparty exposure provider, comes with
+the counterparty engines ([UNDER_CONSTRUCTION.md](../../admin/UNDER_CONSTRUCTION.md), `counterparty-exposure-cube-preset`). Meanwhile every counterparty's computed exposure is the
+Exposure explorer (`EXP`).
 
-A preset whose engine runs on no server of the cluster (the MR cube needs `mr-cube`) is refused in words (`DRS-1020`), like its word.
+A preset whose engine runs on no server of the cluster (the MR cube needs `cube`) is refused in words (`DRS-1020`), like its word.
 
 ### 7. The MR cube preset
 
-The **MR cube** puts the VaR engine's figures on any rows and columns: desks by risk class, books by currency, legal entities by product,
+The **MR cube** puts the risk measure engine's figures on any rows and columns: desks by risk class, books by currency, legal entities by product,
 a desk's positions by counterparty. It is the Pivot's preset `mr` ([section 28](#6-presets-the-risk-cubes)): the pivot engine on its
-VaR source (`var`), with the MR lens around it. Every cell, every subtotal and the grand total is the **figure of its own set of trades**,
-computed by the server from those trades' scenario P&L vectors. A total is never the sum of the cells above it: VaR does not add up, and
+Risk measure source (`var`), with the MR lens around it. Every cell, every subtotal and the grand total is the **figure of its own set of trades**,
+computed by the server from those trades' scenario P&L vectors. A total is never the sum of the cells above it: risk measure does not add up, and
 the pivot shows the gap as **diversification**. Around the pivot sit the headline of the view's scope, the time-travel slider,
 sparklines, a cell's tail histogram and why it moved, the components and their waterfall, the factor heat map, the DV01 ladder and a
-what-if side by side. The hands-on walk-through is [the pivot tutorial, Part C](#part-c--the-mr-cube-desks-by-risk-class-with-the-right-totals). The preset needs
-the `mr-cube` engine ([29.9](#79-settings-and-switching-the-cube-off)); where it does not run, `MCUBE` and this preset are refused in
+what-if side by side. The hands-on walk-through is [the pivot tutorial, Part C](#part-c--the-cube-desks-by-risk-class-with-the-right-totals). The preset needs
+the `cube` engine ([29.9](#79-settings-and-switching-the-cube-off)); where it does not run, `cube` and this preset are refused in
 words and the rest of this guide still applies.
 
 #### 7.1 What the cube answers
 
 | Question | Where |
 |---|---|
-| Where is the bank's VaR, by desk × risk class, against limits? | the pivot (the landing): each cell its VaR; add `limit_use()` for each whole desk's use of its limit |
-| Why is the bank's VaR smaller than the desks' sum? | the **Σ desks − total** tile and the grand total's diversification (Σ children − total, in money) |
-| Which scenario days drive this cell's tail? | the rail under the pivot: the cell's histogram, the VaR scenario marked **V**, the expected-shortfall tail marked **E** |
-| Why did a cell's VaR move since yesterday? | **Explain the move**: the VaR engine's exact steps on the cell's scope, adding up to the change |
+| Where is the bank's risk measure, by desk × risk class, against limits? | the pivot (the landing): each cell its risk measure; add `limit_use()` for each whole desk's use of its limit |
+| Why is the bank's risk measure smaller than the desks' sum? | the **Σ desks − total** tile and the grand total's diversification (Σ children − total, in money) |
+| Which scenario days drive this cell's tail? | the rail under the pivot: the cell's histogram, the risk measure scenario marked **V**, the expected-shortfall tail marked **E** |
+| Why did a cell's risk measure move since yesterday? | **Explain the move**: the risk measure engine's exact steps on the cell's scope, adding up to the change |
 | Where did this number come from? | a cell's **provenance** (click it): its scope, its members, the date's data, the scenario set, the method |
-| What does each desk contribute? | tab B: component VaR (adding up to the total exactly), the waterfall, the hedges as negative bars |
+| What does each desk contribute? | tab B: component risk measure (adding up to the total exactly), the waterfall, the hedges as negative bars |
 | Am I within my DV01 buckets? | tab C: the DV01 ladder by currency and tenor bucket, against two-sided bucket limits when they are configured |
 | What does this unwind do to every desk? | tab C: the what-if side by side, before, after and the change for every row and the total |
 
-Every figure is computed by the server in Java; the console only draws. The VaR of a cell **equals** the VaR engine's answer for the cell's
+Every figure is computed by the server in Java; the console only draws. The risk measure of a cell **equals** the risk measure engine's answer for the cell's
 scope (`GET /api/v1/risk/var/scope?scope=<the cell's scope>`) to the cent; every cell carries its scope so you can check it.
 
 #### 7.2 The measures
 
-The VaR source's measures are its own functions (a view writes them `var()`, `comp_var()`): each cell and each total is computed from its
+The risk measure source's measures are its own functions (a view writes them `var()`, `comp_var()`): each cell and each total is computed from its
 own trades, never by adding one cell's figure to another's.
 
 | Measure | Plain sum? | What it is |
 |---|---|---|
-| `var()` | no | the cell's own VaR: its trades' scenario P&L vectors summed (float64, the engine's fixed order), then the k-th worst loss through the view's lens |
-| `es()` | no | the cell's expected shortfall from the same summed vector |
+| `var()` | no | the cell's own risk measure: its trades' scenario P&L vectors summed (float64, the engine's fixed order), then the k-th worst loss through the view's lens |
+| `es()` | no | the cell's tail measure from the same summed vector |
 | `pv()` | yes | the sum of the trades' present values |
 | `trades()` | yes | the trades in the cell |
-| `comp_var()` | yes | the cell's share of the view's **total** VaR (Euler): the cells of any level add up to their parent's share, and all of them to the total VaR |
+| `comp_var()` | yes | the cell's share of the view's **total** risk measure (Euler): the cells of any level add up to their parent's share, and all of them to the total risk measure |
 | `comp_es()` | yes | the same for ES |
-| `incr_var()` | no | the view's total VaR less the total's VaR without the cell |
-| `limit()` | no | the VaR limit of the node the cell is, when the cell is that node's whole membership as you see it (`var-limit`) |
-| `limit_use()` | no | the cell's VaR over its node's limit, shown only when the limit is set for the view's horizon and confidence |
-| `svar()` | no | stressed VaR: the cell's scope on the date's stress set (USD), computed scope by scope, for the first `stressed-max-cells` cells of a view |
+| `incr_var()` | no | the view's total risk measure less the total's risk measure without the cell |
+| `limit()` | no | the risk measure limit of the node the cell is, when the cell is that node's whole membership as you see it (`measure-limit`) |
+| `limit_use()` | no | the cell's risk measure over its node's limit, shown only when the limit is set for the view's horizon and confidence |
+| `stressed-risk-measure()` | no | stressed risk measure: the cell's scope on the date's stress set (USD), computed scope by scope, for the first `stressed-max-cells` cells of a view |
 | `dv01()` | yes | the cell's GIRR delta sensitivities per basis point, from the position sensitivities |
 | `cs01()` | yes | the cell's credit-spread delta sensitivities |
-| `sbm()` | no | FRTB-SA sensitivities-based capital of the cell's own scope ([FRTB_SA_GUIDE.md](../../../modules/banking/guides/FRTB_SA_GUIDE.md)), for the first `sbm-max-cells` cells |
+| `sbm()` | no | Standardised-capital method sensitivities-based capital of the cell's own scope (regulatory-capital_SA_GUIDE.md), for the first `sbm-max-cells` cells |
 
 **Always exact.** The cube's measures have one name each and no ≈ form: the pivot engine's sketches and its progressive first answer from
 a sample never apply to them; a large view waits for its exact figures, or is refused by the budget with its count.
 
 *Plain sum* says only how an Excel export writes a total: as a `SUM` formula of its cells where the figure adds up, as the server's value
-where it does not. `dv01()`, `cs01()` and `sbm()` are offered only when the FRTB-SA engine runs here. With the MR cube off, the source offers
-`var()`, `es()`, `pv()` and `trades()` only. A figure the cube cannot give in a cell (stressed VaR past `stressed-max-cells`, SBM of a cell
+where it does not. `dv01()`, `cs01()` and `sbm()` are offered only when the standardised-capital method engine runs here. With the MR cube off, the source offers
+`var()`, `es()`, `pv()` and `trades()` only. A figure the cube cannot give in a cell (stressed risk measure past `stressed-max-cells`, SBM of a cell
 no scope text names, a limit of a cell that is not a whole node) is empty, with its reason in the cell's notes; never a zero.
 
-**Which cells get stressed VaR and SBM.** Each is a run of an engine on the cell's scope, so a view gets them for a fixed set of its cells:
+**Which cells get stressed risk measure and SBM.** Each is a run of an engine on the cell's scope, so a view gets them for a fixed set of its cells:
 the first `stressed-max-cells` (100) and `sbm-max-cells` (60) cells **in the grid's order**: row by row as the grid shows them (with
 subtotals below, the grand total row comes last), each row's columns left to right, column total last; a cell without trades is not a
-cell. Every other cell is empty, with the note *stressed VaR is computed for the first 100 cells of a view, row by row as the grid shows
+cell. Every other cell is empty, with the note *stressed risk measure is computed for the first 100 cells of a view, row by row as the grid shows
 them*, even when its figure is in the cache from another view. So the same view always shows the same figures, whatever was asked
 before it or at the same time. A view is not sorted or ranked for a top N by either measure (the order decides which cells are
 computed), and a row's diversification of either is shown only when the row's total and every one of its parts have the figure: never a
@@ -461,23 +461,23 @@ sum of some of the parts.
 
 #### 7.3 The inputs
 
-The cube adds no input of its own: it reads the VaR engine's book of the business date and, for the sensitivity measures, the FRTB-SA
+The cube adds no input of its own: it reads the risk measure engine's book of the business date and, for the sensitivity measures, the standardised-capital method
 engine's position sensitivities. Each input's fields are its data contract; the links to each one's contract and example are in
 [section 27](#5-pivot-data-the-sources-of-the-examples).
 
 | Input | Kind | What the cube reads from it |
 |---|---|---|
-| Scenario P&L vectors or scenario PVs | `pnl-vector`, `scenario-pv` (+ [`fx-scenario`](../../contracts/packs/market-risk.md#example-market-risk-fx-scenario) ([contract](../../contracts/packs/market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario))) | every trade's vector; its columns (`LEGAL_ENTITY`, `DIVISION`, `DESK`, `TT_BOOK`, `PRODUCT_GROUP`, `PRODUCT_TYPE`, `CURRENCY`, `COUNTERPARTY`, …) as dimensions |
+| Scenario P&L vectors or scenario PVs | `result-vector`, `scenario-values` (+ `fx-scenario` (contract)) | every trade's vector; its columns (`LEGAL_ENTITY`, `DIVISION`, `DESK`, `TT_BOOK`, `PRODUCT_GROUP`, `PRODUCT_TYPE`, `CURRENCY`, `COUNTERPARTY`, …) as dimensions |
 | Scenario set | `scenario-set` | the scenario days of the histogram and the explain |
-| Hierarchies and VaR limits | the trades' promoted columns, `var-limit` | the hierarchy levels as dimensions (`MGMT.DESK`, `LEGAL.LEGAL-ENTITY`, `LL.LIMIT_LETTER`), `limit()` and `limit_use()` |
-| Position sensitivities and the factor dictionary | `position-sensitivity`, `risk-factor` | `dv01()`, `cs01()`, the ladder and the heat map ([FRTB_SA_GUIDE.md section 3](../../../modules/banking/guides/FRTB_SA_GUIDE.md#3-the-inputs-and-their-data-contract)) |
-| Official captures and the open dates | the VaR engine | the time-travel slider's stops and the sparklines |
+| Hierarchies and risk measure limits | the trades' promoted columns, `measure-limit` | the hierarchy levels as dimensions (`MGMT.DESK`, `LEGAL.LEGAL-ENTITY`, `LL.LIMIT_LETTER`), `limit()` and `limit_use()` |
+| Position sensitivities and the factor dictionary | `position-input`, `risk-factor` | `dv01()`, `cs01()`, the ladder and the heat map (regulatory-capital_SA_GUIDE.md section 3) |
+| Official captures and the open dates | the risk measure engine | the time-travel slider's stops and the sparklines |
 
-**Positions** are the VaR engine's own ([VAR_GUIDE.md](../../../modules/banking/guides/VAR_GUIDE.md)). A dimension that is a column of the positions puts a **whole
+**Positions** are the risk measure engine's own (VAR_GUIDE.md). A dimension that is a column of the positions puts a **whole
 position** in one value, exactly as a `WHERE:` rule selects it, so the cell's scope text selects the same trades.
 
 **The risk class** (`RISK_CLASS`) is derived from each position's product group by configuration (`drishti.cube.mr.risk-classes`): a
-position's primary class, the classes in their configured order, then `OTHER`. A desk of one product group has VaR in one class only.
+position's primary class, the classes in their configured order, then `OTHER`. A desk of one product group has risk measure in one class only.
 
 #### 7.4 The view: dimensions, options, cells and totals
 
@@ -486,19 +486,19 @@ source's **options**:
 
 | Option | Values | What |
 |---|---|---|
-| `scope` | the VaR engine's grammar: `BANK` (default), `DESK:RATES`, `NODE:MGMT~DESK-RATES`, `LE:LE-NY - BOOK:X`, `PORT:…`, `BASKET:…` | the trades the view starts from, as you see them |
-| `horizon` | `1d` (default), `10d` | the VaR horizon |
+| `scope` | the risk measure engine's grammar: `BANK` (default), `DESK:RATES`, `NODE:MGMT~DESK-RATES`, `LE:LE-NY - BOOK:X`, `PORT:…`, `BASKET:…` | the trades the view starts from, as you see them |
+| `horizon` | `1d` (default), `10d` | the risk measure horizon |
 | `method` | `sqrt10` (default for 10 days), `sum` | the 10-day method: the 1-day figure × √10, or the overlapping 10-day sums |
-| `confidence`, `esConfidence` | `0.99`, `0.975` (or `99%`) | the VaR and ES confidences |
+| `confidence`, `esConfidence` | `0.99`, `0.975` (or `99%`) | the risk measure and ES confidences |
 | `set` | `normal` (default), `stressed` | the scenario set (stressed: in USD) |
 | `ccy` | `USD` (default), any reporting currency the engine offers | the reporting currency |
 
-The lens is the VaR engine's ([VAR_GUIDE.md section 18.6](../../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)).
+The lens is the risk measure engine's (VAR_GUIDE.md section 18.6).
 A name that is not an option is refused in words.
 
 ```json
 { "source": "var", "rows": ["MGMT.DESK", "MGMT.BOOK", "POSITION", "TRADE"], "columns": ["RISK_CLASS"],
-  "values": [{"measure": "var()", "as": "VaR"}, {"measure": "comp_var()", "as": "Comp VaR"}],
+  "values": [{"measure": "var()", "as": "risk measure"}, {"measure": "comp_var()", "as": "Comp risk measure"}],
   "filters": {"LEGAL_ENTITY": {"in": ["LE-NY"]}}, "options": {"scope": "BANK", "horizon": "10d"} }
 ```
 
@@ -513,37 +513,37 @@ A name that is not an option is refused in words.
 | string (members) | `POSITION`, `TRADE` | each position (`POS:`), each trade (`TRD:`): the last levels of a drill |
 
 **In the pickers** each hierarchy is one item (the catalogue's `hierarchies`: `MGMT ▸ Division › Desk › Book`, `LEGAL ▸ Legal entity ›
-Desk › Book`, `LL ▸ Limit letter › Desk`, any other the VaR configuration names, and the members' drill `Positions ▸ Position › Trade`).
+Desk › Book`, `LL ▸ Limit letter › Desk`, any other the risk-measure configuration names, and the members' drill `Positions ▸ Position › Trade`).
 The promoted columns a hierarchy's levels are built from (`DIVISION`, `DESK`, `TT_BOOK`, `LEGAL_ENTITY`, `LIMIT_LETTER`) are hidden from
-the plain list, under **More fields**, still usable. The measures sit in display folders: VaR (VaR, ES, Parametric VaR, Stressed VaR),
-Contribution (Comp VaR, Comp ES, Incr VaR), Limits (Limit, Limit use), Sensitivities (DV01, CS01, SBM capital) and Book (PV, Trades); each
-is computed per cell, so its value menu offers the VaR options rather than a function ([section 4](PIVOT.md#choosing-a-function-in-the-screen)).
+the plain list, under **More fields**, still usable. The measures sit in display folders: risk measure (risk measure, ES, Parametric risk measure, Stressed risk measure),
+Contribution (Comp risk measure, Comp ES, Incr risk measure), Limits (Limit, Limit use), Sensitivities (DV01, CS01, SBM capital) and Book (PV, Trades); each
+is computed per cell, so its value menu offers the risk measure options rather than a function ([section 4](PIVOT.md#choosing-a-function-in-the-screen)).
 
 The landing view (the catalogue's `defaultView`) puts the management hierarchy's desks on the rows, its lower levels then `POSITION` and
 `TRADE` beneath them (each opened when you open a node), and `RISK_CLASS` on the columns.
 
 **A cell, a subtotal and the grand total are the same thing**: a set of trades. The pivot engine plans the view level by level and asks the
-VaR provider for every set of a level at once; the provider finds each cell's trades from per-trade dimension codes and sums **all** their
+Risk measure provider for every set of a level at once; the provider finds each cell's trades from per-trade dimension codes and sums **all** their
 vectors **in one batch** (on a sharded date one call per remote shard owner for all the cells), then takes each measure's statistic once
-per cell. So the grand total's VaR equals `VAR BANK` (or the view's scope) exactly; each subtotal is its node's own VaR, never a sum of the
+per cell. So the grand total's risk measure equals `VAR BANK` (or the view's scope) exactly; each subtotal is its node's own risk measure, never a sum of the
 rows under it; the diversification of a node is **Σ children − node**, in money, beside it; an empty cell (a desk with no trade of the
 class) has no figure, not a zero. The partial-state cache keeps every cell's figures by the date's data version and intraday stamp, the
 viewer's rights, the scope and the lens: a re-pivot computes only the cells it has not seen (the answer says how many came from the cache).
 
-**Rights.** The cube reads as the person, as the VaR explorer does. A role that sees part of a scope only in aggregate may pivot it by
+**Rights.** The cube reads as the person, as the risk measure explorer does. A role that sees part of a scope only in aggregate may pivot it by
 **hierarchy levels** only: a column, the risk class, a position or a trade would name what it may not see one by one, and is refused
 in words (`403`). A masked column is not offered and is refused if asked.
 
 #### 7.5 The landing
 
-`MCUBE <GO>` (or **VaR → MR cube**, or **MR cube ›** in the VaR explorer, which opens the scope and date you are looking at) opens the
-pivot screen on the VaR source with the MR lens, the pivot first, with tabs B and C beside it; the command forms are in
+`cube <GO>` (or **risk measure → MR cube**, or **MR cube ›** in the risk measure explorer, which opens the scope and date you are looking at) opens the
+pivot screen on the risk measure source with the MR lens, the pivot first, with tabs B and C beside it; the command forms are in
 [section 28](#6-presets-the-risk-cubes).
 
 | Panel | What it shows |
 |---|---|
-| Headline figures | on the title's line, beside the short title (`MR cube · BANK 2026-11-06 · 1d 99% · USD`): VaR of the scope (its rank of N), ES (mean of the worst), limit use with its bar (green under 80%, amber from it, red over 100%), **Σ rows − total** (the diversification), stressed VaR, the data (batches, intraday, data version, trades and positions) |
-| Lens controls | the scope; the measure (VaR, ES, Comp VaR, DV01, SBM: one not running here is greyed); horizon 1D, 10D √10, 10D sum; confidence; scenario set; currency. Each changes the view's options and the engine answers again |
+| Headline figures | on the title's line, beside the short title (`MR cube · BANK 2026-11-06 · 1d 99% · USD`): risk measure of the scope (its rank of N), ES (mean of the worst), limit use with its bar (green under 80%, amber from it, red over 100%), **Σ rows − total** (the diversification), stressed risk measure, the data (batches, intraday, data version, trades and positions) |
+| Lens controls | the scope; the measure (risk measure, ES, Comp risk measure, DV01, SBM: one not running here is greyed); horizon 1D, 10D √10, 10D sum; confidence; scenario set; currency. Each changes the view's options and the engine answers again |
 | Time-travel slider | the business dates with an official record, open on this server or held by the lake (official ones dotted); a click: *as of*; shift-click: *compare* (explain's earlier date); `[` and `]` step |
 | Pivot | the pivot engine's grid: nested rows opened with + and −, *expand by…* per node, the View picker and the compact line ([section 2](PIVOT.md#2-the-screen)): MGMT as one chip with its stepper, the lit measure toggles as the values; the panes behind Customize ›; each cell a sparkline of the first measure over the open dates |
 | Rail | the clicked cell's tail histogram (V and E), explain the move, the sparklines' note |
@@ -559,10 +559,10 @@ hedge; they add up to the total exactly), the **waterfall** of the components so
 red, intensity by size, every cell printed).
 
 **Tab C**: the **sensitivity ladder**: GIRR delta by currency and the buckets of a grid (`BANK-IR-TENOR`: 0-2Y, 2-5Y, 5-10Y, 10Y+;
-`FRTB-GIRR`: the regulator's vertices), net per bucket, a centre-zero bar (long right, short left), against the bucket's two-sided limit
+`regulatory-capital-GIRR`: the regulator's vertices), net per bucket, a centre-zero bar (long right, short left), against the bucket's two-sided limit
 when one is configured (`use = max(net / limit, −net / limit)`, **near** from 80%, **breach** over 100%). The **what-if side by side**: add
 a booked trade copied and scaled (`× -1` unwinds it); every row of the view's first row dimension and the total, before, after and the change
-(the Java what-if on each row's scope, [VAR_GUIDE.md section 8.2](../../../modules/banking/guides/VAR_GUIDE.md#82-the-what-if-the-java-engine)), a materially changed row
+(the Java what-if on each row's scope, VAR_GUIDE.md section 8.2), a materially changed row
 outlined. **Explain the move** of the last cell clicked, or of the view's scope.
 
 A grid is configuration: each bucket `label: from-to` in years, starting where the last ended (a gap or an overlap is refused in words);
@@ -570,9 +570,9 @@ a tenor in no bucket is counted aside (`withoutTenor`).
 
 #### 7.7 Explain the move, time travel and provenance
 
-**Explain the move** is the one Explain of the cell's VaR (kind `var` on the cell's scope, `GET /api/v1/explain?kind=var&scope=…&from=…&to=…`;
+**Explain the move** is the one Explain of the cell's risk measure (kind `var` on the cell's scope, `GET /api/v1/explain?kind=var&scope=…&from=…&to=…`;
 [USER_GUIDE.md, "Explain: one for every number"](../USER_GUIDE.md#explain-one-for-every-number)): the card names the cell and its dates, a
-hover previews it, a click opens the drawer at **Why it moved**, the VaR engine's exact steps between the compare date (or the date
+hover previews it, a click opens the drawer at **Why it moved**, the risk measure engine's exact steps between the compare date (or the date
 before) and the view's date, each with its top contributors; the steps add up to the change.
 
 **Time travel.** The slider's stops are business dates and, within an open date, its batches in order (dates and batches, not raw lake
@@ -593,26 +593,26 @@ for every other measure; a Provenance sheet), CSV, Arrow, the definition as YAML
 #### 7.9 Settings and switching the cube off
 
 The cell budget, busy protection and the cache are the pivot engine's ([section 16](PIVOT.md#16-settings)). The cube's own settings are in
-`config/engines/mr-cube.yaml`; each key, its default and its environment variable are in [CONFIGURATION.md](../../admin/CONFIGURATION.md):
+`config/engines/cube.yaml`; each key, its default and its environment variable are in [CONFIGURATION.md](../../admin/CONFIGURATION.md):
 
-<!-- settings:begin mr-cube -->
+<!-- settings:begin cube -->
 | Setting | Default | Meaning |
 |---|---|---|
-| `drishti.engines.mr-cube.enabled` | `true` | run the MR cube on this node: MCUBE, /api/v1/pivot/mr, the VaR source's hierarchy levels and MR measures; needs var and pivot |
+| `drishti.engines.cube.enabled` | `true` | run the MR cube on this node: cube, /api/v1/pivot/mr, the risk measure source's hierarchy levels and MR measures; needs var and pivot |
 | `drishti.cube.mr.risk-classes` | `{}` | RISK\_CLASS: a class to its product groups, in column order; empty: IR, CR, FX, EQ, CM of the demo's groups (bi/README.md section 29.3) |
-| `drishti.cube.mr.grids` | `{}` | the ladders' bucket grids, each bucket label: from-to in years ({ BANK-IR-TENOR: { 0-2Y: "0-2", 10Y+: "10-" } }); empty: BANK-IR-TENOR and FRTB-GIRR |
+| `drishti.cube.mr.grids` | `{}` | the ladders' bucket grids, each bucket label: from-to in years ({ BANK-IR-TENOR: { 0-2Y: "0-2", 10Y+: "10-" } }); empty: BANK-IR-TENOR and regulatory capital-GIRR |
 | `drishti.cube.mr.ladder-limits` | `{}` | two-sided DV01 limits per currency and bucket ({ "USD 2-5Y": 1500000 }); empty: no limit bars |
-| `drishti.module.banking.mr-cube.sbm-max-cells` | `60` | the most cells whose FRTB-SA SBM one view computes (a run of the FRTB-SA engine per cell scope) |
-| `drishti.cube.mr.stressed-max-cells` | `100` | the most cells whose stressed VaR one view computes, scope by scope |
+| `drishti.module.<domain>.cube.sbm-max-cells` | `60` | the most cells whose standardised-capital method SBM one view computes (a run of the standardised-capital method engine per cell scope) |
+| `drishti.cube.mr.stressed-max-cells` | `100` | the most cells whose stressed risk measure one view computes, scope by scope |
 | `drishti.cube.mr.sparkline-dates` | `20` | the open business dates a sparkline reads (a date not open here is not opened for one) |
 | `drishti.cube.mr.sparkline-max-cells` | `600` | the most cells of a view that get a sparkline |
 | `drishti.cube.mr.what-if-rows` | `40` | the most rows the what-if side by side computes (the total always added) |
 <!-- settings:end -->
 
-The engine needs `var` and `pivot` and uses `sensitivities` and `frtb-sa`; the cells of a view that get SBM, stressed VaR or a sparkline are its first, in the grid's order ([section 29.2](#72-the-measures)).
+The engine needs `var` and `pivot` and uses `sensitivities` and `regulatory-capital-sa`; the cells of a view that get SBM, stressed risk measure or a sparkline are its first, in the grid's order ([section 29.2](#72-the-measures)).
 
-**Switched off** (Admin → Engines, or the file), `/api/v1/risk/mr/...` answers `404 DRS-1020`, the `MCUBE` word and the menu entry are
-gone, the VaR source of the pivot engine offers `var()`, `es()`, `pv()` and `trades()` by the positions' columns only (an MR measure, a
+**Switched off** (Admin → Engines, or the file), `/api/v1/risk/mr/...` answers `404 DRS-1020`, the `cube` word and the menu entry are
+gone, the risk measure source of the pivot engine offers `var()`, `es()`, `pv()` and `trades()` by the positions' columns only (an MR measure, a
 hierarchy level or an option is refused in words), and the cube's kept dimension codes are released.
 
 #### 7.10 API and command line
@@ -622,7 +622,7 @@ The grid is the pivot engine's API ([section 14](PIVOT.md#14-the-api)) with `"so
 | Request | What |
 |---|---|
 | `POST /api/v1/risk/mr/headline` | `{view}`: the headline of the view's scope: `var`, `es`, `k`, `esCount`, `scenarios`, `lens`, `limit`, `limitUse`, `limitStatus` (within, near, breach), `limitNear`, `stressedVar` or `stressedNote`, `dataVersion`, `batches`, `intraday`, `trades`, `positions`, `provenance` |
-| `POST /api/v1/risk/mr/detail` | `{view, coords}`: one cell's tail: histogram `edges` and `counts`, `var`, `es`, `k`, `esCount`, the VaR scenario and its date, the ES tail, `trades`, `positions`, `scope` |
+| `POST /api/v1/risk/mr/detail` | `{view, coords}`: one cell's tail: histogram `edges` and `counts`, `var`, `es`, `k`, `esCount`, the risk measure scenario and its date, the ES tail, `trades`, `positions`, `scope` |
 | `POST /api/v1/risk/mr/history` | `{view}`: the sparklines: `dates`, `series` by cell key (`<row>|<column>`) of the first measure |
 | `GET /api/v1/risk/mr/versions` | the slider's stops |
 | `GET /api/v1/risk/mr/sensitivities?scope=&grid=&asOf=` · `?by=QUALIFIER,TENOR&class=GIRR&measure=DELTA` | the ladder by a grid, or the heat map by two factor parts |
@@ -630,7 +630,7 @@ The grid is the pivot engine's API ([section 14](PIVOT.md#14-the-api)) with `"so
 
 A `view` is the view itself or a saved view's id (`owner/name`). On the command line: `drishti.py pivot run --source var --rows MGMT.DESK
 --cols RISK_CLASS --values "var()" --option horizon=10d`, and `drishti.py pivot mr headline|cell|versions|explain|ladder|heat|whatif`
-([CLI_REFERENCE.md](../CLI_REFERENCE.md)). In the console: `MCUBE <GO>`.
+([CLI_REFERENCE.md](../CLI_REFERENCE.md)). In the console: `cube <GO>`.
 
 #### 7.11 Refusals and error codes
 
@@ -640,7 +640,7 @@ A `view` is the view itself or a saved view's id (`owner/name`). On the command 
 | `DRS-5702` (422) | the view has more cells (with its totals) than the pivot engine's budget for holistic measures: the count is given; nothing is cut short |
 | `DRS-5704` (404) | a saved view or a cell that is not there, or not shared with you |
 | `DRS-5705` (403) | a masked column asked as a dimension |
-| `DRS-1020` (404) | the MR cube (or the pivot or VaR engine) is not running on this server |
+| `DRS-1020` (404) | the MR cube (or the pivot or risk measure engine) is not running on this server |
 | `DRS-9507` (503) | busy protection: a large view did not start; `Retry-After` |
 | `403` | a dimension that would name positions of a scope you see only in aggregate |
 | `DRS-5215` (503) | a shard of the date has no live owner: the view is refused, never answered from the other shards |
@@ -648,7 +648,7 @@ A `view` is the view itself or a saved view's id (`owner/name`). On the command 
 #### 7.12 How it is computed
 
 The pivot engine owns the view: the levels, the cell sets, the budget, busy protection, the cache, provenance, saved views and exports. The
-VaR provider (`VarPivotProvider`) answers each set of cells: it opens the view's scope through its lens as the person (`VarService`), finds
+Risk measure provider (`VarPivotProvider`) answers each set of cells: it opens the view's scope through its lens as the person (`VarService`), finds
 each cell's trades from per-trade codes of each dimension (`VarPivotCodes`), sums every cell's vector in one batch (`VarBook.vectors`,
 `ShardedVectors.sumSets`: the planner's node aggregates plus and minus the rows that differ, each remote shard asked once for all the sets,
 partials added in shard order so each vector is the single set's to the bit), and finishes each figure with the engine's own arithmetic
@@ -663,12 +663,12 @@ partials added in shard order so each vector is the single set's to the bit), an
 - **Within-date batches on the slider** as stops of their own (the slider moves between dates; a date's batches are listed on its stop).
 - **Streaming patches** of visible cells on an intraday batch, **corrections** in the cube, the **phone tiers** beyond the pivot
   screen's narrow layout.
-- **The cube's playground and its workbook of the VaR formulas** (the export has the totals that add up as formulas; the VaR statistic of a
-  cell is the VaR Playground's, `PLAY VAR <scope>`).
+- **The cube's playground and its workbook of the risk measure formulas** (the export has the totals that add up as formulas; the risk measure statistic of a
+  cell is the risk measure Playground's, `PLAY VAR <scope>`).
 
-## Tutorial: The market-risk cube
+## Tutorial: The markets-pack cube
 
-The market-risk cube on the pivot engine: desks by risk class, with the right totals and the diversification. Every step shows the UI, the command line and the view's JSON or YAML.
+The markets-pack cube on the pivot engine: desks by risk class, with the right totals and the diversification. Every step shows the UI, the command line and the view's JSON or YAML.
 
 ### Time to complete
 
@@ -680,33 +680,33 @@ The environment and the token are those of [Pivot, Before you start](PIVOT.md#be
 
 **Part C · The MR cube: desks by risk class, with the right totals.**
 
-- The server and console running with the demo risk lake ([the VaR tutorial, Part A](../../../modules/banking/guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade)): `VAR BANK <GO>` answers.
-- The engines `var`, `pivot` and `mr-cube` on (Admin → Engines; `mr-cube` is on by default). For step 26, `sensitivities` and `frtb-sa` on too.
+- The server and console running with the demo risk lake (the risk measure tutorial, Part A): `VAR BANK <GO>` answers.
+- The engines `var`, `pivot` and `cube` on (Admin → Engines; `cube` is on by default). For step 26, `sensitivities` and `regulatory-capital-sa` on too.
 
 ### What you will learn
 
 **Part C · The MR cube: desks by risk class, with the right totals**
 
-- why every cell and every total of the cube is the VaR of its own trades, and what diversification is in money;
+- why every cell and every total of the cube is the risk measure of its own trades, and what diversification is in money;
 - where a cell's number comes from: its scope, its tail, why it moved;
 - how the lens (horizon, confidence, scenario set, currency) and the scope are options of one view;
-- how components add up exactly where VaR does not;
+- how components add up exactly where risk measure does not;
 - how the ladder and the what-if read the same view.
 
 #### Part C · The MR cube: desks by risk class, with the right totals
 
-The MR cube is the pivot engine on the VaR source with the market-risk lens around it. In this part you open the landing (desks by risk
+The MR cube is the pivot engine on the risk measure source with the markets-pack lens around it. In this part you open the landing (desks by risk
 class), check its totals against `VAR BANK` and see the diversification, read a cell's tail and why it moved, change the lens (10 days,
 97.5%, stressed), re-pivot by currency and open a desk down to its trades, read the components and their waterfall, the DV01 ladder and a
 what-if side by side, and save, share and export a view. Each step shows the UI, the command line and the view's JSON. The guide is
-[BI_GUIDE.md section 29](#7-the-mr-cube-preset); the pivot screen itself is [Part A](PIVOT.md#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk).
+[BI_GUIDE.md section 29](#7-the-cube-preset); the pivot screen itself is [Part A](PIVOT.md#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk).
 
 ### Step 20 · The landing: desks by risk class
 
-**UI.** Type `MCUBE <GO>` (or **VaR → MR cube**). The pivot screen opens with the MR lens: the short title (`MR cube · BANK 2026-09-30 ·
-1d 99% · USD`) with the headline figures on its line (VaR, ES, limit use, Σ desks − total, stressed VaR, the data), the lens controls, the
+**UI.** Type `cube <GO>` (or **risk measure → MR cube**). The pivot screen opens with the MR lens: the short title (`MR cube · BANK 2026-09-30 ·
+1d 99% · USD`) with the headline figures on its line (risk measure, ES, limit use, Σ desks − total, stressed risk measure, the data), the lens controls, the
 slider, tabs A, B and C, and the pivot under one line: **VIEW By risk class × desk ▾**, then `Rows ⋔ MGMT ▾ Desk ▲▼ · Columns Risk class ·
-Values VaR ▾` and the measure toggles. One row per desk of the management hierarchy, one column per risk class, each cell its VaR with a
+Values risk measure ▾` and the measure toggles. One row per desk of the management hierarchy, one column per risk class, each cell its risk measure with a
 sparkline when earlier dates are open.
 
 **CLI.**
@@ -721,21 +721,21 @@ drishti.py pivot mr headline --source var
 
 ```json
 {"source": "var", "rows": ["MGMT.DESK", "MGMT.BOOK", "POSITION", "TRADE"], "columns": ["RISK_CLASS"],
- "values": [{"measure": "var()", "as": "VaR"}], "options": {"scope": "BANK"}, "expandTo": {"rows": 1, "columns": 1}}
+ "values": [{"measure": "var()", "as": "risk measure"}], "options": {"scope": "BANK"}, "expandTo": {"rows": 1, "columns": 1}}
 ```
 
 ![The MR cube's landing: desks by risk class, the headline strip and the lens controls](../../tutorials/img/t38/01-landing.jpg)
 
-**You should see** desks by risk class with a grand total; the grand total equals `VAR BANK` to the cent, and the headline's VaR is the same number.
+**You should see** desks by risk class with a grand total; the grand total equals `VAR BANK` to the cent, and the headline's risk measure is the same number.
 
-### Step 21 · The fields: the View picker, the Rows picker, VaR's menu and the panes
+### Step 21 · The fields: the View picker, the Rows picker, risk measure's menu and the panes
 
 **UI.** Press `Shift+V`: the **View** picker lists the cube's ready-made views (*By risk class × desk*, *By desk*, *By book*, *By limit
 letter* where the LL hierarchy is configured, *Top contributors*, *Trades in my scope*; keys `1`–`9`), then *My views* and *Shared with me*.
-Press `3` (or click *By book*): rows `MGMT Desk › Book`, values VaR, ES and Limit use. Press `R`: the Rows picker shows **Hierarchies**
+Press `3` (or click *By book*): rows `MGMT Desk › Book`, values risk measure, ES and Limit use. Press `R`: the Rows picker shows **Hierarchies**
 first, each one item (`MGMT Division › Desk › Book`, `LEGAL Legal entity › Desk › Book`, `Positions Position › Trade`); open MGMT with `→`
 for its levels. The columns the levels are built from (`DIVISION`, `DESK`, `TT_BOOK`, `LEGAL_ENTITY`) are under **More fields**, closed.
-`Esc`, then `Alt+↑`: MGMT goes up a level (Desk alone, the stepper's ▲); `Alt+↓` brings Book back (▼). Open VaR's **▾**: *computed per cell by the VaR engine*, no Sum, the VaR options (horizon,
+`Esc`, then `Alt+↑`: MGMT goes up a level (Desk alone, the stepper's ▲); `Alt+↓` brings Book back (▼). Open risk measure's **▾**: *computed per cell by the risk measure engine*, no Sum, the risk measure options (horizon,
 confidence, scenario set) instead. Press `\`: the **Build** and **Fields** panes open beside the grid; drag *Currency* from Fields to
 Columns; `\` again closes them.
 
@@ -743,7 +743,7 @@ Columns; `\` again closes them.
 
 ![The Rows picker: each hierarchy one item, the level columns under More fields](../../tutorials/img/t38/10-rows-picker.jpg)
 
-![VaR's menu: computed per cell, the VaR options](../../tutorials/img/t38/11-var-menu.jpg)
+![risk measure's menu: computed per cell, the risk measure options](../../tutorials/img/t38/11-var-menu.jpg)
 
 ![The panes behind Customize: Build and Fields](../../tutorials/img/t38/12-panes.jpg)
 
@@ -764,7 +764,7 @@ presets:
       - id: by-book
         name: By book
         rows: [MGMT.DESK, MGMT.BOOK]
-        values: [{measure: "var()", as: VaR}, {measure: "es()", as: ES}, {measure: "limit_use()", as: Limit use}]
+        values: [{measure: "var()", as: risk measure}, {measure: "es()", as: ES}, {measure: "limit_use()", as: Limit use}]
 ```
 
 ```yaml
@@ -772,11 +772,11 @@ pivot: { rows: [CURRENCY], values: [{ field: NOTIONAL, agg: sum }], mode: panes 
 ```
 
 **You should see** the books of each desk under it; the catalogue (`drishti.py pivot fields var`) lists MGMT once under `hierarchies`, its
-levels hidden from the plain fields, and every VaR measure with `perCell: true` and no functions.
+levels hidden from the plain fields, and every risk measure measure with `perCell: true` and no functions.
 
 ### Step 22 · Totals are never sums: the diversification
 
-**UI.** Add up the desks' VaR in the *Grand total* column by hand: it is more than the bank's. The headline's **Σ desks − total** tile is
+**UI.** Add up the desks' risk measure in the *Grand total* column by hand: it is more than the bank's. The headline's **Σ desks − total** tile is
 that difference, in money; the grand total row carries it too (`Σ−total` beside it).
 
 **CLI.**
@@ -785,17 +785,17 @@ that difference, in money; the grand total row carries it too (`Σ−total` besi
 drishti.py pivot run --source var --rows MGMT.DESK --values "var()" --json | jq '.rows[] | select(.kind=="grand") | .diversification'
 ```
 
-**JSON.** The answer's grand row: `{"kind": "grand", "diversification": {"VaR": <Σ desks − bank>}}`.
+**JSON.** The answer's grand row: `{"kind": "grand", "diversification": {"risk-measure": <Σ desks − bank>}}`.
 
-![The headline: the bank's VaR 112,041,646 (the grand total) beside the Σ MGMT.DESK − total tile, 255,843,529](../../tutorials/img/t38/02-diversification.jpg)
+![The headline: the bank's risk measure 112,041,646 (the grand total) beside the Σ MGMT.DESK − total tile, 255,843,529](../../tutorials/img/t38/02-diversification.jpg)
 
-**You should see** a grand total below the desks' sum and the difference in the Σ desks − total tile; pick one desk's cell and run `VAR <its scope>` (the scope is in the cell's provenance, step 22): the same VaR to the cent.
+**You should see** a grand total below the desks' sum and the difference in the Σ desks − total tile; pick one desk's cell and run `VAR <its scope>` (the scope is in the cell's provenance, step 22): the same risk measure to the cent.
 
 ### Step 23 · A cell's tail, provenance and why it moved
 
 **UI.** Click the RATES × IR cell. The provenance popover shows its scope (`(NODE:MGMT~DESK-RATES) & (WHERE:PRODUCT_GROUP in (…))`), its
-trades and how the figure is made. The rail under the pivot shows its scenario P&L histogram (the VaR scenario marked **V**, the ES tail
-**E**) and *Explain the move*: the cell's VaR on the date before, each exact step, and today's VaR. Shift-click an earlier date on the slider
+trades and how the figure is made. The rail under the pivot shows its scenario P&L histogram (the risk measure scenario marked **V**, the ES tail
+**E**) and *Explain the move*: the cell's risk measure on the date before, each exact step, and today's risk measure. Shift-click an earlier date on the slider
 to explain against it instead.
 
 **CLI.**
@@ -814,11 +814,11 @@ drishti.py pivot mr explain --scope "(NODE:MGMT~DESK-RATES) & (WHERE:PRODUCT_GRO
 
 ![The RATES × IR cell's provenance, its histogram and Explain the move](../../tutorials/img/t38/03-cell-provenance.jpg)
 
-**You should see** the cell's scope, its scenario P&L histogram with V and E marked and its steps; the detail's `var` equals the cell's VaR, and its `k` says which worst loss it is (the 6th of 509 at 99%).
+**You should see** the cell's scope, its scenario P&L histogram with V and E marked and its steps; the detail's `var` equals the cell's risk measure, and its `k` says which worst loss it is (the 6th of 509 at 99%).
 
 ### Step 24 · The lens: 10 days, 97.5%, stressed, another currency
 
-**UI.** Press **H** (or click *10D √10*): every cell is computed again at 10 days. Click *97.5%*, then *Stressed*: the stress set's VaR
+**UI.** Press **H** (or click *10D √10*): every cell is computed again at 10 days. Click *97.5%*, then *Stressed*: the stress set's risk measure
 (USD). Click *Normal* and *EUR*: the bank in euros. Type `DESK:RATES` in *Scope* and press Enter: the view starts from the rates desk.
 
 **CLI.**
@@ -832,13 +832,13 @@ drishti.py pivot run --source var --rows MGMT.BOOK --values "var()" --option sco
 
 ![The lens at 10 days and 97.5%, the scope DESK:RATES](../../tutorials/img/t38/04-lens.jpg)
 
-**You should see** every cell computed again for the lens; `VAR DESK:RATES H 10D` on the VaR explorer gives the total of the 10-day view.
+**You should see** every cell computed again for the lens; `VAR DESK:RATES H 10D` on the risk measure explorer gives the total of the 10-day view.
 
 ### Step 25 · Re-pivot and open a desk down to its trades
 
 **UI.** Press `C`, uncheck *Risk class* and check *Currency* (or drag it in the panes). Open RATES with →: its books are computed, nothing else. Open a book: its
 positions; a position: its trades. Select a book and press **E**, type `COUNTERPARTY`: that book alone is broken down by counterparty.
-Press Enter on a cell: its trades, as the VaR engine holds them.
+Press Enter on a cell: its trades, as the risk measure engine holds them.
 
 **CLI.**
 
@@ -851,13 +851,13 @@ drishti.py pivot export --source var --rows MGMT.DESK --values "var()" --what ro
 
 ![RATES opened to its books with CURRENCY across](../../tutorials/img/t38/05-rates-books-currency.jpg)
 
-**You should see** RATES's books and nothing else computed; each book's VaR is its own (`VAR BOOK:<book>`), and the desk's subtotal is not their sum.
+**You should see** RATES's books and nothing else computed; each book's risk measure is its own (`VAR BOOK:<book>`), and the desk's subtotal is not their sum.
 
 ### Step 26 · Components, the waterfall, the ladder and a what-if
 
-**UI.** Open tab **B**: each desk's component VaR and its share; a negative one is a hedge; they add up to the bank's VaR exactly. The
+**UI.** Open tab **B**: each desk's component risk measure and its share; a negative one is a hedge; they add up to the bank's risk measure exactly. The
 waterfall draws them, the total last; the histogram is the bank's; the heat map is DV01 by currency × tenor. Open tab **C**: the DV01 ladder
-by currency and bucket (*Grid* switches between the bank's buckets and FRTB's vertices). In *What-if*, copy a booked trade with × -1 and add
+by currency and bucket (*Grid* switches between the bank's buckets and regulatory capital's vertices). In *What-if*, copy a booked trade with × -1 and add
 it: every desk and the total, before, after and the change.
 
 **CLI.**
@@ -874,13 +874,13 @@ drishti.py pivot mr whatif --source var --rows MGMT.DESK --copy <a trade id> --f
 
 ![Tab C: the DV01 ladder and the what-if](../../tutorials/img/t38/07-tab-c.jpg)
 
-**You should see** the components with the hedges negative, the ladder and the what-if before and after; the components' sum equals the bank's VaR to the cent; the what-if's *Total* row's *before* equals the grand total.
+**You should see** the components with the hedges negative, the ladder and the what-if before and after; the components' sum equals the bank's risk measure to the cent; the what-if's *Total* row's *before* equals the grand total.
 
 ### Step 27 · Save, share and export
 
-**UI.** `Shift+V`, **Save view as…** `morning`, **Shared** with `role:risk`, `Ctrl+S` (or **Save view**, then **Share**). A colleague opens `MCUBE @you/morning <GO>` with their own rights.
+**UI.** `Shift+V`, **Save view as…** `morning`, **Shared** with `role:risk`, `Ctrl+S` (or **Save view**, then **Share**). A colleague opens `cube @you/morning <GO>` with their own rights.
 **Export → Excel**: the outline of the rows, `SUM` formulas only for the measures that add up (`comp_var()`, `pv()`, `trades()`), the server's
-values for VaR and ES, a Provenance sheet.
+values for risk measure and ES, a Provenance sheet.
 
 **CLI.**
 
@@ -893,4 +893,4 @@ drishti.py pivot export --view you/morning --format xlsx -o morning.xlsx
 
 ![The view saved as morning and shared with role:risk, its Export menu open](../../tutorials/img/t38/08-saved-morning.jpg)
 
-**You should see** the view in your saved views and its workbook; open the workbook: the VaR column's totals are values, not formulas; a Comp VaR total is a `SUM`.
+**You should see** the view in your saved views and its workbook; open the workbook: the risk measure column's totals are values, not formulas; a Comp risk measure total is a `SUM`.

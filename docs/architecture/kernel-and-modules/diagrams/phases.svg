@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 792" width="760" height="792" role="img" aria-label="Migration in four releases, banking as the proving ground" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'DejaVu Sans', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 792" width="760" height="792" role="img" aria-label="Migration in four releases, domain as the proving ground" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'DejaVu Sans', Arial, sans-serif">
 <!-- Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL. -->
-<title>Migration in four releases, banking as the proving ground</title>
+<title>Migration in four releases, domain as the proving ground</title>
 <defs><marker id="a1a2333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1a2333"/></marker><marker id="a1f5fbf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f5fbf"/></marker><marker id="a1e8a55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1e8a55"/></marker><marker id="ac62828" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c62828"/></marker><marker id="ae8a33a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#e8a33a"/></marker><marker id="a2bb3a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#2bb3a3"/></marker><marker id="a5c6a80" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#5c6a80"/></marker><marker id="a12324f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#12324f"/></marker><marker id="a6a4fb3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#6a4fb3"/></marker></defs>
 <rect x="0.5" y="0.5" width="759" height="791" rx="14" fill="#f7f9fc" stroke="#cdd6e3"/>
-<text x="24" y="38" font-size="20" font-weight="700" fill="#12324f">Migration in four releases, banking as the proving ground</text>
-<text x="24" y="60" font-size="13" fill="#5c6a80">i1, i2, i3, then the console in i4 and trust in j; each phase ends with a proof; VaR exactly equal.</text>
+<text x="24" y="38" font-size="20" font-weight="700" fill="#12324f">Migration in four releases, domain as the proving ground</text>
+<text x="24" y="60" font-size="13" fill="#5c6a80">i1, i2, i3, then the console in i4 and trust in j; each phase ends with a proof; risk measure exactly equal.</text>
 <path d="M24,84 L104,84 L124,136 L104,188 L24,188 Z" fill="#1f5fbf"/>
 <text x="64" y="144" font-size="22" font-weight="800" fill="#ffffff" text-anchor="middle">P1</text>
 <rect x="134" y="84" width="602" height="104" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
@@ -13,7 +13,7 @@
 <text x="714" y="109" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">2.9.11.i1</text>
 <text x="148" y="132" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• data standards · kernel API jar · KindProvider</text>
 <text x="148" y="152" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• domain strings → 0 · drill under 60 min · memory</text>
-<text x="148" y="178" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">proof: kernel boots with no module · VaR exactly equal</text>
+<text x="148" y="178" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">proof: kernel boots with no module · risk measure exactly equal</text>
 <path d="M24,200 L104,200 L124,252 L104,304 L24,304 Z" fill="#1f5fbf"/>
 <text x="64" y="260" font-size="22" font-weight="800" fill="#ffffff" text-anchor="middle">P2</text>
 <rect x="134" y="200" width="602" height="104" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
@@ -22,7 +22,7 @@
 <text x="714" y="225" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="end">2.9.11.i2</text>
 <text x="148" y="248" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• .dmod · declarative pages, route table · clean unload</text>
 <text x="148" y="268" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• Elements control · SDK · deploy CLI + Admin</text>
-<text x="148" y="294" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">proof: banking as .dmod · install, remove, reinstall clean</text>
+<text x="148" y="294" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">proof: domain as .dmod · install, remove, reinstall clean</text>
 <path d="M24,316 L104,316 L124,368 L104,420 L24,420 Z" fill="#2bb3a3"/>
 <text x="64" y="376" font-size="22" font-weight="800" fill="#ffffff" text-anchor="middle">P3</text>
 <rect x="134" y="316" width="602" height="104" rx="8" fill="#dcf3f0" stroke="#2bb3a3" stroke-width="1.5"/>
@@ -31,7 +31,7 @@
 <text x="714" y="341" font-size="12" font-weight="700" fill="#2bb3a3" text-anchor="end">2.9.11.i3</text>
 <text x="148" y="364" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• placement per part · singletons · heavy guards</text>
 <text x="148" y="384" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• cluster deploy · rolling · distributions · sample</text>
-<text x="148" y="410" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">proof: banking on main + b only · sample from config</text>
+<text x="148" y="410" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">proof: domain on main + b only · sample from config</text>
 <path d="M24,432 L104,432 L124,484 L104,536 L24,536 Z" fill="#6a4fb3"/>
 <text x="64" y="492" font-size="22" font-weight="800" fill="#ffffff" text-anchor="middle">PC</text>
 <rect x="134" y="432" width="602" height="104" rx="8" fill="#ebe5f7" stroke="#6a4fb3" stroke-width="1.5"/>

@@ -1005,7 +1005,7 @@ python3 -m pytest tools/loaders/common/tests/test_live.py --live -k gleif       
 
 A new pack built on external data adds its rows here and a section of its own in section 15 (the funds pack, SEC N-PORT and N-CEN, came
 this way). The market-data pack's committed samples and test data are synthetic: its official sources are optional and
-always go to the data folder. Every other pack (core, trading, market-risk, counterparty-risk, compute-demo) holds synthetic or
+always go to the data folder. Every other pack (core, trading, markets-pack, counterparties-pack, compute-demo) holds synthetic or
 computed data only, and has no external source.
 
 ### 19.12 A source's own options
@@ -1693,7 +1693,7 @@ and a person opens the Public sector lens from Views (`drishti.lenses: risk,worl
 **Off** is the economy module off (`config/modules/external-data.yaml` `enabled: false`, `POST /api/v1/admin/modules`, or
 `DRISHTI_MODULES_ECONOMY_ENABLED=false`, then a restart): all eight of its packs and their connectors do not load, its functions (these
 ten and the economy's own) are gone everywhere (command line, type-ahead, search, menus, the APIs behind them, `404 DRS-1026`), and the
-World and Public sector lenses are not offered. Banking, capital markets and GLEIF are unaffected. A single function is switched off on
+World and Public sector lenses are not offered. Domain, capital markets and GLEIF are unaffected. A single function is switched off on
 Admin → Functions. The guarantees are `EconomyModuleOffTest` and `PublicSectorLensTest`.
 
 ### 20.3 The screens
@@ -1838,7 +1838,7 @@ date 2026-11-06 with a narrower selection, `selection.yaml`):
 |---|---|
 | `tools/loaders/common/tests/test_publicsector.py` | each feed's documents against their contracts (fields, types, keys, patterns); the files, manifest and the inbox's `.ready`; the second run of the day finds nothing new; the runner and its ledger; no FRED key: the Bank of Canada still loads; one publisher down never fails the others; every source's licence; internal-only releases; the parsers (RSS 2.0, RSS 1.0, Atom, debug text before the XML, SDMX-JSON, GDELT's columns); the samples and READMEs current |
 | `tools/test_empty_lakes.py` | `worldlake` and `newslake` hold exactly these packs' tables, only these packs read them, the other named lakes ship empty |
-| `EconomyModuleOffTest`, `PublicSectorLensTest` (drishti-banking) | the economy module off: its eight packs, connectors, functions and both lenses gone, banking, capital markets and GLEIF unaffected; on: the six packs, their connectors, functions and the lens there |
+| `EconomyModuleOffTest`, `PublicSectorLensTest` (drishti-<app>) | the economy module off: its eight packs, connectors, functions and both lenses gone, domain, capital markets and GLEIF unaffected; on: the six packs, their connectors, functions and the lens there |
 | `drishti-console/tests/test_public_sector_browser.py` | the feeds' recorded output loaded into a scratch worldlake and newslake, a real server and console: each screen drawn with its map, chart, table and links |
 | `tools/test_readmes.py`, `tools/test_pack_guides.py`, `tools/contracts.py check` | the READMEs, the pack guides and the contracts against the packs and their data |
 
@@ -2476,7 +2476,7 @@ Finance, Google News and the publishers, and is shown for demonstration only.
 
 | Mnemonic | Opens | Identifiers |
 |---|---|---|
-| `CO` | a listed company | `CO-AAPL`, `CO-MSFT`, `CO-GOOGL`, `CO-AMZN`, `CO-NVDA`, `CO-TSLA`, `CO-META`, `CO-NFLX`, `CO-JPM`, `CO-BAC`, `CO-GS`, `CO-XOM`, `CO-CVX`, `CO-SHEL`, `CO-MRK`, `CO-PFE`, `CO-WMT`, `CO-KO`, `CO-DIS`, `CO-BA` |
+| `CO` | a listed company | `CO-AAPL`, `CO-MSFT`, `CO-GOOGL`, `CO-AMZN`, `CO-NVDA`, `CO-TSLA`, `CO-META`, `CO-NFLX`, `CO-JPM`, `CO-BAC`, `CO-GS`, `CO-XOM`, `CO-CVX`, `CO-SHEL`, `CO-MRK`, `CO-exposure-profile`, `CO-WMT`, `CO-KO`, `CO-DIS`, `CO-BA` |
 | `QUOTE` | the quote and price history of any ticker | `QUOTE-<symbol>`, for example `QUOTE-AAPL`, `QUOTE-^GSPC` |
 | `NEWS`, `TOPIC` | the news part | see [News](#news) above |
 

@@ -16,7 +16,7 @@
 ---
 template: files
 category: template
-summary: The six banking data domains read from JSON-lines files on disk through the file connector, a folder per domain; they replace the former application-files.yaml profile.
+summary: The six domain data domains read from JSON-lines files on disk through the file connector, a folder per domain; they replace the former application-files.yaml profile.
 connectors:
 - file
 files:
@@ -30,7 +30,7 @@ doc: docs/connectors/types/file/README.md
 ---
 # File connector templates
 
-Ready-made connector files for the `file` plugin: one file per banking data domain (`trading`, `reference`, `market`, `risk`,
+Ready-made connector files for the `file` plugin: one file per domain data domain (`trading`, `reference`, `market`, `risk`,
 `credit`, `collateral`), all reading folders under one root that `python tools/drishti.py data load --store files` fills.
 
 ## What it reads
@@ -58,9 +58,9 @@ loaders' row (`domain`, `kind`, `id`, `date`, `doc`, `columns`) or a plain docum
 | `trading/<date>/` | `trade` |
 | `reference/<date>/` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
 | `market/<date>/` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
-| `risk/<date>/` | `var`, `stress-scenario`, `stress-result`, `frtb-sensitivity`, `pnl-explain` |
-| `credit/<date>/` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
-| `collateral/<date>/` | `collateral-balance`, `margin-call`, `simm` |
+| `risk/<date>/` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
+| `credit/<date>/` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
+| `collateral/<date>/` | `pledge-balance`, `call-notice`, `margin-model` |
 
 ## Examples
 
@@ -95,4 +95,4 @@ Set `DRISHTI_FILES_ROOT` when the folders are elsewhere. `trading-store.yaml` is
 ## See also
 
 - The [file connector README](../../../docs/connectors/types/file/README.md).
-- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.

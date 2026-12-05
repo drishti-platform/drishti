@@ -13,7 +13,7 @@ library with `rachana lib` is in [WRITING_SUTRAS.md](WRITING_SUTRAS.md#libraries
 |---|---|---|---|---|
 | `core` | figures, records, tables, basic charts, forms, states and history, for any domain | 46 | 0 | no |
 | `finance` | trading, P&L, market risk, limits, counterparty and collateral, market data, funds | 57 | 0 | no |
-| `market-risk` | risk measures through time, by desk and by driver, backtest exceptions, P&L explain | 9 | 1 | yes |
+| `markets-pack` | risk measures through time, by desk and by driver, backtest exceptions, P&L explain | 9 | 1 | yes |
 | `credit-risk` | counterparty exposure, concentration, rating quality, impairment stages, loss parameters | 10 | 1 | yes |
 | `liquidity` | liquidity ratios, the buffer and the flows behind it, funding gaps, stress survival | 7 | 1 | yes |
 | `treasury` | interest rate gaps, earnings and value sensitivity, balance sheet, margin, funding maturities | 8 | 1 | yes |
@@ -61,12 +61,12 @@ doc:
     table: rows
     in-words: "One row per scenario: its profit and loss."
     sample-row: { pnl: -1.4 }
-  example: { use: market-risk/pnl-histogram@1, with: { rows: { from: "$.scenarios", columns: { pnl: PNL } } } }
+  example: { use: markets-pack/pnl-histogram@1, with: { rows: { from: "$.scenarios", columns: { pnl: PNL } } } }
   questions:                            # 1 to 8, four words or more each
     - "How are the scenario losses distributed?"
   combines-with:
-    - { fragment: market-risk/scenario-table, how: the scenarios behind each bin }
-  see-also: [market-risk/tail-summary-tiles]
+    - { fragment: markets-pack/scenario-table, how: the scenarios behind each bin }
+  see-also: [markets-pack/tail-summary-tiles]
   status: stable                        # draft | stable | deprecated
   keywords: [profit and loss, distribution, tail]
 ```
@@ -90,7 +90,7 @@ the ranker (section 4).
 
 A **recipe** is a page template: a typed fragment whose `panels:` place **slots**. Each slot's `doc` lists, in `see-also`, the
 fragments that fill it, the first being the default. The data reaches the slot fragments directly, so a recipe takes no tables of its
-own. The libraries hold five: `credit-risk/counterparty-360-page`, `market-risk/desk-risk-page`, `liquidity/liquidity-overview-page`,
+own. The libraries hold five: `credit-risk/counterparty-360-page`, `markets-pack/desk-risk-page`, `liquidity/liquidity-overview-page`,
 `treasury/alm-overview-page` and `regulatory/capital-overview-page`.
 
 ```text

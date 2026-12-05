@@ -19,7 +19,7 @@
 ## 1. Problem and intent
 
 Front-office, risk and operations staff look at hundreds of entity kinds: interest
-rate swaps, FX swaps, listed futures, netting sets, CSAs, counterparties, curves.
+rate swaps, FX swaps, listed futures, groupings, CSAs, counterparties, curves.
 Each one traditionally gets a bespoke screen, written once and rotting forever.
 The data changes shape faster than screens can be rebuilt.
 
@@ -37,7 +37,7 @@ it is a retired example pack):
 | Interest rate swap | `TRD IRS-48213 <GO>` | `irs-vanilla v3` + inference | `aero-risk`, live |
 | FX swap | `TRD FXS-20931 <GO>` | `fx-swap v2` + inference | `aero-fx`, live |
 | Commodity future | `TRD CFT-77120 <GO>` | `listed-future v1` + inference | feed file `eod-futures` |
-| Netting set | `NSET NS-NORTH-01 <GO>` | `netting-set v1` | `aero-risk` exposure |
+| Grouping | `grouping NS-NORTH-01 <GO>` | `grouping v1` | `aero-risk` exposure |
 
 ### 1.1 Goals
 1. **G1 One grammar** — every view in the product is a Sutra (explicit or inferred).
@@ -50,7 +50,7 @@ it is a retired example pack):
 
 ### 1.2 Non-goals (v1)
 - Trade capture / booking (Drishti is read-only).
-- Pricing or risk calculation on the server — values (MTM, DV01, PFE) come from sources. A user may compute on a view in the browser with Calc ([USER_GUIDE.md](../guides/bi/CALC.md)); a server-side QuantLib service is proposed, not built ([QUANT_SERVICE.md (a plan)](../plans/QUANT_SERVICE.md)).
+- Pricing or risk calculation on the server — values (MTM, DV01, exposure profile) come from sources. A user may compute on a view in the browser with Calc ([USER_GUIDE.md](../guides/bi/CALC.md)); a server-side QuantLib service is proposed, not built ([QUANT_SERVICE.md (a plan)](../plans/QUANT_SERVICE.md)).
 - A free-form page designer. Screens stay Sutras; the Build workbench and the Sutra Studio edit them with a preview, and the BI report designer lays out report pages ([ARCHITECTURE.md §28](#28-business-intelligence-on-the-table-layer)).
 
 ---
@@ -106,8 +106,8 @@ way MAYA's web layer is.
 
 | Concept | Meaning |
 |---|---|
-| **Entity** | Any addressable record: `(kind, id)` → e.g. `(trade, IRS-48213)`, `(netting-set, NS-NORTH-01)`. |
-| **Mnemonic** | Command-line alias for a kind: `TRD`, `NSET`, `CPTY`, `CSA`, `AGR`, `CRV`, `BOOK`. Declared by packs (`mnemonics:` in `pack.yaml`); sites add more under `drishti.commands.mnemonics`. |
+| **Entity** | Any addressable record: `(kind, id)` → e.g. `(trade, IRS-48213)`, `(grouping, NS-NORTH-01)`. |
+| **Mnemonic** | Command-line alias for a kind: `TRD`, `grouping`, `CPTY`, `CSA`, `AGR`, `CRV`, `BOOK`. Declared by packs (`mnemonics:` in `pack.yaml`); sites add more under `drishti.commands.mnemonics`. |
 | **DataNode** | Immutable, source-neutral tree (object / array / scalar) holding the entity document. |
 | **Source** | A plugin (`SourcePlugin`) that can `fetch`, and optionally `subscribe`, `search` and `reverse`; every document carries its *generation* (monotonic version). A **connector** is a named instance of a plugin with its own settings (`market-store` is a `delta` connector); it is a site resource kept as one file, `config/connectors/market-store.yaml`, that the registry watches and applies live, one connector at a time (see [../guides/DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)). |
 | **Fingerprint** | Stable hash of a document's **shape** (keys + types, not values or array lengths), shown as e.g. `b7df…1372`. Keys the layout cache. |
@@ -156,7 +156,7 @@ Notes on each stage, checked against the code:
   the kind only up to it). Nobody serving the kind is `DRS-1002`; nobody holding it is `DRS-1001`; a source error is
   `DRS-1003`; running out of time is `DRS-1004`; a *known at* read of a dated plugin without time travel
   (`SourcePlugin.timeTravel`) that may hold the date is `DRS-1007`.
-- **Links before binding.** Linked entities (counterparty, netting set, the curve behind a chart) are fetched in
+- **Links before binding.** Linked entities (counterparty, grouping, the curve behind a chart) are fetched in
   parallel within `link-budget`. Those that miss it are marked `pending` in the `Linked entities` panel; a later
   rebuild (the next tick, or a reload) fills them in.
 - **Compile and bind are Core's.** Stages ① to ⑥ and what follows ⑦ are the host's (the lakes, augmenters, row rules,
@@ -219,9 +219,9 @@ Abbreviated:
              {"id": "built", "kind": "provenance", …}, {"id": "marketData", "kind": "line", …},
              {"id": "sensitivities", "kind": "hbar", …}, {"id": "pnl", "kind": "line", …},
              {"id": "refs", "kind": "links",
-              "data": {"links": [{"label": "Netting set", "text": "NS-MERIDIAN-RE-NY",
-                                  "link": {"kind": "netting-set", "id": "NS-MERIDIAN-RE-NY", "mnemonic": "NSET"},
-                                  "badge": "PFE 46.0m", "status": "resolved"}, …]}}],
+              "data": {"links": [{"label": "grouping", "text": "NS-MERIDIAN-RE-NY",
+                                  "link": {"kind": "grouping", "id": "NS-MERIDIAN-RE-NY", "mnemonic": "grouping"},
+                                  "badge": "exposure profile 46.0m", "status": "resolved"}, …]}}],
   "keys": [{"key": "F2", "label": "Terms", "action": "panel", "panel": "terms"}, …],
   "provenance": {"layout": "Sutra irs-fixfloat v1 + inference", "fingerprint": "b7df…1372",
                  "source": "murex-rates", "generation": 1701, "live": true, "businessDate": null, …},
@@ -230,8 +230,8 @@ Abbreviated:
 ```
 
 Reading it: the router found the trade in the `demo` plugin (whose sample's `_meta` names the source system
-`murex-rates`); `SutraMatcher` chose `irs-fixfloat v1` from `modules/trading-systems/packs/murex/sutras/`; inference added what the
-Sutra did not say ("+ inference"); the counterparty, netting set, book and trader were fetched as links and given
+`murex-rates`); `SutraMatcher` chose `irs-fixfloat v1` from `modules/<domain>/packs/murex/sutras/`; inference added what the
+Sutra did not say ("+ inference"); the counterparty, grouping, book and trader were fetched as links and given
 badges from the pack's `badges:` expressions. The console renders the panels with the Jinja macros in
 `web/templates/_macros/panels.html`, main-area panels on the left and `area: right` panels on the right.
 
@@ -451,8 +451,8 @@ it; the commands use the quick-start port 18480.
 
 ### Example 1: Sutra → ViewModel → HTML
 
-**The Sutra.** `TRD MX-20000001` matches `modules/trading-systems/packs/murex/sutras/irs-fixfloat.v1.sutra.yaml` (generated
-by `tools/packgen/banking/make_sutras.py`). One strip cell, and the first panel, which it takes from a fragment:
+**The Sutra.** `TRD MX-20000001` matches `modules/<domain>/packs/murex/sutras/irs-fixfloat.v1.sutra.yaml` (generated
+by `tools/packgen/<domain>/make_sutras.py`). One strip cell, and the first panel, which it takes from a fragment:
 
 ```yaml
 match: { kind: trade, where: "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT'", priority: 10 }
@@ -462,7 +462,7 @@ panels:
   - { use: trading/deal-ticket@1, with: { rate-fmt: pct4, product: "Interest rate swap (fixed/float)" } }
 ```
 
-The fragment (`modules/trading-systems/packs/trading/sutras/common/deal-ticket.v1.fragment.yaml`) is a `kv` panel, still only YAML:
+The fragment (`modules/<domain>/packs/trading/sutras/common/deal-ticket.v1.fragment.yaml`) is a `kv` panel, still only YAML:
 
 ```yaml
 panels:
@@ -552,22 +552,22 @@ and the export read. When a tick changes the panel, the console renders it again
 
 ### Example 2: a kind with no Sutra
 
-No Sutra in the default packs matches `var-limit` (`VLIM`, a hierarchy node's VaR limit; it is normally read from the `risk-store`
+No Sutra in the default packs matches `measure-limit` (`MEASURE`, a hierarchy node's risk measure limit; it is normally read from the `risk-store`
 lake). To show what inference alone makes of it, the first line of the committed sample
-`modules/banking/packs/market-risk/samples/var-limit.jsonl` is put in the `file` connector's folder of a scratch server
-(`<data>/feeds/var-limit/VL-LL~BANK.json`). The document is flat UPPER_SNAKE fields: ids, a number, a currency and dates.
+`modules/<domain>/packs/markets-pack/samples/measure-limit.jsonl` is put in the `file` connector's folder of a scratch server
+(`<data>/feeds/measure-limit/VL-LL~BANK.json`). The document is flat UPPER_SNAKE fields: ids, a number, a currency and dates.
 
 ```bash
-curl -s 'http://localhost:18480/api/v1/views/var-limit/VL-LL~BANK'
+curl -s 'http://localhost:18480/api/v1/views/measure-limit/VL-LL~BANK'
 ```
 
 Abbreviated:
 
 ```json
 {
-  "title": {"pill": "Var limit", "id": "var-limit", "with": null},
+  "title": {"pill": "Var limit", "id": "measure-limit", "with": null},
   "strip": [{"label": "Limit ID", "path": "$.LIMIT_ID"}, {"label": "Hierarchy", "path": "$.HIERARCHY"},
-            {"label": "Node ID", "path": "$.NODE_ID"}, {"label": "Limit VaR", "path": "$.LIMIT_VAR"}, …],
+            {"label": "Node ID", "path": "$.NODE_ID"}, {"label": "Limit risk measure", "path": "$.LIMIT_VAR"}, …],
   "panels": [
     {"id": "built", "kind": "provenance", "title": "How this view was built", "inferred": true, …}, …],
   "provenance": {"layout": "inference only", "sutra": null, "source": "feed-file", …}
@@ -580,16 +580,16 @@ Reading it: `provenance.layout` is `inference only` and `sutra` is `null`; every
 shape as example 1, so the same template and macros draw it. To start that Sutra from what inference made:
 
 ```bash
-curl -s 'http://localhost:18480/api/v1/studio/inferred/var-limit/VL-LL~BANK?name=var-limit-row'
+curl -s 'http://localhost:18480/api/v1/studio/inferred/measure-limit/VL-LL~BANK?name=measure-limit-row'
 ```
 
 ```yaml
-# Started from what inference makes of var-limit VL-LL~BANK. Edit freely.
+# Started from what inference makes of measure-limit VL-LL~BANK. Edit freely.
 rachana: 1.2
-sutra: var-limit-row
+sutra: measure-limit-row
 version: 1
-match: { kind: var-limit, priority: 1 }
-title: { pill: "Var limit", id: "'var-limit'" }
+match: { kind: measure-limit, priority: 1 }
+title: { pill: "Var limit", id: "'measure-limit'" }
 strip:
   - { label: "Limit ID", bind: "$.LIMIT_ID" }
   - …
@@ -599,7 +599,7 @@ strip:
 
 ### Example 3: query by form
 
-**The YAML.** A pack lists the fields people search a kind by; from `modules/trading-systems/packs/trading/pack.yaml`:
+**The YAML.** A pack lists the fields people search a kind by; from `modules/<domain>/packs/trading/pack.yaml`:
 
 ```yaml
 form:
@@ -708,7 +708,7 @@ platform a new capability, and then it serves every pack:
 |---|---|---|
 | A new panel kind | the enum entry with its required and allowed options; its binding; its macro; its client script if it draws anything; its help entry | `PanelKind` (`drishti-rachana`), `Binder` or `ChartBinder` (`drishti-engine`, package `bind`), `drishti-console/web/templates/_macros/panels.html` (`pbody` and a macro), `drishti-console/web/static/js/drishti_view.js` or `drishti_charts.js`; [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#panels-the-twenty-two-kinds-and-developing-a-new-one), [BUILD_GUIDE.md](../guides/DEVELOPER_GUIDE.md) |
 | A new kind of store (a source plugin) | a `SourcePlugin` (`fetch`, optionally `subscribe`, `search`, `reverse`) in a plugin module; after that each store is a connector file | `SourcePlugin` (`drishti-api`), a module under `plugins/` such as `drishti-plugin-file`; [DEVELOPER_GUIDE.md](../guides/DEVELOPER_GUIDE.md#105-the-sourceplugin-spi) |
-| A new computed measure | the computation: a Java engine (as VaR and exposure in `drishti-compute`, packages `var` and `ccr`) or a Python engine behind a `reactive` connector; its result is then an ordinary kind, drawn by the generic view | [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md), [VAR_GUIDE.md, Part III](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives) |
+| A new computed measure | the computation: a Java engine (as risk measure and exposure in `drishti-compute`, packages `var` and `counterparty-exposure`) or a Python engine behind a `reactive` connector; its result is then an ordinary kind, drawn by the generic view | [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md), VAR_GUIDE.md, Part III |
 
 ### The hand-built pages and why
 
@@ -717,8 +717,8 @@ APIs, entitlements and masks as the generic view; none is a screen for one produ
 
 | Page | Routes | Templates | Why it is its own page |
 |---|---|---|---|
-| VaR explorer | `/var` (`VAR <scope> <GO>`) | `terminal/var.html`, `static/js/drishti_var-explorer.js` (drishti-risk's grids and charts) | Any scope (hierarchy node, book, basket, trade) computed on demand by the VaR engine (`/api/v1/risk/var`), with drill-down, captures and compare; the computed kinds stay ordinary kinds on `/v/…` too. [VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen) |
-| Exposure explorer | `/exposure` (`EXP <scope> <GO>`) | `terminal/exposure.html`, `static/js/drishti_exposure-explorer.js` (drishti-risk's grids and charts) | The same for counterparty exposure (`/api/v1/risk/exposure`); `exposure-result` is still a kind. [EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md#3-the-explorer-screen-by-screen) |
+| Risk measure explorer | `/var` (`VAR <scope> <GO>`) | `terminal/var.html`, `static/js/drishti_var-explorer.js` (drishti-<app>'s grids and charts) | Any scope (hierarchy node, book, basket, trade) computed on demand by the risk measure engine (`/api/v1/risk/var`), with drill-down, captures and compare; the computed kinds stay ordinary kinds on `/v/…` too. VAR_GUIDE.md |
+| Exposure explorer | `/exposure` (`EXP <scope> <GO>`) | `terminal/exposure.html`, `static/js/drishti_exposure-explorer.js` (drishti-<app>'s grids and charts) | The same for counterparty exposure (`/api/v1/risk/exposure`); `profile-result` is still a kind. EXPOSURE_GUIDE.md |
 | BI Studio, report viewer and the BI pages | `/bi/…` | `templates/bi/` | Reports and models over datasets (DuckDB on the server), a different job from one entity's view. [README.md](../guides/bi/README.md) |
 | Admin | `/admin/…` | `templates/admin/` | Running the system: users, packs, connectors, lakes, Drishti\*net |
 | Sutra designer and Build | `/designer`, `/build/…`, `/studio` | `templates/designer/`, `templates/build/`, `templates/studio/` | Tools that write Sutras; their previews are the generic view's macros. [RACHANA_REFERENCE.md](../guides/RACHANA_REFERENCE.md#screen-designer-and-the-build-workbench) |
@@ -733,10 +733,10 @@ APIs, entitlements and masks as the generic view; none is a screen for one produ
 
 - **Reference catalog** (`drishti-engine`, `graph.ReferenceCatalog`) maps identifier patterns and field names to kinds.
   Packs declare them in `pack.yaml` (`graph: {id-patterns, fields, badges}`), sites add more under
-  `drishti.graph.id-patterns` and `drishti.graph.fields`, e.g. `^NS-[A-Z]+-\d+$ → netting-set`,
-  `nettingSet → netting-set`.
+  `drishti.graph.id-patterns` and `drishti.graph.fields`, e.g. `^NS-[A-Z]+-\d+$ → grouping`,
+  `nettingSet → grouping`.
 - The `Linked entities` panel shows label, target, a **badge** computed from the target by a Rachana-EL expression
-  (`drishti.graph.badges`, e.g. `PFE 46.0m`), and a status (`resolved`, `pending`, or denied with the reason).
+  (`drishti.graph.badges`, e.g. `exposure-profile 46.0m`), and a status (`resolved`, `pending`, or denied with the reason).
 - Navigation keeps a **breadcrumb trail per browser tab** (`drishti_view.js`); `Alt+←` goes back. Reverse links (netting
   set → member trades) and **F8 Impact** (`/api/v1/impact/{kind}/{id}`) are answered by plugins that implement
   `SourcePlugin.reverse`, rolled up along `drishti.graph.impact.follow`.
@@ -921,7 +921,7 @@ connectors, starter workspaces, help guides and sample data.
   depends on `drishti-packs`; they only read ordinary properties.
 - **Inheritance (ADR-015).** A pack may say `extends: [parent, …]`. Enabling a pack loads its ancestors too: the
   running server enabled with
-  `DRISHTI_PACKS=market-risk,counterparty-risk,…` also loads `core`, `market-data` and `trading`. The order
+  `DRISHTI_PACKS=markets-pack,counterparties-pack,…` also loads `core`, `market-data` and `trading`. The order
   is a C3 linearisation (`PackLineage`, as Python orders classes): where related packs define the same mnemonic,
   field, badge, role, route or connector, the child wins over its parents and the rightmost parent over the others;
   every override is reported (`drishti.packs.overrides`). Unrelated packs defining the same thing stop start-up and
@@ -933,16 +933,16 @@ connectors, starter workspaces, help guides and sample data.
   | `core`, `world-economy`, `news-and-markets` | – |
   | `market-data` | `core` |
   | `trading` | `core`, `market-data` |
-  | `market-risk` | `market-data`, `trading` |
-  | `counterparty-risk` | `trading` |
+  | `markets-pack` | `market-data`, `trading` |
+  | `counterparties-pack` | `trading` |
 
-  The retired example packs under `examples/packs/` (`finance`, `logistics`, `retail-banking`, `climate-risk`,
+  The retired example packs under `examples/packs/` (`finance`, `logistics`, `retail`, `climate-risk`,
   `operational-risk`, `liquidity-risk`) keep their own `extends` and load with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs`.
 - **Per-user packs.** Installed packs are what the server runs; an admin **assigns** packs to users (default
   `drishti.packs.default-for-users`), and each user chooses which assigned ones are **active**. A kind owned by an
   inactive pack cannot be opened (`PackAccess`).
 - **Shipped packs** (`config/packs/`): `core`, `market-data`, `trading` (production-shaped UPPER_SNAKE trades
-  from ENDUR, CALYPSO and MUREX), `counterparty-risk`, `market-risk`, `world-economy` (real public data) and the sample
+  from ENDUR, CALYPSO and MUREX), `counterparties-pack`, `markets-pack`, `world-economy` (real public data) and the sample
   `news-and-markets`; the non-financial ones prove the core is neutral. The example packs (above) are examples and test fixtures.
 
 `GET /api/v1/packs` lists the loaded packs; the console reads their console content from the same folders. See
@@ -967,7 +967,7 @@ Spring Data repositories in `identity.db` are the exception).
 
 ## 13a. Several servers as one (Drishti*net)
 
-How a production cluster is deployed (roles, counts, sharding of VaR and exposure, high availability, load balancing, zero
+How a production cluster is deployed (roles, counts, sharding of risk measure and exposure, high availability, load balancing, zero
 downtime) is [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md), the deployment reference.
 
 Off by default ([CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet), [OPERATIONS_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)). With `config/net/node.yaml` switched on, a server is a **node**:
@@ -993,7 +993,7 @@ and never kept from gossip).
 | Request I/O (fetch, links, search) | Spring MVC on virtual threads (`spring.threads.virtual.enabled`); the engine's `drishtiVirtualExecutor` runs one virtual thread per fetch, with a deadline (`orTimeout`) |
 | CPU work (bind) | Bounded `ForkJoinPool` (`drishti.engine.bind-parallelism`, 0 = one per core); panels bound in parallel |
 | Live state | One topic per `EntityRef`, one source subscription each (connected exactly once, even when subscribers arrive together); ticks land in a latest-wins slot and a single flush per frame delivers them; frames are timed by a small platform-thread scheduler (`drishti-frame-*`); one drainer per view stream, failed rebuilds retried with backoff |
-| Caching | Caffeine in the engine: layouts (`layout-cache-size`, 10,000, keyed by Sutra version, kind and fingerprint), fingerprints (`fingerprint-cache-size`, 100,000, keyed by entity, generation and date), compiled expressions (`drishti.rachana.expression-cache-size`, 10,000). Connectors keep their own caches (Delta partitions by size, `cache-mb`; Kafka documents; RocksDB disk caches). The Delta plugin's loads that do I/O use async caches loading on virtual threads, so no lock is held during I/O. A Sutra change clears the layout cache. Admins see and purge the engine's, history's and the connectors' caches at **Admin → Caches** (`GET /api/v1/admin/caches`); VaR and exposure have their own `reload`, BI its dataset refresh. Every cache and memory-mapped file, its bound and the proposals to bound them all are in [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#15-sizing-memory-cpu-and-disk) |
+| Caching | Caffeine in the engine: layouts (`layout-cache-size`, 10,000, keyed by Sutra version, kind and fingerprint), fingerprints (`fingerprint-cache-size`, 100,000, keyed by entity, generation and date), compiled expressions (`drishti.rachana.expression-cache-size`, 10,000). Connectors keep their own caches (Delta partitions by size, `cache-mb`; Kafka documents; RocksDB disk caches). The Delta plugin's loads that do I/O use async caches loading on virtual threads, so no lock is held during I/O. A Sutra change clears the layout cache. Admins see and purge the engine's, history's and the connectors' caches at **Admin → Caches** (`GET /api/v1/admin/caches`); risk measure and exposure have their own `reload`, BI its dataset refresh. Every cache and memory-mapped file, its bound and the proposals to bound them all are in [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#15-sizing-memory-cpu-and-disk) |
 | Locks | `ReentrantLock` around anything that can block (file I/O, network, subscribes): Java 21 pinned a virtual thread blocked in `synchronized` to its carrier (Java 24 and later do not; the rule stays, so locks that may block remain explicit). `synchronized` remains only around short in-memory sections. Read-modify-write of shared records happens under the record's lock on the *current* value |
 | Publication | State that readers need together is published in one volatile write of an immutable snapshot (Sutra registry, search index); readers never lock |
 | Native resources | RocksDB generations are reference counted: a call enters the current generation and leaves after, and a retired generation closes only when its last caller has left, so a nightly clear or a purge never frees memory under a running read |
@@ -1072,12 +1072,12 @@ Arrow cannot carry falls back to JSON, and nothing changes for a client that doe
 | Boundary | Format | Why |
 |---|---|---|
 | Lake | Parquet (Delta or Iceberg) | Arrow's partner on disk: compressed columns, statistics to skip files |
-| VaR hot files | Drishti's own float32 rows in hierarchy order, memory-mapped, float64 node totals | summing rows runs near memory bandwidth (about 70 GB/s on 24 threads); Arrow would not be faster |
+| Risk measure hot files | Drishti's own float32 rows in hierarchy order, memory-mapped, float64 node totals | summing rows runs near memory bandwidth (about 70 GB/s on 24 threads); Arrow would not be faster |
 | Shard partials between servers | raw vectors of doubles | already minimal; Arrow would add framing |
 | Server ↔ Python compute workers | Arrow IPC files, memory-mapped | no copy, no parse ([NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md)) |
-| Server → console → browser: **VaR contributions** by trade or position | **Arrow** on request; Arrow JS in the browser (vendored) | 61–65% fewer bytes, faster fetch |
+| Server → console → browser: **risk measure contributions** by trade or position | **Arrow** on request; Arrow JS in the browser (vendored) | 61–65% fewer bytes, faster fetch |
 | BI queries | Arrow on request (API clients); JSON in the console's own pages | mostly text: Arrow 8–14% smaller after gzip, parsed slower, painted no sooner |
-| VaR P&L paths, entity pages, ViewModels | JSON | small answers; Arrow is no smaller |
+| Risk measure P&L paths, entity pages, ViewModels | JSON | small answers; Arrow is no smaller |
 | Search results | HTML drawn on the server | no table reaches the browser; drawing it in the browser belongs with the client-side renderer |
 
 Every front-end library, Arrow JS included, is vendored under `drishti-console/web/static/vendor/` and listed in its `VENDOR.md`;
@@ -1094,7 +1094,7 @@ hot file with sharding, is kept for the few measures that cannot do without it.
 | A figure per entity derived from its inputs | **Computed (derived) kinds**, computed on demand, never stored ([DATA_ARCHITECTURE.md section 12](DATA_ARCHITECTURE.md#12-computed-and-derived-attributes)) | NSMTM, CPMTM, SSPNL, the Checks panels |
 | Heavy or non-linear models per request | **Python compute workers**, Arrow in and out ([NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md)) | pricing, Monte Carlo, what-ifs |
 | Aggregates for dashboards and reports | **The BI engine**: rollups and caches ([ARCHITECTURE.md §28](#28-business-intelligence-on-the-table-layer)) | desk reports, live exposure reports |
-| Large vectors per position, re-aggregated over any scope, interactively, beyond one server | **The hot file and sharding** ([DATA_ARCHITECTURE.md section 13](DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)) | VaR |
+| Large vectors per position, re-aggregated over any scope, interactively, beyond one server | **The hot file and sharding** ([DATA_ARCHITECTURE.md section 13](DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)) | Risk measure |
 
 **The mechanism check.** A measure uses the hot file and sharding only if **all four** hold, answered with sizes at bank scale in its
 design document before anything is built:
@@ -1102,13 +1102,13 @@ design document before anything is built:
 1. **Vectors per position:** each position carries a long array (scenarios, time steps, paths), not a handful of fields.
 2. **Any scope, on demand:** people ask for any desk, book, basket or "bank minus X", not only fixed reports.
 3. **Partials combine simply:** each server sums its part and the coordinator adds the parts before the final non-linear step (a quantile, a
-   maximum, a percentile). When a group must be formed first (exposure's netting sets), the shard key keeps each group on one server.
+   maximum, a percentile). When a group must be formed first (exposure's groupings), the shard key keeps each group on one server.
 4. **Too big for one server, or growing toward it,** and needed in under a second.
 
 If all four hold, the measure plugs into the measure-agnostic machinery: it brings a `ShardedMeasure<P>` (its name, key order, bytes per
 row, partial type and how two partials combine) and reuses the shard map, ownership, replicas, handover and scatter-gather
 ([DATA_ARCHITECTURE.md section 13](DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)). If not, it uses one of the lighter mechanisms. Likely future users of the
-heavy one: exposure paths (sharded by netting set), stress P&L across hundreds of scenarios, FRTB internal-model ES and DRC simulations,
+heavy one: exposure paths (sharded by grouping), stress P&L across hundreds of scenarios, regulatory capital internal-model ES and DRC simulations,
 climate scenario losses per position.
 
 ### 16.3 How memory-mapped data follows the lake
@@ -1122,7 +1122,7 @@ A hot file is a **copy** of lake data made for speed, so it must never be used a
 2. **The inputs' digest (the safety net).** A hot file is named after a digest of its inputs: the **data versions** of the tables it was
    built from (for Delta, a stamp of the date's files in the table's current version, read from its `_delta_log`, so a commit to another
    date leaves it unchanged; for Iceberg, the date's data files in the current snapshot), the scenario set, the hierarchies and the
-   position rules ([VAR_GUIDE.md section 26.2](../../modules/banking/guides/VAR_GUIDE.md#262-the-life-of-a-date)). When a date is opened or reloaded and any
+   position rules (VAR_GUIDE.md section 26.2). When a date is opened or reloaded and any
    version has moved, the digest no longer matches: the file is not used, a new one is built from the lake, and the old one is deleted. A
    file is never patched in place to follow a restatement.
 3. **Provenance on every answer.** Every figure names the data version, batch and scenario set it came from, so anyone can see which state
@@ -1130,9 +1130,9 @@ A hot file is a **copy** of lake data made for speed, so it must never be used a
 
 **Without a signal** (a table changed by hand, a loader that skipped its last step), the connectors see the new table version within
 `refresh-seconds` (10 s) and BI on its next query; an **engine's open date** notices it too, through the **version watch**
-(O9): on a request, at most every `drishti.var.version-check` (30 s; exposure's `drishti.ccr.exposure.version-check`) the date's lake
+(O9): on a request, at most every `drishti.var.version-check` (30 s; exposure's `drishti.counterparty-exposure.exposure.version-check`) the date's lake
 version is compared with the one it was loaded from; when it moved, the date is reloaded in the background and swapped in, and the
-answers meanwhile carry the warning "the lake's data of D changed at T; a new version is loading". A VaR date with an intraday layer is
+answers meanwhile carry the warning "the lake's data of D changed at T; a new version is loading". A risk measure date with an intraday layer is
 left to its signal. Staleness without a signal is so bounded by the interval plus a load; the signal still makes the change visible at
 once, which is why it stays part of every production loader. Detail in
 [CLUSTER_GUIDE.md section 4](../guides/CLUSTER_GUIDE.md#84-data-loads-configuration-and-maintenance-without-downtime) and section 14.
@@ -1173,7 +1173,7 @@ bg, bg-2, surface and surface-2, and for `--d-on-accent` on accent fills; ≥ 3:
 | `/v/{kind}/{id}/history` | History query: the entity over time (`TRD <id> 30`) |
 | `/compare/{kind}/{id}` | History: what changed in the entity between two business dates, or since a "known at" time |
 | `/impact/{kind}/{id}` | F8 Impact: dependents by reverse lookup, rolled up along pack-configured fields, with summed measures |
-| `/var` | VaR explorer (`VAR <scope>`): any scope computed on demand, drill-down, captures and compare (hand-built, section 7a) |
+| `/var` | Risk measure explorer (`VAR <scope>`): any scope computed on demand, drill-down, captures and compare (hand-built, section 7a) |
 | `/exposure` | Exposure explorer (`EXP <scope>`): counterparty exposure computed for any scope (hand-built, section 7a) |
 | `/datamap` | Data map (`DATAMAP`): the packs' kinds and their joins, checked against the data |
 | `/func` | Functions (`FUNC`): the command directory for everyone; administrators switch commands on and off there (`/admin/commands` redirects here) |
@@ -1311,7 +1311,7 @@ table, an alert or the pivot screen asks for it. The server computes; the consol
 |---|---|---|---|
 | **The grammar** | `drishti-rachana` | the one expression language: paths, operators, filters, templates, links and the scalar functions (`fmt`, `upper`, `days`, `coalesce` …); the parser and the type checker (checked mode) every caller uses | implement an aggregate |
 | **The aggregation engine** | `drishti-bicompute` | every aggregate (built-in, once-per-parent, sketch, custom), grouping, pivots, totals, windows and the filter-context functions; the one function catalogue with each function's documentation | parse a language of its own |
-| **Measures with their own engines** | the compute engines (VaR, exposure, FRTB-SA, SIMM) | their figures, exactly; reached through their pivot providers and through `measure(...)` | be summed by anyone |
+| **Measures with their own engines** | the compute engines (risk measure, exposure, standardised-capital method, margin model) | their figures, exactly; reached through their pivot providers and through `measure(...)` | be summed by anyone |
 | **Callers** | Sutras, BI, the table layer, the pivot screen, alerts, playgrounds, the API, the command line | write Rachana and ask the engine | carry their own parser or aggregate |
 
 ### 23.1 How Rachana reaches the engine
@@ -1371,7 +1371,7 @@ equivalent where one exists, so the pivot's Excel export writes a live formula. 
 | MATLAB-style list analytics | `cumsum`, moving windows, `zscore`, `isoutlier`, `polyfit` | registered into Rachana, computed with the engine's `AggFunction`s |
 | Matrix functions | `mmult`, `solve`, `inverse`, `cov_matrix`, `eigen`, `pca(k)`, `cholesky` | planned, in the engine on [drishti-native](#25-drishti-native-native-maths-behind-abstractions-with-java-fallbacks)'s linear algebra ([HIGH_PERFORMANCE_NATIVE.md section 6](../plans/HIGH_PERFORMANCE_NATIVE.md#6-blas)); small matrices stay in plain Java |
 
-**The boundary.** Pricing a trade from market data is the quant engine's job, and VaR, ES, exposure, FRTB-SA and SIMM come only from their
+**The boundary.** Pricing a trade from market data is the quant engine's job, and risk measure, ES, exposure, standardised-capital method and margin model come only from their
 own engines through `measure(...)`: the catalogue never re-implements them (no `var(vector, p)`). Python custom functions (NumPy in the
 sandboxed pool) serve a person's own code and are not a second implementation of a catalogue function. Candidates decided one by one:
 frequency tables with chi-square, regression with several variables, `forecast` and `trend`, winsorising, histogram bins as a dimension.
@@ -1379,7 +1379,7 @@ frequency tables with chi-square, regression with several variables, `forecast` 
 ### 23.4 Guards, so it stays one
 
 - `OneGrammarRulesTest` (`drishti-it`, ArchUnit): no class outside `drishti-bicompute` implements `AggFunction` or `FunctionProvider`;
-  Rachana never depends on the engine; only `drishti-rachana` parses expressions. The listed exceptions are the VaR scope selector
+  Rachana never depends on the engine; only `drishti-rachana` parses expressions. The listed exceptions are the risk measure scope selector
   (`ScopeExpr`) and the migration tool's reader of BI's old expression language (it reads the texts it rewrites, never evaluates them).
 - **The browser computes nothing.** `test_console_does_not_aggregate.py` finds every aggregation idiom in console Python and JavaScript
   (strings and comments left out) and lets through plain counting, sizes and layout arithmetic only. A figure the console needs over rows
@@ -1482,7 +1482,7 @@ DEGRADED and an alert when it falls back ([HIGH_PERFORMANCE_NATIVE.md section 6]
 
 | Capability | Interface | Native | Java | Parity |
 |---|---|---|---|---|
-| Linear algebra, level 1–3 | `LinearAlgebra` (`dgemm`, `dgemv`, `ddot`, `daxpy`) | OpenBLAS (bytedeco) | Drishti's kernels (`JavaBlas`, `MultiSums`) | the near-tie rule makes VaR's order identical; sums within 1e-12 relative |
+| Linear algebra, level 1–3 | `LinearAlgebra` (`dgemm`, `dgemv`, `ddot`, `daxpy`) | OpenBLAS (bytedeco) | Drishti's kernels (`JavaBlas`, `MultiSums`) | the near-tie rule makes risk measure's order identical; sums within 1e-12 relative |
 | Decompositions and solvers | `Lapack` (Cholesky, LU, QR, symmetric eigen, SVD, least squares, solve) | LAPACK from the same OpenBLAS jar (no new dependency) | Hipparchus | within 1e-10 relative on reconstruction; eigenvalues sorted and compared |
 | Statistics and optimisation | `Stats`, `Optimise`, `Interpolate`, `Distributions` | none needed | Hipparchus, the one maths library of the server; Rachana's statistical functions call it through `drishti-native` | |
 | Compression | `Codecs` (zstd, Snappy, LZ4, gzip) | zstd-jni, snappy-java, lz4-java | aircompressor (the same formats) | byte-identical after a round trip |
@@ -1495,7 +1495,7 @@ scenario P&L matrix and repairing a non-PSD correlation matrix, SVD for low-rank
 
 **The module.** `com.ash.drishti.nativ.core` (`Capability`, `Registry`, `Guard`, `Canary`, `NativeMode`, the status record), `.linalg`,
 `.maths`, `.codec`, `.store`, `.sql`; plain Java on `drishti-common` only, wired by the server from its settings. Its users:
-`drishti-compute` (VaR and exposure kernels), the lake modules and loaders (codecs), `drishti-common`'s disk cache (the store), the server (Health,
+`drishti-compute` (risk measure and exposure kernels), the lake modules and loaders (codecs), `drishti-common`'s disk cache (the store), the server (Health,
 Admin, settings). The Java 25 sources (FFM, Vector API) compile only under a Maven profile active on JDK 25 and are found by
 `ServiceLoader`: one home for every native and accelerated implementation, no second seam.
 
@@ -1519,7 +1519,7 @@ contract: adopted are ONNX Runtime for machine-learning inference (Tribuo as the
 ## 26. The pivot engine
 
 One generalised pivot for all of Drishti: "these measures, broken down by these dimensions on rows and columns, under these filters, as
-of this date", for any amount of data and every measure Drishti has (a sum of notional, a distinct count, a 99% VaR, an FRTB charge, a
+of this date", for any amount of data and every measure Drishti has (a sum of notional, a distinct count, a 99% risk measure, a regulatory capital charge, a
 function a quant wrote this morning), with every total right. How people use it is the [Pivot guide](../guides/bi/PIVOT.md); this
 section is how it is built. The mock-ups the screen was chosen from are in [mockups/pivot/](mockups/pivot/A.html) (A, the
 Excel-familiar layout, was built; B and C are kept for reference).
@@ -1538,9 +1538,9 @@ Excel-familiar layout, was built; B and C are kept for reference).
  └───────┬───────────────┬────────────────┬──────────────────┬───────────────┬───────────┘
          │ evaluate(cell keys, functions) → partial states per cell key (one interface)       │
    ┌─────▼─────┐  ┌──────▼──────┐  ┌──────▼──────┐  ┌───────▼───────┐  ┌────▼──────────┐
-   │ tabular   │  │ VaR vector  │  │ FRTB-SA,    │  │ CCR (not      │  │ external SQL  │
-   │ DuckDB    │  │ (Java, in   │  │ SIMM        │  │ built): EE,   │  │ backend (not  │
-   │ Delta,    │  │ memory)     │  │ (formula)   │  │ PFE, EAD      │  │ built)        │
+   │ tabular   │  │ risk measure vector  │  │ standardised-capital method,    │  │ counterparty exposure (not      │  │ external SQL  │
+   │ DuckDB    │  │ (Java, in   │  │ margin model        │  │ built): EE,   │  │ backend (not  │
+   │ Delta,    │  │ memory)     │  │ (formula)   │  │ exposure profile, EAD      │  │ built)        │
    │ Iceberg,  │  └─────────────┘  └─────────────┘  └───────────────┘  └───────────────┘
    │ Parquet   │        custom functions: formula · SQL macro · Python (worker pool) · Java plug-in
    └───────────┘
@@ -1552,9 +1552,9 @@ view's filters; it names a cell without listing its members. A **function** is a
 **provider** turns cell keys and functions into partial states over the data it owns. The **core** merges, finishes and shows; it never
 computes a figure itself.
 
-**Why one engine.** The MR cube, the CCR cube, BI's matrix and the Pivot tab each draw a pivot; four pivots would mean four sets of totals,
+**Why one engine.** The MR cube, the counterparty exposure cube, BI's matrix and the Pivot tab each draw a pivot; four pivots would mean four sets of totals,
 four budgets, four exports and four ways of being wrong. One engine means one rule for a total, one provenance, one Excel export, one test
-suite and one cluster merge. The MR and CCR cubes are **presets** of the pivot screen: a provider set and a landing, not engines of their
+suite and one cluster merge. The MR and counterparty exposure cubes are **presets** of the pivot screen: a provider set and a landing, not engines of their
 own. Rachana's aggregates are the engine's functions too ([section 23](#23-one-grammar-one-engine)).
 
 ### 26.2 The pivot model
@@ -1567,13 +1567,13 @@ cube's source such as `var`), `date` (or two for a comparison), `as-of` (latest,
 
 **Dimensions are typed and ordered**, published by each provider's catalogue: string (manual groups, top N with Others; a configured order
 or by value), date and time (day to year, the bank's calendar and fiscal year, buckets from today), number (buckets by width, by edges,
-quantile buckets), hierarchy level (MGMT, LEGAL, limit letters, risk-factor trees; ragged), scenario day (the VaR provider). A masked
+quantile buckets), hierarchy level (MGMT, LEGAL, limit letters, risk-factor trees; ragged), scenario day (the risk measure provider). A masked
 dimension cannot be used as rows or columns, and says why.
 
 **Cell keys, not member lists.** A view of R rows and C columns has R × C cells, R row totals, C column totals and one grand total, plus
 every open subtotal level; the core turns them into cell keys (`{DESK: RATES-NY, month: 2026-10}`, `{DESK: RATES-NY, month: *}`,
 `{DESK: *, month: *}`) and each provider decides how to evaluate them: the tabular provider compiles the whole set into **one**
-`GROUP BY GROUPING SETS (...)` query; the VaR provider maps each key to the `OrdinalSet` of its positions and sums their vectors; the
+`GROUP BY GROUPING SETS (...)` query; the risk measure provider maps each key to the `OrdinalSet` of its positions and sums their vectors; the
 formula providers sum the members' sensitivities to the formula's grain. The **axis** (which values appear) is asked first, cheaply, so
 the cell count is known before any measure runs and a view over the budget is refused with the count, never truncated.
 
@@ -1592,9 +1592,9 @@ currency that cannot be converted); nothing is blank without a reason.
 | **Sketch** | bounded (HyperLogLog registers, a KLL summary, a Space-Saving list) | approximate, within a stated error | the merge of its cells' sketches | ≈ with the error; exact on request |
 | **Holistic** | unbounded (every value, or a vector per member) | none that is small | recomputed from its own members | exact (or refused over the budget) |
 
-VaR and ES are **holistic statistics over mergeable inputs**: a scope's state is its summed scenario P&L vector, which merges exactly by
+Risk measure and ES are **holistic statistics over mergeable inputs**: a scope's state is its summed scenario P&L vector, which merges exactly by
 element-wise addition, and the statistic (a rank, a tail mean) is taken per cell. Each cell and total is summed from its own members'
-vectors in the engine's fixed order, so it equals the VaR engine's answer for that scope to the bit (recomputing from members was chosen
+vectors in the engine's fixed order, so it equals the risk measure engine's answer for that scope to the bit (recomputing from members was chosen
 over merging the cells' vectors, which is faster but equal only to the cent).
 
 **Built-in states.** `sum` (Kahan-compensated float64, or decimal for declared decimal columns), `count`, `min`/`max`, `avg` as (Σx, n),
@@ -1608,7 +1608,7 @@ answers is the request's (`"exact"`) or, by default, the size's (`sketches.appro
 per-node exact counts; otherwise each node sends its distinct values per cell up to a budget (5 million values a view), above which exact
 is refused with the size and ≈ kept. Exact percentiles use **iterative selection**: the KLL sketch bounds the answer to a narrow window,
 one more mergeable pass counts the values below it and collects those inside it, and the rank is found among them (two passes on most
-data, a third when the window holds too many values). VaR and ES are never sketched.
+data, a third when the window holds too many values). Risk measure and ES are never sketched.
 
 **Correctness the engine enforces.** Non-additive totals are right by the rule above; a sum across currencies is converted at a named FX
 source and time (in the provenance) or refused as mixed currencies; percentages, rates and day counts are not summed (the catalogue marks
@@ -1649,21 +1649,21 @@ PostgreSQL or DuckDB connector) gets the same SQL pushed to its source when ever
 (`RowsProvider`) computes the same states by the functions' own `add` over rows held in memory (a panel's rows, Export data's staged
 tables).
 
-**The VaR vector provider** (`VarPivotProvider`): members are the date's positions or trades as the person sees them; a cell key maps to an
+**The risk measure vector provider** (`VarPivotProvider`): members are the date's positions or trades as the person sees them; a cell key maps to an
 `OrdinalSet` by dimension partitions (desk, book, limit letter, any hierarchy level, any column of the vectors); the state is the summed
 scenario vector (and the stressed vector when asked), summed in the engine's fixed order, on a sharded date one call per shard owner for
-all of a view's cells (`VarBook.vectors`, `ShardedVectors.sumSets`); the finish is VaR, ES and stressed VaR at the lens's confidence and
-horizon, component VaR as a cell's share of the grand total's tail, and the diversification beside each total. A cell's scope in VaR's
-grammar (`DESK:RATES-NY & CCY:USD`) lets any cell be asked of the VaR engine itself. The MR cube's figures, endpoints and landing are this
+all of a view's cells (`VarBook.vectors`, `ShardedVectors.sumSets`); the finish is risk measure, ES and stressed risk measure at the lens's confidence and
+horizon, component risk measure as a cell's share of the grand total's tail, and the diversification beside each total. A cell's scope in risk measure's
+grammar (`DESK:RATES-NY & CCY:USD`) lets any cell be asked of the risk measure engine itself. The MR cube's figures, endpoints and landing are this
 provider plus the MR lens (`MrCubeExtras`, `MrSensitivities`); nothing in the console computes a figure.
 
-**The FRTB-SA and SIMM providers**: state, the members' net weighted sensitivities summed per risk factor to the formula's grain (a
-sparse map, added in shard order); finish, the regulatory formula (bucket K_b, the three correlation scenarios; SIMM per CSA version), on
+**The standardised-capital method and margin model providers**: state, the members' net weighted sensitivities summed per risk factor to the formula's grain (a
+sparse map, added in shard order); finish, the regulatory formula (bucket K_b, the three correlation scenarios; margin model per CSA version), on
 each cell's own sums. They need those engines on.
 
-**Designed, not built.** The **CCR provider**: state per netting set, the path matrix of MtMs netted and collateralised per netting set
-first (non-linear), then summed across netting sets per cell; finish EE, EPE, PFE quantiles, EEPE; EAD from SA-CCR's formula provider; a
-netting set never split across shards (with the counterparty engines; the CCR cube preset waits for it). An **external distributed SQL
+**Designed, not built.** The **counterparty exposure provider**: state per grouping, the path matrix of MtMs netted and collateralised per grouping
+first (non-linear), then summed across groupings per cell; finish EE, exposure profile, exposure profile quantiles, EEPE; EAD from standardised exposure method's formula provider; a
+grouping never split across shards (with the counterparty engines; the counterparty exposure cube preset waits for it). An **external distributed SQL
 backend** (Trino, StarRocks or ClickHouse) as a provider, for interactive views over tens of terabytes by many people at once: the tabular
 compiler would emit its dialect and its answers come back as mergeable states; parked unless the benchmark shows common views over five
 minutes on three nodes.
@@ -1698,7 +1698,7 @@ mergeable, sketch (with the error its author states) or holistic (no `merge`: it
 and a view that would gather more is refused before any data moves).
 
 **Four languages, one contract.** A **formula of built-ins** (the first route offered: compiled into the provider's plan, SQL on DuckDB
-and Java on the VaR provider, of its parts' kind); a **DuckDB SQL macro** (mergeable when the engine can rewrite it into states of
+and Java on the risk measure provider, of its parts' kind); a **DuckDB SQL macro** (mergeable when the engine can rewrite it into states of
 mergeable aggregates, else holistic); **Python** in the node's sandboxed `pivot-fn` pool, vectorised over Arrow batches; a **Java
 plug-in** loaded from an approved, sha256-pinned jar. A function is named `fn:<owner>/<name>@<version>`. User Python never runs inside
 the server's DuckDB (DuckDB's Python API has scalar functions only, and the server's process is not user code's place): the provider
@@ -1737,9 +1737,9 @@ function).
 **One executor per node**: a bounded pool of DuckDB connections (one per four cores by default), each with its threads and memory limit;
 a slow node's files are re-assigned (hedged) to an idle node holding the same data after `cluster.hedge-after-seconds`, and the first
 answer wins (both equal by construction). On shared storage files are assigned by hashing the file path over the nodes that run the
-`pivot` engine, so caches stay warm; node-owned data (VaR shards, a pack bound to a node, memory-only tables) is computed by its owner and
+`pivot` engine, so caches stay warm; node-owned data (risk measure shards, a pack bound to a node, memory-only tables) is computed by its owner and
 only partial states move; a small table runs on one node. One request per node carries all of a view's cell keys. The ordered combine is
-the one VaR sharding uses ([DATA_ARCHITECTURE.md, VaR sharding](DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)), lifted into the
+the one risk measure sharding uses ([DATA_ARCHITECTURE.md, risk measure sharding](DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built)), lifted into the
 core for every provider (`OrderedMerge`, `PartialCodec`, `PartialGather`).
 
 **Read less.** Only the plan's columns are read (Parquet is columnar); partition pruning and statistics skipping use Delta's per-file
@@ -1780,8 +1780,8 @@ nodes. Many small concurrent queries: a bounded pool per node, queuing, the cach
 
 - **Explain a difference** between two cells or one cell over two dates (`Explain`, `PriceVolume`): for mergeable measures the difference
   splits exactly into contributions by member along any dimension, and by cause where the provider knows causes (new members, members
-  gone, value changes; for price × quantity measures, the price and quantity effects in a fixed order with the cross term shown); for VaR,
-  the VaR engine's exact steps per cell. The steps always add up, and a residual is named.
+  gone, value changes; for price × quantity measures, the price and quantity effects in a fixed order with the cross term shown); for risk measure,
+  the risk measure engine's exact steps per cell. The steps always add up, and a residual is named.
 - **Time travel and compare**: any view as of a business date and a data version; compare two dates or versions cell by cell, new and gone
   members marked, each side's provenance naming its versions.
 - **What-if overlays** (`Overlay`, `WhatIf`, `WhatIfResolver`): exclude members, scale or override an input column, add hypothetical rows;
@@ -1806,10 +1806,10 @@ nodes. Many small concurrent queries: a bounded pool per node, queuing, the cach
 ### 26.8 Expand and collapse
 
 Rows and columns are nested levels with **+** and **−**, compact, outline or tabular layout and subtotals above or below. Only expanded
-nodes are computed: opening a node is a new plan of that node's children only (one `GROUPING SETS` query, or one vector batch for VaR),
+nodes are computed: opening a node is a new plan of that node's children only (one `GROUPING SETS` query, or one vector batch for risk measure),
 children already computed come from the cache, and the expansion state is part of the saved view and of a link. Any member may be expanded
 by a **different** dimension (each node is its own cell key, so totals stay right); hierarchies may be ragged or parent-child (a cycle is
-refused at load with the members named); a level's top N has one **Others** computed from its own members (for VaR, from their vectors),
+refused at load with the members named); a level's top N has one **Others** computed from its own members (for risk measure, from their vectors),
 never total minus the top N; each level sorts independently and never moves a child out of its parent; the last level expands into the
 member rows, virtualised and paged; the export keeps the outline as Excel's native grouping levels.
 
@@ -1846,7 +1846,7 @@ outside it that implements the function SPI's steps or emits `GROUP BY` for a pi
 
 The server wires it (`server.pivot`: `PivotController`, `PivotViews`, `PivotViewVersions`, `PivotCellComments`, `KindSources`,
 `PanelSources`, `DatasetLayers`, the document fields, the Python process client, the scale and live configuration): Export data's tables
-as sources, the VaR, FRTB-SA and SIMM providers (which implement the SPI; the vector arithmetic stays where it is), REST, busy protection,
+as sources, the risk measure, standardised-capital method and margin model providers (which implement the SPI; the vector arithmetic stays where it is), REST, busy protection,
 the memory budget for the cache, saved views and audit. The console's `drishti_pivot-engine.js` asks and lays the answer out;
 `drishti-grid` (Drishti Elements) is the one grid; the presets are `drishti-console/config/pivot-presets.yaml`.
 
@@ -1856,8 +1856,8 @@ The screen is Excel's PivotTable as people know it (field list and four zones, s
 every level, typed grouping, slicers, conditional formats, drill-through) with what Excel lacks where Excel's equivalents would be (the
 switches, provenance, comments). On a phone the grid's top-left and the headline come first, charts at a glance, expand, drill, explain and
 provenance under More, and the field list and the function playground on the desk only (not built beyond the narrow layout). **Charts of a
-selection** are suggested from its shape, linked both ways to the grid, and **never stack a non-additive measure**: VaR by desk is drawn
-beside the bank's VaR with the diversification as its own segment, from the engine's own gap; drawn with drishti-chart over the vendored
+selection** are suggested from its shape, linked both ways to the grid, and **never stack a non-additive measure**: risk measure by desk is drawn
+beside the bank's risk measure with the diversification as its own segment, from the engine's own gap; drawn with drishti-chart over the vendored
 ECharts. **Export** asks what (the pivot as shown with its outline, a cell's underlying rows, a chart's data, the view definition) and
 how: xlsx with Excel's native outline levels, a `SUM` formula only where a total is a plain sum of its parts and the server's value
 otherwise, a Provenance sheet (data versions, functions with versions and authors, filters and rules in words, exactness, who and when);
@@ -1868,13 +1868,13 @@ references as named ranges, Parquet and Power Query outputs, pinned charts with 
 
 ### 26.12 The switch, the API, the command line, rights and audit
 
-`pivot` is a compute engine with its own file, `config/engines/pivot.yaml` (the engine catalogue: `mr-cube` needs it, `ccr-cube` will);
+`pivot` is a compute engine with its own file, `config/engines/pivot.yaml` (the engine catalogue: `cube` needs it, `counterparty-exposure-cube` will);
 off, it does not exist on that server (`PIVOT`, the menu, Help pages, `drishti.py pivot` and the playground disappear, `/api/v1/pivot`
 answers `404 DRS-1020`, the cubes cannot be on). Its settings are in [CONFIGURATION.md](../admin/CONFIGURATION.md). The API (`/api/v1/pivot`:
 query, estimate, expand, cells and their rows, provenance, compare, views, catalogue, functions and their test, live, export; explain under
 `/api/v1/explain` kind `pivot`; function approval in the one Approvals queue) and `drishti.py pivot` use the same words, and a refused view
 prints the same sentence as the screen. **Rights**: the provider applies the person's row rules and masks in the plan before grouping (BI's
-security rewriter for models, the VaR engine's scope entitlements for VaR); a shared view opens with the reader's entitlements and never
+security rewriter for models, the risk measure engine's scope entitlements for risk measure); a shared view opens with the reader's entitlements and never
 carries the author's numbers; custom functions receive only declared columns of rows the reader may see. **Audit**: every view run (who,
 source, data versions, rows read, functions with versions, time), every export, every function save, test, approval and revocation.
 
@@ -1904,7 +1904,7 @@ through the pivot (local Parquet files are read today).
 
 This section is the built-in engines (`ComputeEngine`); hosted engines are [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) (the glossary is [MICROKERNEL.md](MICROKERNEL.md) section 5).
 
-A compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, the MR cube, the pivot engine, the in-memory lake, the data inbox, Arrow
+A compute engine (risk measure, exposure, sensitivities, standardised-capital method, margin model, the MR cube, the pivot engine, the in-memory lake, the data inbox, Arrow
 Flight, OpenBLAS) is switched on or off per node, each with its own configuration file, and off means the engine does not exist on that
 node. How an administrator uses it (the files, what off means for people, dependencies, Admin → Engines, the cluster, the command line) is
 [ADMIN_GUIDE.md section 21](../guides/ADMIN_GUIDE.md#21-compute-engines-on-or-off); this section is how it is built.
@@ -1917,7 +1917,7 @@ owns, what it **needs** (on the same node: the needing engine calls the needed o
 parts that read it hidden), and everything it brings to the screen: `words`, `menus`, `help`, `landings`, `tiles`, `lenses`, `bi`, `cli`,
 `playgrounds`, `connectors`, `kinds`, `ai-tools`, and the console's paths (`console:`; `=/play` is that path only). The console's menus,
 Help, tiles and lens links, and Admin → Engines' "what turning it off hides", all read these entries; nothing is coded per engine. The
-longest API prefix wins (`/api/v1/risk/sensitivities` is the sensitivities', not FRTB-SA's). A new engine (SA-CCR, FVA, the CCR cube,
+longest API prefix wins (`/api/v1/risk/sensitivities` is the sensitivities', not standardised-capital method's). A new engine (standardised exposure method, FVA, the counterparty exposure cube,
 liquidity, climate) adds one entry, its files and a `ComputeEngine` bean; `installed: false` marks an engine listed ahead of its build. The
 catalogue's build test refuses a cycle in `needs`. A dependency read over Drishti\*net (`needs-anywhere`) is reserved; no engine declares
 one.
@@ -1944,9 +1944,9 @@ the site's engine file, the jar copy, `application.yaml` (no engine keys). `dris
 presets (`EditionEnvironmentPostProcessor`) sit above the engine files.
 
 **Switch and source** (`EngineSwitches`) reads Spring's own property sources in order and reports which one decided each switch. The keys
-`drishti.var.enabled`, `drishti.ccr.exposure.enabled`, `drishti.frtb.enabled`, `drishti.simm.enabled` and `drishti.pivot.enabled`, set above
+`drishti.var.enabled`, `drishti.counterparty-exposure.exposure.enabled`, `drishti.regulatory-capital.enabled`, `drishti.margin-model.enabled` and `drishti.pivot.enabled`, set above
 the shipped files, stop the start (the refusal names the key to use). Each lens's `config/distributions/kernel.yaml `features:`` entry names the engine switch
-(`var: { server: [drishti.engines.var.enabled] }`).
+(`var: { server: [drishti.engines.<engine>.enabled] }`).
 
 ### 27.3 The lifecycle and what off means on the server
 
@@ -1955,13 +1955,13 @@ makes one `BasicEngine` bean, and `EngineRegistry` finds every `ComputeEngine` b
 services keep their Spring beans, but they are thin: their open dates, caches, pools, schedulers, watchers and answers are created on first
 use and released by `stop` (the same release as Admin → Caches' purge of the engine). Each service asks the registry before any work and
 refuses with `EngineOffException` (`404 DRS-1020`). An engine off at start creates no thread, opens no date, registers no connector of its
-own and no computed kind (`var-result`, `exposure-result` ...), and reserves no memory in the safety nets (the automatic `open-heap-mb`
+own and no computed kind (`measure-result`, `profile-result` ...), and reserves no memory in the safety nets (the automatic `open-heap-mb`
 shares go to the engines that run); `/actuator/health` shows it `off`, never `down`. The in-memory lake off at start is built with no
 store.
 
 **Connectors and kinds.** An engine's catalogue entry splits what it touches: **its own** connectors and computed kinds (not registered
-while off) and **what it reads**. An input kind marked `engine-input: true` (large, used only to feed engines: `pnl-vector`, `scenario-pv`,
-`exposure-path`, `simulation-run`, `position-sensitivity`) is not read ahead, warmed or pinned on a node where no running engine reads it;
+while off) and **what it reads**. An input kind marked `engine-input: true` (large, used only to feed engines: `result-vector`, `scenario-values`,
+`profile-path`, `simulation-run`, `position-input`) is not read ahead, warmed or pinned on a node where no running engine reads it;
 its connector stays registered for the pack's own pages (`XPATH` browses a path). Reference kinds are never affected.
 
 **Live on and off.** Off: the gate refuses new requests, the requests in flight drain (the sequence is [ENGINES_IN_DRISHTI.md](ENGINES_IN_DRISHTI.md) section 7.3), then `stop` releases everything and unregisters connectors and kinds; the live channel tells open pages. On: `start` reads and
@@ -1976,8 +1976,8 @@ checks parameter files, registers connectors, creates threads. `memory-lake` and
 in flight per engine (the drain). Not running here: `EngineCluster` forwards it to the least loaded peer whose digest says it runs the
 engine (`RunCluster.call`, signed with the cluster key, on behalf of the caller; the answer carries `X-Drishti-Engine-Node`), else `404
 DRS-1020`. An engine `starting` or `stopping` on a node is not routed to. The capability digest carries the engines in its `services` map
-(entry `engines`: `var:running,frtb-sa:off,...`), so the digest's shape is unchanged and an older peer reads it; a change announces a new
-`digestHash` at once. A node with `var` off never owns a VaR shard (it leaves the shard map as a draining owner does). A peer's change from
+(entry `engines`: `var:running,regulatory-capital-sa:off,...`), so the digest's shape is unchanged and an older peer reads it; a change announces a new
+`digestHash` at once. A node with `var` off never owns a risk measure shard (it leaves the shard map as a draining owner does). A peer's change from
 another node's Admin → Engines arrives as `POST /api/v1/net/engines`, signed, and is applied as a local change; both nodes audit it.
 
 ### 27.5 The console
@@ -2010,7 +2010,7 @@ engine file and its jar copy differ, when a catalogue entry has no file or a fil
 | 2 | Off answers `404` or `403` | **404** (`DRS-1020`): nothing is forbidden, the engine is not on this server; the words say so |
 | 3 | `memory-lake` turned on from the page | written to the file with **restart needed** |
 | 4 | Changing another node's engine from any node | yes, signed with the cluster key and audited on both nodes |
-| 5 | Regulatory VaR (backtesting, reports, sign-off) | part of `var`: it reads only VaR's official records; split when a node needs one without the other |
+| 5 | Regulatory risk measure (backtesting, reports, sign-off) | part of `var`: it reads only risk measure's official records; split when a node needs one without the other |
 
 ### 27.8 Mock-ups and build checklist
 
@@ -2037,7 +2037,7 @@ on an engine and what disappears at the moment of the change; C's matrix is the 
 | 8 | Drishti\*net: `engines` in the digest, routing by engine, the cluster matrix and a peer's change | built |
 | 9 | `drishti.py server engines` (and `admin engines`) | built |
 | 10 | CONFIGURATION.md's engines area and its checks | built |
-| 11 | SA-CCR, FVA and the CCR cube as engines | each adds its entry, files and bean when its engine is built |
+| 11 | Standardised exposure method, FVA and the counterparty exposure cube as engines | each adds its entry, files and bean when its engine is built |
 
 ### 27.9 Tests that prove it
 
@@ -2046,8 +2046,8 @@ on an engine and what disappears at the moment of the change; C's matrix is the 
 | `EngineCatalogueTest` | the catalogue and the console's copy are identical; no cycle; every word known |
 | `EngineFilesTest` | the import order (environment > local file > engine file > shipped copy), each other key name with its warning, the jar copies identical to the site files |
 | `EngineRegistryTest` | an engine off at start creates no thread, opens no date, registers no connector or computed kind, reserves no memory; on, it does |
-| `EngineApiTest` | a whole server: an engine turned off answers `404 DRS-1020` in words and on again answers; a dependency refusal (`DRS-1021`); the file written with its switch and `changed`; History; VaR off with its dependents hides its BI datasets and API |
-| `EngineClusterTest` (two members) | `frtb-sa` on one member only: the other's console shows FRSA and its answer is the first member's, routed; off there: `404` within the gossip time; the digest carries `engines` |
+| `EngineApiTest` | a whole server: an engine turned off answers `404 DRS-1020` in words and on again answers; a dependency refusal (`DRS-1021`); the file written with its switch and `changed`; History; risk measure off with its dependents hides its BI datasets and API |
+| `EngineClusterTest` (two members) | `regulatory-capital-sa` on one member only: the other's console shows MEASURE and its answer is the first member's, routed; off there: `404` within the gossip time; the digest carries `engines` |
 | `EditionWorldServerTest` | a lens's `var: off` preset switches the engine off |
 | `tests/test_engine_off_everywhere.py` (console) | for every engine of the catalogue (generated from it): its words unknown on the command line, in FUNC, type-ahead and search; no menu item, Help entry, tile, chip, BI dataset or playground link on any route; the CLI exits 3 with the words |
 | `tests/test_engines_browser.py` | the page: switch, reason, review, refusal words, restart pill, history (with the guide's screenshots) |
@@ -2215,10 +2215,10 @@ combines the results. That *is* the transition, with its grain visible.
 |---|---|---|
 | `AVERAGEX(VALUES(dates[DAY]), [MTM])` | `avg_by(measure('MTM'), by = [dates.DAY])` | built |
 | `SUMX(VALUES(desks[NAME]), CALCULATE(MAX(trades[MTM])))` | `sum_by(max(trades.MTM), by = [desks.NAME])` | built, with `min_by`, `max_by` |
-| `CALCULATE([MTM], FILTER(ALL(desks[NAME]), [VaR] > 1000000))` | `calc(measure('MTM'), ignore = [desks.NAME], by = [desks.NAME], having = measure('VAR') > 1000000)` | built: a semi-join on the groups that pass |
+| `CALCULATE([MTM], FILTER(ALL(desks[NAME]), [risk-measure] > 1000000))` | `calc(measure('MTM'), ignore = [desks.NAME], by = [desks.NAME], having = measure('VAR') > 1000000)` | built: a semi-join on the groups that pass |
 
-An engine measure can be iterated but not added: `max_by(measure('VAR'), by = [desks.NAME])` is the largest desk VaR; `sum_by(measure('VAR'), ...)` is
-refused with `DRS-9127`, as any stacking of VaR is. An aggregate in a table column stays refused too: where DAX writes a calculated column
+An engine measure can be iterated but not added: `max_by(measure('VAR'), by = [desks.NAME])` is the largest desk risk measure; `sum_by(measure('VAR'), ...)` is
+refused with `DRS-9127`, as any stacking of risk measure is. An aggregate in a table column stays refused too: where DAX writes a calculated column
 with `CALCULATE`, Rachana writes a calculated table and relates it.
 
 **Calculated tables** are not a new thing: a virtual table can already take a model's answer as its source (`from: { model: ..., query }`, see
@@ -2235,7 +2235,7 @@ from: { model: risk-model@1, query: "an ordinary MQ: sum(trades.NOTIONAL) by des
 **Calculation groups** are built: a group's items are templates over `SELECTED` with a precedence (higher applies first) and a format per item
 (`ModelDef.CalcGroup`). DAX's `CALCULATE(SELECTEDMEASURE(), DATESYTD(dates[DAY]))` is the item `ytd(SELECTED, dates.DAY)`, and
 `SELECTEDMEASURE() / CALCULATE(SELECTEDMEASURE(), ALL(desks))` is `share_of(SELECTED, over = [desks])`. When a template cannot apply to a
-measure (a year-to-date of VaR), the cell reads *not applicable, and why* rather than failing the whole visual.
+measure (a year-to-date of risk measure), the cell reads *not applicable, and why* rather than failing the whole visual.
 
 **`via:` per measure.** Inactive relationships are followed with `calc(agg, via = 'name')`, by name or generated id.
 Relationships have names, and a measure may say so once for all of its expression. It is the same mechanism: `via:` compiles to the `calc`.
@@ -2461,7 +2461,7 @@ BI reads only the table layer's form (`rachana: 3`) and Rachana. A file in the o
 
 Drishti runs computation that is not Java, and code people write, **out of the server's process**, in worker processes the server
 supervises: the module `drishti-compute` (supervisor, pools, transport, limits, scheduling, fan-out, environments, approvals) and the
-pure-Python worker SDK `drishti_compute`. Nothing in the module knows about BI or VaR: an engine is a Python class a pool loads. How to use
+pure-Python worker SDK `drishti_compute`. Nothing in the module knows about BI or risk measure: an engine is a Python class a pool loads. How to use
 Python, and the administrator's part, is [NOTEBOOK_AND_PYTHON.md](../guides/bi/NOTEBOOK_AND_PYTHON.md); the operator's guide to the pools is
 [OPERATIONS_GUIDE.md › Compute workers](../guides/OPERATIONS_GUIDE.md#15-compute-workers); every setting is in
 [CONFIGURATION.md](../admin/CONFIGURATION.md#compute-workers-configcomputecomputeyaml).
@@ -2620,7 +2620,7 @@ Every path is under the data folder (no `%TEMP%`).
 Designed, not built: a pricer SPI in the SDK (`price`, `scenario_pnl` returning a P&L vector per trade over the scenario days) behind
 which **QLRisk** is the default provider once its API is declared stable (until then Drishti does not import it), and **QuantLib-SWIG
 Java** in Java workers, its native library extracted under `<data dir>/compute/native/` and checked by sha256 before loading, with a parity
-test between the two. Base VaR needs neither: it adds precomputed vectors.
+test between the two. Base risk measure needs neither: it adds precomputed vectors.
 
 ## 30. The client renderer and Drishti Elements
 
@@ -2918,7 +2918,7 @@ replayed when a lane is gained. It carries paths, never values; a connector read
 seq. Recomputes are stamped with lane watermarks (`L17:3412`), coalesced, never conflict (a late result older than a newer one is dropped),
 and a failed recompute leaves the change applied and the result marked stale. Viewers of the record re-read it with their own masks; the
 submitter sees the recompute status. A conflicted, refused or withdrawn change fires nothing. Live plans: the submitter's own incremental
-impact (with VaR's incremental step) and a second approver driven by a recompute threshold.
+impact (with risk measure's incremental step) and a second approver driven by a recompute threshold.
 
 ### 31.8 The one Approvals queue
 
@@ -3116,7 +3116,7 @@ announces a new hash at once (a round out of turn), compares peers' hashes every
 and swaps the capability table whole. The digest holds `nodeId`, `url`, `version`, `protocol`; `packs` (name, code, version, content hash,
 `peerOnly`); `kinds` with their sources (connector, type, table identity, `earliestDate`, `latestDate`, `dataVersion`, columnar, dated,
 live); `load` (the average latency of the last full minute, from `RequestActivity`); `calendar`; masked fields, nodes per role and BI
-report ids; and `services` (name to compact text: `engines`, the VaR engine's `var-shards`). The hash leaves out the load and the build
+report ids; and `services` (name to compact text: `engines`, the risk measure engine's `var-shards`). The hash leaves out the load and the build
 time, so it moves only when what the node serves moves; a held digest is refreshed once a minute for the load.
 
 **Table identity** is `SourcePlugin.tableIdentity(kind)`: the Delta connector gives `delta:<id>` from the first commit, else its location (a
@@ -3176,7 +3176,7 @@ and scheduled reports are not copied: they act.
 
 ### 32.7 The shard map
 
-`ShardMap` (`compute/drishti-compute/.../shard/`): per business date, the rows counted per value of the shard key (VaR: `LEGAL_ENTITY`, then
+`ShardMap` (`compute/drishti-compute/.../shard/`): per business date, the rows counted per value of the shard key (risk measure: `LEGAL_ENTITY`, then
 `DESK`), read as columns without the vectors; walked in key order, a shard closes when the next key would take it over `target-shard-mb`
 (2048 by default; a row is 4 × scenarios bytes, the float32 hot row). A key value (a desk) is never split; the ranges cover the whole key
 space, so every row has exactly one shard. The map is a pure function of the counts, so every member computes the same map; its digest names
@@ -3222,10 +3222,10 @@ released (unmapped; its file left to the disk budget).
 (first owner first), any other member ready at it (an old owner mid-handover), owners not yet ready (they build). `POST
 /api/v1/risk/var/partial`, signed, one hop, on behalf of the caller; the answer is labelled with shard, map digest, data digest and row
 count and refused when any differs. Exactly one answer per shard, added in shard order; a shard nobody answers fails the scope (`503
-DRS-5215`); a member at another data version answers `409 DRS-5216` and the next is asked. Never a partial VaR. The skeleton (ids,
+DRS-5215`); a member at another data version answers `409 DRS-5216` and the next is asked. Never a partial risk measure. The skeleton (ids,
 columns, links, aggregates) is fetched from owners (`GET /api/v1/risk/var/shards/skeleton`, `ShardSkeleton`) and copied to every member;
 node figures are summed bottom-up from the shards' book aggregates, equal to one server to the bit (`VarShardClusterTest`,
-`ShardAssemblyTest`). The machinery (`com.ash.drishti.compute.shard`, `com.ash.drishti.server.shard`) is measure-agnostic; VaR is its
+`ShardAssemblyTest`). The machinery (`com.ash.drishti.compute.shard`, `com.ash.drishti.server.shard`) is measure-agnostic; risk measure is its
 first `ShardedMeasure`.
 
 ### 32.10 Why no consensus protocol
@@ -3239,15 +3239,15 @@ do. A second site is a separate cluster, never one cluster over a WAN.
 ### 32.11 Exposure sharding (design, not built)
 
 Exposure runs on one server today. The design reuses `ShardMap`, `ShardOwners`, `ShardHandover`, `ShardMembership` and `ShardPeers` under a
-digest service of its own (`exp-shards`), behind `drishti.ccr.exposure.sharding.enabled`:
+digest service of its own (`exp-shards`), behind `drishti.counterparty-exposure.exposure.sharding.enabled`:
 
-- **Key** `[COUNTERPARTY, NETTING_SET]`, no group prefix: a netting set is never split, a counterparty's sets sit together.
+- **Key** `[COUNTERPARTY, NETTING_SET]`, no group prefix: a grouping is never split, a counterparty's sets sit together.
 - **Sharded:** per set the V, E and N matrices (float32, `VMAT`, `EMAT`, `NMAT`) and the load itself, each owner streaming only its sets'
-  `exposure-path` rows one set at a time (the heap holds one set's float64 matrix, not the date's). **Copied:** the set index (about 200 B a
+  `profile-path` rows one set at a time (the heap holds one set's float64 matrix, not the date's). **Copied:** the set index (about 200 B a
   set), the run's grid, memberships, collateral, CSAs, limits, credit curves.
 - **The owner** nets paths, applies collateral with the margin period of risk, computes E and N per path and step. **The partial** is the
-  summed E matrix of the scope's sets (steps × paths float64: 800 KB at 50 × 2,000), plus per-counterparty EE rows for CVA. **The
-  coordinator** adds partials in shard order, then EE, ENE, EEE, EPE, EEPE, PFE quantiles, peaks and CVA: quantiles only after adding.
+  summed E matrix of the scope's sets (steps × paths float64: 800 KB at 50 × 2,000), plus per-counterparty EE rows for valuation adjustment. **The
+  coordinator** adds partials in shard order, then EE, ENE, EEE, exposure profile, EEPE, exposure profile quantiles, peaks and valuation adjustment: quantiles only after adding.
   Contributions take a second round for the paths around the quantile.
 - **Sizes:** 800 KB a set at P = 2,000, G = 50 (80 GB a date for 100,000 sets, 40 GB an owner of 4 with two replicas); 4 MB a set at
   P = 5,000, G = 100.
@@ -3261,17 +3261,17 @@ digest service of its own (`exp-shards`), behind `drishti.ccr.exposure.sharding.
   of Caffeine caches weighed in bytes. At `squeeze-at` (0.85 of the old generation after a collection) the connectors' and small pools are
   halved for a minute. `CachesWeighedInBytesTest` fails the build on a count-only cache not listed in `count-only-caches.txt`.
 - **One disk budget** (`DiskBudget`): folders register name, path, cap, size and how to free their least recently used items; a writer
-  calls `reserve(folder, bytes, what)` before a build (VaR reserves three times its largest file, exposure twice), which trims, checks the
+  calls `reserve(folder, bytes, what)` before a build (risk measure reserves three times its largest file, exposure twice), which trims, checks the
   guard and refuses with `503 DRS-5218` before anything is written; every folder is checked each `drishti.disk.check-interval`.
 - **Mapped id maps** (`MappedIdFile`, `IdMapFolder` in `drishti-api`; `FileMaps` for unmapping): one mapping a file, reads inside a guard,
   `close` unmaps once no reader is inside; release by idleness, the folder's cap, an optional TTL, never a map being read or of a date open
   in an engine (`DatesInUse`).
-- **Load pools** (`LoadPools`): VaR dates on `drishti-var-load-*`, shard books on `drishti-var-shard-load-*`, exposure on
+- **Load pools** (`LoadPools`): risk measure dates on `drishti-var-load-*`, shard books on `drishti-var-shard-load-*`, exposure on
   `drishti-exposure-load-*`, bounded `ForkJoinPool`s that compensate a nested join; never the common pool.
 - **A fixed reduction order** (`ParallelSums.sum`): a set under 1,024 rows in row order, a larger one in blocks aligned to the absolute
   ordinal (about 64 blocks, a power of two), each from zero, partials added in block order: any scope's bits depend on the set only, never on
   the thread count.
-- **The skeleton** of a VaR date (ids, columns, links, aggregates; about 0.72 KB a position measured) is on the heap and copied to every
+- **The skeleton** of a risk measure date (ids, columns, links, aggregates; about 0.72 KB a position measured) is on the heap and copied to every
   member; its id indexes are sorted `int` permutations with a binary search (`IdIndex`). **Designed, not built:** memory-mapping it from
   hot-file format 4 (`TIDX`, `PIDX`, mapped `TCOL`, `PCOL`, `AGGS`), which takes an owner from `-Xmx36g` to about `-Xmx20g` at 2.3M and
   makes 10M practical.

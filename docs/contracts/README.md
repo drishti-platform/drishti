@@ -26,7 +26,7 @@ This page holds the rules every contract shares. A contract states only where it
 ## Contents
 
 - [1. Status of each contract](#1-status-of-each-contract)
-- [2. The common risk lake](#2-the-common-risk-lake)
+- 2. The common risk lake
 - [3. Four kinds of data](#3-four-kinds-of-data)
 - [4. Shared keys](#4-shared-keys)
 - [5. Types, names and encodings](#5-types-names-and-encodings)
@@ -45,10 +45,10 @@ This page holds the rules every contract shares. A contract states only where it
 
 ## 1. Status of each contract
 
-**Scope (product owner, 2026-10-25): "Just fundamentals and VaR is good for now."** The active work is the contracts of every
-command (the fundamental data, [section 16](#16-contracts-of-every-command)), VaR ([VAR_GUIDE.md Part II](../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance)) and exposure ([EXPOSURE_GUIDE.md Part II](../../modules/banking/guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance)). Every other computed measure is
+**Scope (product owner, 2026-10-25): "Just fundamentals and risk measure is good for now."** The active work is the contracts of every
+command (the fundamental data, [section 16](#16-contracts-of-every-command)), risk measure (VAR_GUIDE.md Part II) and exposure (EXPOSURE_GUIDE.md Part II). Every other computed measure is
 **PARKED**: its contract stays here as a design, the stored kind it would replace stays active and unchanged, and nothing of it is built
-until the product owner brings it back. The twelve contracts that are not built (CVA, COLL, GRP, LIM, MC, NSET, PNL, SACCR, STR, TVAL,
+until the product owner brings it back. The twelve contracts that are not built (valuation adjustment, COLL, GRP, LIM, MC, grouping, PNL, SACCR, STR, TVAL,
 TRADING_GROUPINGS, WWR) are designs, not contracts of the running product: they live in [docs/plans/contracts](../plans/contracts/).
 
 **built** describes code that exists and is tested. **PLANNED** is the contract the release will implement: column names and rules
@@ -56,15 +56,15 @@ may still change before it ships, and the document records each change.
 
 | Contract (a name in code font is not written yet) | Commands (retired kind) | Status |
 |---|---|---|
-| [VAR_GUIDE.md Part II](../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance) | VAR (`var`), VNODE (`var-node`): both retired; also PORT, POS and DESK figures | BUILT (part 1: retirement, derived positions, official captures; part 2: memory tiering, the computed kinds and the Python engine); Part II of the VaR guide since 2026-10-26 |
-| [FRTB.md](FRTB.md) | FRSA, computed (`frtb-sa-result`); inputs SENS (`position-sensitivity`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires FRTB (`frtb-sensitivity`) | BUILT: the engine, FRSA, the playground ([FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md)); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
-| [SIMM.md](SIMM.md) | SIMM, computed per netting set and regime (`simm-result`) from the same SENS and RFAC; replaces SIMM (`simm`) for the netting sets with sensitivities | BUILT per netting set, collect and post, with the screen and the playground ([SIMM_GUIDE.md](../../modules/banking/guides/SIMM_GUIDE.md)): ISDA SIMM 2.8+2512 structure, parameters shipped empty (the bank's licensed file by version) |
-| [EXPOSURE_GUIDE.md Part II](../../modules/banking/guides/EXPOSURE_GUIDE.md#14-the-contract-at-a-glance) | EXP (`exposure-result`; the stored `exposure-profile` retired) | BUILT (part 1: engine, API, computed kind, official results; part 2: the explorer, the what-if and its exact `paths` method in the Java engine, the CLI); Part II of the exposure guide since 2026-10-26 |
+| VAR_GUIDE.md Part II | VAR (`var`), VNODE (`var-node`): both retired; also PORT, POS and DESK figures | BUILT (part 1: retirement, derived positions, official captures; part 2: memory tiering, the computed kinds and the Python engine); Part II of the risk measure guide since 2026-10-26 |
+| Regulatory capital.md | MEASURE, computed (`regulatory-capital-sa-result`); inputs SENS (`position-input`) and RFAC (`risk-factor`), every field, the bucket grids and worked records; retires regulatory capital (`regulatory-capital-sensitivity`) | BUILT: the engine, MEASURE, the playground (regulatory-capital_SA_GUIDE.md); SENS and RFAC `active` with demo data; DRCI and RRAI `planned`; the computed kind and official captures are design |
+| Margin model.md | Margin model, computed per grouping and regime (`margin-model-result`) from the same SENS and RFAC; replaces margin model (`margin-model`) for the groupings with sensitivities | BUILT per grouping, collect and post, with the screen and the playground (margin-model_GUIDE.md): master agreement margin model 2.8+2512 structure, parameters shipped empty (the bank's licensed file by version) |
+| EXPOSURE_GUIDE.md Part II | EXP (`profile-result`; the stored `exposure-profile` retired) | BUILT (part 1: engine, API, computed kind, official results; part 2: the explorer, the what-if and its exact `paths` method in the Java engine, the CLI); Part II of the exposure guide since 2026-10-26 |
 | [BUILD_GUIDE.md Part II](../guides/bi/GROUPINGS_AND_ANALYTICS.md#10-the-contract-at-a-glance) | LEIG, LEIC, SIC, ECG (`lei-group`, `lei-country`, `sic-sector`, `country-group`: stored pages retired, computed under the same kinds), CORR (`correlation-result`; the sets keep their factors), USEQ ratios, PXH analytics | BUILT (2026-10-26; Track B) |
 | `CONCENTRATION.md` | large exposures (new); the OSFI report once its template is supplied | PARKED (not written) |
 | `LIQUIDITY.md` | LCR, NSFR, NCCF, cash-flow gaps (new) | PARKED (not written) |
 | `IRRBB.md` | ΔEVE, ΔNII (new) | PARKED (not written) |
-| `CREDIT.md` | expected credit loss, credit VaR (new) | PARKED (not written) |
+| `CREDIT.md` | expected credit loss, credit risk measure (new) | PARKED (not written) |
 
 The table lists the contracts of the computed measures. Every command that exists today, stored or computed, also has a
 machine-readable contract of its own data ([section 16](#16-contracts-of-every-command)); a retiring kind's contract names the
@@ -74,18 +74,18 @@ document above that replaces it.
 
 **One lake for every measure's inputs.** Today the inputs are spread over the domains `risk`, `credit`, `collateral` and `legal`, one
 connector each. Every input of every computed measure lives under the domain `risk` of one Delta root, and every risk pack
-(market-risk, counterparty-risk, and later the balance-sheet packs) reads it through one connector, `risk-store`:
+(markets-pack, counterparties-pack, and later the balance-sheet packs) reads it through one connector, `risk-store`:
 
 ```
 ${DRISHTI_DELTA_ROOT}                         default ${lake.data.dir}/delta
 └── risk/                                     the common risk lake (domain: risk)
     ├── position/                             one Delta table per kind
-    ├── pnl-vector/
+    ├── result-vector/
     ├── scenario-set/
-    ├── position-sensitivity/
+    ├── position-input/
     ├── risk-factor/
     ├── scenario-pnl/                        
-    ├── exposure-path/                       
+    ├── profile-path/                       
     └── ...
 ```
 
@@ -95,7 +95,7 @@ ${DRISHTI_DELTA_ROOT}                         default ${lake.data.dir}/delta
   connector, by id ([section 4](#4-shared-keys)). The risk lake holds only measure inputs and the hierarchies and portfolios that scope them.
 - **The same layout on every storage:** a local disk, a shared file system, or S3 ([CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#13-the-delta-lake-in-s3-at-scale));
   Iceberg instead of Delta per table ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#3-lake-iceberg-apache-iceberg-on-iceberg-core-with-no-hadoop)).
-- **Test data:** follows the repository's pattern: `data/testdata/market-risk/<kind>/*.jsonl.gz` (one file per business date), listed in
+- **Test data:** follows the repository's pattern: `data/testdata/markets-pack/<kind>/*.jsonl.gz` (one file per business date), listed in
   `data/testdata/testdata.yaml`, built into the lake by `drishti.py lake demo`. Each contract's generator is named in its section 13.
 
 ## 3. Four kinds of data
@@ -104,8 +104,8 @@ ${DRISHTI_DELTA_ROOT}                         default ${lake.data.dir}/delta
 |---|---|---|---|
 | **Fundamental: masters and terms** | Source systems, through their packs | Their own connectors | trades, counterparties, books, desks, legal entities, CSAs and agreements, market data, GLEIF |
 | **Fundamental: engine inputs** | Upstream engines, once per business date | The common risk lake | P&L vectors, sensitivities, scenario P&L, exposure paths, cash flows |
-| **Drishti-owned** | Drishti, from users' actions | The Drishti database and the content store ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#6-the-one-drishti-database-design-not-built), [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#5-the-content-store-user-content-every-node-reaches)) | derived positions, the system baskets (the bank's own, `system-basket`, [VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)), people's baskets, captures, official end-of-day captures |
-| **Computed answers** | Drishti, when asked | Nowhere: computed, cached in memory, and stored only as a capture | VaR, FRTB charge, EAD, EE/PFE, LCR … |
+| **Drishti-owned** | Drishti, from users' actions | The Drishti database and the content store ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#6-the-one-drishti-database-design-not-built), [DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#5-the-content-store-user-content-every-node-reaches)) | derived positions, the system baskets (the bank's own, `system-basket`, VAR_GUIDE.md section 5.7), people's baskets, captures, official end-of-day captures |
+| **Computed answers** | Drishti, when asked | Nowhere: computed, cached in memory, and stored only as a capture | Risk measure, regulatory capital charge, EAD, EE/exposure-profile, LCR … |
 
 **The rule:** a computed figure is never stored in a fundamental or input table. A guard test fails the build when a table carries a
 column a compute engine produces ([section 14](#14-retiring-the-stored-version)).
@@ -116,7 +116,7 @@ Every table in the risk lake joins to the masters and to each other through thes
 
 | Key | Meaning | Format | Master (command) |
 |---|---|---|---|
-| `TRADE_ID` | The booking system's trade id | text; digits stay text (`"1000015"`), Murex `MX-…`, Calypso `CLY-…` | `trade` (TRD) |
+| `TRADE_ID` | The booking system's trade id | text; digits stay text (`"1000015"`), trading system `MX-…`, trading system `CLY-…` | `trade` (TRD) |
 | `SOURCE_SYSTEM` | The booking system | `ENDUR`, `CALYPSO`, `MUREX`, … | |
 | `POSITION_ID` | A position: a holding in a book, netting its trades | `POS-<book>~<instrument key>` (derived by Drishti) | `position` (POS) |
 | `INSTRUMENT_ID` | The security or contract a position holds | ISIN, ticker, exchange contract, or the trade id for OTC | |
@@ -126,20 +126,20 @@ Every table in the risk lake joins to the masters and to each other through thes
 | `PORTFOLIO` | The booking portfolio on the trade | text | |
 | `COUNTERPARTY` | The counterparty | `CP-…` | `counterparty` (CPTY) |
 | `LEI` | The counterparty's Legal Entity Identifier | 20 characters | `lei-entity` (LEI) |
-| `NETTING_SET` | A netting set under one agreement | `NS-…` | `netting-set` (NSET) |
+| `NETTING_SET` | A grouping under one agreement | `NS-…` | `grouping` (grouping) |
 | `CSA` | The credit support annex | `CSA-…` | `csa` (CSA) |
-| `NODE_ID` | A node of a hierarchy, built by the engine from the trades' promoted columns | `MGMT~DESK-RATES` (hierarchy, `~`, node) | none (the engine's tree; `var-limit` rows name it) |
+| `NODE_ID` | A node of a hierarchy, built by the engine from the trades' promoted columns | `MGMT~DESK-RATES` (hierarchy, `~`, node) | none (the engine's tree; `measure-limit` rows name it) |
 | `SCENARIO_SET_ID` | A set of historical scenarios | `HS-509` | `scenario-set` (SSET) |
-| `SCENARIO_ID` | A stress scenario | `SCN-…` | `stress-scenario` (SCN) |
+| `SCENARIO_ID` | A stress scenario | `SCN-…` | `shock-scenario` (SCN) |
 | `BUSINESS_DATE` | The close of business a row describes | `YYYY-MM-DD` | |
 
-**Scopes.** The scope grammar ([VAR_GUIDE.md section 5](../../modules/banking/guides/VAR_GUIDE.md#5-scopes-system-baskets-and-baskets)) addresses any set of trades through these keys: `BANK`, `DESK:`, `BOOK:`,
+**Scopes.** The scope grammar (VAR_GUIDE.md section 5) addresses any set of trades through these keys: `BANK`, `DESK:`, `BOOK:`,
 `POS:`, `TRD:`, `PORT:`, `BASKET:`, `CAPTURE:`, `WHERE:`, and `CPTY:`, `GROUP:` (a connected group, through GLEIF parents),
-`NSET:` and `LE:`. Terms combine with `+` (union), `-` (difference) and `&` (intersection). Every measure takes the same scope text.
+`grouping:` and `LE:`. Terms combine with `+` (union), `-` (difference) and `&` (intersection). Every measure takes the same scope text.
 
 ## 5. Types, names and encodings
 
-- **Column names:** `UPPER_SNAKE`, as the trades use ([production-shaped trades](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data)). Nested objects keep the
+- **Column names:** `UPPER_SNAKE`, as the trades use (production-shaped trades). Nested objects keep the
   same style (`LEGS[].NOTIONAL`).
 - **Types:** JSON in the test data, Delta types in the lake:
 
@@ -170,7 +170,7 @@ Every table in the risk lake joins to the masters and to each other through thes
 - **As-of on the screen and in the API:** `asOf=YYYY-MM-DD` selects the business date; a date later than the newest present reads the
   newest. "As known at" (`knownAt=`) reads a table version as it stood at that time, for audit.
 - **Consistency across tables:** a measure's inputs for one date must belong to the same run. The engine checks the batch ids its contract
-  names (for VaR: `SCENARIO_SET_ID` and `BATCH_ID`) and refuses to mix runs (section 10).
+  names (for risk measure: `SCENARIO_SET_ID` and `BATCH_ID`) and refuses to mix runs (section 10).
 - **Hierarchies and portfolios are dated too.** Membership is resolved as of the request's date: a desk reorganisation on the 15th changes
   scopes from the 15th, not before.
 
@@ -183,9 +183,9 @@ Every table in the risk lake joins to the masters and to each other through thes
   - a P&L or a scenario P&L is **positive for a gain** and negative for a loss;
   - a quantity is **positive when long**, negative when short (`DIRECTION` says the same in words);
   - a market value is positive for an asset;
-  - an exposure (EE, PFE, EAD) is **positive when the counterparty owes the bank**;
+  - an exposure (EE, exposure profile, EAD) is **positive when the counterparty owes the bank**;
   - collateral **held** is positive and **posted** is negative.
-- **VaR and ES are reported as positive numbers** (a loss of 1.9m is VaR 1.9m). Each contract restates its own convention in its
+- **risk measure and ES are reported as positive numbers** (a loss of 1.9m is risk measure 1.9m). Each contract restates its own convention in its
   section 5.
 - **Units:** sensitivities state their unit in the contract (for example, a delta per 1 bp, in USD).
 
@@ -193,14 +193,14 @@ Every table in the risk lake joins to the masters and to each other through thes
 
 A **vector** is a fixed-length list of numbers that belongs to one row, such as a position's or trade's P&L under each scenario of the window.
 
-- **Storage:** a `list<double>` column (`PNL` for VaR) in Delta, float64. The rest of the row is ordinary columns; the vector is never
+- **Storage:** a `list<double>` column (`PNL` for risk measure) in Delta, float64. The rest of the row is ordinary columns; the vector is never
   inside a JSON document.
 - **Length and order:** every vector of a table on one date has the same length and the same order. The order is defined by a reference
-  row in another table (for VaR, the scenario set's `SCENARIO_DATES`). A vector of another length is rejected.
+  row in another table (for risk measure, the scenario set's `SCENARIO_DATES`). A vector of another length is rejected.
 - **No missing elements:** a vector holds a number in every slot. A scenario a trade cannot be valued under is the engine's to fill
   (with its own rule, written in its run log), never `null` or `NaN`.
 - **In memory:** Drishti may hold a hot copy at lower precision (float32) under a memory budget, while every sum is done in float64.
-  The contract states which ([VAR_GUIDE.md section 25](../../modules/banking/guides/VAR_GUIDE.md#25-one-business-date-in-memory)).
+  The contract states which (VAR_GUIDE.md section 25).
 - **Test data:** a vector is written as a JSON array in the `.jsonl.gz` files and becomes the `list<double>` column at `lake build`
   (`layout.<kind>.vectors` in the pack's connector settings).
 
@@ -212,7 +212,7 @@ The upstream engine does the same four things every business date:
 2. **Write the reference rows** the vectors depend on (the scenario set), if they changed.
 3. **Signal the load** for each table: `POST /api/v1/packs/{pack}/loads` with `{kind, businessDate, status: "ready", rows, batchId}`,
    or `drishti.py data landed` ([DATA_GUIDE.md](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)). A failed run signals `status: "failed"`, and the screens say so.
-4. **Wait for nothing.** Drishti refreshes its caches, reloads the date for the engines (VaR: `POST /api/v1/var/reload`, done by the
+4. **Wait for nothing.** Drishti refreshes its caches, reloads the date for the engines (risk measure: `POST /api/v1/var/reload`, done by the
    signal), checks the date against the contract's expectations (rows, completeness, timing), evaluates alerts, and tells the people the
    pack names.
 
@@ -240,7 +240,7 @@ engine answers.
 - **Computed kinds:** each measure is served as an ordinary kind by a reactive connector (`plugin: reactive`,
   [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)). It opens by command (`VAR DESK DESK-RATES <GO>`), by link
   (`/v/<kind>/<scope>`), by API, by CLI, by search, and to AI tools, with the same entitlements everywhere. Its id is the scope text.
-- **An API per measure** for programs and the explorer, under `/api/v1/<measure>` (VaR: `/api/v1/var`,
+- **An API per measure** for programs and the explorer, under `/api/v1/<measure>` (risk measure: `/api/v1/var`,
   [API_REFERENCE.md](../guides/API_REFERENCE.md#19-var-engine-apiv1riskvar)). Every answer carries a **provenance** block: business date, the input
   tables' versions and batch ids, the scenario or parameter set, the rows read, unmapped rows, the computation time, and cache hit or miss.
 - **Captures:** a user may capture any answer as an immutable record (who, when, scope, note, the inputs' versions, the figures and the
@@ -256,8 +256,8 @@ engine answers.
   ${DRISHTI_DELTA_ROOT}
   ├── risk/                                   inputs (section 2): engines read these
   └── risk-results/                           published official results: engines never read these
-      ├── var-official/                       one Delta table per measure
-      ├── frtb-official/
+      ├── official-results/                       one Delta table per measure
+      ├── regulatory capital-official/
       └── ...
   ```
 
@@ -267,14 +267,14 @@ engine answers.
     | Field | Type | Delta | Meaning | Example |
     |---|---|---|---|---|
     | `BUSINESS_DATE` | date | DATE | the date the figures are for; the partition | `2026-09-30` |
-    | `HIERARCHY` | text | STRING | `MGMT` or `LEGAL`; a counterparty measure's `-cpty` table: `NSET`, `CPTY` or `GROUP` | `MGMT` |
+    | `HIERARCHY` | text | STRING | `MGMT` or `LEGAL`; a counterparty measure's `-cpty` table: `grouping`, `CPTY` or `GROUP` | `MGMT` |
     | `NODE_ID` | id | STRING | the node's scope text | `DESK:DESK-RATES` |
     | `NODE_NAME` | text | STRING | the node's display name | `Rates` |
     | `PARENT_ID` | id | STRING | the parent node's scope text; empty at the root | `DIV:DIV-MARKETS` |
     | `LEVEL` | text | STRING | the node's level in its hierarchy | `desk` |
     | `CAPTURE_ID` | id | STRING | the official capture the row was written from | `CAP-VAR-2026-09-30-OFFICIAL` |
     | `RESULT_VERSION` | integer | INT | 1, then 2, 3 … on a restatement | `1` |
-    | `INPUT_VERSIONS` | text | STRING | the input tables' versions and batch ids, as JSON text | `{"scenario-pv":{"version":412,"batches":["B-2026-09-30-01"]}}` |
+    | `INPUT_VERSIONS` | text | STRING | the input tables' versions and batch ids, as JSON text | `{"scenario-values":{"version":412,"batches":["B-2026-09-30-01"]}}` |
     | `COMPUTED_AT` | timestamp | TIMESTAMP | when the capture was computed (UTC) | `2026-10-01T06:42:00Z` |
     | `CONTRACT_VERSION` | text | STRING | the version of the measure's contract the row follows | `1.0` |
   - **Written by Drishti only**, right after the official capture of the date, as a Delta commit per date. A restated input date
@@ -291,7 +291,7 @@ engine answers.
 
 - **As the caller:** every answer is computed over the trades the caller may see. A scope naming trades they may not see answers `403`.
 - **Aggregate-only roles:** per role and hierarchy node, a role may see figures but no positions or trades below a node
-  (`drishti.var.access` for VaR; each measure has the same setting under its own name).
+  (`drishti.var.access` for risk measure; each measure has the same setting under its own name).
 - **Masked fields** stay masked in every answer, every export and every capture.
 - **Audit:** computations of large scopes, captures, basket changes and reloads are audited with the user, the scope and the time.
 - **Command switches:** an administrator can switch any command off (Admin → Functions). It then answers "not active" everywhere: command,
@@ -315,8 +315,8 @@ Every command that moves to the compute model retires its stored version **in th
 2. **The stored kind is removed:** its samples, test data, Sutra, connector routes, about texts and generators.
 3. **The numbers are reconciled first.** The computed figures are compared with the last stored ones on the test data, and the release
    notes explain every difference (for example, the stored `VAR-COMM` read 446.9m while the engine computed 1.97m on a sample and 17.5m on every live trade: VAR_GUIDE.md section 21.2).
-4. **A guard test** (`tools/test_contracts.py`, `TheRetiredStoredVersions` for VaR) fails the build when a retired kind returns, or when an input table or a fundamental kind carries a column a compute
-   engine produces (`VAR_99`, `ES_975`, `COMPONENT_VAR`, `EAD`, `PFE_PEAK`, `UTILISATION` …).
+4. **A guard test** (`tools/test_contracts.py`, `TheRetiredStoredVersions` for risk measure) fails the build when a retired kind returns, or when an input table or a fundamental kind carries a column a compute
+   engine produces (`VAR_99`, `ES_975`, `COMPONENT_VAR`, `EAD`, `exposure-profile_PEAK`, `UTILISATION` …).
 5. **Docs and CHANGELOG** say what was retired, what replaced it, and how old links behave.
 
 A grouping whose command, kind and ids stay while its stored table goes (LEIG, LEIC, SIC and ECG, computed by derived
@@ -362,11 +362,11 @@ are the contracts.
 |---|---|
 | `kind`, `mnemonic`, `pack`, `version` | Which command; the contract's version ([section 13](#13-versioning-a-contract)), `"1.0"` today |
 | `class` | `fundamental`, `input`, `drishti-owned` or `computed` ([section 3](#3-four-kinds-of-data)) |
-| `status` | `active`; `retiring` with `retiring-in` (the release) and `replaced-by` (the contract in this folder that replaces it); or `planned`: an input designed before its data exists, with no command, no test data and no engine reading it yet (its proposed mnemonic must not be a command; the pack's page lists it under *Planned inputs*; the inputs of [regulatory VaR reporting](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#7-data-the-bank-supplies) are the first) |
+| `status` | `active`; `retiring` with `retiring-in` (the release) and `replaced-by` (the contract in this folder that replaces it); or `planned`: an input designed before its data exists, with no command, no test data and no engine reading it yet (its proposed mnemonic must not be a command; the pack's page lists it under *Planned inputs*; the inputs of regulatory risk measure reporting are the first) |
 | `title`, `description`, `source` | The command's label, what it shows, and the upstream system (or `public data: <publisher>`, or `computed by Drishti: ...`) |
 | `grain`, `key`, `id-pattern` | One sentence: one row per ...; the business key; the id patterns of the pack's graph |
 | `dated-by`, `cadence` | The business-date field (`business_date` for the lake's partition, `snapshot`, or `on request`); `frequency` (`daily`, `intraday`, `static`, `on change`) and `due` |
-| `binding-hint` | What a site usually binds, never a connector, a plugin or a location (docs/architecture/KERNEL_AND_MODULES.md section 5.2): the lake table (`risk.scenario-pv`), the partitions, the promoted columns, the vectors, `computed: true` for a kind Drishti computes, and the test-data folders. Which connector serves the kind is the site's binding (`config/bindings.yaml`, Admin → Data bindings) |
+| `binding-hint` | What a site usually binds, never a connector, a plugin or a location (docs/architecture/KERNEL_AND_MODULES.md section 5.2): the lake table (`risk.scenario-values`), the partitions, the promoted columns, the vectors, `computed: true` for a kind Drishti computes, and the test-data folders. Which connector serves the kind is the site's binding (`config/bindings.yaml`, Admin → Data bindings) |
 | `list` | How the kind may be listed: `requires`, the fields one of which must narrow a list (`SPV` lists nothing bare: the form asks for a position, trade, book or desk; the API answers `400 DRS-5001` naming them, never a scan), and `why`, the one line the form and the refusal show. A record by its id and a narrowed list read only what they name; the vector columns stay on the record page |
 | `fields`, `nested` | Each field: `name`, `type` ([section 5](#5-types-names-and-encodings), plus `record`, `text list`, `id list`, `date list`, `list` and `unknown`), `presence` (`required`, `optional`, `derived`), `unit`, `description`, `example`, `enum`, `pattern`, `link`; a figure that a compute engine will produce is `derived` with a `note` (and `retiring-in` when its record stays). `nested` lists the fields of each nested path (`TRADES[]`, `KYC`) the same way |
 | `links`, `validation` | The fields that link to another kind; the rules: `required`, `unique` (key per date), `enum`, `pattern`, `link`, `range`, `vector-length` |
@@ -386,7 +386,7 @@ are the contracts.
 - Tests: `tools/test_contracts.py` (every contract against its data) and `drishti-console/tests/test_data_contracts.py` (one contract per
   command, valid, pages current).
 
-**The guides' data sections.** Each measure or feature guide (VaR, exposure, FRTB-SA, SIMM, the market-risk cube, funds, groupings and
+**The guides' data sections.** Each measure or feature guide (risk measure, exposure, standardised-capital method, margin model, the markets-pack cube, funds, groupings and
 analytics, pivot) has a section listing every dataset the feature reads: what it is for, whether it is required, its sample files and one
 real record from `data/testdata`, formatted. `tools/docs/guide_data.py` writes those sections from `tools/docs/guide_data.yaml` and these
 contracts (the key, the field and required counts, the link to the pack's page); `--check` fails when a section is stale or shows a field

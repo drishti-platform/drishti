@@ -124,7 +124,7 @@ Every connector also takes `source-name`, `mode.*`, `domain`, `stale-after`, `un
 The expected layout (the loader writes it with `--create`):
 
 ```sql
-CREATE TABLE "trading"."trade" (                         -- one table per kind; netting-set becomes netting_set
+CREATE TABLE "trading"."trade" (                         -- one table per kind; grouping becomes netting_set
     "business_date" date, "generation" int, "bucket" smallint, "id" text,
     "doc" text,                                          -- the whole JSON document, exactly what a view shows
     "trade_id" text, "portfolio" text, "quantity" double, "legs__currency" text,   -- promoted fields (layout.<kind>.columns)
@@ -156,7 +156,7 @@ CREATE TABLE "trading"."kind_days" ("kind" text, "business_date" date, "generati
   documents). Effective kinds are never read as columns (their days hold changes only).
 - **Generations:** `generation` is part of the partition key so that a reload writes new partitions beside the old ones; a day appears
   whole or not at all, and readers follow `kind_days`, which names the generation to read ([Loading](#loading)).
-- **The table comment** `drishti kind: <kind>` names the kind a table holds (`netting-set` becomes the table `netting_set`).
+- **The table comment** `drishti kind: <kind>` names the kind a table holds (`grouping` becomes the table `netting_set`).
 
 ## Examples
 
@@ -174,7 +174,7 @@ settings:
 ```
 
 The `username` and `password` defaults are empty, which is a development node with no sign-in: set both for a node that asks for
-one. Ready-made files: `config/connectors.examples/cassandra/` (the six banking domains; `trade-endur.yaml` replaces the trading pack's
+one. Ready-made files: `config/connectors.examples/cassandra/` (the six domain domains; `trade-endur.yaml` replaces the trading pack's
 Delta connector of that name and serves every system's trades the loader wrote), `other/cassandra-tls.yaml` (mutual TLS) and
 `other/cassandra-astra.yaml` (Astra). Copy them to `config/connectors/` (or create one in Admin → Connectors → New, plugin
 `cassandra`); the server picks the files up without a restart.
@@ -240,7 +240,7 @@ scans a table: no `ALLOW FILTERING`, no token range.
   of every bucket of the day's generation, `scan-threads` partitions at a time and `page-size` rows a page; the document column is
   never selected. It is kept within `columns-cache-mb` per day and generation. A day the catalogue does not list (expired, dropped or
   never loaded) answers "not held", so the next connector for the kind is asked.
-- **Reverse lookups** ("which trades reference netting set `NS-SUMMIT-NY`?") come from the day's promoted text columns; a kind without
+- **Reverse lookups** ("which trades reference grouping `NS-SUMMIT-NY`?") come from the day's promoted text columns; a kind without
   promoted columns reads that day's documents, at most `max-load-rows`. `reverse-index: false` turns them off.
 - **Documents of a day, inventory, versions.** Derived pages read a snapshot kind's day in one pass, bucket by bucket. **Test
   connection** shows each day's row count from `kind_days`. The kind's data version (for the BI store) is its days and their

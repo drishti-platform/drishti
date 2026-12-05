@@ -292,7 +292,7 @@ nodes see it within a gossip round; requests for data it shares with another nod
 maintenance; then stop it, and it leaves the cluster cleanly.
 
 **Drain for a stop** is the drain to use before stopping or upgrading a node: on the same card, it hands over forwarded work **and**
-the node's VaR shards, turns its readiness `OUT_OF_SERVICE`, and says **Safe to stop** once everything has gone to the other nodes. The card
+the node's risk measure shards, turns its readiness `OUT_OF_SERVICE`, and says **Safe to stop** once everything has gone to the other nodes. The card
 also shows the node's **Readiness** and, while it is not ready, what it waits for (joining, its newest dates opening, its shards being built).
 
 ```bash

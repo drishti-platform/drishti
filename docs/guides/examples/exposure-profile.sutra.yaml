@@ -39,4 +39,4 @@ panels:
     limit: $.LIMIT
     series:
       - { label: EE, value: EE, tone: link }
-      - { label: PFE 95, value: PFE, tone: accent }
+      - { label: exposure profile 95, value: exposure profile, tone: accent }

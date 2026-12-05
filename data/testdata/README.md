@@ -27,8 +27,8 @@ data/testdata/
   trades/murex/                 5,000 MUREX trades
   core/<kind>/                  counterparties, groups, legal entities, books, desks, traders, calendars, issuers, CCPs, clearing accounts
   market-data/<kind>/           curves, vol surfaces and cubes, FX, fixings, indices, equities, commodities, bonds, correlations
-  counterparty-risk/<kind>/     agreements, CSAs, netting sets, collateral balances, margin calls, credit limits, CVA, SA-CCR, SIMM, exposure paths
-  market-risk/<kind>/           trade valuations, FRTB sensitivities, VaR, stress scenarios and results, P&L explain
+  counterparties-pack/<kind>/     agreements, CSAs, groupings, collateral balances, margin calls, credit limits, valuation adjustment, standardised exposure method, margin model, exposure paths
+  markets-pack/<kind>/           trade valuations, regulatory capital sensitivities, risk measure, stress scenarios and results, P&L explain
   news-and-markets/quote/       a REAL snapshot of the twenty companies' quotes (a year of daily bars), Yahoo Finance
   news-and-markets/news/        a REAL snapshot of the companies' and topics' headlines, Google News
   news-and-markets/<list>/      the pack's lists: the twenty listed companies and the fifteen topics the capture asks for
@@ -45,7 +45,7 @@ Written by `tools/testdata/make_testdata.py` (deterministic; `--check` says whet
 ([below](#the-market-snapshot-news-and-markets-offline)), kept as it is by `make_testdata.py`; so are the public packs' data ([below](#public-data-every-public-packs-snapshot-one-table)), written by their own generators.
 
 **File names.** Every file follows the load rules ([DATA_LAKE_GUIDE.md](../../docs/guides/DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo), section 5.2):
-`<table>.<YYYY-MM-DD>.jsonl.gz`, the table the dataset's connector reads (`trade_endur`, `counterparty`, `pnl-vector` ...) and the
+`<table>.<YYYY-MM-DD>.jsonl.gz`, the table the dataset's connector reads (`trade_endur`, `counterparty`, `result-vector` ...) and the
 business date, so `drishti.py lake build --from <file>` loads it with no date given; or a plain tar of `<table>/<YYYY-MM-DD>/` folders
 where a date is several files or one run writes many dates (the P&L vectors and scenario PVs one tar a date, the exposure paths, the
 funds' holdings, the scenario sets and scenario FX with the stress set's files, the desks' 260-day P&L). `tools/lake/feedfiles.py`
@@ -104,8 +104,8 @@ On Windows, offline, with your own ENDUR files: [How to QA in Windows Environmen
    | [/v/trade/MX-20000001](http://localhost:17480/v/trade/MX-20000001) | a MUREX fixed/float swap |
    | [/v/trade/CLY-3000157](http://localhost:17480/v/trade/CLY-3000157) | a CALYPSO government bond |
    | [/v/counterparty-trades/CP-NORTHPLAINS](http://localhost:17480/v/counterparty-trades/CP-NORTHPLAINS) | a look-alike energy counterparty: live trades, payments due in 7/30/90 days, notional by product, maturity ladder |
-   | [/v/netting-set/NS-NORTHPLAINS-NY](http://localhost:17480/v/netting-set/NS-NORTHPLAINS-NY) | its netting set: every member trade (`TRADE_IDS`), exposure, CVA, collateral |
-   | [/v/counterparty/CP-VAULTGUARD](http://localhost:17480/v/counterparty/CP-VAULTGUARD) | the vault look-alike: UEN, country of risk, legal entity, netting sets |
+   | [/v/grouping/NS-NORTHPLAINS-NY](http://localhost:17480/v/grouping/NS-NORTHPLAINS-NY) | its grouping: every member trade (`TRADE_IDS`), exposure, valuation adjustment, collateral |
+   | [/v/counterparty/CP-VAULTGUARD](http://localhost:17480/v/counterparty/CP-VAULTGUARD) | the vault look-alike: UEN, country of risk, legal entity, groupings |
    | [/bi](http://localhost:17480/bi) | the shipped BI reports and models, now over sixty business days (pick a date, or a range in Analyse) |
 
    **Running `lake demo` again** (new dates, regenerated data) is safe while a server runs: `lake demo` tells it (the data-load signal for
@@ -130,14 +130,14 @@ on the last day, and the folder's compressed size (MB).
 | `trades/endur` | trading · `trade` | `TRADE_ID` | `trade-endur` → `trading/trade_endur` | business_date, PRODUCT_TYPE | 4,407 | 108–164 | 5,000 | 9.20 |
 | `trades/calypso` | trading · `trade` | `TRADE_ID` | `trade-calypso` → `trading/trade_calypso` | business_date, PRODUCT_TYPE | 3,471 | 174–373 | 5,000 | 8.22 |
 | `trades/murex` | trading · `trade` | `TRADE_ID` | `trade-murex` → `trading/trade_murex` | business_date, PRODUCT_TYPE | 4,198 | 214–313 | 5,000 | 24.14 |
-| `counterparty-risk/agreement` | counterparty-risk · `agreement` | `AGREEMENT_ID` | `legal-store` → `legal/agreement` | business_date | 24 | 0–0 | 24 | 0.00 |
+| `counterparties-pack/agreement` | counterparties-pack · `agreement` | `AGREEMENT_ID` | `legal-store` → `legal/agreement` | business_date | 24 | 0–0 | 24 | 0.00 |
 | `market-data/bond` | market-data · `bond` | `ISIN` | `market-store` → `market/bond` | business_date | 32 | 32–32 | 32 | 0.47 |
 | `core/book` | core · `book` | `BOOK_ID` | `reference-store` → `reference/book` | business_date | 30 | 30–30 | 30 | 0.56 |
 | `core/calendar` | core · `calendar` | `CALENDAR_ID` | `reference-store` → `reference/calendar` | business_date | 4 | 0–0 | 4 | 0.00 |
 | `market-data/cap-vol-surface` | market-data · `cap-vol-surface` | `SURFACE_ID` | `market-store` → `market/cap-vol-surface` | business_date | 7 | 0–0 | 7 | 0.00 |
 | `core/ccp` | core · `ccp` | `CCP_ID` | `reference-store` → `reference/ccp` | business_date | 5 | 0–0 | 5 | 0.00 |
 | `core/clearing-account` | core · `clearing-account` | `ACCOUNT_ID` | `reference-store` → `reference/clearing-account` | business_date | 5 | 2–2 | 5 | 0.10 |
-| `counterparty-risk/collateral-balance` | counterparty-risk · `collateral-balance` | `BALANCE_ID` | `collateral-store` → `collateral/collateral-balance` | business_date | 76 | 76–76 | 76 | 0.28 |
+| `counterparties-pack/pledge-balance` | counterparties-pack · `pledge-balance` | `BALANCE_ID` | `collateral-store` → `collateral/pledge-balance` | business_date | 76 | 76–76 | 76 | 0.28 |
 | `market-data/commodity` | market-data · `commodity` | `COMMODITY_ID` | `market-store` → `market/commodity` | business_date | 8 | 8–8 | 8 | 0.61 |
 | `market-data/commodity-curve` | market-data · `commodity-curve` | `CURVE_ID` | `market-store` → `market/commodity-curve` | business_date | 8 | 7–8 | 8 | 0.06 |
 | `market-data/commodity-vol-surface` | market-data · `commodity-vol-surface` | `SURFACE_ID` | `market-store` → `market/commodity-vol-surface` | business_date | 8 | 0–0 | 8 | 0.00 |
@@ -145,15 +145,15 @@ on the last day, and the folder's compressed size (MB).
 | `core/counterparty` | core · `counterparty` | `COUNTERPARTY_ID` | `reference-store` → `reference/counterparty` | business_date | 24 | 24–24 | 24 | 0.43 |
 | `core/counterparty-group` | core · `counterparty-group` | `GROUP_ID` | `reference-store` → `reference/counterparty-group` | business_date | 23 | 22–23 | 23 | 0.07 |
 | `market-data/credit-curve` | market-data · `credit-curve` | `CURVE_ID` | `market-store` → `market/credit-curve` | business_date | 16 | 0–0 | 16 | 0.00 |
-| `counterparty-risk/credit-limit` | counterparty-risk · `credit-limit` | `LIMIT_ID` | `credit-store` → `credit/credit-limit` | business_date | 24 | 24–24 | 24 | 0.20 |
-| `counterparty-risk/csa` | counterparty-risk · `csa` | `CSA_ID` | `legal-store` → `legal/csa` | business_date | 24 | 0–0 | 24 | 0.00 |
-| `counterparty-risk/cva` | counterparty-risk · `cva` | `RESULT_ID` | `credit-store` → `credit/cva` | business_date | 76 | 71–76 | 76 | 0.35 |
+| `counterparties-pack/credit-limit` | counterparties-pack · `credit-limit` | `LIMIT_ID` | `credit-store` → `credit/credit-limit` | business_date | 24 | 24–24 | 24 | 0.20 |
+| `counterparties-pack/csa` | counterparties-pack · `csa` | `CSA_ID` | `legal-store` → `legal/csa` | business_date | 24 | 0–0 | 24 | 0.00 |
+| `counterparties-pack/valuation-adjustment` | counterparties-pack · `valuation-adjustment` | `RESULT_ID` | `credit-store` → `credit/valuation-adjustment` | business_date | 76 | 71–76 | 76 | 0.35 |
 | `core/desk` | core · `desk` | `DESK_ID` | `reference-store` → `reference/desk` | business_date | 10 | 10–10 | 10 | 9.04 |
 | `market-data/dividend-curve` | market-data · `dividend-curve` | `CURVE_ID` | `market-store` → `market/dividend-curve` | business_date | 15 | 0–0 | 15 | 0.00 |
 | `market-data/equity` | market-data · `equity` | `TICKER` | `market-store` → `market/equity` | business_date | 10 | 10–10 | 10 | 0.93 |
 | `market-data/equity-index` | market-data · `equity-index` | `INDEX_ID` | `market-store` → `market/equity-index` | business_date | 5 | 5–5 | 5 | 0.09 |
 | `market-data/equity-vol-surface` | market-data · `equity-vol-surface` | `SURFACE_ID` | `market-store` → `market/equity-vol-surface` | business_date | 15 | 0–0 | 15 | 0.00 |
-| `market-risk/frtb-sensitivity` | market-risk · `frtb-sensitivity` | `RESULT_ID` | `risk-store` → `risk/frtb-sensitivity` | business_date | 30 | 0–0 | 30 | 0.00 |
+| `markets-pack/regulatory-capital-sensitivity` | markets-pack · `regulatory-capital-sensitivity` | `RESULT_ID` | `risk-store` → `risk/regulatory-capital-sensitivity` | business_date | 30 | 0–0 | 30 | 0.00 |
 | `market-data/fx-forward-curve` | market-data · `fx-forward-curve` | `CURVE_ID` | `market-store` → `market/fx-forward-curve` | business_date | 12 | 11–12 | 12 | 0.09 |
 | `market-data/fx-spot` | market-data · `fx-spot` | `PAIR` | `market-store` → `market/fx-spot` | business_date | 12 | 12–12 | 12 | 0.18 |
 | `market-data/fx-vol-surface` | market-data · `fx-vol-surface` | `SURFACE_ID` | `market-store` → `market/fx-vol-surface` | business_date | 12 | 0–0 | 12 | 0.00 |
@@ -163,16 +163,16 @@ on the last day, and the folder's compressed size (MB).
 | `market-data/ir-vol-cube` | market-data · `ir-vol-cube` | `CUBE_ID` | `market-store` → `market/ir-vol-cube` | business_date | 7 | 0–0 | 7 | 0.00 |
 | `core/issuer` | core · `issuer` | `ISSUER_ID` | `reference-store` → `reference/issuer` | business_date | 16 | 0–0 | 16 | 0.00 |
 | `core/legal-entity` | core · `legal-entity` | `ENTITY_ID` | `reference-store` → `reference/legal-entity` | business_date | 4 | 4–4 | 4 | 0.08 |
-| `counterparty-risk/margin-call` | counterparty-risk · `margin-call` | `CALL_ID` | `collateral-store` → `collateral/margin-call` | business_date | 152 | 0–0 | 152 | 0.00 |
-| `counterparty-risk/netting-set` | counterparty-risk · `netting-set` | `NETTING_SET_ID` | `credit-store` → `credit/netting-set` | business_date | 76 | 76–76 | 76 | 23.21 |
-| `market-risk/pnl-explain` | market-risk · `pnl-explain` | `RESULT_ID` | `risk-store` → `risk/pnl-explain` | business_date | 30 | 0–0 | 30 | 0.00 |
+| `counterparties-pack/call-notice` | counterparties-pack · `call-notice` | `CALL_ID` | `collateral-store` → `collateral/call-notice` | business_date | 152 | 0–0 | 152 | 0.00 |
+| `counterparties-pack/grouping` | counterparties-pack · `grouping` | `NETTING_SET_ID` | `credit-store` → `credit/grouping` | business_date | 76 | 76–76 | 76 | 23.21 |
+| `markets-pack/pnl-explain` | markets-pack · `pnl-explain` | `RESULT_ID` | `risk-store` → `risk/pnl-explain` | business_date | 30 | 0–0 | 30 | 0.00 |
 | `market-data/rate-fixing` | market-data · `rate-fixing` | `INDEX_ID` | `market-store` → `market/rate-fixing` | business_date | 7 | 5–7 | 7 | 0.12 |
 | `market-data/repo-curve` | market-data · `repo-curve` | `CURVE_ID` | `market-store` → `market/repo-curve` | business_date | 7 | 7–7 | 7 | 0.03 |
-| `counterparty-risk/sa-ccr` | counterparty-risk · `sa-ccr` | `CALC_ID` | `credit-store` → `credit/sa-ccr` | business_date | 76 | 0–0 | 76 | 0.01 |
-| `counterparty-risk/simm` | counterparty-risk · `simm` | `CALC_ID` | `collateral-store` → `collateral/simm` | business_date | 24 | 0–0 | 24 | 0.00 |
-| `market-risk/stress-result` | market-risk · `stress-result` | `RESULT_ID` | `risk-store` → `risk/stress-result` | business_date | 80 | 0–0 | 80 | 0.00 |
-| `market-risk/stress-scenario` | market-risk · `stress-scenario` | `SCENARIO_ID` | `risk-store` → `risk/stress-scenario` | business_date | 8 | 0–0 | 8 | 0.00 |
-| `market-risk/trade-valuation` | market-risk · `trade-valuation` | `VALUATION_ID` | `risk-store` → `risk/trade-valuation` | business_date | 12,076 | 12,096–15,000 | 15,000 | 34.60 |
+| `counterparties-pack/standardised-exposure-method` | counterparties-pack · `standardised-exposure-method` | `CALC_ID` | `credit-store` → `credit/standardised-exposure-method` | business_date | 76 | 0–0 | 76 | 0.01 |
+| `counterparties-pack/margin-model` | counterparties-pack · `margin-model` | `CALC_ID` | `collateral-store` → `collateral/margin-model` | business_date | 24 | 0–0 | 24 | 0.00 |
+| `markets-pack/stress-result` | markets-pack · `stress-result` | `RESULT_ID` | `risk-store` → `risk/stress-result` | business_date | 80 | 0–0 | 80 | 0.00 |
+| `markets-pack/shock-scenario` | markets-pack · `shock-scenario` | `SCENARIO_ID` | `risk-store` → `risk/shock-scenario` | business_date | 8 | 0–0 | 8 | 0.00 |
+| `markets-pack/trade-valuation` | markets-pack · `trade-valuation` | `VALUATION_ID` | `risk-store` → `risk/trade-valuation` | business_date | 12,076 | 12,096–15,000 | 15,000 | 34.60 |
 | `core/trader` | core · `trader` | `TRADER_ID` | `reference-store` → `reference/trader` | business_date | 20 | 0–0 | 20 | 0.00 |
 
 Built from the public packs' committed snapshots (real, dated data, loaded once under the newest business date; the table [below](#public-data-every-public-packs-snapshot-one-table) has every file, row count, source, date and refresh command):
@@ -190,12 +190,12 @@ Built from the public packs' committed snapshots (real, dated data, loaded once 
 `LEGS[]` with `INDEX` and `CASH_FLOWS[]` → `RESETS[]`, `EVENTS[]`: `tools/packgen/trades/schema.py`). Ids are unique across the
 systems: ENDUR plain numbers (1000001 …), CALYPSO `CLY-…`, MUREX `MX-…`.
 
-- **ENDUR**: the trading pack's 15 sample deals, then synthetic deals of the five product types of an Endur commodity book (ComSwap,
+- **ENDUR**: the trading pack's 15 sample deals, then synthetic deals of the five product types of a trading system commodity book (ComSwap,
   ComFut, Cash, CallNot, Commodity), shaped like a real extract (blanks as empty text, digit codes as text). Most are booked with six
-  **look-alike counterparties** that mirror the roles of a real Endur book's counterparties, never their names: `CP-VAULTGUARD` (vault
+  **look-alike counterparties** that mirror the roles of a real trading system book's counterparties, never their names: `CP-VAULTGUARD` (vault
   and custody), `CP-HARBOURLINE-LDN` (nostro bank), `CP-HOUSE` (the bank itself), `CP-METROEX` (futures exchange), `CP-PRAIRIEGAS`
-  (gas exchange) and `CP-NORTHPLAINS` (energy corporate); each with a UEN, country of risk, legal entity, ISDA agreement, CSA, credit
-  limit and netting sets.
+  (gas exchange) and `CP-NORTHPLAINS` (energy corporate); each with a UEN, country of risk, legal entity, master agreement agreement, CSA, credit
+  limit and groupings.
 - **CALYPSO and MUREX**: the pack's sample trades with their ids and content, then clones from the systems' clone ranges
   (`CLY-4000000 …`, `MX-30000000 …`) over the whole product range, amounts scaled by a factor between 0.2 and 5, counterparties
   drawn again.
@@ -204,12 +204,12 @@ systems: ENDUR plain numbers (1000001 …), CALYPSO `CLY-…`, MUREX `MX-…`.
   with `TRADE_VERSION`, `TRADE_ACTION` (`AMEND`), `TRANSACTION_ID` and `SOURCE_UPDATE_TIME` moved on.
 
 **Everything else** reconciles on the last day, with each trade's **latest version** (its status and terms after the amendments):
-a netting set holds only live trades (status `NEW`, `VALIDATED` or `AMENDED`, the market-risk pack's `live-statuses`, as VaR: a
+a grouping holds only live trades (status `NEW`, `VALIDATED` or `AMENDED`, the markets-pack pack's `live-statuses`, as risk measure: a
 cancelled or matured trade neither nets nor exposes) and its `NET_MTM` is the sum of their valuations; a valuation (`TVAL-<id>`) values
-the trade's version of its day (`TRADE_STATUS`, and `NOTIONAL`, `MTM`, `PNL_1D`, `DV01` scaled with the first leg's notional); CVA,
-limits, books and desks add up the live trades, a counterparty lists its netting sets. Earlier days move the market-sensitive numbers
-(MTM, DV01, rates, prices, CVA …) back by a deterministic walk and carry their own date in `AS_OF`, `VALUATION_DATE` and `RUN_DATE`; a
-valuation exists from its trade's booking day; a netting set's `TRADE_IDS` and `TRADES` rows list its trades booked by that day.
+the trade's version of its day (`TRADE_STATUS`, and `NOTIONAL`, `MTM`, `PNL_1D`, `DV01` scaled with the first leg's notional); valuation adjustment,
+limits, books and desks add up the live trades, a counterparty lists its groupings. Earlier days move the market-sensitive numbers
+(MTM, DV01, rates, prices, valuation adjustment …) back by a deterministic walk and carry their own date in `AS_OF`, `VALUATION_DATE` and `RUN_DATE`; a
+valuation exists from its trade's booking day; a grouping's `TRADE_IDS` and `TRADES` rows list its trades booked by that day.
 `tools/testdata/test_testdata.py` checks both rules (2.9.2).
 
 **Market data is one picture each day** (`tools/testdata/marketdays.py`, QA2-201). An equity's `PRICE` and a commodity's `FRONT` are
@@ -230,23 +230,23 @@ nothing changed: a loader ignores it). `testdata.yaml` says which day is the sna
 with every change up to that day applied by key: `lake demo` writes that state, each day staged under its dated name and loaded by the
 rules (mode replace).
 
-## The VaR engine's data (market-risk, dated by its files)
+## The risk measure engine's data (markets-pack, dated by its files)
 
-Nine more market-risk folders feed the VaR engine ([VaR guide, Part II](../../modules/banking/guides/VAR_GUIDE.md#part-ii--the-data-contract),
-[the explorer](../../modules/banking/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)). They are written by `tools/packgen/var/make_var_data.py` (which
+Nine more markets-pack folders feed the risk measure engine (risk measure guide, Part II,
+the explorer). They are written by `tools/packgen/var/make_var_data.py` (which
 `make_testdata.py` runs) from the trades and desks above, and are **dated by their files** (`dated-by: BUSINESS_DATE` in
 `testdata.yaml`: each document's `BUSINESS_DATE` is its file's date): no snapshot and changes, `lake demo` loads each folder in one run,
 every date under its file's (or tar folder's) date, moved with the other business dates.
 
 **Three business dates**: the last three days, 2026-09-28, 2026-09-29 and 2026-09-30, each in files of its own
-(`<kind>.<date>.jsonl.gz`; the scenario PVs `<kind>-<date>.tar`, a date's parts `<kind>/<date>/cob.part-NNN.jsonl.gz`), so the VaR page's *Why it moved* compares real dates: each date's positions come from that date's trades (31 trades
+(`<kind>.<date>.jsonl.gz`; the scenario PVs `<kind>-<date>.tar`, a date's parts `<kind>/<date>/cob.part-NNN.jsonl.gz`), so the risk measure page's *Why it moved* compares real dates: each date's positions come from that date's trades (31 trades
 leave between the first two dates, 37 between the last two), its 509-day scenario window is a day further on (a day keeps its move on
 every date that holds it), and book `BOOK-FI-3` sits under the credit desk on 2026-09-28 and under the fixed income desk from
-2026-09-29. The VaR limits are the newest date's on every date. The stress set (its own files `stress-cob…` in the 2026-09-30 folders, 250 synthetic 2008-like
+2026-09-29. The risk measure limits are the newest date's on every date. The stress set (its own files `stress-cob…` in the 2026-09-30 folders, 250 synthetic 2008-like
 days), the desks' P&L history (`desk-pnl`) and the long P&L history (`pnl-history`) are the newest date's only. About 19 MB a date,
 60 MB in all with the stress set.
 
-| Date | Live trades | Positions (records) | Bank VaR 99% 1-day |
+| Date | Live trades | Positions (records) | Bank risk measure 99% 1-day |
 |---|---|---|---|
 | 2026-09-28 | 9,640 | 8,041 | 112,405,919 |
 | 2026-09-29 | 9,609 | 8,015 | 112,575,052 |
@@ -256,34 +256,34 @@ The counts below are the newest date's.
 
 | Folder | Kind · key | Dates | Documents |
 |---|---|---|---|
-| `market-risk/scenario-pv` | `scenario-pv` · `SCENARIO_PV_ID` | the last three days | **position grain** (`GRAIN: POSITION`, `POSITION_ID`, the trades in `TRADE_IDS`), every system: 7,993 records (7,984 positions; nine positions under two limit letters are one record per letter, `<position>@<division>/<letter>`): its PV under the 509 scenarios and its base PV (`SCENARIO_PV`, a `list<double>` column), Endur's in the trades' own currency, Calypso's and Murex's in USD (`TRADE_CURRENCY` their trades' own); the server converts them to USD P&L when it loads the date. Trade grain: `make_var_data.py --position-systems ""` |
-| `market-risk/fx-scenario` | `fx-scenario` · `FX_SCENARIO_ID` | the last three days | 2.9.4: the scenario FX the batch supplies for AUD, CAD, CHF, EUR, GBP and JPY: USD per unit today (the `fx-spot` mid) and under each of the 509 scenarios (moved by the factor model's FX factors) |
-| `market-risk/scenario-set` | `scenario-set` · `SCENARIO_SET_ID` | the last three days | HS-509: the 509 scenario days |
-| `market-risk/var-limit` | `var-limit` · `LIMIT_ID` | the last three days | 157 VaR limits: every node of the MGMT, LEGAL and limit-letter hierarchies (the server builds the three from the vectors' DIVISION, LEGAL_ENTITY, DESK, TT_BOOK and LIMIT_LETTER) and every portfolio with one |
-| `market-risk/desk-pnl` | `desk-pnl` · `DESK_PNL_ID` | 260 days to the last day | the desks' daily actual and hypothetical P&L for backtesting |
-| `market-risk/pnl-history` | `pnl-history` · `HISTORY_ID` | the last day | each node's long P&L history (since 2007) for the stress window selection |
-| `market-risk/portfolio` | `portfolio` · `PORTFOLIO_ID` | the last three days | 28 portfolio definitions: HIERARCHY (one per desk and legal entity, and a book), RULE and BASKET, overlapping; no figures |
+| `markets-pack/scenario-values` | `scenario-values` · `SCENARIO_PV_ID` | the last three days | **position grain** (`GRAIN: POSITION`, `POSITION_ID`, the trades in `TRADE_IDS`), every system: 7,993 records (7,984 positions; nine positions under two limit letters are one record per letter, `<position>@<division>/<letter>`): its PV under the 509 scenarios and its base PV (`SCENARIO_PV`, a `list<double>` column), trading system's in the trades' own currency, trading system's and trading system's in USD (`TRADE_CURRENCY` their trades' own); the server converts them to USD P&L when it loads the date. Trade grain: `make_var_data.py --position-systems ""` |
+| `markets-pack/fx-scenario` | `fx-scenario` · `FX_SCENARIO_ID` | the last three days | 2.9.4: the scenario FX the batch supplies for AUD, CAD, CHF, EUR, GBP and JPY: USD per unit today (the `fx-spot` mid) and under each of the 509 scenarios (moved by the factor model's FX factors) |
+| `markets-pack/scenario-set` | `scenario-set` · `SCENARIO_SET_ID` | the last three days | HS-509: the 509 scenario days |
+| `markets-pack/measure-limit` | `measure-limit` · `LIMIT_ID` | the last three days | 157 risk measure limits: every node of the MGMT, LEGAL and limit-letter hierarchies (the server builds the three from the vectors' DIVISION, LEGAL_ENTITY, DESK, TT_BOOK and LIMIT_LETTER) and every portfolio with one |
+| `markets-pack/desk-pnl` | `desk-pnl` · `DESK_PNL_ID` | 260 days to the last day | the desks' daily actual and hypothetical P&L for backtesting |
+| `markets-pack/pnl-history` | `pnl-history` · `HISTORY_ID` | the last day | each node's long P&L history (since 2007) for the stress window selection |
+| `markets-pack/portfolio` | `portfolio` · `PORTFOLIO_ID` | the last three days | 28 portfolio definitions: HIERARCHY (one per desk and legal entity, and a book), RULE and BASKET, overlapping; no figures |
 
-There is no `position` folder: at trade grain the server derives positions from the vectors by the market-risk pack's `positions:` rules when it loads
-a date (7,984 on the last day, 8,015 and 8,041 on the two before). The stored `var` and `var-node` folders were retired in 2.8.0, and no document carries a VaR figure:
+There is no `position` folder: at trade grain the server derives positions from the vectors by the markets-pack pack's `positions:` rules when it loads
+a date (7,984 on the last day, 8,015 and 8,041 on the two before). The stored `var` and `var-node` folders were retired in 2.8.0, and no document carries a risk measure figure:
 the engine computes them. `python3 tools/packgen/var/make_var_data.py --check` says whether the folders match the trades;
 `--budget <n> --out <a folder outside the repository>` values a sample of `n` trades a book (a smaller set for a quick local run).
 
-## The exposure engine's data (counterparty-risk, dated by its files)
+## The exposure engine's data (counterparties-pack, dated by its files)
 
-Two counterparty-risk folders feed the exposure engine ([EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md)). They are written by
-`tools/packgen/ccr/make_ccr_data.py` (which `make_testdata.py` runs) from the netting sets above, and are **dated by their files** (`simulation-run.<date>.jsonl.gz`, `exposure-path.tar` of `exposure-path/<date>/` parts),
-as the VaR folders are: `lake demo` loads each in one run into the risk lake's domain (`risk/`), moving the run id, the grid dates and the
+Two counterparties-pack folders feed the exposure engine (EXPOSURE_GUIDE.md). They are written by
+`tools/packgen/counterparty-exposure/make_counterparty-exposure_data.py` (which `make_testdata.py` runs) from the groupings above, and are **dated by their files** (`simulation-run.<date>.jsonl.gz`, `profile-path.tar` of `profile-path/<date>/` parts),
+as the risk measure folders are: `lake demo` loads each in one run into the risk lake's domain (`risk/`), moving the run id, the grid dates and the
 rows' ids with the business dates. 6.0 MB in all (2.9.2).
 
 | Folder | Kind · key | Dates | Documents |
 |---|---|---|---|
-| `counterparty-risk/simulation-run` | `simulation-run` · `RUN_ID` | the last day | XR-<date>-01: 200 paths, a grid of 24 dates (13 primary dates 1W .. 10Y and their 10-business-day look-back dates), the model |
-| `counterparty-risk/exposure-path` | `exposure-path` · `PATH_ROW_ID` | the last day | 7,540 rows: every live member trade (523; status NEW, VALIDATED or AMENDED, not matured) of eight netting sets (CP-ALDERSHOT's four, NS-HARBOURLINE-LDN-NY, NS-KESTREL-FRA, NS-AURORA-TKY, NS-CASCADIA-TKY) and grid date up to its maturity, 200 path values each (the vector column `MTM`, whole USD) |
+| `counterparties-pack/simulation-run` | `simulation-run` · `RUN_ID` | the last day | XR-<date>-01: 200 paths, a grid of 24 dates (13 primary dates 1W .. 10Y and their 10-business-day look-back dates), the model |
+| `counterparties-pack/profile-path` | `profile-path` · `PATH_ROW_ID` | the last day | 7,540 rows: every live member trade (523; status NEW, VALIDATED or AMENDED, not matured) of eight groupings (CP-ALDERSHOT's four, NS-HARBOURLINE-LDN-NY, NS-KESTREL-FRA, NS-AURORA-TKY, NS-CASCADIA-TKY) and grid date up to its maturity, 200 path values each (the vector column `MTM`, whole USD) |
 
-The other netting sets have no paths in the demo: their pages say so. The stored `exposure-profile` folder was retired in 2.9.0, and no
-netting set or counterparty carries an exposure figure: the engine computes them. `python3 tools/packgen/ccr/make_ccr_data.py --check`
-says whether the folders match the netting sets; `--full --out <a folder outside the repository>` writes every netting set that fits in
+The other groupings have no paths in the demo: their pages say so. The stored `exposure-profile` folder was retired in 2.9.0, and no
+grouping or counterparty carries an exposure figure: the engine computes them. `python3 tools/packgen/counterparty-exposure/make_counterparty-exposure_data.py --check`
+says whether the folders match the groupings; `--full --out <a folder outside the repository>` writes every grouping that fits in
 10,000 trades with 500 paths (a larger local set).
 
 ## The market snapshot (news-and-markets, offline)
@@ -427,8 +427,8 @@ python3 tools/drishti.py lake demo --with-real ~/Downloads/endur.json,~/Download
 ```
 
 Adds real trade extracts to **the local lake only**: the trades themselves (into the ENDUR table; `BMO_LEGAL_ENTITY` read as
-`LEGAL_ENTITY`), a counterparty record for each real counterparty (its id is the name the extract writes in `COUNTERPARTY`), an ISDA
-agreement, and a netting set per counterparty and legal entity holding its real trades (`TRADE_IDS` and the trade rows). Nothing is
+`LEGAL_ENTITY`), a counterparty record for each real counterparty (its id is the name the extract writes in `COUNTERPARTY`), a master agreement
+agreement, and a grouping per counterparty and legal entity holding its real trades (`TRADE_IDS` and the trade rows). Nothing is
 written to `data/testdata`; a real trade whose id the test data already uses is left out. The repository is public: real values never
 go into a committed file, and `tools/testdata/test_testdata.py` fails if a real extract's trade id or counterparty name (read from
 `~/Downloads` when the files are there) appears anywhere in the test data. Real extracts often have zero notionals and empty events,
@@ -442,7 +442,7 @@ python3 tools/testdata/make_testdata.py --check   # fails when the files differ 
 python3 -m unittest -q tools/testdata/test_testdata.py tools/testdata/test_market_quotes.py
 ```
 
-The generator builds on the banking generators (`tools/packgen/banking`, `tools/packgen/trades`): change those, regenerate the
+The generator builds on the domain generators (`tools/packgen/<domain>`, `tools/packgen/trades`): change those, regenerate the
 samples, then the test data. It never touches `news-and-markets/` (the captured market snapshot; `capture-market` refreshes it),
 `us-equities/`, `gleif/` or the other public packs' folders (their feeds' `--snapshot` write them). The world-economy figures
 include IMF series, so they are for internal demonstrations only.

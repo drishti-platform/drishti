@@ -20,7 +20,7 @@ description: >
   Copy the panel you need; the number in each title is the kind's place in this list.
 doc:
   summary: "All twenty-two panel kinds on one screen, each reading the self-contained bond trade in all-panels-showcase.json...."
-  description: "All twenty-two panel kinds on one screen, each reading the self-contained bond trade in all-panels-showcase.json. Copy the panel you need; the number in each title is the kind's place in this list. The header strip shows Notional, Direction, Maturity, MTM (USD), 1-day P&L, DV01 (USD). The panels are: 1 · kv: bond terms (record); 2 · status: operations (status); 3 · waterfall: P&L explain (USD) (chart); 4 · line: daily P&L (USD) (chart); 5 · hbar: DV01 by bucket (USD) (chart); 6 · gauge: DV01 of a 250k guideline (gauge); 7 · ladder: coupon schedule (schedule); 8 · timeline: lifecycle (timeline); 9 · table: versions (table); 9b · table with children: desk → book → trade, click ▸ to expand (table); 10 · tabs: netting sets, one tab each (tabs); 12 · area: exposure profile (USD) (chart); 11 · graph: the counterparty's group (network); 13 · pivot: MTM by book and family (USD) (pivot); 14 · scatter: books, MTM vs trades (chart); 15 · histogram: scenario P&L (USD) (histogram); 16 · candlestick: front month (USD/bbl) (chart); 17 · surface: implied vol (%) (chart); 19 · markdown: reading this view (markdown); 21 · metric: mark to market (USD) (figures); 22 · map: the issuer's country (map). Linked entities open the records it points to."
+  description: "All twenty-two panel kinds on one screen, each reading the self-contained bond trade in all-panels-showcase.json. Copy the panel you need; the number in each title is the kind's place in this list. The header strip shows Notional, Direction, Maturity, MTM (USD), 1-day P&L, DV01 (USD). The panels are: 1 · kv: bond terms (record); 2 · status: operations (status); 3 · waterfall: P&L explain (USD) (chart); 4 · line: daily P&L (USD) (chart); 5 · hbar: DV01 by bucket (USD) (chart); 6 · gauge: DV01 of a 250k guideline (gauge); 7 · ladder: coupon schedule (schedule); 8 · timeline: lifecycle (timeline); 9 · table: versions (table); 9b · table with children: desk → book → trade, click ▸ to expand (table); 10 · tabs: groupings, one tab each (tabs); 12 · area: exposure profile (USD) (chart); 11 · graph: the counterparty's group (network); 13 · pivot: MTM by book and family (USD) (pivot); 14 · scatter: books, MTM vs trades (chart); 15 · histogram: scenario P&L (USD) (histogram); 16 · candlestick: front month (USD/bbl) (chart); 17 · surface: implied vol (%) (chart); 19 · markdown: reading this view (markdown); 21 · metric: mark to market (USD) (figures); 22 · map: the issuer's country (map). Linked entities open the records it points to."
   category: "Showcase"
   tags: ["trade", "showcase", "chart", "figures", "map", "network", "pivot", "record", "schedule", "status", "table", "tabs", "timeline"]
   use-when: "You have one trade (its id, or a link from another screen) and want to read it in full: all twenty-two panel kinds on one screen, each reading the self-contained bond trade in all-panels-showcase.json."
@@ -98,7 +98,7 @@ panels:
       - { label: MTM (USD), bind: "@.MTM", fmt: signed0, tone: sign, total: true }
   - id: sets
     kind: tabs
-    title: "10 · tabs: netting sets, one tab each"
+    title: "10 · tabs: groupings, one tab each"
     span: 6
     each: $.NETTING_SETS
     tabTitle: "@.ID"
@@ -110,14 +110,14 @@ panels:
         - { label: Net MTM, bind: "@.NET_MTM", fmt: signed0, tone: sign }
   - { id: exposure, kind: area, title: "12 · area: exposure profile (USD)", span: 6,
       rows: $.PROFILE, x: TENOR, limit: $.LIMIT,
-      series: [ { label: EE, value: EE, tone: link }, { label: PFE 95, value: PFE, tone: accent } ] }
+      series: [ { label: EE, value: EE, tone: link }, { label: exposure profile 95, value: exposure profile, tone: accent } ] }
   - { id: group, kind: graph, title: "11 · graph: the counterparty's group", height: 12, nodes: $.HIERARCHY.NODES, edges: $.HIERARCHY.EDGES }
   - { id: grid, kind: pivot, title: "13 · pivot: MTM by book and family (USD)", rows: $.POSITIONS, by: [BOOK, FAMILY], across: CURRENCY,
       value: MTM, fmt: compact, tone: sign }
   - { id: books, kind: scatter, title: "14 · scatter: books, MTM vs trades", span: 6, height: 9,
       rows: $.BOOKS, x: MTM, y: TRADES, label: ID, xFmt: compact, xLabel: MTM (USD), yLabel: Trades }
   - { id: scenarios, kind: histogram, title: "15 · histogram: scenario P&L (USD)", span: 6, height: 9, rows: $.SCENARIO_PNL, fmt: compact,
-      markers: [ { label: VaR 99%, value: "-$.VAR99", tone: neg } ] }
+      markers: [ { label: risk measure 99%, value: "-$.VAR99", tone: neg } ] }
   - { id: bars, kind: candlestick, title: "16 · candlestick: front month (USD/bbl)", height: 10, rows: $.OHLC, volume: VOLUME, fmt: price2 }
   - { id: smile, kind: surface, title: "17 · surface: implied vol (%)", height: 12, view: 3d, rows: $.GRID, y: MONTH,
       columns: [ { label: 90%, bind: "@.M90" }, { label: ATM, bind: "@.M100" }, { label: 110%, bind: "@.M110" } ] }

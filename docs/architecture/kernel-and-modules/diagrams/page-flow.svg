@@ -24,7 +24,7 @@
 <text x="528" y="106" font-size="13" font-weight="700" fill="#6a4fb3" text-anchor="start">Live route table</text>
 <text x="528" y="124" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">/m/sample/items/{set}</text>
 <text x="528" y="141" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">  → sample:explorer.html</text>
-<text x="528" y="158" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">/m/banking/var  (alias /var)</text>
+<text x="528" y="158" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">/m/domain/var  (alias /var)</text>
 <text x="528" y="175" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">/m/oldmod/…  → TOMBSTONE (410)</text>
 <rect x="516" y="220" width="220" height="50" rx="8" fill="#ffffff" stroke="#5c6a80" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="528" y="242" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">rebuilt on module.* events</text>

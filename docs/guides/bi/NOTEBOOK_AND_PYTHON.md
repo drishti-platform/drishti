@@ -207,7 +207,7 @@ cells:
 
 A cell is `sql` or `python`; slicing is the Pivot's, so a notebook saved with a `slice` cell opens with that cell left out and a line
 saying so. A notebook may also carry the catalogue's keys (`sample`, `tags`, `endorsement`, `owner`, `audience`); a shipped one is
-`modules/banking/bi/notebooks/pnl-vs-exposure-pandas.notebook.yaml`. A notebook's cells can also become a Python-driven table's build
+`modules/<domain>/bi/notebooks/pnl-vs-exposure-pandas.notebook.yaml`. A notebook's cells can also become a Python-driven table's build
 function ([BI_GUIDE.md](TABLES_AND_MODELS.md#114-python-driven-tables-and-models)).
 
 #### 2.6 Promote
@@ -297,7 +297,7 @@ model:
 
 #### 3.2 The two interfaces
 
-**Measure.** `modules/banking/bi/python/desk-pnl-volatility.python.yaml`:
+**Measure.** `modules/<domain>/bi/python/desk-pnl-volatility.python.yaml`:
 
 ```yaml
 rachana: 1
@@ -323,7 +323,7 @@ source: |
 float; `None` or NaN is shown as blank; infinity or anything else is `DRS-9071`). Which columns make a group comes from where the measure
 is used ([section 3.5](#35-a-python-measure-in-a-model)): the measure's `by`.
 
-**Visual.** `modules/banking/bi/python/pnl-histogram.python.yaml`:
+**Visual.** `modules/<domain>/bi/python/pnl-histogram.python.yaml`:
 
 ```yaml
 interface: visual
@@ -397,7 +397,7 @@ the columns its function reads and `by` the columns that make a group, all `tabl
 ```yaml
 measures:
   Desk P&L volatility:
-    python: desk-pnl-volatility       # modules/banking/bi/python/desk-pnl-volatility.python.yaml
+    python: desk-pnl-volatility       # modules/<domain>/bi/python/desk-pnl-volatility.python.yaml
     inputs: [trade.PNL_1D]            # columns of ONE table
     by: [trade.DESK]                  # one number per desk
     description: Standard deviation of the one-day P&L per desk, computed in Python.
@@ -462,7 +462,7 @@ ran it: `Python · desk-pnl-volatility v1 · server · 240 ms · 60 rows`.
 
 A visual may return a **Vega-Lite** specification instead of an ECharts option: say `output: vega-lite` in the manifest and return the
 specification as a dict (`mark`, `encoding`, `layer`, `transform` ... as [Vega-Lite](https://vega.github.io/vega-lite/) has them). The sample
-`modules/banking/bi/python/pnl-vega.python.yaml` draws one dot for each trade's one-day P&L, by desk, with each desk's median as a tick:
+`modules/<domain>/bi/python/pnl-vega.python.yaml` draws one dot for each trade's one-day P&L, by desk, with each desk's median as a tick:
 
 ```python
 def render(table, params):
@@ -562,7 +562,7 @@ pnl-vega             2 tests: passed 2
 **Boards.** A board tile may show a **python visual** of its report: a Python measure shown as bars, a Python visual that returns a
 chart, or one that returns a Vega-Lite specification. The tile runs the item for the person looking, exactly as the report does, and shows
 the line *Python · item · target · ms · rows* under it. The sample board `python-wall`
-([modules/banking/bi/reports/python-wall.report.yaml](../../../modules/banking/bi/reports/python-wall.report.yaml)) has three:
+(modules/<domain>/bi/reports/python-wall.report.yaml) has three:
 
 ```yaml
 - { id: vol,   type: tile, title: Desk P&L volatility, from: { report: python-desk-risk, visual: volatility }, at: { x: 0, y: 0, w: 6, h: 6 } }
@@ -660,7 +660,7 @@ Python dataset is written over it (the dataset wizard's source *A Python Transfo
 
 ![The sample's Python dataset: made by the Python Transform pnl-vs-exposure, keyed by counterparty, and the columns its Transform returns](../../tutorials/img/t14/12-python-dataset.jpg)
 
-The sample is `modules/banking/bi/python/pnl-vs-exposure.python.yaml` with the Python dataset `desk-pnl-vs-exposure-py-result` and the
+The sample is `modules/<domain>/bi/python/pnl-vs-exposure.python.yaml` with the Python dataset `desk-pnl-vs-exposure-py-result` and the
 model `desk-pnl-vs-exposure-py` over it ([the Notebook tutorial, step 8](#step-8--two-models-a-python-transform-and-a-join-in-the-notebook)).
 Settings: `drishti.bi.transform.*` in
 [CONFIGURATION.md](../../admin/CONFIGURATION.md#drishtibitransform--python-transforms-and-composed-datasets).
@@ -1085,7 +1085,7 @@ Both worked on the trades **as you may see them**: masks and row rules were appl
 rows, so on the demo lake's 15,000 trade valuations it works on the first 10,000 (the server says so: `DRS-9022` is what a plain JSON answer of more rows
 is told); a Python measure for a figure over every row belongs in a model query, or in a Transform over grouped answers (step 8).
 
-The measure's source is a short YAML item, `modules/banking/bi/python/desk-pnl-volatility.python.yaml`:
+The measure's source is a short YAML item, `modules/<domain>/bi/python/desk-pnl-volatility.python.yaml`:
 
 ```yaml
 python: desk-pnl-volatility
@@ -1106,7 +1106,7 @@ source: |
       return float(pnl.std(ddof=1))
 ```
 
-The **model** (`modules/banking/bi/tables/trades-basic.model.yaml`) says which groups it is called for (one number per desk) in a measure that is a Python item,
+The **model** (`modules/<domain>/bi/tables/trades-basic.model.yaml`) says which groups it is called for (one number per desk) in a measure that is a Python item,
 not an expression:
 
 ```yaml
@@ -1388,7 +1388,7 @@ source:
   python: pnl-vs-exposure
   inputs:                       # each a model query, asked as the reader (their row rules and masks)
     pnl: { model: trading-risk@1, select: { fields: [counterparties.id, counterparties.NAME], measures: [P&L 1d, Trades] } }
-    exposure: { model: counterparty-exposure@1, select: { fields: [counterparties.id, counterparties.SECTOR], measures: [Exposure (EE peak), Exposure (PFE peak)] } }
+    exposure: { model: counterparty-exposure@1, select: { fields: [counterparties.id, counterparties.SECTOR], measures: [Exposure (EE peak), Exposure (exposure profile peak)] } }
   params: { floor: 1.0 }
 grain: { keys: [counterparty] }
 columns:
@@ -1409,18 +1409,18 @@ CP-BRAMBLE           Bramble Asset Management      Asset management  6,448,473.6
 3 row(s)  as of 2026-10-26
 ```
 
-The item is `modules/banking/bi/python/pnl-vs-exposure.python.yaml` (the model queries hand their columns over as the models name them, `NAME` and `SECTOR`;
+The item is `modules/<domain>/bi/python/pnl-vs-exposure.python.yaml` (the model queries hand their columns over as the models name them, `NAME` and `SECTOR`;
 the Transform renames them to the table's own `name` and `sector`); the reference is [BI_GUIDE.md › Python in BI: measures, visuals and data prep written in Python, section 13](#4-transforms-a-table-in-a-table-out).
 
 How would you write such a Transform? In the **Notebook**, with **two extracts**. Open the notebook **Desk P&L vs counterparty exposure, in pandas** (the Notebook box in the Extract card).
 
-![The Notebook with the sample notebook: the first extract is the trades of the model trading-risk (3 columns); under More extracts, the second is called exposure and reads the same model's computed netting-set exposure](../../tutorials/img/t14/13-analyse-extracts.jpg)
+![The Notebook with the sample notebook: the first extract is the trades of the model trading-risk (3 columns); under More extracts, the second is called exposure and reads the same model's computed grouping exposure](../../tutorials/img/t14/13-analyse-extracts.jpg)
 
 You should see `10000 rows, 3 columns.` for the first extract (cut: the lake holds 15,000 trade valuations) (the trades of the model **Trading and counterparty risk**) and, in **More extracts: join
-several models**, a second one called `exposure` (`mq:trading-risk@1`, 3 fields: the netting sets' computed exposure, `set_exposure`, of the same
+several models**, a second one called `exposure` (`mq:trading-risk@1`, 3 fields: the groupings' computed exposure, `set_exposure`, of the same
 model: the exposure engine's official end-of-day results). Each is built for you by the
 server, with your row rules and masks. Open the **Python** tab: the join cell is there (`df` is the trades; `extract("exposure")` is the
-netting sets' computed exposure, `PEAK_EE`); **Run** runs it on the server's compute pool (step 6). On the server, one model
+groupings' computed exposure, `PEAK_EE`); **Run** runs it on the server's compute pool (step 6). On the server, one model
 already joins its facts through the counterparty (Drishti SQL `FROM trades JOIN counterparties JOIN set_exposure`). When the pandas join is what you want to keep, press **Promote to a Transform**.
 
 ![After promoting: "Python transform draft saved in your workspace: Join of P&L and exposure (transform). Each extract("name") became a parameter of run()..."](../../tutorials/img/t14/15-promote-transform.jpg)

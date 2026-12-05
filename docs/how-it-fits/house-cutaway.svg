@@ -136,7 +136,7 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <rect x="30" y="690" width="944" height="40" rx="6" class="wall"/>
 <text x="46" y="715" class="cap" text-anchor="start">LEGEND</text>
 <rect x="120" y="704" width="14" height="14" rx="3" class="r-bank"/>
-<text x="140" y="715" class="m" text-anchor="start">banking</text>
+<text x="140" y="715" class="m" text-anchor="start">domain</text>
 <rect x="242" y="704" width="14" height="14" rx="3" class="r-mkt"/>
 <text x="262" y="715" class="m" text-anchor="start">market data</text>
 <rect x="364" y="704" width="14" height="14" rx="3" class="r-cap"/>

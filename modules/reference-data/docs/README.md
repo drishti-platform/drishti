@@ -8,7 +8,7 @@ domain: reference-data
 summary: The parties and organisation every domain builds on, and the GLEIF legal entities.
 packs: [core, gleif]
 distributions: [drishti.risk, drishti.finance, drishti.all]
-required-by: [banking, trading-systems]
+required-by: [domain, source-systems]
 ---
 
 # The reference-data module
@@ -21,4 +21,4 @@ A content module (no code): the `core` pack (counterparties, groups, issuers, ce
 | Functions | CORE, CPTY, GRP, ISS, CCP, LE, BOOK, DESK, TRDR, CAL, CLR; GLEIF, LEI, LEIG, LEIR, LEIC, LEIM |
 | Data it needs | `data/needs.yaml`: every kind, bound by the site to its own connectors |
 
-Drishti Risk, Drishti Finance and the module-less distributions that need parties list this module;
+The domain application, Drishti Finance and the module-less distributions that need parties list this module;

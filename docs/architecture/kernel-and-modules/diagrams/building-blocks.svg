@@ -28,7 +28,7 @@
 <text x="36" y="479" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">hosts modules&#x27; SERVER parts</text>
 <rect x="514" y="150" width="222" height="352" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
 <text x="526" y="172" font-size="14" font-weight="700" fill="#1f5fbf" text-anchor="start">DRISHTI MODULES</text>
-<text x="526" y="191" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">.dmod, signed · banking first</text>
+<text x="526" y="191" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">.dmod, signed · domain first</text>
 <text x="526" y="209" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start"></text>
 <text x="526" y="227" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">packs (kinds, contracts)</text>
 <text x="526" y="245" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">Java + Python compute</text>

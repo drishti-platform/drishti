@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# EXAMPLE (a sample file, not shipped): config/bindings.yaml, the KERNEL's connector bindings for the banking module's kinds at one site
+# EXAMPLE (a sample file, not shipped): config/bindings.yaml, the KERNEL's connector bindings for the domain module's kinds at one site
 # (docs/architecture/KERNEL_AND_MODULES.md section 5.4). Written by Admin -> Data bindings or `drishti.py bindings set`, proposed and
 # approved by a second administrator (four eyes), audited, applied hot. Bindings are PER KIND, not per module: every module that needs
 # `trade` reads this one binding.
@@ -24,13 +24,13 @@
 #       bootstrap-servers: kafka-1.bank.internal:9093
 #       sasl: { mechanism: SCRAM-SHA-512, username: ${secret:kafka/drishti-user}, password: ${secret:kafka/drishti-password} }
 #       topic: trades.booked.v2
-# No module ever sees these files or secrets: the banking module asks the kernel for rows of `trade`, as the person.
+# No module ever sees these files or secrets: the domain module asks the kernel for rows of `trade`, as the person.
 #
-# Three sites in one file for the example: the laptop demo (DEMO), a bank on Delta (risklake), the same bank with live trades (Kafka).
+# Three sites in one file for the example: the laptop demo (DEMO), a bank on Delta (examplelake), the same bank with live trades (Kafka).
 format: 1
 
 bindings:
-  # ---- reference: the bank's own reference store on risklake (Delta)
+  # ---- reference: the bank's own reference store on examplelake (Delta)
   legal-entity:   { read: [reference-store] }
   counterparty:   { read: [reference-store] }
   book:           { read: [reference-store] }
@@ -39,31 +39,31 @@ bindings:
 
   # ---- trades: three booking systems as one store, plus the live stream
   trade:
-    read: [trade-endur, trade-calypso, trade-murex]   # Delta connectors on risklake (lake-tables trading.trade_endur, …)
+    read: [trade-endur, trade-calypso, trade-murex]   # Delta connectors on examplelake (lake-tables trading.trade_endur, …)
     union: true
     live: trade-kafka                                  # Kafka: booked/amended trades during the day
 
-  # ---- VaR inputs on risklake (Delta), with the intraday scenario-PV stream
-  scenario-pv:
-    read: [risk-store]                                 # Delta, lake: risklake, table risk.scenario-pv
+  # ---- risk measure inputs on examplelake (Delta), with the intraday scenario-value stream
+  scenario-values:
+    read: [risk-store]                                 # Delta, lake: examplelake, table risk.scenario-values
     live: var-pv-kafka
-  pnl-vector:     { read: [risk-store] }
+  result-vector:     { read: [risk-store] }
   fx-scenario:    { read: [risk-store] }
   scenario-set:   { read: [risk-store] }
   portfolio:      { read: [risk-store] }
-  var-limit:      { read: [risk-store] }
+  measure-limit:      { read: [risk-store] }
   desk-pnl:       { read: [finance-pnl-jdbc] }          # the finance ledger's P&L (a JDBC connector on the bank's warehouse)
   # pnl-history: not bound -> optional, the stress window is hidden (Health: info)
 
   # ---- sensitivities: Redis for the last 5 days, Delta behind it (read order)
-  position-sensitivity: { read: [sens-redis, risk-store] }
+  position-input: { read: [sens-redis, risk-store] }
   risk-factor:          { read: [risk-store] }
 
   # ---- counterparty credit
   agreement:          { read: [credit-store] }
   csa:                { read: [credit-store] }
-  netting-set:        { read: [credit-store] }
-  collateral-balance: { read: [collateral-store] }
+  grouping:        { read: [credit-store] }
+  pledge-balance: { read: [collateral-store] }
   credit-limit:       { read: [credit-store] }
 
   # ---- market data: capital markets' kinds; the official feed fills capitalmarket lake, the bank's curves come from its own store
@@ -71,14 +71,14 @@ bindings:
   fx-spot:        { read: [market-store] }
   fx-vol-surface: { demo: true }                       # explicitly demo on this test site: screens say DEMO DATA
 
-  # ---- what banking produces: the kernel writes it, the module never names a path
-  var-official:           { write: { lake: risklake, table: banking.var-official } }
-  exposure-official-cpty: { write: { lake: risklake, table: banking.ccr-official } }
+  # ---- what domain produces: the kernel writes it, the module never names a path
+  official-results:           { write: { lake: examplelake, table: domain.official-results } }
+  exposure-official-cpty: { write: { lake: examplelake, table: domain.official-profiles } }
 
-# Not bindable (the module computes them, KindProviders): position, var-result, exposure-result.
+# Not bindable (the module computes them, KindProviders): position, measure-result, profile-result.
 #
-# What Health and Admin -> Data bindings would show for banking with this file:
+# What Health and Admin -> Data bindings would show for domain with this file:
 #   41 needs · 38 BOUND · 1 DEMO (fx-vol-surface) · 1 optional unbound (pnl-history: stress window hidden) · 0 required unbound
-#   live: trade (trade-kafka), scenario-pv (var-pv-kafka)
+#   live: trade (trade-kafka), scenario-values (var-pv-kafka)
 #
 # The laptop demo is this file EMPTY: every need resolves to the demo lake (DEMO), as drishti.demo.enabled is true.

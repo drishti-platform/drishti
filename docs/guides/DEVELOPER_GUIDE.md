@@ -52,7 +52,7 @@ Drishti has two programs. The **server** is one Spring Boot 3.5 application on J
 question and pushes every live change. The **console** is a FastAPI and Jinja2 web application in `drishti-console/` that renders the
 server's JSON; the browser draws what it is sent and computes no number of its own (the BI rule *the servers compute, the browser
 draws*, [ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)). Industries are **packs** (`config/packs/`),
-which are content and configuration, not code: seven ship (`core`, `market-data`, `trading`, `counterparty-risk`, `market-risk`,
+which are content and configuration, not code: seven ship (`core`, `market-data`, `trading`, `counterparties-pack`, `markets-pack`,
 `world-economy`, `news-and-markets`), every attribute of their documents in UPPER_SNAKE.
 
 ### 1.1 Java modules
@@ -72,9 +72,9 @@ artifact id (`./mvnw -pl :drishti-server -am ...`), which works wherever its fol
 | `lake/` | `drishti-lake-host` | Drishti's side of Drishti Lake: the shipped lake files, the catalog, the one runtime of the process, the loader and checker started with it, the connectors' read helper. Drishti Lake itself (the lake files, the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox, the read API) is a product with its own repository, used as jars |
 | `net/` | `drishti-net`, `drishti-flight` | between machines: Drishti\*net membership and routing, and Arrow Flight |
 | `plugins/` | `drishti-connectors` and the thirteen `drishti-plugin-*` | the connectors: the light ones built in, one module; each with a driver or a native library a plugin of its own ([§1.2](#12-source-plugins)) |
-| `modules/` | `banking`, `external-data`, `market-data`, `news-and-events`, `reference-data`, `trading-systems` | the domain modules, each packed into a `.dmod` |
+| `modules/` | `domain`, `external-data`, `market-data`, `news-and-events`, `reference-data`, `source-systems` | the domain modules, each packed into a `.dmod` |
 | `drishti-sdk/` | `drishti-module-parent`, `drishti-module-archetype` | the Module SDK ([§1.6](#16-the-module-sdk)) |
-| `packaging/` | `drishti-app`, `dist` (`drishti-modules`) | what the build ships: the server jar (the kernel; no module in it), the first-party `.dmod` packages (`packaging/dist/target/dmod`, installed into `modules/` by the same Maven build) and the engine JARs of Drishti Risk and Drishti Engines (installed into `lib/engines`). Drishti Elements is its own repository, vendored as bundles |
+| `packaging/` | `drishti-app`, `dist` (`drishti-modules`) | what the build ships: the server jar (the kernel; no module in it), the first-party `.dmod` packages (`packaging/dist/target/dmod`, installed into `modules/` by the same Maven build) and the engine JARs of the domain application and Drishti Engines (installed into `lib/engines`). Drishti Elements is its own repository, vendored as bundles |
 | `testing/` | `drishti-it`, `drishti-testkit`, `drishti-benchmarks` | repository-wide rules, the connector contract kit, the JMH benchmarks |
 
 **A module per subject, not per class group.** A small part is a package of its neighbour rather than a module of its own: the disk
@@ -98,7 +98,7 @@ inbox nor the in-memory lake, the disk cache sees nothing of `common`, and so on
 | `drishti-testkit` | `testkit` | Contract tests every source plugin of a kind must pass. | `DatedSourceContract`, `MessageSourceContract`, `BrokerOutage` |
 | `drishti-module-runtime` | `module.runtime` | The module runtime ([§1.5](#15-the-module-runtime)): the `.dmod` package and its hash list, the manifest, verification V1–V8, discovery, the dependency resolver, a class loader and a child Spring context per module, the live route table, the registry of contributions and the unload sequence with its leak check; and the conformance checks C1–C14 ([§1.6](#16-the-module-sdk): `module.conformance`, run by `ModuleCli` in the server jar). Spring and Jackson only; one implementation for the kernel and, from i4, the console. | `ModuleRuntime`, `tool.ModuleTool`, `tool.ModuleConformance`, `KernelLibraries`, `DmodManifest`, `Dmod`, `ModuleVerifier`, `DependencyResolver`, `ModuleClassLoader`, `RouteTable`, `Contributions`, `LeakCheck` |
 | `drishti-sdk/drishti-module-archetype`, `-parent` | `sdk` | The Module SDK ([§1.6](#16-the-module-sdk)): the archetype of a module project and the parent it inherits, whose executions run the server jar's packer and verifier (validate, pack the `.dmod`, the conformance checks C1–C14). | (none: the parent binds `exec-maven-plugin` to `java -jar <server jar> module verify` and `module pack`) |
-| `modules/banking/java/banking-compute`, `banking-service` | `banking` | The banking module's sources, built on their own (`./mvnw -f modules/banking/pom.xml`; artifacts `drishti-compute-banking`, `drishti-banking`): the maths, then the services, storage, Spring wiring and API. The kernel internals it still reaches are listed in `modules/banking/java/kernel-internals.txt` (`BankingReachTest`: the list only shrinks). | `BankingModule`, `var.*`, `exposure.*`, `compute.var.*` |
+| `modules/<domain>/java/domain-compute`, `domain-service` | `domain` | The domain module's sources, built on their own (`./mvnw -f modules/<domain>/pom.xml`; artifacts `drishti-compute-<domain>`, `drishti-<app>`): the maths, then the services, storage, Spring wiring and API. The kernel internals it still reaches are listed in `modules/<domain>/java/kernel-internals.txt` (`BankingReachTest`: the list only shrinks). | `BankingModule`, `var.*`, `exposure.*`, `compute.var.*` |
 | `drishti-app` | (none) | The runnable jar, no code and no module: the kernel as `lib/drishti-server-<v>-exec.jar`. The modules are `.dmod` packages beside it in `modules/` (`build modules`, or `build all` for the jar and the modules); with none, Health says *no modules*. | |
 | `drishti-server` | `server` | The Spring Boot application: REST and SSE controllers, security, alerts, Sutra governance, and one sub-package per feature area (`admin`, `ai`, `alerts`, `bi`, `calc`, `cli`, `collab`, `connectors`, `deploy`, `design`, `dist`, `embed`, `explain`, `governance`, `layout`, `loads`, `notify`, `pivot`, `registry`, `reports`). `bi` is the BI engine (section 4.4). | `DrishtiApplication`, `api.*Controller`, `security.Entitlements`, `security.TokenFilter`, `alerts.AlertEngine`, `governance.SutraGovernance`, `bi.mq.MqService`, `bi.engine.QueryService` |
 | `drishti-it` | `it` | Repository-wide rules, as tests only. | `ArchitectureRulesTest`, `LicenseHeaderTest`, `SourceFileSizeTest`, `NoBlockingUnderSynchronizedTest` |
@@ -165,7 +165,7 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 |---|---|
 | `drishti-console/` | The web console: `run_drishti_web.py` (entry point), `core/` (app factory, backend client, auth, business date, packs, config loader, `ai/` for the console's LLM clients, and one module per feature such as `forms.py`, `bi.py`, `controls.py`, `calc.py`, `retry.py`), `routes/` (one router per area), `web/templates/` (Jinja2, with `_macros/panels.html` holding one macro per panel kind), `web/static/` (`js/`, `css/`, `img/`, and third-party code under `vendor/`), `web/guides/` (in-app guides), `config/` (`application.yaml`, `help.yaml`, `workspaces.yaml`), `tests/` (pytest, with a fake backend in `conftest.py`; 255 files, 89 of them Chromium tests named `*_browser.py`) |
 | `modules/<module>/packs/<name>/` | One domain pack: `pack.yaml`, `sutras/`, `samples/` (`catalog.jsonl` and one `<kind>.jsonl` per kind), `config/` (formats, semantics, help, workspaces), `guides/`, `python/` (Calc snippets) and `tests/`. 25 ship, in the seven modules (the module folders list them; the README has the count). The trading pack's Sutras are organised `sutras/common/` (shared blocks), `sutras/endur/`, `sutras/calypso/`, `sutras/murex/` (one per product type) and `sutras/pages/` (cross-system pages); the folders are organisation only: each Sutra's `match` (`SOURCE_SYSTEM` and `PRODUCT_TYPE`) decides ([BUILD_GUIDE.md](BUILD_GUIDE.md)) |
-| `examples/packs/` | The retired packs (`finance`, `logistics`, `retail-banking`, `climate-risk`, `operational-risk`, `liquidity-risk`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
+| `examples/packs/` | The retired packs (`finance`, `logistics`, `retail`, `climate-risk`, `operational-risk`, `liquidity-risk`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
 | `config/connectors/`, `config/connectors.examples/` | The site's connector files (yours: only what differs from a template, or a whole site connector; the server never writes one; not committed) and ready-made examples per store ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
 | `config/bi/` | Shipped BI files: datasets, models, reports, boards |
 | `run-configs/`, `drishti-console/run-configs/` | The IDE launchers, each project's own (IntelliJ opens `drishti`, PyCharm `drishti-console`), in the folders **IntelliJ-drishti-build/-run/-test** and **PyCharm-console-setup/-data/-run/-check**; as ordinary `*.run.xml` files, no `.idea` in the source: [IDE_GUIDE.md](IDE_GUIDE.md) |
@@ -174,9 +174,9 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 | `tools/loaders/` | the daily loaders, one parent folder: `mrloader/` (the bank's PVF and CSV files), `external/` (public reference, statistics and market feeds), `news/` (news and events feeds), `common/` (the one feed engine behind `drishti.py feed`); each folder has a README for the person doing the daily loads ([tools/loaders/README.md](../../tools/loaders/README.md)) |
 | `tools/lake/` | the lake commands (`lake build|publish|scan|status|demo|maintain|undo|delete`): thin front ends that configure and start Drishti Lake's loader and upkeep (the writer is chosen by `--engine`, [CLI_REFERENCE.md section 7.6](CLI_REFERENCE.md#76-the-lake-writers---engine)) and add Drishti's parts (the data-load signal, the BI-store stamp, the lake files); the loading rules, guards, archives and maintenance are Lake's ([LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md)) |
 | `tools/testdata/` | `make_testdata.py` (writes `data/testdata`, deterministic, `--check`), `universe.py` (the fictitious counterparties, books and legal entities), `test_testdata.py`, `test_deterministic.py` (the same bytes on every Python) |
-| `tools/packgen/` | Pack generators: `banking/` (the five banking packs from one taxonomy, `make_data.py` for their samples and `--lake`/`--jsonl`), `trades/` (the common trade schema every source system writes, `schema.py`, and the ENDUR, CALYPSO and MUREX generators), `common/` (`packbuild.py`, `packsamples.py`, `walks.py`, `upper.py`), `world/`, `economics/`, `politics/`, and the retired packs' generators |
+| `tools/packgen/` | Pack generators: `domain/` (the five domain packs from one taxonomy, `make_data.py` for their samples and `--lake`/`--jsonl`), `trades/` (the common trade schema every source system writes, `schema.py`, and the ENDUR, CALYPSO and MUREX generators), `common/` (`packbuild.py`, `packsamples.py`, `walks.py`, `upper.py`), `world/`, `economics/`, `politics/`, and the retired packs' generators |
 | `tools/samplegen/` | Sample-history helpers: `lake.py` (a pack's sample history as JSONL loader rows), `load_rows.py` (loads such rows into Delta), `layout.py` (the pack-declared lake layout: promoted columns, sorted files), `bulk_trades.py` (a large trading book for one source system: `--trades`, `--days`, `--system`), `stream.py` (Kafka ticker), `dates.py` (business-day calendars) |
-| `tools/storeload.py` (`drishti.py data load`) | Load the samples (and a generated book) into PostgreSQL, Iceberg, DuckDB, MongoDB, Redis, Aerospike, Cassandra, JSON-lines files or Delta ([BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data)) |
+| `tools/storeload.py` (`drishti.py data load`) | Load the samples (and a generated book) into PostgreSQL, Iceberg, DuckDB, MongoDB, Redis, Aerospike, Cassandra, JSON-lines files or Delta (BANK_DATA_GUIDE.md section 9) |
 | `tools/bench/` | The scale benchmark: `scale.sh <store> <trades-a-day>`, `measure.py`, `report.py`; `results/` keeps each run's raw JSON lines; see [BENCHMARK.md](../admin/BENCHMARK.md) |
 | `tools/packgen/pack_from_jsonl.py`, `tools/packmake.py`, `tools/schemapack.py`, `tools/packbundle.py`, `tools/packform.py`, `tools/packdiff.py`, `tools/packi18n.py`, `tools/packregen.py`, `tools/sutragen.py`, `tools/authoring.py` | Pack authoring: a pack from JSON lines or from schemas, regeneration of unedited generated files, bundles, the `form:` section, `pack diff`, `pack i18n`; the `tools/drishti.py` commands call them (see [BUILD_GUIDE.md](BUILD_GUIDE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md)) |
 | `tools/realdata/`, `tools/docs/`, `tools/elements-demo/` | The real-data builds of the world-economy pack ([WORLD_DATA_GUIDE.md (world-economy)](WORLD_DATA_GUIDE.md#the-world-economy-data-in-detail)); the documentation screenshots (`tools/docs/screenshots.py`, `shots/`, one module per guide and tutorial); a sample host page for Drishti Elements |
@@ -378,7 +378,7 @@ install the matching module", V3). `module inspect` and `drishti.py module list`
 For the runtime checks `check` installs the modules it requires (transitively, not optional) beside it, from the packages in its own folder and any `check --with a.dmod,b.dmod`; a module with an allowance is made with its
 beans lazy there (the harness has no kernel beans).
 
-**What the bridge also connects for a first-party module's allowance** (banking's beans, as the in-process wiring had them): a connector
+**What the bridge also connects for a first-party module's allowance** (domain's beans, as the in-process wiring had them): a connector
 type (`com.ash.drishti.api.SourcePlugin` in `META-INF/services`: the connectors whose files name it start, and stop when it leaves), the
 engines' catalogue entries (`META-INF/drishti/engines.yaml` in its jar) and their defaults (`engines/<id>.yaml`, added to the settings
 last, so the site's `config/engines/<id>.yaml` wins), engine caches (`CacheGroup`, joining the memory budget), readiness gates, drains,
@@ -390,7 +390,7 @@ thread's, so a playground's built-in template is read from the module's jar.
 **Leaving without a trace.** When the module unloads, every kernel registry it joined directly (the load service's ready listeners, the
 disk budget's folders, the admission gate's load slots and open heaps, the dates engines hold open) drops what belongs to the module's
 class loader (`ModuleLoaders`), the shared JSON and conversion caches are emptied of its types, and the leak check waits up to about ten
-seconds for a stopping engine's last tasks. Removing banking from a running server and installing it again answers the same VaR, and the
+seconds for a stopping engine's last tasks. Removing domain from a running server and installing it again answers the same risk measure, and the
 first class loader is collected (`leakFree: true` in the deployment's report).
 
 **The conformance checks** ([KERNEL_AND_MODULES.md section 8.6](../architecture/KERNEL_AND_MODULES.md#86-the-conformance-suite)), each
@@ -668,7 +668,7 @@ once; by default the first failure stops the rest), `--gate` (the gate only, sta
 branch; a check of a few minutes before a drill), `--affected [--base REF] [--dry-run]` (only the Maven modules and test files the diff can reach, for a builder's
 iterations: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.16; `tools/docs/shots_affected.py` does the same for screenshots), `--fix` (a fix drill: the gate,
 then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach; below), `--lanes a,b` (the gate and
-these parts only, to verify: a part by its name (`E-console`, `N-java`, ...) or every part of a lane: `browser`, `other`, `tools-a`, `tools-b`, `java21` (or `java-core` and `java-it`), `java25`, `containers`, `anywhere`, `dropin`; `--parts a,b` is the same; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--plan` (print the parts and their threads and GB by window, and run nothing; exit 1 over 22 threads or 40 GB), `--dry-run` (the admission loop alone, each part sleeping: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.36). The VaR proof of a patch is the
+these parts only, to verify: a part by its name (`E-console`, `N-java`, ...) or every part of a lane: `browser`, `other`, `tools-a`, `tools-b`, `java21` (or `java-core` and `java-it`), `java25`, `containers`, `anywhere`, `dropin`; `--parts a,b` is the same; a gate that already passed at this exact commit with a clean tree is not run again, one line says so, and `--regate` runs it anyway), `--plan` (print the parts and their threads and GB by window, and run nothing; exit 1 over 22 threads or 40 GB), `--dry-run` (the admission loop alone, each part sleeping: [TEST_HARNESS.md](../architecture/TEST_HARNESS.md) section 3.36). The risk measure proof of a patch is the
 in-process `VarGoldenMatrixTest`; the server-against-server API comparison runs for releases only. `DRILL_MVN_ARGS="..."` adds Maven arguments to every Maven run (for example
 `-Ddrishti.test.forks=1` to run the test classes serially). `DRILL_BROWSER_WORKERS` and `DRILL_OTHER_WORKERS` set the console
 lanes' workers and `DRILL_TOOLS_WORKERS` each tools lane's (by the machine: browser max(2, CPUs/3), other max(2, CPUs/4), tools max(2, CPUs/6); 24 CPUs give 8, 6 and 4), `DRILL_BUDGET_<LANE>` a lane's wall budget in seconds, `DRILL_JAVA_CORE_ARGS` and `DRILL_JAVA_IT_ARGS` the Java 21 verify as two concurrent lanes, `DRILL_BROWSER_RERUNS` the browser-lane files re-run at a time (default 2), `DRILL_CONTAINERS` the containers lane (`full`: every
@@ -750,7 +750,7 @@ Both kinds are listed here.
 | Front end vendored: no CDN, no external URL, no inline script, handler or style | `drishti-console/tests/test_assets_policy.py`, the console's Content Security Policy |
 | Phone: no sideways scroll, targets of at least 44 px | `test_page_widths_browser.py` and the pages' own browser tests |
 | Every sitemap page and top-bar link opens clean and within the page-load budget (10 s); every page a browser test opens is timed, p95 and median per page in [BENCHMARK.md section 18.2](../admin/BENCHMARK.md#182-page-load-in-the-browser-tests); the key pages laid out at 1366 and 1920 px, dark and light; about 30 key pages look as their golden images (`--update-snapshots` refreshes them; TEST_HARNESS.md, "The visual snapshots") | `test_page_walk_browser.py` (TEST_HARNESS.md, "The page walk": how to run it alone or against a running console) and `test_page_snapshots_browser.py` (the snapshots) |
-| The core names no domain (banking's words go through `DomainVocabulary` and the console's plugin hooks); the kernel boots with no module | `tools/domain_strings.py`, `KernelWithoutModulesTest`, `ApiSurfaceTest` ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md)) |
+| The core names no domain (domain's words go through `DomainVocabulary` and the console's plugin hooks); the kernel boots with no module | `tools/domain_strings.py`, `KernelWithoutModulesTest`, `ApiSurfaceTest` ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md)) |
 | No copy and paste: duplicated lines per language never rise above `tools/cpd/baseline.txt`, which is only lowered | `tools/duplicates.py` (PMD's copy-paste detector at 100 tokens, in the gate) |
 | No hidden file or folder of our own; everything written at run time under the data folder | `tools/test_no_hidden_names.py` |
 | Generated files match their generators | `--check` in the drill |
@@ -782,7 +782,7 @@ line); `{# … #}` for Jinja templates (`.html`). A Markdown document therefore 
 
 `SourceFileSizeTest` fails when any `.java`, `.py`, `.yaml`, `.yml` or `.xml` file outside `drishti-console/web/` has more than 1500
 lines (`MAX_LINES = 1500`). UI templates, styles and scripts under `drishti-console/web/` are exempt. When a class approaches the
-limit, split it by responsibility (the banking generator, for example, is a dozen focused modules under `tools/packgen/banking/`).
+limit, split it by responsibility (the domain generator, for example, is a dozen focused modules under `tools/packgen/<domain>/`).
 
 ### 3.3 Error Prone and Spotless
 
@@ -1091,8 +1091,8 @@ Points to copy from the existing controllers:
 **3. Test it with MockMvc** in `kernel/drishti-server/src/test/java/com/ash/drishti/server/MnemonicApiTest.java`. With security off (the
 default), pass the user in `X-Drishti-User`. To test refusals, turn security on and mint a token with
 `TokenVerifier.mint(user, roles, ttlSeconds)`, as `CacheAdminTest` does. Name the shipped packs the test needs: here
-`counterparty-risk` (which brings `core`, `market-data` and `trading`), whose `credit-risk` role opens every kind and whose
-`trader` role (from `trading`) cannot open netting sets:
+`counterparties-pack` (which brings `core`, `market-data` and `trading`), whose `credit-risk` role opens every kind and whose
+`trader` role (from `trading`) cannot open groupings:
 
 ```java
 package com.ash.drishti.server;
@@ -1111,7 +1111,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Mnemonics are listed within what the caller may open; an unknown one is DRS-4005. */
-@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=counterparty-risk",
+@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=counterparties-pack",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long"})
 @AutoConfigureMockMvc
 class MnemonicApiTest {
@@ -1123,14 +1123,14 @@ class MnemonicApiTest {
     void listsResolvesAndRefuses() throws Exception {
         String risk = "Bearer " + tokens.mint("rita", List.of("credit-risk"), 300);
         mvc.perform(get("/api/v1/mnemonics").header("Authorization", risk)).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.code=='NSET')].kind").value(hasItem("netting-set")));
-        mvc.perform(get("/api/v1/mnemonics/nset").header("Authorization", risk))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("NSET"));
+                .andExpect(jsonPath("$[?(@.code=='grouping')].kind").value(hasItem("grouping")));
+        mvc.perform(get("/api/v1/mnemonics/grouping").header("Authorization", risk))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("grouping"));
         mvc.perform(get("/api/v1/mnemonics/NOPE").header("Authorization", risk))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("DRS-4005"));
 
-        String trader = "Bearer " + tokens.mint("tom", List.of("trader"), 300);   // the trading pack's trader role cannot open netting sets
-        mvc.perform(get("/api/v1/mnemonics/NSET").header("Authorization", trader))
+        String trader = "Bearer " + tokens.mint("tom", List.of("trader"), 300);   // the trading pack's trader role cannot open groupings
+        mvc.perform(get("/api/v1/mnemonics/grouping").header("Authorization", trader))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("DRS-5002"));
         mvc.perform(get("/api/v1/mnemonics")).andExpect(status().isUnauthorized());   // no token
     }
@@ -1604,7 +1604,7 @@ server. Add the method your page calls to `FakeBackend`:
     async def sources(self, ident=None):
         return {"sources": [{"name": "trade-endur", "version": "1.0", "kinds": ["trade"], "live": False, "search": True,
                              "reverseLookup": True, "health": "UP (engine: native)"},
-                            {"name": "credit-store", "version": "1.0", "kinds": ["netting-set"], "live": False,
+                            {"name": "credit-store", "version": "1.0", "kinds": ["grouping"], "live": False,
                              "search": True, "reverseLookup": True, "health": "UP (engine: native)"}],
                 "failures": {}}
 ```
@@ -1617,7 +1617,7 @@ and a test file, `drishti-console/tests/test_sources.py`:
 def test_sources_page_lists_connectors(client):
     r = client.get("/sources")
     assert r.status_code == 200
-    assert 'data-src-row="credit-store netting-set"' in r.text
+    assert 'data-src-row="credit-store grouping"' in r.text
     assert "/static/js/sources.js?v=" in r.text
     assert "script-src 'self'" in r.headers["content-security-policy"]
 ```
@@ -1780,20 +1780,20 @@ Habits that keep the suite fast and reliable:
 
 ### 6.1 Testing the engine path
 
-VaR runs on Drishti Risk's `market-risk` engine ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)), and the
+Risk measure runs on the domain application's `markets-pack` engine ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)), and the
 module's own code stays as the other path, so every test of it asks both. They live in `testing/drishti-modules-it` and need the folder of Risk's
 engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked into the test server's `lib/engines`), or the folder `-Ddrishti.risk.jars=<folder>` names; with neither they skip with that reason. Run them with
 `./mvnw -o verify -pl testing/drishti-modules-it -Dtest=<names>` (one Maven run, every name in it) after the products are installed ([QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) section 2).
 
 | Test | What it proves |
 |---|---|
-| `RiskSideBySideTest`, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | one packaged server asked each VaR route twice, `path=in-tree` and `path=engine` (tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, captures, another reporting currency, the largest-parts cut): the named fields are equal, VaR and ES to the last bit. Any difference is listed with its words and fails the test |
-| `ConsumersSideBySideTest`, `HomesSideBySideTest` | the same for what reads VaR inside Drishti: the role Homes' tables and the reports' records |
-| `ExposureSideBySideTest`, `ExposureHomesTablesSideBySideTest`, `ExposureHomesOfficialSideBySideTest`, `SimmSideBySideTest` | the same for exposure and SIMM (the engine is their default; these keep it equal to the in-tree path) |
+| `RiskSideBySideTest`, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | one packaged server asked each risk measure route twice, `path=in-tree` and `path=engine` (tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, captures, another reporting currency, the largest-parts cut): the named fields are equal, risk measure and ES to the last bit. Any difference is listed with its words and fails the test |
+| `ConsumersSideBySideTest`, `HomesSideBySideTest` | the same for what reads risk measure inside Drishti: the role Homes' tables and the reports' records |
+| `ExposureSideBySideTest`, `ExposureHomesTablesSideBySideTest`, `ExposureHomesOfficialSideBySideTest`, `SimmSideBySideTest` | the same for exposure and margin model (the engine is their default; these keep it equal to the in-tree path) |
 | `PackagedVarGoldenTest` | the headline figures of the committed sample lake, asserted by name |
 | `RiskSpeedCheckTest` (`-Dspeed.gate=true -Dspeed.pages=true`) | a lake of 100,000 positions: the engine's figures equal in-tree's, the page families' timings (bank, desk, book, tree, positions, role Homes) against the page bar, two viewers of one date in turn, a warm repeat with no cache miss. Figures and method: [BENCHMARK.md](../admin/BENCHMARK.md) |
 | `PreparedDateTest` | an ask at start is told "preparing", the date is ready shortly after, a load committed while people ask never produces an error or a stale figure, and the first ask after it is answered from the cache |
-| `RiskOffTest` | no engine JAR in `lib/engines`: the server starts, and every VaR route answers one sentence naming the missing engine |
+| `RiskOffTest` | no engine JAR in `lib/engines`: the server starts, and every risk measure route answers one sentence naming the missing engine |
 | the guards | `KernelNamesNoEngineTest` (the kernel names no engine), `ShapedAnswersGuardTest`, `CachesWeighedInBytesTest`, `ArchitectureRulesTest`, `ModuleSettingsSiteSetsTest` (retired settings stop the start), the engine host's own `EngineHostTest` |
 
 Both tiers of the engine's rows are run (`-Dsbs.tier=mapped|heap`). The speed check and the side-by-sides start a server and build lakes with
@@ -1877,8 +1877,8 @@ server's `GET /api/v1/bi/mq/stream` sends `answer` and `status` events (section 
    scripts or styles, or browsers keep the cached file. Files you add elsewhere (images, vendor upgrades) are not fingerprinted; change
    their name or bump `ASSET_VERSION`.
 3. **Editing generated files.** Generated `pack.yaml`, Sutras, samples, guides, test data and `help.yaml` are overwritten by the next
-   generator run, and the drill's `--check` rejects a hand edit. The banking packs' generated guides copy their header from the first 15
-   lines of `docs/guides/RACHANA_REFERENCE.md` (`tools/packgen/banking/make_docs.py`), so editing that document's header makes them
+   generator run, and the drill's `--check` rejects a hand edit. The domain packs' generated guides copy their header from the first 15
+   lines of `docs/guides/RACHANA_REFERENCE.md` (`tools/packgen/<domain>/make_docs.py`), so editing that document's header makes them
    stale too. Connector files the server generated are regenerated when the pack's template changes, unless you edited them.
 4. **Sutras in documentation are compiled.** `DocumentedSutrasTest` parses every ```` ```yaml ```` block whose first line after any
    comments is `rachana:` in `docs/`, `drishti-console/web/guides/` and pack guides, and compiles its expressions. Such a block must be a
@@ -2267,7 +2267,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 
 **Rules of thumb.**
 
-- **History lives in a dated store; "now" can live in a stream.** The banking packs ship exactly this: a Delta Lake
+- **History lives in a dated store; "now" can live in a stream.** The domain packs ship exactly this: a Delta Lake
   connector per data domain, plus a Kafka connector for live trades (off until switched on). See
   [Combining connectors](DATA_GUIDE.md#84-combining-connectors).
 - **Reverse lookups** (the *Linked entities* panel, impact analysis with F8) need a connector that indexes references:
@@ -2287,12 +2287,12 @@ Python you run Drishti with, its libraries from `setup`):
 ./mvnw -q package -DskipTests
 ```
 
-**2. Choose the packs.** A pack gives your kinds their mnemonics and its connectors. The examples use the banking
-packs; `counterparty-risk` pulls in `trading`, `market-data` and `core`, and `market-risk` adds stress
+**2. Choose the packs.** A pack gives your kinds their mnemonics and its connectors. The examples use the domain
+packs; `counterparties-pack` pulls in `trading`, `market-data` and `core`, and `markets-pack` adds stress
 results:
 
 ```bash
-export DRISHTI_PACKS=counterparty-risk,market-risk
+export DRISHTI_PACKS=counterparties-pack,markets-pack
 ```
 
 **3. Put each connector in a file in `config/connectors/`**, in the folder you start the server from (the repository root when developing). The file name is
@@ -2590,7 +2590,7 @@ default Optional<NavigableSet<LocalDate>> days(EntityRef ref, LocalDate from, Lo
 
 #### `reverse(target, kind[, asOf])`: what refers to this entity
 
-Returns the entities of `kind` that refer to `target` (for example the trades whose netting set is `NS-A`): this feeds
+Returns the entities of `kind` that refer to `target` (for example the trades whose grouping is `NS-A`): this feeds
 the *Linked entities* panel and impact analysis. Declare `reverseLookup = true`. The server asks every source that
 declares it and merges the answers. The date form defaults to the undated one.
 
@@ -2945,7 +2945,7 @@ class DayFolderContractTest extends DatedSourceContract {
             // write ROWS as <kind>/<date>.jsonl, one line per entity ...
             DayFolderSourcePlugin p = new DayFolderSourcePlugin();
             p.start(context(Map.of("root", folder.toString(), "id-field.trade", "tradeId",
-                    "mode.counterparty", "effective", "link.trade.netting-set", "nettingSet", "rescan-seconds", "0")));
+                    "mode.counterparty", "effective", "link.trade.grouping", "nettingSet", "rescan-seconds", "0")));
             plugin = p;
         }
         return plugin;
@@ -3025,7 +3025,7 @@ drishti:
 plugin: dayfolder
 kinds: [trade, counterparty]
 settings: { root: examples/connector/sample, source-name: desk-days, mode.counterparty: effective,
-            link.trade.netting-set: nettingSet }
+            link.trade.grouping: nettingSet }
 ```
 
 Restart (the plugin jar is loaded at start; the connector file is applied within seconds), then `curl -s localhost:18480/api/v1/sources | jq -c '.sources[] | select(.name=="desk-days")'` and open
@@ -3327,7 +3327,7 @@ the function's needs-data page).
 A distribution is one file that makes a product of the kernel: brand, theme, modules, lenses, menus, Home and Help
 ([HOW_IT_FITS.md section 7](../../HOW_IT_FITS.md#7-distributions-white-label), [ADMIN_GUIDE.md section 24](ADMIN_GUIDE.md#24-white-label-distributions)).
 
-**1. Copy a shipped file** in `config/distributions/` (`drishti.risk.yaml`, `drishti.finance.yaml`, `drishti.public-sector.yaml`,
+**1. Copy a shipped file** in `config/distributions/` (`drishti.<app>.yaml`, `drishti.finance.yaml`, `drishti.public-sector.yaml`,
 `drishti.all.yaml`) to `drishti.<name>.yaml` beside it, and change it. Every field, annotated:
 
 ```yaml
@@ -3423,7 +3423,7 @@ the server's distribution.
 | its declaration | `compute: {engines: [{id: <id>, required: true, version: '>=1.0'}]}` in `module.yaml` | the distribution reader's list: a distribution without the module switches them off. `required` and `version` (the engine API's range, `''` for any) are both written: under production a required engine that is missing or outside its range refuses the start, an optional one only turns its feature off; the old ids-only entry refuses the module ([DEPLOYMENT_AND_QA_GUIDE.md › Install the engines](../DEPLOYMENT_AND_QA_GUIDE.md#14a-install-the-engines)) |
 
 **Admin → Engines** lists it like the kernel's own (switch, state, memory, needs, where the switch is set); `drishti.py admin engines
-list|show|on|off` does the same from a terminal. Banking's engines (`var`, `exposure`, `sensitivities`, `frtb-sa`, `simm`, `mr-cube`) arrive
+list|show|on|off` does the same from a terminal. Domain's engines (`var`, `exposure`, `sensitivities`, `regulatory capital-sa`, `margin model`, `cube`) arrive
 exactly this way: the catalogue in its jar, the six settings files in its jar's `engines/`; its switch is a ledger entry and `config/engines/<id>.yaml` holds its settings ([SWITCHES.md](../architecture/SWITCHES.md)).
 When the module unloads, its engines leave the registry.
 
@@ -3513,7 +3513,7 @@ A blotter is a declaration, not code: one live table of Rachana's engine ([Live 
 
 1. In your module, add `blotters/<name>.live.yaml`: `rachana: 1`, `live-table`, the `kind`, `snapshot` and `stream` (the kind), an optional
    `where` (Rachana-EL over the row), `key`, `version`, `columns`, `links`, `retention` and, for edits, `edit:` (a Rachana form with
-   `save:`; no key field: the table's key names the row). The trading module's [`trade.live.yaml`](../../modules/trading-systems/blotters/trade.live.yaml)
+   `save:`; no key field: the table's key names the row). The trading module's `trade.live.yaml`
    is the worked example.
 2. List it in `module.yaml` (`blotters: {folder: blotters, list: [<name>]}`) and the kind in `data/needs.yaml`.
 3. The site binds the kind (`config/bindings.yaml`: `read:` the store, `live:` the messaging connector) and, for edits, gives the connector a
@@ -3685,11 +3685,11 @@ read: [HOW_IT_FITS.md section 8](../../HOW_IT_FITS.md#8-the-files-and-how-they-r
 ## drishti-compute: compute workers
 
 The supervisor of out-of-process Python workers for computed connectors, with the worker SDK they run, the locked environments they run
-in and the approval that gates them. The workers are generic: nothing in them knows about VaR or pricing. Design:
+in and the approval that gates them. The workers are generic: nothing in them knows about risk measure or pricing. Design:
 [README.md](bi/README.md); operating it: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-workers). Built in 2.8.0
 (steps C1 to C3). Beside them, the compute that stays in the server's JVM next to the data: the in-memory **vector store** and the
-**VaR maths** (packages `vector` and `var`, the VaR engine's waves V0 to V3, [VAR_GUIDE.md section 24](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives)):
-base VaR is additions and sorts over stored vectors, so it needs no worker; what-if pricing will send trades to the workers.
+**risk measure maths** (packages `vector` and `var`, the risk measure engine's waves V0 to V3, VAR_GUIDE.md section 24):
+base risk measure is additions and sorts over stored vectors, so it needs no worker; what-if pricing will send trades to the workers.
 
 ### What is in it
 
@@ -3702,7 +3702,7 @@ base VaR is additions and sorts over stored vectors, so it needs no worker; what
 | `…compute.arrow` | `ArrowTable` (int64, float64, bool, utf8, fixed-size vectors of float64), `ArrowIpc` (the IPC stream format from `arrow-format` alone) |
 | `…compute.env` | `Requires` (`requires:` of a connector), `LockFile` (pins and hashes), `Environments` (the pin check of the configured interpreter against the lock: Drishti installs no Python package; a missing library is an error naming it and the operator's pip command), `Manifest`, `JavaLibraries` (sha256, native-code scan, staging) |
 | `…compute.vector` | `VectorStore` (vectors of one width by ordinal, row-major `double[]` chunks under a memory budget, range and row sums, a permutation into hierarchy order), `OrdinalSet` (exact union, difference and intersection of row ordinals), `ParallelSums` (sums on a bounded pool, slices added in a fixed order) |
-| `…compute.var` | `VarBook` (one business date: trade vectors in hierarchy order, positions and books as runs, columnar attributes, node aggregates, a planner), `ScopeExpr` and `ScopeResolver` (the scope grammar to ordinals), `PositionRule` (rules over positions' columns), `VarMath` and `VarCalc` (VaR, ES, components, incremental and marginal VaR, histograms), `Backtest` (exceptions, Basel light, Kupiec, Christoffersen), `Columns`; `VarScaleBenchmark` in the tests (opt-in) |
+| `…compute.var` | `VarBook` (one business date: trade vectors in hierarchy order, positions and books as runs, columnar attributes, node aggregates, a planner), `ScopeExpr` and `ScopeResolver` (the scope grammar to ordinals), `PositionRule` (rules over positions' columns), `VarMath` and `VarCalc` (risk measure, ES, components, incremental and marginal risk measure, histograms), `Backtest` (exceptions, regulatory light, Kupiec, Christoffersen), `Columns`; `VarScaleBenchmark` in the tests (opt-in) |
 | `…compute.approval` | `Approvals` (request, approve, reject, revoke; four eyes; audit), `ApprovalStore` (memory, or the Drishti database's `drishti_compute_request` and `drishti_compute_approval`) |
 | `…compute.reactive` | the built-in connector plugin `reactive` (R1 to R4, [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)): `ReactiveSourcePlugin`, `ReactiveConnector` (authorise, parameters, pin, key with the view signature, cache, single flight, admission, inputs read as the viewer, engine, validate, stamp, audit), `ReactiveSpec` and `ParamSpec` (the connector file's computation), `PythonRunner` (a pool, with fan-out and `Reduce`) and `JavaRunner` (a `ComputeEngine` in the server), `Triggers`, `Coalescer`, `SeenEvents`, `Watermark`, `ResultCache`, `Sandboxes`, `RequestEvents` (a request's events to its owner only), `ReactiveHub` and `ReactiveHost` (what the server provides); `samples.VectorSumEngine` (the Java twin of the sample `sum-vectors`) |
 | `src/main/python/drishti_compute` | the worker SDK, pure Python (standard library only): `engine` (the contract: `Engine`, `Request`, `Inputs`, `Progress`, `Result`, `ComputeError`, `register_cache`), `arrow` (the Arrow stream format in pure Python, zero-copy reads), `guard` (the audit-hook sandbox and limits, and the strict sandbox: a network namespace for the worker and a Landlock rule per request), `worker` (the loop the supervisor starts), `items` (the pool `python`'s engine: code people write, Python items, Python-driven tables, Notebook cells, in the strict sandbox: [bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), `samples.vectors` (echo, sum, sum of vectors), `samples.paths` (`PathSumEngine`: the sample reactive connector's sum of P&L paths, the shape of its Java twin) |

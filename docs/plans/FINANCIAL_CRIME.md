@@ -18,7 +18,7 @@
 Status: design, not built. Requested by the product owner on 2026-11-02 ("put AML / fraud / financial-crime unit engines on the
 roadmap; design first"); proposed for releases 2.9.21 and 2.9.22, placement to confirm
 ([the release notes](../../RELEASE_NOTES.md)). It follows the engine pattern of
-[SENSITIVITIES_AND_FRTB_SA.md](../../modules/banking/guides/FRTB_SA_GUIDE.md) and [IFRS9_ECL.md](IFRS9_ECL.md): method, data contracts, outputs, API and
+SENSITIVITIES_AND_regulatory-capital_SA.md and [IFRS9_ECL.md](IFRS9_ECL.md): method, data contracts, outputs, API and
 screens, playground, hand-built cases, parameters as configuration, decisions.
 
 **What Drishti is, and is not, here.** Drishti provides **explainable, testable engines**: scenarios and scores that run in Java on the
@@ -144,7 +144,7 @@ Any of these sources may be memory-only ([IN_MEMORY_LAKE.md](../architecture/DAT
 ### 2.4 `order-event` and executions (for trade surveillance)
 
 Drishti's trade records today carry the trade date, not the order book: `TRADE_ID`, `TRADE_DATE`, `PORTFOLIO`, `TRADER_ID`,
-`COUNTERPARTY`, `INTERNAL_EXTERNAL_CODE`, `QUANTITY`, `PRICE`, `BUY_SELL_CODE` (the Endur, Calypso and Murex demo trades). Market-abuse
+`COUNTERPARTY`, `INTERNAL_EXTERNAL_CODE`, `QUANTITY`, `PRICE`, `BUY_SELL_CODE` (the trading systems demo trades). Market-abuse
 scenarios need **order lifecycle events with timestamps** and **intraday market data**, so two contracts are added:
 
 | `order-event` field | Meaning | Example |
@@ -229,7 +229,7 @@ for one customer group into a case (section 11).
 
 ## 4. Trade surveillance and market abuse
 
-Inputs: `order-event`, `trade` (the Endur, Calypso and Murex records), `market-tick`, the market-data pack's closes, `news` and
+Inputs: `order-event`, `trade` (the trading systems records), `market-tick`, the market-data pack's closes, `news` and
 `insider-list`. Groups: trader, portfolio, beneficial owner, client.
 
 | Scenario | Method (default parameters, each a calibrated setting) | Evidence shown |
@@ -297,7 +297,7 @@ with drop-downs), Curve (`COUNTIFS` of measures ≥ θ and of outcomes per θ st
 `RAND`-free rank so it reproduces), Sample (the sample-size formula), Main (the figures at θ against the engine's), Explain, Provenance.
 The switches: θ per segment, the outcome counted as productive (`ESCALATED` or `STR_FILED`), the history window, the BTL band.
 
-**Recipes and reproduction** as every playground ([SENSITIVITIES_AND_FRTB_SA.md section 12.1a](../../modules/banking/guides/FRTB_SA_GUIDE.md#81-critique-the-choices-panel)):
+**Recipes and reproduction** as every playground (SENSITIVITIES_AND_regulatory-capital_SA.md section 12.1a):
 a tuning run is a recipe (the scenario version, the data versions, the switches), replayable to the same counts.
 
 **Size:** M.
@@ -350,7 +350,7 @@ then an approved override (four eyes, with a reason and an expiry), never below 
 |---|---|
 | Customer type (0.20) | individual 2, corporation 3, trust 4, NPO 4, money services business 5 |
 | Geography (0.20) | residence and nationalities against the country risk table (FATF lists, the bank's own): the highest |
-| Products and services (0.15) | chequing 2, private banking 4, correspondent banking 5 |
+| Products and services (0.15) | chequing 2, private domain 4, correspondent domain 5 |
 | Channel (0.10) | branch 2, online 3, non-face-to-face without strong identification 4 |
 | Occupation or industry (0.15) | from a code table (cash-intensive businesses, dealers in precious metals 5) |
 | Behaviour (0.20) | alerts and network results in 12 months, activity against the declared profile |
@@ -454,7 +454,7 @@ log's signatures; an auditor role reads, never changes.
 ## 12. Regulatory reporting
 
 On 2.9.8's report framework (definitions, checks, frozen runs, sign-off;
-[REGULATORY_VAR_REPORTING.md section 6](../../modules/banking/guides/REGULATORY_VAR_REPORTING.md#6-controls-definitions-checks-frozen-runs-and-sign-off)):
+REGULATORY_VAR_REPORTING.md section 6):
 a report is a definition mapping Drishti's records to the regulator's fields, checked, signed off by the reporting officer, and exported in
 the regulator's electronic format. **Drishti prepares; the bank submits** through its FINTRAC reporting channel (the API or web
 reporting) unless the bank later asks Drishti to submit.
@@ -619,7 +619,7 @@ The demo runs in seconds. A large bank's FCU engines belong on dedicated nodes o
 | # | Question | Decided (as recommended) |
 |---|---|---|
 | 1 | Split | **two releases**: 2.9.21 *AML core* (transaction monitoring with tuning, alerts and cases, CRR, FINTRAC reports, effectiveness) and 2.9.22 *Screening, networks, surveillance and fraud*; each keeps two large items |
-| 2 | First jurisdiction | **Canada (FINTRAC)** first, as for the regulatory VaR reports; FinCEN and the EU later as report definitions |
+| 2 | First jurisdiction | **Canada (FINTRAC)** first, as for the regulatory risk measure reports; FinCEN and the EU later as report definitions |
 | 3 | Who submits reports | **the bank**, from Drishti's signed export; direct submission only on request, later |
 | 4 | Scenario library | ship the starting scenarios of sections 4 and 5 as **documented examples, off until the bank's FCU approves each version** |
 | 5 | Order and tick data | add `order-event` and `market-tick` contracts; the demo plants a synthetic set; the bank's order management and market data feed them |

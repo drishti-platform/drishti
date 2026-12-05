@@ -35,7 +35,7 @@ reference: every key, every check, the command line; the hands-on walk-through i
 [ARCHITECTURE.md §28 section 18](../../architecture/ARCHITECTURE.md#281-the-table-layer-and-models-in-rachana).
 
 The outputs below are real: the shipped BI datasets and models as migrated into `config/tables/bi` (where they ship) beside the tutorial's own two tables and model, and the
-test data's samples of 2026-09-30 (`data/testdata`: Endur trades, counterparties).
+test data's samples of 2026-09-30 (`data/testdata`: trading system trades, counterparties).
 
 ### Contents
 
@@ -57,7 +57,7 @@ test data's samples of 2026-09-30 (`data/testdata`: Endur trades, counterparties
 | Where | What |
 |---|---|
 | `config/tables/<domain>/<name>.table.yaml` | one virtual table per file, in its domain's folder (`config/tables/trading/trade_legs.table.yaml`) |
-| `config/tables/<domain>/<name>.model.yaml` | one model per file (the shipped samples: `config/tables/banking/` for the banking module's, read only while it is on, and `config/tables/bi/`) |
+| `config/tables/<domain>/<name>.model.yaml` | one model per file (the shipped samples: `config/tables/<domain>/` for the domain module's, read only while it is on, and `config/tables/bi/`) |
 | the item store (`drishti_bi_item`, kinds `table` and `model`) | stored definitions, governed as BI's items are: workspaces, review, versions (no schema change) |
 
 The catalogue reads both, checks every definition and the catalogue as a whole, and is replaced in one step when a definition changes. The
@@ -71,7 +71,7 @@ Every file starts with `rachana: 3`, the language version of the layer's files: 
 | Kind | Rule | Example |
 |---|---|---|
 | table | `<domain>.<name>`: lower case, letters, digits, underscores, starting with a letter; the domain is the file's folder | `trading.trade_legs` |
-| migrated BI dataset | the domain `bi`, hyphens as underscores | `trading-risk-trades` is `banking.trading_risk_trades` |
+| migrated BI dataset | the domain `bi`, hyphens as underscores | `trading-risk-trades` is `domain.trading_risk_trades` |
 | pack-generated dataset | the pack's name as the domain | `pack.trading.trade` is `trading.trade` |
 | model | BI's model name, kept (reports, boards and bookmarks bind it by name and major) | `trading-risk@1` |
 | a table's old name | `was: trading-risk-trades`: resolves for one release, with a warning wherever it is used | |
@@ -85,7 +85,7 @@ one source, each with its own columns, grain and filter (`trading.trade_summary`
 
 ```yaml
 rachana: 3
-table: banking.trading_cashflows_cashflows
+table: domain.trading_cashflows_cashflows
 was: trading-cashflows-cashflows             # the name before, one release
 version: 1.0.0
 title: "Trade legs and cashflows: cashflows"
@@ -161,10 +161,10 @@ rachana: 3
 model: trading-risk
 version: 1.0.0
 tables:
-  trades:         { table: banking.trading_risk_trades, role: fact }
-  netting_sets:   { table: banking.trading_risk_netting_sets, role: fact }
-  counterparties: { table: banking.trading_risk_counterparties, role: dimension }
-  desks:          { table: banking.trading_risk_desks, role: dimension }
+  trades:         { table: domain.trading_risk_trades, role: fact }
+  netting_sets:   { table: domain.trading_risk_netting_sets, role: fact }
+  counterparties: { table: domain.trading_risk_counterparties, role: dimension }
+  desks:          { table: domain.trading_risk_desks, role: dimension }
 relationships:
   - { from: trades.DESK, to: desks.id }
   - { from: trades.NETTING_SET, to: netting_sets.id, active: false }
@@ -253,12 +253,12 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```text
 $ drishti.py tables list
-table  banking.counterparty_exposure_counterparties@1.0.0  from kind, 4 columns, materialize on-load
-table  banking.counterparty_exposure_official_counterparties@1.0.0  from table, 0 columns, materialize on-load
+table  domain.counterparty_exposure_counterparties@1.0.0  from kind, 4 columns, materialize on-load
+table  domain.counterparty_exposure_official_counterparties@1.0.0  from table, 0 columns, materialize on-load
 ...
-table  banking.live_trading_trade@1.0.0  from kind, 14 columns, materialize live
-table  banking.trading_cashflows_cashflows@1.0.0  from kind, grain $.LEGS[*].CASH_FLOWS[*], 9 columns, materialize on-load
-table  banking.trading_risk_trades@1.0.0  from kind, 17 columns, materialize on-load
+table  domain.live_trading_trade@1.0.0  from kind, 14 columns, materialize live
+table  domain.trading_cashflows_cashflows@1.0.0  from kind, grain $.LEGS[*].CASH_FLOWS[*], 9 columns, materialize on-load
+table  domain.trading_risk_trades@1.0.0  from kind, 17 columns, materialize on-load
 table  core.books@1.0.0  from kind, 3 columns, materialize none
 table  trading.trade_legs@1.0.0  from kind, grain $.LEGS[*], 8 columns, materialize on-load
 model  trading-risk@1.0.0  7 tables, 17 measures
@@ -279,7 +279,7 @@ exits 1 when it finds an error. With `--sample TABLE=FILE.jsonl` it also checks 
 business date, every path present in some row.
 
 ```text
-$ drishti.py tables preview banking.trading_cashflows_cashflows --sample trades.jsonl --limit 5
+$ drishti.py tables preview domain.trading_cashflows_cashflows --sample trades.jsonl --limit 5
 id	business_date	index	LEG_ID	CURRENCY	FLOW_TYPE	FLOW_ID	PAYMENT_DATE	START_DATE	END_DATE	NOTIONAL	RATE
 row-1		0	1	USD		5000028	2026-11-03	2026-11-01	2026-11-01	1.484794E7
 row-1		0	2	USD		5000029	2026-11-03	2026-11-01	2026-11-01	1.1878352E7
@@ -297,7 +297,7 @@ reads another table's sample given with `--related TABLE=FILE.jsonl` (repeatable
 them `related` finds nothing and only a currency to itself converts.
 
 ```text
-$ drishti.py tables lineage banking.trading_risk_trades
+$ drishti.py tables lineage domain.trading_risk_trades
 used by  model trading-risk: reads it as trades (fact)
 ```
 
@@ -419,7 +419,7 @@ across connectors), **Fields** (every `alias.COLUMN`), **Measures**, **Hierarchi
   questions are the *+ New model* steps.
 - **Measures**: each with its formula, format and **Adds up?**. That answer is the engine's: each aggregate is looked up in the pivot
   engine's functions, and a total adds up only when every aggregate in it is a plain sum of its parts (`sum`, `count`) and they are only
-  added, subtracted or scaled by a number. An average, a ratio, a distinct count or VaR is computed per total.
+  added, subtracted or scaled by a number. An average, a ratio, a distinct count or risk measure is computed per total.
 - A measure's **?** opens its card: the formula, the formula in words (from the function catalogue), a worked test value (the measure's total
   over every row you may see, from the preview), whether it adds up and why, and the measures that use it.
 - **Access** is the matrix of every role against the rows it sees (the tables' rules and the model's, `all`, or `none`), the columns masked for
@@ -536,7 +536,7 @@ than as a chain of `? :`.
 | `as_of` with a date that depends on a row (`DRS-9166`), or on a live table (`DRS-9157`) | the second plan is bound to one date before the query runs |
 | context functions nested deeper than three | the plans stay bounded and readable |
 | `ctl.x`, `link`, `fmt` in tables and models | display concerns of a Sutra; a column or a measure has a `format` |
-| VaR, ES, exposure, FRTB-SA or SIMM as an aggregate over a vector or a table | they come only from their engines, through `measure('VAR', scope)` |
+| Risk measure, ES, exposure, standardised-capital method or margin model as an aggregate over a vector or a table | they come only from their engines, through `measure('VAR', scope)` |
 
 ## Tutorial: Virtual tables and models
 
@@ -544,7 +544,7 @@ A virtual table turns documents into rows and typed columns, once, for every rea
 table, preview it over sample documents, add a column converted to US dollars and the desk's name looked up in a table of books, give a
 trader only their own trades, relate the legs to the books in a model with measures. Each step shows the YAML, the command line and the screen. The guide is [BI_GUIDE.md](README.md).
 
-The outputs below are real: the test data's Endur trades, books and FX spots of 2026-09-30 (`data/testdata`), and the shipped
+The outputs below are real: the test data's trading system trades, books and FX spots of 2026-09-30 (`data/testdata`), and the shipped
 `config/bi`. BI reads the table layer from the switch on; until then the screens shown are the ones that read the same data today.
 
 ### Time to complete
@@ -575,7 +575,7 @@ About 30 minutes.
 
 ### Step 1 · A table of the trades' legs
 
-An Endur trade holds its legs in `LEGS`, each with `LEG_ID`, `CURRENCY` and `NOTIONAL`; the trade's book is `PORTFOLIO`. Write
+A trading system trade holds its legs in `LEGS`, each with `LEG_ID`, `CURRENCY` and `NOTIONAL`; the trade's book is `PORTFOLIO`. Write
 `config/tables/trading/trade_legs.table.yaml`:
 
 ```yaml
@@ -1101,7 +1101,7 @@ may read; `drishti.py bi model list` prints it; `drishti.py bi model describe tr
 ![the datasets page](../img/bi-datasets/datasets-list.png)
 
 Open **Trades, the basics**: its table with every column and type, the measures with their expressions, the security and the layers.
-`modules/banking/bi/tables/trades-basic.model.yaml` and `trades_basic_trade.table.yaml` explain each part in comments.
+`modules/<domain>/bi/tables/trades-basic.model.yaml` and `trades_basic_trade.table.yaml` explain each part in comments.
 
 ![the model page](../img/bi-datasets/dataset-basic.png)
 
@@ -1143,7 +1143,7 @@ G10 and EM FX                 -681,989,221.57     372,842,213,118.35   1428   17
 Exposure by counterparty (a measure of the exposure facts by a column of the counterparties), the five largest:
 
 ```
-{"mq": 1, "model": "trading-risk@1", "select": {"fields": ["counterparties.NAME"], "measures": ["Exposure (EE peak)", "Netting sets"]},
+{"mq": 1, "model": "trading-risk@1", "select": {"fields": ["counterparties.NAME"], "measures": ["Exposure (EE peak)", "groupings"]},
  "sort": [{"by": "Exposure (EE peak)", "desc": true}], "limit": 5}
 Verdant Agri Holdings           303,824,105   4
 Aldershot Pension Trust         278,109,475   4
@@ -1180,9 +1180,9 @@ on it is refused:
 403 DRS-9161 'counterparties.NAME' is masked for you: it cannot be filtered on      (a report's visual says DRS-9021)
 ```
 
-Hana's exposure by counterparty is answered over every netting set (the model's `may-see-all` lets a desk head see every netting set and
+Hana's exposure by counterparty is answered over every grouping (the model's `may-see-all` lets a desk head see every grouping and
 counterparty) and is one row `•••`, since the names are masked for her. Without that note the rule on `trades` would be joined into her
-question, netting sets do not reach trades many-to-one, and it would be **refused** (`422 DRS-9020`).
+question, groupings do not reach trades many-to-one, and it would be **refused** (`422 DRS-9020`).
 
 ###### `trading-cashflows`: legs, cash flows and payments
 
@@ -1215,7 +1215,7 @@ INVALID  (del2, aggregate scope, type any)
 
 ###### Start a model from the packs
 
-Choose kinds (here [`trade-valuation`](../../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation)), `desk`, `counterparty`, [`netting-set`](../../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set))): each is a pack table, **the packs' link graph becomes
+Choose kinds (here `trade-valuation` (contract), `desk`, `counterparty`, `grouping` (contract)): each is a pack table, **the packs' link graph becomes
 relationships, across packs**, and relationships the data suggests are proposed with their match rate.
 
 ![start from the packs](../img/bi-datasets/start-from-packs.png)
@@ -1261,8 +1261,8 @@ columns; then a table whose source is a SQL statement over a model, and its prev
 Check a row filter or a formula before you save it, against a table's implicit model:
 
 ```bash
-drishti.py bi expr validate "TRADE_STATUS != 'MATURED'" --scope row --model dataset:pack.market-risk.trade-valuation
-drishti.py bi expr validate "NOTIONAL / 1000000" --scope row --model dataset:pack.market-risk.trade-valuation
+drishti.py bi expr validate "TRADE_STATUS != 'MATURED'" --scope row --model dataset:pack.markets-pack.trade-valuation
+drishti.py bi expr validate "NOTIONAL / 1000000" --scope row --model dataset:pack.markets-pack.trade-valuation
 ```
 
 ##### 1.11 A run's result as a table snapshot
@@ -1309,18 +1309,18 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
 - Step 21 uses two colleagues; make them in **Admin → Users** ([tutorial 21](../../DEPLOYMENT_AND_QA_GUIDE.md)): `rita` with a role `risk` (raw power on, BI power `bi`), and `hana` with a role `desk-head` (raw power **off**, BI power `bi`) and **Desk** `DESK-FX`.
 - A shared workspace called **Exposure desk** (**Workspaces → New workspace**): a model and a report are published from a shared workspace; a private one cannot publish.
 - The Python you run Drishti with, from tutorial 1, Part A (it carries `pandas` and `pyarrow`), for steps 18, 20 and 22.
-- **The numbers.** Every number below (`15,000` trade valuations, MTM `3,210,381,877`, P&L `90,804,863`, `76` netting sets with computed
+- **The numbers.** Every number below (`15,000` trade valuations, MTM `3,210,381,877`, P&L `90,804,863`, `76` groupings with computed
   exposure `2,663,018,256`, the sector rows) was taken on the default demo lake `lake demo` built on 26 October 2026: sixty business days ending
-  2026-10-26 and the exposure run `lake demo` generates (all 76 netting sets of the 24 counterparties), whose official end-of-day results the
+  2026-10-26 and the exposure run `lake demo` generates (all 76 groupings of the 24 counterparties), whose official end-of-day results the
   server publishes when it starts, each day a snapshot, so a question asks **one business date** (the latest, unless you pick another) and a sum is one day's, never the days added up. `lake demo`
   moves the days to end on *your* business date.
-- Files in [data/](../../tutorials/data): [cp-risk.model.yaml](../../tutorials/data/cp-risk.model.yaml) (the model of step 16, for the command-line path), [cp-risk-view.report.yaml](../../tutorials/data/cp-risk-view.report.yaml), [cp-risk-extracts.notebook.yaml](../../tutorials/data/cp-risk-extracts.notebook.yaml), [cp-table.python.yaml](../../tutorials/data/cp-table.python.yaml) and [cp-table.dataset.yaml](../../tutorials/data/cp-table.dataset.yaml).
+- Files in [data/](../../tutorials/data): cp-risk.model.yaml (the model of step 16, for the command-line path), [cp-risk-view.report.yaml](../../tutorials/data/cp-risk-view.report.yaml), cp-risk-extracts.notebook.yaml, [cp-table.python.yaml](../../tutorials/data/cp-table.python.yaml) and [cp-table.dataset.yaml](../../tutorials/data/cp-table.dataset.yaml).
 
 #### What you will learn
 
 **Part B · Several datasets in one report**
 
-- the two pack datasets, **Trade valuation** and **Netting set**, and the **grain** of each (one row per trade, one row per netting set);
+- the two pack datasets, **Trade valuation** and **grouping**, and the **grain** of each (one row per trade, one row per grouping);
 - a **model with two facts** in the model designer: datasets ticked, a role corrected, relationships accepted from the packs (and one proposed *inactive* with the reason), measures from columns, a measure over both facts in the **expression editor**, a row rule and the **safeguard**;
 - **MTM and exposure in one visual**: each fact aggregated alone at the visual's grain, then joined, so the totals are the true ones, and the same question in Drishti SQL with the same plan;
 - why Drishti **does not join rows** of two facts, with the inflated totals a row join gives, and why exposure **by desk** is refused (`DRS-9156`) rather than guessed;
@@ -1330,29 +1330,29 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
 
 ##### Part B · Several datasets in one report
 
-A report usually starts from one dataset. Real questions do not stop there: *what is each sector's P&L next to its counterparty exposure?* needs the **trades** (where P&L lives) and the **netting sets** (where exposure lives), two things measured at two different grains. The answer is **one model with two facts**: the trades and the netting sets sit in one model with the dimensions they share (the counterparty, the desk), every measure is aggregated **at its own grain first** and the answers are then joined on the fields you asked for, so one visual can show MTM and exposure side by side and the totals stay the true ones. This part builds that model in the **model designer**, puts both measures in one visual, shows why Drishti **never joins the rows** of two facts for you (and what a row join does to your totals), writes a measure that spans both facts, makes a table with a **Python Transform**, and shows two readers getting different, correct answers from one definition. Every step is done in the **UI**, again from the **command line**, and shown as the **YAML** the item keeps, with the real numbers of the demo data.
+A report usually starts from one dataset. Real questions do not stop there: *what is each sector's P&L next to its counterparty exposure?* needs the **trades** (where P&L lives) and the **groupings** (where exposure lives), two things measured at two different grains. The answer is **one model with two facts**: the trades and the groupings sit in one model with the dimensions they share (the counterparty, the desk), every measure is aggregated **at its own grain first** and the answers are then joined on the fields you asked for, so one visual can show MTM and exposure side by side and the totals stay the true ones. This part builds that model in the **model designer**, puts both measures in one visual, shows why Drishti **never joins the rows** of two facts for you (and what a row join does to your totals), writes a measure that spans both facts, makes a table with a **Python Transform**, and shows two readers getting different, correct answers from one definition. Every step is done in the **UI**, again from the **command line**, and shown as the **YAML** the item keeps, with the real numbers of the demo data.
 
 #### Step 15 · The two datasets and their grains
 
 Open **Models** in the BI rail. Every kind of every pack you may open is already a dataset (nobody builds them); search `valuation` and open **Trade
 valuation**. (The `trading` pack's **Trade** is the deal itself, from each source system, with its legs and cash flows; its valuation, the MTM and
-the one-day P&L of each trade of every source system, with its desk and netting set, is the `market-risk` pack's **Trade valuation**: the dataset P&L
+the one-day P&L of each trade of every source system, with its desk and grouping, is the `markets-pack` pack's **Trade valuation**: the dataset P&L
 lives in.)
 
-![The Trade valuation dataset page: certified, generated by the market-risk pack, read-only; one row per trade valuation per business date, keys id, snapshot time, the source, and the columns with their references](../../tutorials/img/t18/01-trade-dataset.jpg)
+![The Trade valuation dataset page: certified, generated by the markets-pack pack, read-only; one row per trade valuation per business date, keys id, snapshot time, the source, and the columns with their references](../../tutorials/img/t18/01-trade-dataset.jpg)
 
 You should see what one row is (*One row per trade valuation per business date*), the key (`id`), the time mode (*snapshot*), the source (*the
-trade-valuation kind of the market-risk pack, through risk-store*) and the columns: `COUNTERPARTY` **references** `counterparty`, `DESK` references
-`desk`, `NETTING_SET` references [`netting-set`](../../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)), `PORTFOLIO` references `book`, `TRADER_ID` references `trader`. Now open **Exposure official results: netting sets** (search `exposure official`).
+trade-valuation kind of the markets-pack pack, through risk-store*) and the columns: `COUNTERPARTY` **references** `counterparty`, `DESK` references
+`desk`, `NETTING_SET` references `grouping` (contract), `PORTFOLIO` references `book`, `TRADER_ID` references `trader`. Now open **Exposure official results: groupings** (search `exposure official`).
 
-![The dataset page of Exposure official results: netting sets (latest version): keyed by NODE_ID, read from the exposure-official-cpty kind of the pack, with its columns and COUNTERPARTY referencing counterparty](../../tutorials/img/t18/02-netting-set-dataset.jpg)
+![The dataset page of Exposure official results: groupings (latest version): keyed by NODE_ID, read from the exposure-official-cpty kind of the pack, with its columns and COUNTERPARTY referencing counterparty](../../tutorials/img/t18/02-grouping-dataset.jpg)
 
-You should see one row per netting set per business date: a different grain. A netting set's record keeps no exposure figure: exposure is computed by the exposure engine, and this dataset is its official end-of-day result for each netting set (the latest result version), with the set's counterparty (`COUNTERPARTY` references it) and the computed peaks (`PEAK_EE`, `PEAK_PFE_95`); it has **no desk**. The demo's exposure run covers all 76 netting sets of the 24 counterparties, so this dataset has 76 rows a day. Both datasets reach the counterparty, which is what lets them meet; only trades reach a desk.
+You should see one row per grouping per business date: a different grain. A grouping's record keeps no exposure figure: exposure is computed by the exposure engine, and this dataset is its official end-of-day result for each grouping (the latest result version), with the set's counterparty (`COUNTERPARTY` references it) and the computed peaks (`PEAK_EE`, `PEAK_exposure-profile_95`); it has **no desk**. The demo's exposure run covers all 76 groupings of the 24 counterparties, so this dataset has 76 rows a day. Both datasets reach the counterparty, which is what lets them meet; only trades reach a desk.
 
 **From the command line** each dataset is asked through its **implicit model** (`dataset:<name>`: the dataset as a fact, its pack dimensions one hop away, a default measure per amount column):
 
 ```text
-$ python3 tools/drishti.py bi mq --model dataset:pack.market-risk.trade-valuation --measures "Count of trade_valuation,Sum of MTM,Sum of PNL_1D"
+$ python3 tools/drishti.py bi mq --model dataset:pack.markets-pack.trade-valuation --measures "Count of trade_valuation,Sum of MTM,Sum of PNL_1D"
 Count of trade_valuation  Sum of MTM        Sum of PNL_1D
 ------------------------  ----------------  -------------
 15000                     3,210,381,876.57  90,804,863.45
@@ -1372,15 +1372,15 @@ model `counterparty-exposure` reads the same dataset.)
 
 ```yaml
 rachana: 2
-dataset: pack.counterparty-risk.netting-set
+dataset: pack.counterparties-pack.grouping
 version: 1.0.0
-title: Netting set
+title: grouping
 source:
-  pack: counterparty-risk
-  kind: netting-set
+  pack: counterparties-pack
+  kind: grouping
   connector: credit-store
 grain:
-  says: One row per netting-set per business date
+  says: One row per grouping per business date
   date: businessDate
   keys:
   - id
@@ -1389,16 +1389,16 @@ time:
   mode: snapshot
 ```
 
-Keep four numbers: **15,000 trades, MTM 3,210,381,877, P&L 90,804,863** and **76 netting sets with expected exposure 2,663,018,256**. They are the true totals; the rest of the tutorial is about never losing them.
+Keep four numbers: **15,000 trades, MTM 3,210,381,877, P&L 90,804,863** and **76 groupings with expected exposure 2,663,018,256**. They are the true totals; the rest of the tutorial is about never losing them.
 
 #### Step 16 · One model, two facts
 
-Still on **Models**, press **New model**. Title it `CP risk`, choose the workspace **Exposure desk**, and tick **Counterparty**, **Desk**, **Exposure official results: netting sets** and **Trade valuation** (give it the alias `netting_set` in its box, as you do `trade`, so the names below match).
+Still on **Models**, press **New model**. Title it `CP risk`, choose the workspace **Exposure desk**, and tick **Counterparty**, **Desk**, **Exposure official results: groupings** and **Trade valuation** (give it the alias `netting_set` in its box, as you do `trade`, so the names below match).
 
 ![The New model form: title CP risk, workspace Exposure desk, Counterparty and Desk ticked among the datasets of every pack](../../tutorials/img/t18/03-new-model.jpg)
 
 Press **Create and open the designer**. You land on the **canvas** with four boxes (rename the box `trade_valuation` to `trade` with its alias field,
-so the names below match). The designer guessed each box's **role**: `trade` is a fact (it has amounts to add up); `counterparty` and `desk` are dimensions (other datasets reference them); and `netting_set` was guessed a dimension too, because trades reference netting sets. **A netting set has amounts to add (its exposure): change its role to `fact`** with the select on its box. Each box still carries a pinned problem (`DRS-9121`: no relationship yet), and under the canvas the **Suggested relationships** come from the packs' references:
+so the names below match). The designer guessed each box's **role**: `trade` is a fact (it has amounts to add up); `counterparty` and `desk` are dimensions (other datasets reference them); and `netting_set` was guessed a dimension too, because trades reference groupings. **A grouping has amounts to add (its exposure): change its role to `fact`** with the select on its box. Each box still carries a pinned problem (`DRS-9121`: no relationship yet), and under the canvas the **Suggested relationships** come from the packs' references:
 
 ![The canvas: counterparty, desk, trade and netting_set (now a fact) with their problems pinned; the suggestions netting_set.COUNTERPARTY to counterparty.id, trade.COUNTERPARTY to counterparty.id, trade.DESK to desk.id, and trade.NETTING_SET to netting_set.id proposed inactive because both are facts](../../tutorials/img/t18/04-canvas-suggestions.jpg)
 
@@ -1406,9 +1406,9 @@ You should see the suggestions, each one click: `netting_set.COUNTERPARTY → co
 
 ![The three relationships accepted, each many-to-one and from the pack, and the inactive suggestion between the two facts left over](../../tutorials/img/t18/05-relationships.jpg)
 
-The pinned problems are gone and the lines are drawn (`* → 1`). Open the **Measures** tab. **New measure from a column** gives a measure with the right default: choose the dataset `trade`, the column `MTM`, **Add measure**; it arrives as `Sum of MTM`, `sum(trade.MTM)`, adding up. Rename it `MTM` in its row. Do the same for `trade` `PNL_1D` (`P&L 1d`), `trade` *count the rows* (`Trades`), `netting_set` `PEAK_EE` (`Exposure (EE peak)`) and `netting_set` *count the rows* (`Netting sets`):
+The pinned problems are gone and the lines are drawn (`* → 1`). Open the **Measures** tab. **New measure from a column** gives a measure with the right default: choose the dataset `trade`, the column `MTM`, **Add measure**; it arrives as `Sum of MTM`, `sum(trade.MTM)`, adding up. Rename it `MTM` in its row. Do the same for `trade` `PNL_1D` (`P&L 1d`), `trade` *count the rows* (`Trades`), `netting_set` `PEAK_EE` (`Exposure (EE peak)`) and `netting_set` *count the rows* (`groupings`):
 
-![The Measures tab: MTM, P&L 1d, Trades, Exposure (EE peak) and Netting sets, each with its formula in the expression editor](../../tutorials/img/t18/06-measures.jpg)
+![The Measures tab: MTM, P&L 1d, Trades, Exposure (EE peak) and groupings, each with its formula in the expression editor](../../tutorials/img/t18/06-measures.jpg)
 
 Then **Write a formula**: the name `MTM per exposure`, and in the formula type `MT`; the editor lists the measures that start so (a capital letter lists measures first) and writes `measure('MTM')` when you pick one. Type ` / Exp` and pick **Exposure (EE peak)**:
 
@@ -1420,7 +1420,7 @@ You should see the formula `measure('MTM') / measure('Exposure (EE peak)')`, the
 
 ![Before this model can be published: the role desk-head is restricted elsewhere, but counterparty, desk and netting_set have no rule, each with Add a rule and may see every row buttons; below, the three model rules on trade](../../tutorials/img/t18/08-security.jpg)
 
-A desk head may see every counterparty, desk and netting set (the exposure of the whole bank is not secret to them; their trades are): press **desk-head may see every row of …** for the three. Each writes an audited note (`may-see-all`), not a rule. Under **Masked columns** mask `counterparty.NAME` (readers without the raw power read `•••`). On the **Contract** tab set the title `Counterparty P&L and exposure`. The **YAML** tab shows what the designer wrote; nobody typed it:
+A desk head may see every counterparty, desk and grouping (the exposure of the whole bank is not secret to them; their trades are): press **desk-head may see every row of …** for the three. Each writes an audited note (`may-see-all`), not a rule. Under **Masked columns** mask `counterparty.NAME` (readers without the raw power read `•••`). On the **Contract** tab set the title `Counterparty P&L and exposure`. The **YAML** tab shows what the designer wrote; nobody typed it:
 
 ![The YAML tab: the model with its datasets, relationships, measures, security and layout](../../tutorials/img/t18/09-model-yaml.jpg)
 
@@ -1434,8 +1434,8 @@ version: 1.0.0
 id: md_fc33f6b2
 title: Counterparty P&L and exposure
 datasets:
-  trade: {dataset: pack.market-risk.trade-valuation@^1, role: fact}     # every trade's valuation (MTM, P&L) from every source system
-  netting_set: {dataset: counterparty-exposure-official-netting-sets@^1, role: fact}
+  trade: {dataset: pack.markets-pack.trade-valuation@^1, role: fact}     # every trade's valuation (MTM, P&L) from every source system
+  netting_set: {dataset: counterparty-exposure-official-groupings@^1, role: fact}
   counterparty: {dataset: pack.core.counterparty@^1, role: dimension}
   desk: {dataset: pack.core.desk@^1, role: dimension}
 relationships:
@@ -1447,7 +1447,7 @@ measures:
   P&L 1d: { expr: sum(trade.PNL_1D), format: signed0, id: m_p_l_1d }
   Trades: { expr: count(trade), id: m_trades }
   Exposure (EE peak): { expr: sum(netting_set.PEAK_EE), format: amount0, id: m_exposure_ee_peak }
-  Netting sets: { expr: count(netting_set), id: m_netting_sets }
+  Groupings: { expr: count(netting_set), id: m_netting_sets }
   MTM per exposure: { expr: "measure('MTM') / measure('Exposure (EE peak)')", format: signed2, id: m_mtm_per_exposure }
 security:
   rows:
@@ -1462,7 +1462,7 @@ security:
     desk: [desk-head]
 ```
 
-**From the command line** the same model is the file [cp-risk.model.yaml](../../tutorials/data/cp-risk.model.yaml) (the YAML above without the server's ids). Check it, create it as an item in the workspace and publish it (the item calls are the ones every BI item uses; the answers are cut to the keys that matter):
+**From the command line** the same model is the file cp-risk.model.yaml (the YAML above without the server's ids). Check it, create it as an item in the workspace and publish it (the item calls are the ones every BI item uses; the answers are cut to the keys that matter):
 
 ```text
 $ python3 tools/drishti.py bi model check docs/tutorials/data/cp-risk.model.yaml
@@ -1489,7 +1489,7 @@ The warning `DRS-9131` is Check naming the readers no rule matches: they get no 
 
 #### Step 17 · MTM and exposure in one visual
 
-On the model's page press **New report on this model**, or create the report [cp-risk-view.report.yaml](../../tutorials/data/cp-risk-view.report.yaml) in the workspace and publish it. Its bar puts `MTM` (a trades measure) and `Exposure (EE peak)` (a netting-set measure) on one axis, `counterparty.SECTOR`:
+On the model's page press **New report on this model**, or create the report [cp-risk-view.report.yaml](../../tutorials/data/cp-risk-view.report.yaml) in the workspace and publish it. Its bar puts `MTM` (a trades measure) and `Exposure (EE peak)` (a grouping measure) on one axis, `counterparty.SECTOR`:
 
 ![The report as published: cards MTM +3,210,381,877, Exposure 2,663,018,256 and MTM per exposure +1.21, a Sector slicer, MTM and exposure by sector in one bar chart, and the counterparties table](../../tutorials/img/t18/10-report.jpg)
 
@@ -1515,11 +1515,11 @@ pages:
           sort: { by: Exposure (EE peak), desc: true }, limit: 8 }
 ```
 
-Choose **Banking** in the **Sector** slicer:
+Choose **Domain** in the **Sector** slicer:
 
-![Banking chosen: MTM +97,448,046, exposure 441,334,249, MTM per exposure +0.22, one bar pair](../../tutorials/img/t18/11-sector-chosen.jpg)
+![Domain chosen: MTM +97,448,046, exposure 441,334,249, MTM per exposure +0.22, one bar pair](../../tutorials/img/t18/11-sector-chosen.jpg)
 
-You should see MTM `+97,448,046` beside exposure `441,334,249`: one filter, both facts, because the sector belongs to the counterparty both facts reach. **How it is computed.** Each fact is **aggregated alone** at the question's grain (trades summed by sector, netting sets summed by sector), then the two answers are joined on the sector. The server says so in the answer:
+You should see MTM `+97,448,046` beside exposure `441,334,249`: one filter, both facts, because the sector belongs to the counterparty both facts reach. **How it is computed.** Each fact is **aggregated alone** at the question's grain (trades summed by sector, groupings summed by sector), then the two answers are joined on the sector. The server says so in the answer:
 
 ```text
 $ python3 tools/drishti.py bi mq --model cp-risk@1 --select counterparty.SECTOR --measures "MTM,Exposure (EE peak),MTM per exposure"
@@ -1528,7 +1528,7 @@ counterparty.SECTOR  MTM             Exposure (EE peak)  MTM per exposure
 Agriculture          647,788,758.90  303,824,105.00      2.13
 Airlines             628,172,520.95  153,151,356.00      4.10
 Asset management     46,726,246.18   357,112,107.00      0.13
-Banking              97,448,046.10   441,334,249.00      0.22
+Domain              97,448,046.10   441,334,249.00      0.22
 Financial services   96,741,253.28   125,317,776.00      0.77
 Government           569,515,006.55  310,533,734.00      1.83
 Insurance            93,947,894.23   215,370,310.00      0.44
@@ -1548,7 +1548,7 @@ $ python3 tools/drishti.py bi sql "SELECT counterparty.SECTOR, MEASURE('MTM') AS
     FROM trade JOIN counterparty JOIN netting_set GROUP BY counterparty.SECTOR ORDER BY ee DESC LIMIT 3" --model cp-risk@1
 counterparty.SECTOR  mtm             ee
 -------------------  --------------  --------------
-Banking              97,448,046.10   441,334,249.00
+Domain              97,448,046.10   441,334,249.00
 Asset management     46,726,246.18   357,112,107.00
 Government           569,515,006.55  310,533,734.00
 3 row(s)  shape mq
@@ -1557,30 +1557,30 @@ warning: 2 fact tables, each aggregated alone at the query's fields and then joi
 
 `shape mq`: the statement was one model query, compiled into the same plan a visual asks. In the designer, **Query of the selected visual** shows the bar's question as a model query or as this SQL, with **Run as SQL** ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 19](REPORTS.md#73-a-report-on-a-model-fields-own-measures-mq-or-sql)): the visual, the model query and the SQL are one question, so they share one plan and one cached answer per reader.
 
-**What "aggregated alone, then joined" protects you from.** Exposure has no trade in it and P&L has no netting set in it, so a sector's exposure is the sum of that sector's netting sets (76 in all) **once each**, however many trades the sector has; and a sector's MTM is the sum of its trades **once each**, however many netting sets its counterparties have. Add the eleven sector rows of either column and you get step 15's totals, which is the check to run on any model with two facts: the sum of the parts is the whole. A sector whose counterparties have exposure but no trades today keeps its exposure and shows no MTM (empty, not zero), because the join of the two answers keeps both sides.
+**What "aggregated alone, then joined" protects you from.** Exposure has no trade in it and P&L has no grouping in it, so a sector's exposure is the sum of that sector's groupings (76 in all) **once each**, however many trades the sector has; and a sector's MTM is the sum of its trades **once each**, however many groupings its counterparties have. Add the eleven sector rows of either column and you get step 15's totals, which is the check to run on any model with two facts: the sum of the parts is the whole. A sector whose counterparties have exposure but no trades today keeps its exposure and shows no MTM (empty, not zero), because the join of the two answers keeps both sides.
 
 #### Step 18 · Why Drishti does not join rows across facts
 
-If both facts reach the counterparty, why not join each trade to its counterparty's netting sets and add up? Because the honest answer needs care. Open the **Notebook** (`/bi/notebook`) and the notebook [cp-risk-extracts.notebook.yaml](../../tutorials/data/cp-risk-extracts.notebook.yaml) (create it as an item in the workspace, then choose it in the **Notebook** box). It holds **two extracts** of the model, each built by the server for you (your row rules, your masks): `df` is the trades (`COUNTERPARTY`, `MTM`, `PNL_1D`), and `extract("exposure")` is the netting sets (`COUNTERPARTY`, `PEAK_EE`):
+If both facts reach the counterparty, why not join each trade to its counterparty's groupings and add up? Because the honest answer needs care. Open the **Notebook** (`/bi/notebook`) and the notebook cp-risk-extracts.notebook.yaml (create it as an item in the workspace, then choose it in the **Notebook** box). It holds **two extracts** of the model, each built by the server for you (your row rules, your masks): `df` is the trades (`COUNTERPARTY`, `MTM`, `PNL_1D`), and `extract("exposure")` is the groupings (`COUNTERPARTY`, `PEAK_EE`):
 
 ![The Notebook with the notebook open: the first extract, 10,000 rows of trades from the model cp-risk (cut), and a second named exposure under More extracts](../../tutorials/img/t18/13-two-extracts.jpg)
 
 You should see `10000 rows, 3 columns.` with the note that the extract was cut (an extract holds at most `bi.notebook.max_rows`, 10,000; the lake has
-15,000 trade valuations) and, under **More extracts**, `exposure` (all 76 netting sets of the official results). In the **Python** tab, the first cell does what a person who thinks in rows would do: join each trade to the netting sets of its counterparty, and add up. The cells run on the server's compute pool (**Run**); what they give is below.
+15,000 trade valuations) and, under **More extracts**, `exposure` (all 76 groupings of the official results). In the **Python** tab, the first cell does what a person who thinks in rows would do: join each trade to the groupings of its counterparty, and add up. The cells run on the server's compute pool (**Run**); what they give is below.
 
 They give (the `true` figures are the extract's own: the P&L of the 10,000 trades it holds):
 
 ```text
-trade rows 10000  netting-set rows 76  rows after the row join 32293
+trade rows 10000  grouping rows 76  rows after the row join 32293
 P&L 1d   true 95004093   row join 397124778
 EE peak  true 2663018256   row join 1165433266636
 ```
 
-Every trade of a counterparty with four netting sets became four rows, so its P&L was counted four times; every netting set met every trade of its counterparty, so exposure was counted once per trade. The P&L is **4.2 times** too big and the exposure **438 times**; nothing failed, and the table looks like a table. That is the **fan-out** trap. The second cell does what the model does for you: add each side up to the counterparty first, then join the sums, and draw it:
+Every trade of a counterparty with four groupings became four rows, so its P&L was counted four times; every grouping met every trade of its counterparty, so exposure was counted once per trade. The P&L is **4.2 times** too big and the exposure **438 times**; nothing failed, and the table looks like a table. That is the **fan-out** trap. The second cell does what the model does for you: add each side up to the counterparty first, then join the sums, and draw it:
 
 Its exposure is step 15's total again (`2,663,018,256`); its MTM is the extract's (the 10,000 trades it holds), and the model of step 17 gives the full one. **From the command line** the model of step 17 answers the same question without a join of rows: `python3 tools/drishti.py bi mq --model cp-risk@1 --select counterparty.id --measures MTM,"Exposure (EE peak)"`.
 
-**What the model refuses.** A desk is a grain of trades only: a netting set has no desk. Ask the model for exposure by desk and it refuses rather than guess:
+**What the model refuses.** A desk is a grain of trades only: a grouping has no desk. Ask the model for exposure by desk and it refuses rather than guess:
 
 ![A bar of exposure by desk in the designer: DRS-9020 the model has no relationship path joining desk and netting_set to the measures' table without repeating its rows](../../tutorials/img/t18/12-exposure-by-desk.jpg)
 
@@ -1602,7 +1602,7 @@ Rates · Swaps and options    4,484,481,851.44   1832
 10 row(s)  as of 2026-10-26
 ```
 
-The fix the message offers is the design: group by what both facts reach (the counterparty and its sector, rating, country), or ask exposure alone. **In YAML** there is nothing to write: the refusal comes from the relationships of step 16 (`trade.DESK → desk.id` exists; nothing joins a netting set to a desk).
+The fix the message offers is the design: group by what both facts reach (the counterparty and its sector, rating, country), or ask exposure alone. **In YAML** there is nothing to write: the refusal comes from the relationships of step 16 (`trade.DESK → desk.id` exists; nothing joins a grouping to a desk).
 
 #### Step 19 · A measure over two facts
 
@@ -1710,7 +1710,7 @@ Drishti applies each dataset's rules **as the person reading, before any join or
 
 ![The report as hana: MTM -681,989,222, exposure 2,663,018,256, the counterparty names read three dots](../../tutorials/img/t18/18-as-hana.jpg)
 
-You should see two different reports from one definition. Rita's numbers are the totals of step 15. Hana's **MTM is `-681,989,222`**, her desk's trades only (the `G10 and EM FX` row of step 18); her **exposure is `2,663,018,256`**, the whole bank's, because the model lets a desk head see every netting set (step 16's note), and the two facts are aggregated **apart** before they meet, so her trade rule does not shrink the exposure. Her names read `•••`. From the command line, each with their own token (make one on **My account**, tutorial 1, step 9):
+You should see two different reports from one definition. Rita's numbers are the totals of step 15. Hana's **MTM is `-681,989,222`**, her desk's trades only (the `G10 and EM FX` row of step 18); her **exposure is `2,663,018,256`**, the whole bank's, because the model lets a desk head see every grouping (step 16's note), and the two facts are aggregated **apart** before they meet, so her trade rule does not shrink the exposure. Her names read `•••`. From the command line, each with their own token (make one on **My account**, tutorial 1, step 9):
 
 ```text
 rita$ python3 tools/drishti.py bi mq --model cp-risk@1 --measures "Trades,MTM,Exposure (EE peak)"
@@ -1757,7 +1757,7 @@ Hana's exposure there is **`2,407,959,011`**, not `2,663,018,256`: the Transform
 
 #### Step 22 · The same analysis in the Notebook, promoted to a visual
 
-When you do not yet know the question, work it out in the **Notebook** before you build anything (step 18 did the first half). Opening this two-fact model in the Notebook ticks the fields of one fact (trades) and the dimensions; the netting sets' fields are marked *another fact* and stay unticked, because one extract has one grain. Open the notebook of step 18, in the **Python** tab, and press **Promote to a visual** under the second cell (the chart):
+When you do not yet know the question, work it out in the **Notebook** before you build anything (step 18 did the first half). Opening this two-fact model in the Notebook ticks the fields of one fact (trades) and the dimensions; the groupings' fields are marked *another fact* and stay unticked, because one extract has one grain. Open the notebook of step 18, in the **Python** tab, and press **Promote to a visual** under the second cell (the chart):
 
 ![After promoting: Python visual draft saved in your workspace, beside the button, with an Open the draft link](../../tutorials/img/t18/19-promote-visual.jpg)
 

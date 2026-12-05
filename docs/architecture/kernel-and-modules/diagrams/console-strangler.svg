@@ -9,7 +9,7 @@
 <rect x="24" y="108" width="230" height="150" rx="8" fill="#ebe5f7" stroke="#6a4fb3" stroke-width="1.5"/>
 <text x="36" y="130" font-size="13" font-weight="700" fill="#6a4fb3" text-anchor="start">Java console (front)</text>
 <text x="36" y="148" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">G0 shell, sign-in, static</text>
-<text x="36" y="165" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">G1 banking + economy</text>
+<text x="36" y="165" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">G1 domain + economy</text>
 <path d="M139,258 L139,290" fill="none" stroke="#5c6a80" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#a5c6a80)"/>
 <text x="194" y="280" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="middle" font-style="italic">proxy rest</text>
 <rect x="24.0" y="294" width="230" height="96" rx="8" fill="#ffffff" stroke="#5c6a80" stroke-width="1.5" stroke-dasharray="6 4"/>

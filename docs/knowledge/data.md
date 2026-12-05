@@ -37,7 +37,7 @@ of all three follows.
 
 A trade's value depends on market prices: the interest rate for each future date, the exchange rate, the price of oil, how volatile a
 share is expected to be. **Market data** is that set of prices, captured every business day. The bank's pricing and risk engines read it
-to value trades (MTM), to build scenarios (VaR) and to simulate paths (exposure).
+to value trades (MTM), to build scenarios (risk measure) and to simulate paths (exposure).
 
 Most market data is not one number but a shape:
 
@@ -68,7 +68,7 @@ equity          EQ EQ-<ticker>  ISSUER ─► issuer ISS   EQUITY_INDEX ─► e
 equity-beta     EQB EQ-<ticker>[~window=N]     computed: beta, alpha, correlation, R² against EQUITY_INDEX
 
 Credit
-credit-curve    CDS CDS-<name>  ISSUER ─► issuer ISS   ◄── counterparty.CREDIT_CURVE, cva.CREDIT_CURVE
+credit-curve    CDS CDS-<name>  ISSUER ─► issuer ISS   ◄── counterparty.CREDIT_CURVE, valuation-adjustment.CREDIT_CURVE
 bond            BND BND-<ISIN>  ISSUER ─► issuer   BENCHMARK_CURVE ─► ir-curve
 
 Commodities
@@ -143,8 +143,8 @@ which window and estimator it used; Ledoit-Wolf shrinks noisy estimates towards 
 **Stored or computed?** Curves, surfaces, fixings and prices are fundamental, as delivered. Correlations (`CORR`) and beta (`EQB`) are
 computed from the closes when asked, so they always describe the prices on the page.
 
-**Market data is not what VaR reads.** Drishti's VaR reads P&L vectors that an upstream batch made from market moves; it does not
-reprice from these curves. See [Market risk](risk.md#1-market-risk).
+**Market data is not what risk measure reads.** Drishti's risk measure reads P&L vectors that an upstream batch made from market moves; it does not
+reprice from these curves. See Market risk.
 
 ## 2. Entities and ownership
 
@@ -171,11 +171,11 @@ LEI: a counterparty's `LEI` is the same code GLEIF publishes.
 The bank's side (core pack)
 legal-entity   LE LE-<city>            LE-NY, LE-LDN, LE-FRA, LE-TKY: the bank's booking companies, each with its LEI and regulator
    │  JURISDICTION ─► jurisdiction JUR <country>   (world-economy pack)
-   ◄── desk.LEGAL_ENTITY, trade.LEGAL_ENTITY, netting-set.LEGAL_ENTITY
+   ◄── desk.LEGAL_ENTITY, trade.LEGAL_ENTITY, grouping.LEGAL_ENTITY
 
 counterparty-group  GRP GRP-<name>     the obligor group: members, one group limit
    ◄── counterparty.GROUP
-counterparty   CPTY CP-<name>          rating, sector, country of risk, LEI, KYC, its netting sets
+counterparty   CPTY CP-<name>          rating, sector, country of risk, LEI, KYC, its groupings
    │  LEGAL_ENTITY ─► legal-entity     the bank entity that owns the relationship
    │  ECONOMY ─► economy ECON ECON-<ISO3>   CREDIT_CURVE ─► credit-curve CDS <id>
 issuer         ISS ISS-<name>          the entity behind bonds and CDS: CREDIT_CURVE, EQUITY
@@ -226,7 +226,7 @@ BaFin; it books the repo and securities lending desk. The bank has four such ent
 `CPTY CP-MERIDIAN <GO>` (Meridian Life Assurance, a US insurer rated A+) and `CPTY CP-MERIDIAN-RE <GO>` (Meridian Reinsurance Ltd,
 Bermuda, rated A) are two counterparties in one obligor group, `GRP GRP-MERIDIAN <GO>`, with one group limit of 8.67 billion USD on
 2026-09-30: the group's own approved limit, smaller than its members' limits added (it was the sum, 13.6 billion).
-`drishti.py exposure show GROUP:GRP-MERIDIAN` adds their netting sets' exposures path by path: peak PFE **361.1 million** at 2W, against 151.2
+`drishti.py exposure show GROUP:GRP-MERIDIAN` adds their groupings' exposures path by path: peak exposure profile **361.1 million** at 2W, against 151.2
 million for Meridian Life and 285.9 million for Meridian Re alone (437.2 million added up). The group record's own stored
 `UTILISATION` says 98% of the 8.67 billion group limit; the computed peak is about 4% of it. The stored figure came from elsewhere.
 
@@ -248,7 +248,7 @@ to the public ownership tree, and a counterparty group that disagrees with the L
 | Which groups are the largest? | `LEIG ALL <GO>` | every group, largest in GLEIF first, and a search over every entity |
 | Which entities of a country have let their LEI lapse? | `LEIC GB <GO>` | every entity of the country, its groups, lapsed and late renewals |
 | Which company issued this bond? | `LEIM AU3CB0253789 <GO>` (an ISIN) | the issuer's LEI and group from GLEIF's mapping files |
-| Who is the counterparty, really? | `CPTY CP-ALDERSHOT <GO>` | its LEI, rating, sector, country of risk, KYC, group and netting sets |
+| Who is the counterparty, really? | `CPTY CP-ALDERSHOT <GO>` | its LEI, rating, sector, country of risk, KYC, group and groupings |
 | What is our total with one group? | `GRP GRP-ALDERSHOT <GO>` and `drishti.py exposure show GROUP:GRP-ALDERSHOT` | the group's members and limit; its exposure summed over the members |
 | Which of our entities carries the risk? | `LE LE-LDN <GO>`, `EXP LE:LE-LDN <GO>` | the entity's desks and books; its counterparties by exposure |
 
@@ -282,7 +282,7 @@ the credit function maintains them.
 
 Drishti does not own a bank's data. Trades live in booking systems, counterparties in a credit system, curves in a market-data system,
 P&L vectors and exposure paths in risk engines. Drishti reads each where it lives, through a **connector**, and shows it as **kinds**
-of record (trade, counterparty, netting set) that you open with a short **command** (`TRD`, `CPTY`, `NSET`). A **pack** brings one
+of record (trade, counterparty, grouping) that you open with a short **command** (`TRD`, `CPTY`, `grouping`). A **pack** brings one
 domain's kinds, commands, links and screens.
 
 Every kind falls into one of four classes, and the class tells you how far to trust a number and where to fix it:
@@ -292,7 +292,7 @@ Every kind falls into one of four classes, and the class tells you how far to tr
 | **Fundamental** | data as its owner delivers it: masters, terms, market and public data | source systems, through their packs | trades, counterparties, CSAs, curves, GLEIF records, economies |
 | **Engine input** | large data an upstream engine delivers for Drishti to compute with | risk engines, once a business date | P&L vectors, scenario sets, exposure paths, simulation runs, hierarchies |
 | **Drishti's own** | made by Drishti from the inputs or from users' actions | Drishti | derived positions, baskets, captures, official end-of-day records |
-| **Computed** | worked out when asked, never stored | Drishti | VaR, ES, exposure, ownership groups, country groups, correlations, beta |
+| **Computed** | worked out when asked, never stored | Drishti | Risk measure, ES, exposure, ownership groups, country groups, correlations, beta |
 
 The rule behind it: **keep fundamental data as it is, compute everything that can be derived from it, and never store a computed
 figure** (except as a capture someone asked for). A stored copy of a computed figure drifts away from its inputs; a computed one
@@ -307,13 +307,13 @@ one (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`), and the do
 ```text
 where data comes from                  how Drishti reads it                       what you open
 ─────────────────────                  ────────────────────                       ─────────────
-booking systems (ENDUR, MUREX,  ──►  lake: Delta tables per kind and     ──►  fundamental kinds   TRD, CPTY, NSET, CSA ...
+booking systems (ENDUR, MUREX,  ──►  lake: Delta tables per kind and     ──►  fundamental kinds   TRD, CPTY, grouping, CSA ...
 CALYPSO), credit, market data        business date, read by the pack's
                                      connector (data/testdata in the demo)
-risk engines (P&L vectors,      ──►  the common risk lake               ──►  engine inputs        PNLV, XRUN, XPATH, SSET, VLIM
+risk engines (P&L vectors,      ──►  the common risk lake               ──►  engine inputs        PNLV, XRUN, XPATH, SSET, MEASURE
 exposure paths)                                                                  │
                                                                                  ▼
-                                     Drishti's engines (Java; Python    ──►  computed kinds       VRES, EXP, LEIG, LEIC, ECG, CORR, EQB
+                                     Drishti's engines (Java; Python    ──►  computed kinds       MEASURE, EXP, LEIG, LEIC, ECG, CORR, EQB
                                      for what-ifs), when asked                    │  (a capture keeps one; the official record keeps the day's)
                                                                                  ▼
                                                                           Drishti's own            POS, VOFF, XOFC, captures, baskets
@@ -322,8 +322,8 @@ GLEIF, SEC EDGAR, ECB ...)            writes data/testdata, then the lake
 ```
 
 Each kind's contract names its **key** (`NETTING_SET_ID`), its **id pattern** (`^NS-`), its **links** (a field whose value is another
-kind's id: `netting-set.COUNTERPARTY → counterparty`) and its **storage** (connector, plugin, table). The links are what turn the tables
-into a graph you can walk: from a trade to its counterparty, from there to its netting sets, their CSA and collateral, and on to the
+kind's id: `grouping.COUNTERPARTY → counterparty`) and its **storage** (connector, plugin, table). The links are what turn the tables
+into a graph you can walk: from a trade to its counterparty, from there to its groupings, their CSA and collateral, and on to the
 counterparty's economy. Every page in this Knowledge section draws its diagram from those link columns.
 
 `DATAMAP <GO>` draws all of it for the packs you have: every kind with how many entities it holds today, every link its contract
@@ -338,63 +338,63 @@ has an id (an LEI, an ISIN, a ticker, a booking system's trade id). A computed k
 ### Data and contracts: a worked example on the demo data
 
 **The classes, counted.** `drishti.py contract list` names every command's contract: of the 100 commands of the shipped packs, **73**
-are fundamental, **8** engine inputs (`PNLV`, `SSET`, `VLIM`, `PORT`, `XRUN`, `XPATH` and the compute demo's two), **1** is Drishti's own
-(`POS`, the derived positions) and **18** are computed (among them `VRES`, `EXP`, `LEIG`, `LEIC`, `SIC`, `ECG`, `CORRC`, `EQB`, `CTRD`).
+are fundamental, **8** engine inputs (`PNLV`, `SSET`, `MEASURE`, `PORT`, `XRUN`, `XPATH` and the compute demo's two), **1** is Drishti's own
+(`POS`, the derived positions) and **18** are computed (among them `MEASURE`, `EXP`, `LEIG`, `LEIC`, `SIC`, `ECG`, `CORRC`, `EQB`, `CTRD`).
 
-**One contract, read.** `drishti.py contract show NSET` (the netting-set kind, `modules/banking/packs/counterparty-risk/contracts/netting-set.contract.yaml`):
+**One contract, read.** `drishti.py contract show grouping` (the grouping kind, `modules/<domain>/packs/counterparties-pack/contracts/grouping.contract.yaml`):
 
 ```text
-kind: netting-set   mnemonic: NSET   pack: counterparty-risk   class: fundamental   source: xva-engine
-grain: One row per netting set per business date, keyed by NETTING_SET_ID.     id-pattern: ^NS-     cadence: daily
-binding-hint: the lake table credit.netting-set, test data data/testdata/counterparty-risk/netting-set (the site binds the connector: config/bindings.yaml)
-fields: NETTING_SET_ID, TRADE_COUNT, NET_MTM (USD), COLLATERAL (USD, held less posted, after haircut), LIMIT, CVA, TRADES[], BY_ASSET[] ...
-links:  COUNTERPARTY → counterparty, AGREEMENT → agreement, CSA → csa, CREDIT_LIMIT → credit-limit, CVA_RESULT → cva, SACCR → sa-ccr,
-        SIMM → simm, COLLATERAL_BALANCE → collateral-balance, LEGAL_ENTITY → legal-entity, TRADE_IDS → trade
+kind: grouping   mnemonic: grouping   pack: counterparties-pack   class: fundamental   source: xva-engine
+grain: One row per grouping per business date, keyed by NETTING_SET_ID.     id-pattern: ^NS-     cadence: daily
+binding-hint: the lake table credit.grouping, test data data/testdata/counterparties-pack/grouping (the site binds the connector: config/bindings.yaml)
+fields: NETTING_SET_ID, TRADE_COUNT, NET_MTM (USD), COLLATERAL (USD, held less posted, after haircut), LIMIT, valuation adjustment, TRADES[], BY_ASSET[] ...
+links:  COUNTERPARTY → counterparty, AGREEMENT → agreement, CSA → csa, CREDIT_LIMIT → credit-limit, valuation-adjustment_RESULT → valuation adjustment, SACCR → standardised exposure method,
+        Margin model → margin model, COLLATERAL_BALANCE → pledge-balance, LEGAL_ENTITY → legal-entity, TRADE_IDS → trade
 ```
 
 **One trade, walked along the links.** Each step is a click on a link field, or the command beside it:
 
 ```text
 TRD CLY-4003028           a CALYPSO reverse repo, USD 994,297,500, book BOOK-SFT-1, booked by LE-FRA, counterparty CP-ALDERSHOT
- └─ NSET NS-ALDERSHOT-FRA  its netting set: Aldershot's live trades booked in Frankfurt (35 trades)
+ └─ grouping NS-ALDERSHOT-FRA  its grouping: Aldershot's live trades booked in Frankfurt (35 trades)
      ├─ CSA CSA-ALDERSHOT-FRA  the collateral terms of the Frankfurt entity: thresholds 10m each way, MTA 500,000, MPOR 10 business days
-     │   └─ AGR AGR-ALDERSHOT-ISDA   the ISDA 2002 Master, English law, close-out netting enforceable
+     │   └─ AGR AGR-ALDERSHOT-master-agreement   the master agreement 2002 Master, English law, close-out netting enforceable
      ├─ COLL COLL-ALDERSHOT-FRA     the collateral held and posted for this set
      └─ CPTY CP-ALDERSHOT  the counterparty: Aldershot Pension Trust, AA-, country of risk GB
          └─ ECON ECON-GBR  its economy (world-economy pack): GDP, growth, inflation, debt
 ```
 
-Five packs (trading, counterparty-risk, core, world-economy, and market-data for the credit curve) answer that one path, each from its
+Five packs (trading, counterparties-pack, core, world-economy, and market-data for the credit curve) answer that one path, each from its
 own source, joined only by ids that the contracts declare as links.
 
-Read on the demo lake on business date **2026-10-26**. The walk also shows why the links matter: the netting set lists 35 member
+Read on the demo lake on business date **2026-10-26**. The walk also shows why the links matter: the grouping lists 35 member
 trades, but 13 of them matured between the test data's own date and the demo's (their maturities were not moved with the dates), so the
-exposure run carries 22 ([Counterparty credit risk](risk.md#counterparty-credit-risk-a-worked-example-on-the-demo-data)). Each record is
-right for its own source; only following the link shows that the sources describe different populations. A netting set holds the booking system's live trades only.
+exposure run carries 22 (Counterparty credit risk). Each record is
+right for its own source; only following the link shows that the sources describe different populations. A grouping holds the booking system's live trades only.
 
 ### Data and contracts: questions to ask your data
 
 | Question | Ask | What it reveals |
 |---|---|---|
 | What commands can I use, and what does each show? | `FUNC <GO>` (or `FUNC exposure <GO>`) | every command you may use, by pack, with what it does and an example |
-| How do the kinds join, and does the data keep the joins? | `DATAMAP <GO>` (or `DATAMAP netting-set <GO>`) | every kind with its count and every contract link, each checked against the data |
-| What exactly is in a netting set row? | `drishti.py contract show NSET` | the contract: grain, key, every field, links, storage, cadence |
+| How do the kinds join, and does the data keep the joins? | `DATAMAP <GO>` (or `DATAMAP grouping <GO>`) | every kind with its count and every contract link, each checked against the data |
+| What exactly is in a grouping row? | `drishti.py contract show grouping` | the contract: grain, key, every field, links, storage, cadence |
 | Which commands are computed, which stored? | `drishti.py contract list` | every command's class and status |
 | Where did this number come from? | the page's **?** (About this page), or `drishti.py var show BANK` | the inputs, batch, data version and rules behind it |
-| How did a record look last week? | `NSET NS-ALDERSHOT-LDN 5 <GO>` | the record on each of the last five business dates, what changed |
+| How did a record look last week? | `grouping NS-ALDERSHOT-LDN 5 <GO>` | the record on each of the last five business dates, what changed |
 | Where does this public data come from, and may I share it? | [External data](../guides/WORLD_DATA_GUIDE.md) | each source, its licence, whether it is internal only, its refresh script |
 | Is today's data in? | `drishti.py data loads --pack trading --expectations` | the pack's loads for the date, what is due and what is late |
 
 ### Data and contracts: common confusions
 
-**Stored or computed?** If a figure can be derived from data Drishti already has, it is computed (a VaR, a PFE, a group's total, a
+**Stored or computed?** If a figure can be derived from data Drishti already has, it is computed (a risk measure, an exposure profile, a group's total, a
 correlation). If it is a fact someone else owns (a trade, a rating, a curve point, a GDP), it is stored as delivered. Where a page
 says *(computed)* in its title, the number did not exist until you opened it.
 
 **Computed is not cached forever.** A computed page is shared by every reader for a business date and rebuilt when the lake loads.
 Change the inputs and the answer changes; keep an answer with a capture.
 
-**Engine input is not a result.** A P&L vector or an exposure path is an engine's *input to* VaR or PFE, not a risk figure. Do not
+**Engine input is not a result.** A P&L vector or an exposure path is an engine's *input to* risk measure or exposure profile, not a risk figure. Do not
 sum P&L vectors' worst values: sum the vectors, then read the figure.
 
 **Business date and today.** Every record is kept per business date. The top bar's date decides which one every page reads; a date
@@ -410,7 +410,7 @@ internal use only. The External data page says which is which.
 
 <!-- glossary:start (generated by tools/knowledge.py from docs/knowledge/glossary.yaml: edit that file, not this section) -->
 
-44 terms. Type `WHAT <term>` on the command line to open any of them (`WHAT PFE`).
+44 terms. Type `WHAT <term>` on the command line to open any of them (`WHAT exposure-profile`).
 
 | Term | Meaning | See it in Drishti |
 |---|---|---|
@@ -433,7 +433,7 @@ internal use only. The External data page says which is which.
 | <a id="term-fx-forward-curve"></a>**FX forward curve** | The exchange rate agreed today for later dates; the gap to spot comes from the two currencies' interest rates. | `FXF FXF-EURUSD <GO>` |
 | <a id="term-volatility-surface"></a>**Volatility surface** | Implied volatility by expiry and strike (or delta), read from option prices. ATM is at the money; risk reversals and butterflies describe the smile. | `FXV FXV-EURUSD <GO>` |
 | <a id="term-swaption-cube"></a>**Swaption cube** | Interest-rate option volatilities by expiry, swap tenor and strike; cap and floor volatilities are a surface beside it. | `IRV IRV-USD <GO>` |
-| <a id="term-credit-curve"></a>**Credit curve** | CDS spreads by maturity for one reference entity, with the recovery rate and the default probabilities they imply. CVA reads it. | `CDS CDS-BUND <GO>` |
+| <a id="term-credit-curve"></a>**Credit curve** | CDS spreads by maturity for one reference entity, with the recovery rate and the default probabilities they imply. Valuation adjustment reads it. | `CDS CDS-BUND <GO>` |
 | <a id="term-dividend-curve"></a>**Dividend curve** | The dividends expected from an equity or index over time, used to price equity forwards and options. | `DIV DIV-CSCA <GO>` |
 | <a id="term-inflation-index"></a>**Inflation index** | A published price index (HICP ex tobacco, US CPI) and the curve of its expected values, for inflation swaps and linkers. | `INF INF-HICPX <GO>` |
 | <a id="term-commodity-curve"></a>**Commodity curve** | Forward prices of a commodity by delivery month (Brent, WTI, gold, corn ...). | `CMDC CMDC-BRENT <GO>` |
@@ -443,15 +443,15 @@ internal use only. The External data page says which is which.
 | <a id="term-correlation"></a>**Correlation** | How closely two factors' daily returns move together, from -1 to 1. Drishti computes a set's correlations from price history when asked. | `CORR CORR-EU-EQ <GO>` |
 | <a id="term-beta"></a>**Beta** | How much an equity moves for a 1% move in its index, from the regression of daily returns. Computed from the closes when asked. | `EQB EQ-NVTK <GO>` |
 | <a id="term-holiday-calendar"></a>**Holiday calendar** | The days a market or currency is closed (TARGET2, USNY ...), which decide payment and fixing dates. | `CAL CAL-EUTA <GO>` |
-| <a id="term-pack"></a>**Pack** | A folder that teaches Drishti one domain: its kinds, commands, links, screens, connectors and contracts (trading, counterparty-risk, market-risk ...). | `FUNC <GO>` |
-| <a id="term-kind"></a>**Kind** | One type of record (trade, netting-set, economy) with its key and fields. Every command opens a kind. | `FUNC <GO>` |
-| <a id="term-mnemonic"></a>**Mnemonic** | The short word that opens a kind (TRD, CPTY, NSET): type it with an id and press Enter. | `FUNC <GO>` |
+| <a id="term-pack"></a>**Pack** | A folder that teaches Drishti one domain: its kinds, commands, links, screens, connectors and contracts (trading, counterparties-pack, markets-pack ...). | `FUNC <GO>` |
+| <a id="term-kind"></a>**Kind** | One type of record (trade, grouping, economy) with its key and fields. Every command opens a kind. | `FUNC <GO>` |
+| <a id="term-mnemonic"></a>**Mnemonic** | The short word that opens a kind (TRD, CPTY, grouping): type it with an id and press Enter. | `FUNC <GO>` |
 | <a id="term-fundamental-data"></a>**Fundamental data** | Data as its owner delivers it (trades, counterparties, curves, GLEIF records). Drishti keeps it as it is and computes everything else from it. | `TRD 1000001 <GO>` |
-| <a id="term-computed-data"></a>**Computed data** | Figures Drishti works out from fundamental data when asked (VaR, exposure, ownership groups, correlations), never stored, so they never drift from their inputs. | `VRES BANK <GO>` |
+| <a id="term-computed-data"></a>**Computed data** | Figures Drishti works out from fundamental data when asked (risk measure, exposure, ownership groups, correlations), never stored, so they never drift from their inputs. | `MEASURE BANK <GO>` |
 | <a id="term-input-data"></a>**Input data** | Large data an upstream engine delivers for Drishti to compute with: P&L vectors, exposure paths, scenario sets, hierarchies. | `XRUN XR-2026-10-26-01 <GO>` |
-| <a id="term-data-contract"></a>**Data contract** | The written agreement for one kind: its grain, key, every field with type and meaning, links, where it is stored and how often it comes. | `drishti.py contract show netting-set` |
+| <a id="term-data-contract"></a>**Data contract** | The written agreement for one kind: its grain, key, every field with type and meaning, links, where it is stored and how often it comes. | `drishti.py contract show grouping` |
 | <a id="term-business-date"></a>**Business date** | The day the data describes. Every fundamental row is kept per business date; the top bar's date picks which one you read. |  |
-| <a id="term-grain"></a>**Grain** | What one row means: one netting set per business date, one trade's path values at one grid date. | `drishti.py contract show netting-set` |
+| <a id="term-grain"></a>**Grain** | What one row means: one grouping per business date, one trade's path values at one grid date. | `drishti.py contract show grouping` |
 | <a id="term-link"></a>**Link** | A field that holds another kind's id (a trade's COUNTERPARTY): click it to open that record. Links make the data a graph. | `CPTY CP-ALDERSHOT <GO>` |
 | <a id="term-lake"></a>**Lake** | The Delta tables a pack's connector reads, partitioned by business date. drishti.py lake demo builds them from the committed test data. | `drishti.py lake demo` |
 | <a id="term-connector"></a>**Connector** | What reads a kind from where it lives (Delta, Postgres, a REST API, a feed). Several connectors may serve one kind. |  |
@@ -471,6 +471,6 @@ internal use only. The External data page says which is which.
 - [Data contracts](../contracts/README.md): the rules every contract shares, and [every command's contract](../contracts/packs/README.md).
 - [The command catalog](../guides/COMMAND_CATALOG.md): every command with its class.
 - [Data loads](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed) and [connectors](../guides/DATA_GUIDE.md#8-connectors).
-- [Risk](risk.md): [market risk](risk.md#1-market-risk), [counterparty credit risk](risk.md#2-counterparty-credit-risk) and
-  [trades and products](risk.md#3-trades-and-products), what this data feeds; [Economies](world.md#2-economies), where a counterparty's
+- Risk: market risk, counterparty credit risk and
+  trades and products, what this data feeds; [Economies](world.md#2-economies), where a counterparty's
   country leads.

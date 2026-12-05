@@ -475,7 +475,7 @@ columns:
   MTM:      { type: decimal, format: signed0 }
 ```
 
-The rows are the `market-risk` pack's **trade valuations** (`risk-store` is its Delta connector, the table `risk/trade-valuation` that
+The rows are the `markets-pack` pack's **trade valuations** (`risk-store` is its Delta connector, the table `risk/trade-valuation` that
 `lake demo` built): one row per trade and business date with its desk, currency, notional and MTM, in the names the data has (`TRADE_ID`, `DESK`, ...).
 The words are the ones of a scheduled report ([Part E](#part-e--scheduled-searches-and-subscriptions)): `daily 06:00`, `weekdays 07:00`, `business-days 06:30` (skips holidays of the
 server's calendar), `hourly`, `cron ...`, or `after-load`. `refresh: { on-load: true }` (what the wizard writes for *when new data loads*) rebuilds only
@@ -948,8 +948,8 @@ BI reports.
 
 ### Step 38 · Start from a search
 
-Run a search that finds what you want to see every day: the trades whose valuation lost more than 200 million. Valuations are their own kind, [`trade-valuation`](../../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation))
-(mnemonic `TVAL`, one per trade per day, from the market-risk pack); the trade itself carries no MTM. Type:
+Run a search that finds what you want to see every day: the trades whose valuation lost more than 200 million. Valuations are their own kind, `trade-valuation` (contract)
+(mnemonic `TVAL`, one per trade per day, from the markets-pack pack); the trade itself carries no MTM. Type:
 
 ```text
 TVAL where MTM < -200m order by MTM

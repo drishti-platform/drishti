@@ -31,7 +31,7 @@ Three processes on free ports, from the repository root, with the libraries of t
 ```bash
 python3 tools/drishti.py build all        # jar and modules (Windows: py -3.13 tools\drishti.py build all)
 mkdir -p /tmp/drishti-elements && cd /tmp/drishti-elements
-DRISHTI_PACKS=trading,counterparty-risk,market-risk DRISHTI_PACKS_DIR=<repo>/config/packs DRISHTI_SECURITY_ENABLED=true \
+DRISHTI_PACKS=trading,counterparties-pack,markets-pack DRISHTI_PACKS_DIR=<repo>/config/packs DRISHTI_SECURITY_ENABLED=true \
 DRISHTI_TOKEN_SECRET=poc-scratch-secret-0123456789abcdef0123 DRISHTI_EMBED_ENABLED=true \
 DRISHTI_PUBLIC_URL=http://127.0.0.1:18969 DRISHTI_CONSOLE_URL=http://127.0.0.1:17969 \
   java -jar <repo>/lib/drishti-server-*-exec.jar --server.port=18969 --drishti.security.registered-users-only=false &

@@ -156,7 +156,7 @@ settings:
   layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
 ```
 
-Ready-made files for the six banking domains: `config/connectors.examples/redis/`. Load data with
+Ready-made files for the six domain domains: `config/connectors.examples/redis/`. Load data with
 `python3.13 tools/drishti.py data load --store redis redis://localhost:6379` (add `--trades N --days D`, `--ttl-days N`, `--merge` to add to a day, `--publish` to
 announce changes to open views; [Loading](#loading) has every option).
 
@@ -229,7 +229,7 @@ the pack's template wholesale, so it repeats the promoted layout the pack declar
 
 ## Loading
 
-`python3.13 tools/drishti.py data load --store redis` loads the banking packs' sample data (`tools/packgen/banking/make_data.py`), and optionally a large generated
+`python3.13 tools/drishti.py data load --store redis` loads the domain packs' sample data (`tools/packgen/<domain>/make_data.py`), and optionally a large generated
 book, through `RedisLoader` (in the plugin):
 
 
@@ -354,7 +354,7 @@ Redis intraday.
 plugin: delta
 kinds: [trade]
 settings:
-  root: s3a://risk-lake/banking
+  root: s3a://risk-lake/domain
   domain: trading
   lookback-days: 10
   layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
@@ -373,7 +373,7 @@ input (load a long history a day per run); a dictionary is per kind, so a kind w
 ## Measured results
 
 A developer workstation (24 cores), one Redis 8.2 in Docker (`maxmemory 11gb`, no persistence), 1,000,000 trades a day over two
-business days plus the banking samples (3,018,045 keys, `used_memory` 2.06 GB), a Drishti server with `-Xmx8g`, times over HTTP:
+business days plus the domain samples (3,018,045 keys, `used_memory` 2.06 GB), a Drishti server with `-Xmx8g`, times over HTTP:
 
 | Question | Time |
 |---|---|
@@ -387,7 +387,7 @@ business days plus the banking samples (3,018,045 keys, `used_memory` 2.06 GB), 
 | a search on a currency and a number (13,523 matches), first / again | 257 ms / 201 ms |
 | a search on one portfolio (70,649 matches), first / again | 244 ms / 130 ms |
 | pick list, first / again | 116 ms / 89 ms |
-| desk P&L / impact of a netting set (143,842 trades) | 14 ms / 248 ms |
+| desk P&L / impact of a grouping (143,842 trades) | 14 ms / 248 ms |
 | a search on another business day, first after a restart / again | 305 ms / 112 ms |
 | server heap in use | 0.97 GB after start, 1.46 GB after the measurements |
 
@@ -477,7 +477,7 @@ A quick start from nothing (use a free host port if a Redis of yours already lis
 docker run -d --name redis -m 2g -p 6379:6379 redis:8 --maxmemory 1gb
 python3.13 tools/drishti.py data load --store redis redis://localhost:6379                         # the samples, 10 business days
 python3.13 tools/drishti.py data load --store redis redis://localhost:6379 --trades 10000          # and 10,000 trades a day for 3 days
-cp config/connectors.examples/redis/*.yaml config/connectors/      # the banking domains on Redis
+cp config/connectors.examples/redis/*.yaml config/connectors/      # the domain domains on Redis
 ```
 
 ## Troubleshooting

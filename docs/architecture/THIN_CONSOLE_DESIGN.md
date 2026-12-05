@@ -91,7 +91,7 @@ format. *Server API today*: **yes** = the console could ask now; **part** = the 
 | `core/distribution.py` (398) | reads `config/distributions/drishti.<name>.yaml` and `kernel.yaml`, the module manifests and every pack's commands; compiles the visibility filter, the brand layer and the feature presets | `packs/distribution/Distributions`, `ModuleManifests` | everything visible; Admin → Distributions (`routes/admin_routes.py` 966–984 lists the files itself) | **H** ("the kernel reads the same files the same way" is a promise, not a mechanism) | **part**: the name (`edition` of `GET /public/about`) and the module list; the compiled result is not served |
 | `core/edition.py` (557) | `Edition`: every "is this shown?" answer (words, kinds, menus, Admin pages, Help, cards, features); `Editions`: reads lens files `config/lenses/<module>/<lens>.yaml`, maps features to console settings from `kernel.yaml` | `packs/edition/Edition`, `Editions`, `server/edition/EditionCommands`, `registry/Lens` | the gate of every page (`core/edition_gate.py`), menus, Help, search, command line | **H** | **part**: lens names in about; chips and cards in the person's answer; the lens files and the filter are read here |
 | `core/modules.py` (477) | per person: asks the server (`GET /api/v1/modules`), good. Per word and path: **which module owns a word, a page or a static file**, from the console's own `plugins/<module>/plugin.yaml` | `AccessRegistry`, the module manifest | command line refusals, page gate, static gate, Elements loader | **M** (ownership is declared twice: manifest and `plugin.yaml`) | **part** |
-| `core/engines.py` (207) + `config/engines.yaml` + `plugins/banking/engines.yaml` | what runs: asked (`engines` of about), good. What each engine brings (words, pages, menus, Help, tiles, `opens:` rules): **a copy of the server's catalogue "byte for byte"** | `server/engines/EngineCatalogue` (`engines/catalogue.yaml`), the module's `META-INF/drishti/engines.yaml`, `EngineCluster` | menus, command line, Help, Home tiles, page gate | **M** (two files held equal by a test) | **part** (availability yes; the catalogue only to administrators) |
+| `core/engines.py` (207) + `config/engines.yaml` + `plugins/<domain>/engines.yaml` | what runs: asked (`engines` of about), good. What each engine brings (words, pages, menus, Help, tiles, `opens:` rules): **a copy of the server's catalogue "byte for byte"** | `server/engines/EngineCatalogue` (`engines/catalogue.yaml`), the module's `META-INF/drishti/engines.yaml`, `EngineCluster` | menus, command line, Help, Home tiles, page gate | **M** (two files held equal by a test) | **part** (availability yes; the catalogue only to administrators) |
 | `core/menus.py` (523) | the sitemap's `requires:` words; `_person_opens`: **evaluates an engine's `opens:` rules** (`role:<name>`, `pack:<name>`, administrator) for the person; merges the modules' menus from their manifests through the resolver; `module_active` (in the distribution, installed, loaded, on for the person) | the function switches (`server/switches/FunctionsController`), `AccessRegistry`, `EngineCatalogue` | top bar, Admin tabs, BI rail, footer, type-ahead, command line | **H** (an access rule evaluated outside the server) | **part** (`GET /api/v1/functions`, `GET /api/v1/modules`) |
 | `core/under_construction.py` (76) | reads `config/under-construction.yaml`, "the file the server reads" | `rachana/UnderConstruction` | menus, Help | **M** | **no** |
 | `core/module_parts.py` (423) | hosted console parts: from the server's registry and bundles, good; **also** the modules "the product ships beside the console" from the manifests folder | `ModuleManifests`, the module deploy service | module pages, menus, Help | **M** (the second source) | **yes** (`GET /public/modules/console` and its bundle) |
@@ -124,8 +124,8 @@ then compute:
 
 | Console file (lines) | What it computes | Where it belongs | Risk | Server API today |
 |---|---|---|---|---|
-| `plugins/banking/trading_landing.py` (907) | who "my" is; the Trader desk's and Desk head's figures | the trading module's API | **M** | **no** (the inputs are served, the figures are not) Deleted in step S8a. |
-| `plugins/banking/market_landing.py` (499) | the Market desk's tiles, curves and biggest moves; the Quality landing's checks | the market-data module's API | **M** | **no** Deleted in step S8a. |
+| `plugins/<domain>/trading_landing.py` (907) | who "my" is; the Trader desk's and Desk head's figures | the trading module's API | **M** | **no** (the inputs are served, the figures are not) Deleted in step S8a. |
+| `plugins/<domain>/market_landing.py` (499) | the Market desk's tiles, curves and biggest moves; the Quality landing's checks | the market-data module's API | **M** | **no** Deleted in step S8a. |
 | `core/facts.py`, `core/facts_expr.py` (gone) | Home's fact of the day: an expression language over the server's answers | the kernel's `FactService` on Rachana-EL; the console draws `GET /api/v1/homes/facts` (`core/fact_view.py`) | **L** | **yes** |
 | `core/half_up.py` (38) | half-up rounding "as the server's `FormatSpec` rounds" | stays, for drawing only (bar widths, shares); a number shown as a number is the server's formatted text | **L** | not needed |
 
@@ -207,14 +207,14 @@ distribution:
     words-off: [GENE, ...]   kinds-off: [...]   menus: {top: [...]}   admin-pages-off: [...]   help-off: [...]   cards-off: [...]
   lenses: {default: risk, offered: [risk, market]}
 lenses:                                              # each lens file as the server read it: arrangement only
-  risk: {title, description, home, menus: {...}, chips: [...], cards: [...], needs: [banking]}
+  risk: {title, description, home, menus: {...}, chips: [...], cards: [...], needs: [domain]}
 modules:                                             # every module the registry knows, in requirement order
-  - {id: banking, title, version, domain, state: loaded | off | removed, reason, requires: [...],
+  - {id: domain, title, version, domain, state: loaded | off | removed, reason, requires: [...],
      words: [VAR, "PLAY VAR", ...], paths: ["/var", ...], statics: ["js/drishti_var-*"], menus: [...],
      console-part: {version: "2.9.11", digest: "…"}}  # the bundle to host (GET /public/modules/console/{id}/{version})
 engines:                                             # the catalogue and what runs, together
-  - {id: var, title, module: banking, here: true, cluster: true, words: [...], paths: [...], api: [...], menus: [...], help: [...], tiles: [...],
-     refusal: "VaR runs on no server of this cluster (DRS-1020)"}
+  - {id: var, title, module: domain, here: true, cluster: true, words: [...], paths: [...], api: [...], menus: [...], help: [...], tiles: [...],
+     refusal: "risk measure runs on no server of this cluster (DRS-1020)"}
 commands:                                            # every command word of the installation and what it needs
   USEQ: {pack: us-equities, module: market-data, loaded: false}
   TRD:  {pack: trading, module: trading, loaded: true}
@@ -246,9 +246,9 @@ packs:                               # assigned to the person; active says which
      examples: [...], monitors: {...}, alerts: [...], python: {enabled, snippets}, console: {digest: "…"}}
 modules-off: {sample: "not licensed for you"}
 functions:                           # by word: absent = may use
-  VAR:  {state: refused, say: "VaR opens to the roles risk and trader."}
-  EXP:  {state: needs-data, say: "EXP needs data: exposure-path is not bound.", title: "Exposure"}
-engines-opened: [var, frtb-sa]       # the catalogue's opens: rules, evaluated for this person by the server
+  VAR:  {state: refused, say: "risk measure opens to the roles risk and trader."}
+  EXP:  {state: needs-data, say: "EXP needs data: profile-path is not bound.", title: "Exposure"}
+engines-opened: [var, regulatory capital-sa]       # the catalogue's opens: rules, evaluated for this person by the server
 admin-pages: [users, packs, connectors, ...]   # the Admin pages this person's roles open
 grants: [layout, design, export, ...]          # what the pages ask as "may this person …"
 ```
@@ -376,13 +376,13 @@ the line counts of section 2 (Python removed, Java added including tests), in bu
 | **S0** | **Foundations and the proof.** `stamps` in about; the bootstrap builder with `distribution`, `modules`, `engines` first; the console's `ServerFacts` store (per app and server, swapped whole) fed by the watch; **the detached-console test**: the console started on a copy that holds `drishti-console/` only (no `config/`, `modules/`, `docs/contracts`, `tools/`), every browser test tagged core run against it. It fails at first and lists every remaining reader: that list is the checklist of S1 to S6 | about 600 lines | nothing yet | 3 d | the answer's shape changes later: versioned by `version` in the document, additive only |
 | **S1** | **Packs.** `me/console` with `packs`; the pack `console` answer and files; `commands` in the bootstrap. The console's pack list, examples, workspaces, Help guides, facts and README come from the server | about 700 lines | `Packs._load`, `_read`, `_signature`, `fallback`; `Editions.default_packs`; `menus._pack_command_on`; every `core.resolution` import in `core/` and `routes/`; the `dir` field of the packs answer; `packs.enabled` on the console | 4 d | Help guides with pictures: the allow-list must cover relative images (a test walks every shipped guide) |
 | **S2** | **Distribution, lenses, modules.** The compiled filter, the brand, `console-settings`, the lenses and each module's words, paths, statics and menus in the bootstrap | about 500 lines (the compile exists in `Distributions`; this serialises it) | `core/distribution.py` whole (398); the file half of `core/edition.py` (about 250 of 557: `Editions.load`, `mapping`, `_use_distribution`; `Edition` becomes a view over the filter's sets); `core/house.py`'s folder read; the `words`, `paths`, `statics`, `engines` of `plugin.yaml`; the shipped-beside half of `core/module_parts.py`; `distributions_dir`, `module_manifests_dir`, `lens.dir`, `modules.*` console settings; a console's own `--distribution` (open question Q3) | 5 d | a console that today runs its own distribution over a Drishti All server loses that until Q3 is decided (`lens.dir` removed) |
-| **S3** | **Engines and under-construction.** The catalogue and the registry in the bootstrap | about 150 lines | `drishti-console/config/engines.yaml`, `plugins/banking/engines.yaml`, the equality test that holds them to the server's; `core/under_construction.py`'s file read; about 100 lines of `core/engines.py` | 2 d | low |
+| **S3** | **Engines and under-construction.** The catalogue and the registry in the bootstrap | about 150 lines | `drishti-console/config/engines.yaml`, `plugins/<domain>/engines.yaml`, the equality test that holds them to the server's; `core/under_construction.py`'s file read; about 100 lines of `core/engines.py` | 2 d | low |
 | **S4** | **The person's decisions.** `functions`, `engines-opened`, `admin-pages`, `grants` in `me/console` | about 500 lines (the rules exist on the server for enforcement; this exposes their results) | `menus._person_opens`, `engine_opened`, `module_active`'s logic; the role literals in the 33 files (each becomes a `grants` or `admin-pages` lookup); `core/modules.py` `Me` folds into the person's answer | 5 d | a page hidden that a role may open, or the reverse: the test compares, for five demo roles, every menu item drawn with the server's own `403`/`200` for its page |
 | | **Drill A** (S0 to S4): the console decides nothing about packs, modules, distributions, engines or access | | | | |
 | **S5** | **Tools off the twin.** `resolve --json`; `tools/resolved.py`; the 43 files move to it | about 300 lines (a command over `ConfigResolution`, the JSON writer shared with 3.5) | `core/resolution.py` whole (1,276); `drishti-console/tests/test_resolution.py`; the Python half of `tools/test_config_readers_guard.py` (it becomes: no Python file but `tools/resolved.py` reads a pack, module, connector, bindings or rules folder); `pack-resolution/cases.yaml` and `connector-layers/cases.yaml` stop being shared fixtures and stay as the Java resolver's own tests; `schemakit` moves to `tools/` | 5 d | generators' speed (the cache) and a checkout with no jar (Q2) (deleted) |
 | **S6** | **Settings and limits.** `limits` in the bootstrap; Help → Configuration and Admin → Configuration ask the server | about 200 lines | the "where set" rule of `core/settings_page.py`; the console's copies of the builder, controls and form limits; `core/hostrule.py` (132) and its use in `core/cluster.py` (the server's member list is already checked by the server's rule) | 3 d | low |
 | **S7** | **The AI layer.** The console calls the server only | none (exists) | `core/ai/` but the `server` provider and the thin gateway (about 4,400 of 4,678); `core/retry.py` (243); `config/ai`, `config/mcp` reading on the console; `test_ai_layer.py`, `test_ai_proxy.py`, `test_ai_tls.py`, `test_llm_providers.py`, `test_llm_contract.py`, `test_retry.py` (their server twins stay) | 2 d | a site that configured a provider only on the console must move the file to the server (the same format): said in the release notes and on Health (open question Q4) |
-| **S8** | **Jobs on the server.** The lake build, lake maintenance and pack design job APIs (3.7); the landing answers of trading and market data | about 1,500 lines, the largest step | `core/lakes.py`, `core/lake_maint.py`, `core/packdesigner.py`'s subprocess half, `plugins/banking/trading_landing.py`, `market_landing.py` (about 2,600) | 8 d | it touches loading and module APIs; it may move to the release after i5 without blocking the rest (open question Q7) (`trading_landing.py`, `market_landing.py` deleted in S8a) |
+| **S8** | **Jobs on the server.** The lake build, lake maintenance and pack design job APIs (3.7); the landing answers of trading and market data | about 1,500 lines, the largest step | `core/lakes.py`, `core/lake_maint.py`, `core/packdesigner.py`'s subprocess half, `plugins/<domain>/trading_landing.py`, `market_landing.py` (about 2,600) | 8 d | it touches loading and module APIs; it may move to the release after i5 without blocking the rest (open question Q7) (`trading_landing.py`, `market_landing.py` deleted in S8a) |
 | | **Drill B** (S5 to S8, the performance gates of 3.8, the release) | | | | |
 
 Total: about 37 builder-days; with three builders on independent steps (S1 with S3; S2 then S4; S5 beside them from the start),
@@ -394,8 +394,8 @@ about three weeks to Drill A and two more to Drill B.
 |---|---|---|
 | **S0** | `stamps` on `/public/about` (`installation`, `resolution`, `modules`, `engines`, `packs`); `ConsoleAnswers` and `GET /api/v1/console/bootstrap` with `distribution` (id, about, lenses), `modules`, `engines`; the console's `ServerFacts` (`core/server_facts.py`) fed by the watch, with `If-None-Match`, the last answer kept and said while the server is away; the detached-console test (`test_detached_console_browser.py`, `detached_console.py`: a copy of `drishti-console/` alone, an audit hook in every process) walking the sitemap; the server's version, product and notice shown from `/public/about`, the console's build a diagnostic on Health | the push of the stamps (Drill B, Q8); never-backwards across cluster nodes (a cluster-wide configuration version in the bootstrap); `settings` stamp (S6); the waiting page before the first answer; the "core" browser tests run against the detached console beyond the sitemap walk; recorded `bootstrap.json` / `me-console.json` written by a Java test |
 | **S1** | `GET /api/v1/me/console` with `person` and `packs`; `GET /api/v1/packs/{pack}/console` and `/console/files/**` (allow-list: the guides and the pictures they show); `commands` in the bootstrap; `core/packs.py` asks them (no folder, no fallback, guides kept by SHA-256 in the console's temp folder); facts, README sources (DATAMAP) and README links from the answers; `menus._pack_command_on` a lookup; `Editions.default_packs`, `Packs._load`, `_read`, `_signature`, `fallback`, the `dir` of the packs answer and the console's `packs.enabled` deleted, with the `DRISHTI_PACKS` that `bin/start-console`, the compose console and the ECS task definitions set for it (`core/resolution.py` still reads `DRISHTI_PACKS` for the tools until S5); an older server is said on every page and on Health, and the rolling upgrade runs the consoles last | the `core.resolution` imports of `distribution.py`, `edition.py`, `house.py`, `menus.py` (module menus) and `module_parts.py` read modules and distributions, not packs: they go with S2 (`test_thin_console_guard.py` lists them and only lets the list shrink); `lens` in the person's answer (S4 with the rest of the person's decisions); the pack designer's install folder moves with the job (S8) |
-| **S2** | the bootstrap's `distribution` compiled by the server (`ConsoleDistribution`: filter, brand, `settings` layers and presets, `feature-keys`, lenses with their arrangement, `help-title`) and each module's `title`, `console-menus`, `domain-label`; `?distribution=` for a console's own distribution (Q3); `GET /api/v1/admin/distributions` for Admin -> White label; the shipped folder modules with a console part listed and handed over by `/public/modules/console`; `core/distribution.py` deleted, `Editions` a view over the answer (`follow`), house, menus, known commands, module parts from the answers; `distributions_dir`, `module_manifests_dir`, `lens.dir` removed; recorded answers in `drishti-console/tests/answers/` written by `ConsoleAnswersRecordTest` | the `words`, `paths`, `statics` and `engines` of the console's own `plugin.yaml` stay: they describe the console's own banking code (its routes and statics), not the server's module; the `engines` list goes with S3 |
-| **S3** | the bootstrap's `engines` with the catalogue's screen lists and `opens` (`EngineCluster.console`), its `under-construction` items; `core/engines.py` and `core/under_construction.py` read them from the answer; both console catalogue copies, the byte-equality checks and `under_construction.file` deleted | the `engines:` list of the console's `plugin.yaml` stays (which engines the console's own banking code serves) |
+| **S2** | the bootstrap's `distribution` compiled by the server (`ConsoleDistribution`: filter, brand, `settings` layers and presets, `feature-keys`, lenses with their arrangement, `help-title`) and each module's `title`, `console-menus`, `domain-label`; `?distribution=` for a console's own distribution (Q3); `GET /api/v1/admin/distributions` for Admin -> White label; the shipped folder modules with a console part listed and handed over by `/public/modules/console`; `core/distribution.py` deleted, `Editions` a view over the answer (`follow`), house, menus, known commands, module parts from the answers; `distributions_dir`, `module_manifests_dir`, `lens.dir` removed; recorded answers in `drishti-console/tests/answers/` written by `ConsoleAnswersRecordTest` | the `words`, `paths`, `statics` and `engines` of the console's own `plugin.yaml` stay: they describe the console's own domain code (its routes and statics), not the server's module; the `engines` list goes with S3 |
+| **S3** | the bootstrap's `engines` with the catalogue's screen lists and `opens` (`EngineCluster.console`), its `under-construction` items; `core/engines.py` and `core/under_construction.py` read them from the answer; both console catalogue copies, the byte-equality checks and `under_construction.file` deleted | the `engines:` list of the console's `plugin.yaml` stays (which engines the console's own domain code serves) |
 | **S4** | `me/console` with `engines-opened`, `grants` and the person's `modules` (folded in); the session answer's `admin`; `Identity.is_admin` is the server's decision; `menus.engine_opened` a lookup; `menus._person_opens` and `core/modules.py` `Me` deleted | `admin-pages` is served (the one list of Admin page ids is the server's; the console's `ADMIN_PAGES` deleted); the module words and engines come from the installation answer's modules (the console's `plugin.yaml` keeps only its own routers, paths and statics); the menus-against-enforcement test (5.2) is not written; `lens` in the person's answer stays the console's per-person setting |
 | **S7** | `core/ai/` and `core/retry.py` deleted whole (the `server` provider too: `POST /api/ai/chat` passes the call to the server directly); Admin -> AI shows the server's layer, Test connection and Retry now ask the server; the console's `ai.*`, `mcp.*`, `retry.*` settings and the six Python test files deleted | the Health line naming a console provider file a site still keeps (Q4's "said on Health") |
 | **S6** | `limits` in the bootstrap: `builder` (`core/builder.py` `Limits.of`), `controls` (`core/controls.py` `of`), `form` (`core/forms.py` `limits`); the console's `builder.max_*` settings and its number copies deleted. Admin -> Configuration shows the server's values as masked by the server and asks `POST /api/v1/admin/settings/secret-keys` for the console's own keys; `is_secret` deleted. `core/hostrule.py` deleted: its rule moved into `tools/hostaddr.py` (the tools'); `core/cluster.py` takes the server's member list as the server checked it; the relay's advertised address is refused only for a loopback, wildcard or link-local literal | the `settings` stamp; a removed console key still set named on Health. Built since: Help's documents ship with the console (4.1; `<install>/docs` and the root documents, as the console images copy them, held by `test_console_ships_its_help.py`), Help -> Configuration among them, and the detached-console test ships them with its copy |
@@ -517,10 +517,10 @@ lineage columns in A's lists.
 
 Mock-up: [e2-approvals.html](mockups/shared-screens/e2-approvals.html), option **A**, with **B**'s *due soon* items pinned at the top.
 
-- **One inbox** of everything waiting for me, of any kind: Sutras, tables and models, reports, trade corrections, pivot functions, VaR and
+- **One inbox** of everything waiting for me, of any kind: Sutras, tables and models, reports, trade corrections, pivot functions, risk measure and
   exposure sign-offs, users and roles, API keys, captures. Filters: Data · Screens · Risk · Access; *Mine sent* and *Done*.
 - **Due soon** (a sign-off with a deadline) pinned on top.
-- The chosen item shows **what changes** (a diff, with the maker's reason), **its effect if approved** (e.g. a scope's VaR and limit use
+- The chosen item shows **what changes** (a diff, with the maker's reason), **its effect if approved** (e.g. a scope's risk measure and limit use
   before and after, the reports that refresh) and **the rules** that allow me to decide.
 - Approve; reject with a reason; or **ask a question** (a thread on the item). The maker can never approve their own. Everything audited;
   a count on the top bar; the per-kind queues redirect here and are deleted.
@@ -530,7 +530,7 @@ Mock-up: [e2-approvals.html](mockups/shared-screens/e2-approvals.html), option *
 
 Mock-up: [e3-explain.html](mockups/shared-screens/e3-explain.html), option **A**, with **B** as its preview and **C** through a link.
 
-- Every computed number on every screen (VaR, ES, components, parametric VaR, exposure, FRTB-SA, SIMM, the cubes, Pivot cells, BI
+- Every computed number on every screen (risk measure, ES, components, parametric risk measure, exposure, standardised-capital method, margin model, the cubes, Pivot cells, BI
   measures) has one Explain.
 - **Preview** (hover, or `?`): a one-line card with the answer and links.
 - **Drawer** (click, or `E`) on the right, the page still visible, four tabs, the same everywhere: **Formula** (with the actual values),
@@ -545,14 +545,14 @@ Mock-up: [e3-explain.html](mockups/shared-screens/e3-explain.html), option **A**
 Mock-up: [e4-trader-home.html](mockups/shared-screens/e4-trader-home.html), option **A**, with **C**'s feed as a column and **B** one
 click from a book.
 
-- **Five headline figures**: today's P&L (live), VaR against its limit, the biggest risk, breaches (and near ones), approvals for me.
-- **My books**: live P&L, VaR and a limit-use bar each; a click opens the book position by position (P&L, sensitivities, VaR
+- **Five headline figures**: today's P&L (live), risk measure against its limit, the biggest risk, breaches (and near ones), approvals for me.
+- **My books**: live P&L, risk measure and a limit-use bar each; a click opens the book position by position (P&L, sensitivities, risk measure
   contribution).
 - **Markets I watch**, live; **what changed since this morning** (new and amended trades, market, with *Why it moved*); a **live feed**
   column (trades booked, market moves, limits approached, approvals waiting).
 - What a person sees follows their desk and role; every figure is computed on the server and ticks through the live hub, never in the
   browser; every number opens the Explain; the command line is always at the top. It is the Trading lens's home (configuration, not a
-  new product); a pre-deal *what if I add this trade* box joins it, drawn from the Java pre-deal service (built: `POST /api/v1/risk/exposure/predeal`, EXPOSURE_GUIDE.md section 18.9) when its screen is built on the Elements libraries.
+  new product); a pre-trade *what if I add this trade* box joins it, drawn from the Java pre-trade service (built: `POST /api/v1/risk/exposure/pre-trade`, EXPOSURE_GUIDE.md section 18.9) when its screen is built on the Elements libraries.
 
 ### 8.5 Build checklist
 
@@ -563,7 +563,7 @@ and deletes what it replaces.
 |---|---|---|---|
 | 1 | One Build home (rail, lists with lineage, first-visit tiles, one search) | Studio, BI Studio, the workbench, the pack tools' homes | ☑ (`/build`; BI Studio's own home `/bi` redirects to it, its four lists the home's For you strip) |
 | 2 | One Approvals queue (inbox, due soon, diff, effect, rules, questions) | the per-kind approval queues | ☑ (built: `/approvals`, `/api/v1/approvals`; the access kinds and the effect in risk numbers are under construction) |
-| 3 | One Explain (preview, drawer with four tabs, full page) | the five explain panels | ◐ built for VaR, ES, parametric, exposure, the MR cube's cells and the Pivot's Why did it move? card (`GET /api/v1/explain`, `drishti_explain.js`); BI measures and Sutra metrics in the under-construction registry (`explain-*`) |
+| 3 | One Explain (preview, drawer with four tabs, full page) | the five explain panels | ◐ built for risk measure, ES, parametric, exposure, the MR cube's cells and the Pivot's Why did it move? card (`GET /api/v1/explain`, `drishti_explain.js`); BI measures and Sutra metrics in the under-construction registry (`explain-*`) |
 | 4 | The trader home (headline figures, books, markets, what changed, feed) | the generic home for the Trading lens | ☐ |
 
 ### 8.6 Controls screens: run status and sign-off, the breach queue, number honesty
@@ -577,7 +577,7 @@ queue and the Explain drawer they use are in [the shared screens part](THIN_CONS
 
 Mock-up: [f1-run-signoff.html](mockups/controls/f1-run-signoff.html), option **A** for a day's run, **B** as the overview, **C** as a tab.
 
-- **A day's run** (VaR, exposure) as five steps: **inputs arrived → complete → checks → computed → signed off**, each green, amber or
+- **A day's run** (risk measure, exposure) as five steps: **inputs arrived → complete → checks → computed → signed off**, each green, amber or
   waiting. The checks are listed (positions not priced and their share of gross, a day-on-day move over its threshold with *Why it
   moved*, the backtest zone).
 - **The sign-off panel**: who prepared it, who signs, by when, the signer's comment, and what signing means: the figures and their capture
@@ -593,7 +593,7 @@ Mock-up: [f1-run-signoff.html](mockups/controls/f1-run-signoff.html), option **A
 Mock-up: [f2-breaches.html](mockups/controls/f2-breaches.html), option **A** as the risk-control screen, **B** in the Approvals inbox, **C**
 as a tab.
 
-- **One list** of open breaches and near-breaches (VaR limits and credit limits); the chosen one is a **case**: the figures with Explain
+- **One list** of open breaches and near-breaches (risk measure limits and credit limits); the chosen one is a **case**: the figures with Explain
   and *Why it moved*, the **escalation ladder** (who was told when, the next level and when it is reached), the actions taken, and how it
   may be resolved: back under the limit, an approved temporary increase (four eyes), or a waiver with a reason.
 - A breach escalated to a person appears at the top of **their Approvals inbox**.
@@ -623,7 +623,7 @@ Each item ships with a click test for every button, its guide section, its tutor
 
 | # | Screen | Replaces | Done |
 |---|---|---|---|
-| 1 | Run status and sign-off (the day's run, the grid, the timeline) for VaR and exposure | the capture pages' partial status | ☐ |
+| 1 | Run status and sign-off (the day's run, the grid, the timeline) for risk measure and exposure | the capture pages' partial status | ☐ |
 | 2 | One breach and escalation queue (cases, ladder, resolve, inbox, heat map) | the separate alert lists for limits | ☐ |
 | 3 | Number honesty (badges, dots, legend, the drawer's first line, export column, guard test) | unlabelled stored figures | ☐ |
 
@@ -682,7 +682,7 @@ Mock-up: [g3-models.html](mockups/editors/g3-models.html), option **A** as the e
   four questions are the *+ New model* steps.
 - **A measure's ?** opens its card: the formula, a plain explanation, a worked test value, and where it is used.
 - **Access** is a matrix of roles against rows, columns (masked or not) and editing.
-- Whether a total adds up is the engine's answer, never the author's: VaR, ES and ratios are computed per total.
+- Whether a total adds up is the engine's answer, never the author's: risk measure, ES and ratios are computed per total.
 
 #### 8.7.4 Python-driven tables and models
 
@@ -735,7 +735,7 @@ Mock-up: [g6-apikeys.html](mockups/editors/g6-apikeys.html); all three options.
   cancels, Ctrl+Z undoes; a select of the offered values, a checkbox that turns at once, and a formula cell that is drishti-inputs'
   one-line Rachana code editor completing from the editor's names and the functions (the grid's `code` editor). Each edit, paste or undo
   is one change of the document; a row's ?, Remove and the engine's "adds up?" are cells the editor draws.
-- **One entitlement service**: row rules and masks are enforced on the server for every reader (BI, Pivot, VaR, Flight, the API).
+- **One entitlement service**: row rules and masks are enforced on the server for every reader (BI, Pivot, risk measure, Flight, the API).
 - **Computed on the server**: previews, totals and Python runs happen on the server; the console only displays.
 - **Under construction**: an editor or a part of one that depends on unbuilt work is hidden or marked from the registry
   ([UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md)).
@@ -807,7 +807,7 @@ feature is off), and `register` for Drishti's own libraries (section 4), so a pa
 ### 9.4 Drishti's own libraries
 
 Two libraries stay in Drishti because they are clients of Drishti's server or belong to a module: **drishti-insight** (About and
-Explain, search, approvals, workbook export) and **drishti-risk** (the banking module's kinds and presets). The client renderer is not a
+Explain, search, approvals, workbook export) and **drishti-<app>** (the domain module's kinds and presets). The client renderer is not a
 library any more: every panel is Elements' painter (`drishti-views`) and Drishti's host part lives in the render folder (section 6).
 They live under `static/elements/drishti-{insight,risk}/`, listed in
 `static/elements/drishti_elements.json` (no version of their own: the pin), and import the eight through the vendored copy's entry files
@@ -819,7 +819,7 @@ python3 drishti-console/web/static/vendor/drishti-elements/<version>/tools/eleme
   --root drishti-console/web/static --manifest drishti-console/web/static/elements/drishti_elements.json --header config/license-header.txt
 ```
 
-Their Node tests are `drishti-console/tests/elements/*.test.mjs` (`test_elements_node.py`); a domain module's library (drishti-risk)
+Their Node tests are `drishti-console/tests/elements/*.test.mjs` (`test_elements_node.py`); a domain module's library (drishti-<app>)
 is tested the same way.
 
 ### 9.5 The two tables the server reads
@@ -872,8 +872,8 @@ the screen's tests and screenshots are unchanged or deliberately updated.
 6. **drishti-inputs**: controls, forms, pickers, the code and formula editors (Build, Studio, the editors, BI).
 7. **drishti-insight**: About and Explain, search, approvals, workbook export.
 8. **The client renderer**: every panel drawn by Elements' painter (`drishti-views`) behind the same entry.
-9. **drishti-risk**: the VaR explorer's and exposure explorer's charts, backtesting, the stress window, the scenario matrix, FRTB-SA,
-   SIMM and the MR lens; moved into the banking plugin.
+9. **drishti-<app>**: the risk measure explorer's and exposure explorer's charts, backtesting, the stress window, the scenario matrix, standardised-capital method,
+   Margin model and the MR lens; moved into the domain plugin.
 10. **The allow list empty**; the guard strict; the inventory regenerated into section 2.
 
 #### 9.10.1 The migration checklist
@@ -883,8 +883,8 @@ old code is gone and its tests run against the new DOM with the same assertions.
 
 | Screen or part | Moved onto | Status | Deleted | Numbers checked by |
 |---|---|---|---|---|
-| Pivot screen (`drishti_pivot.js`, `terminal/pivot.html`) | drishti-grid, `layout: 'wells'`, `clientAggregation: false`, `serverPivot` (/api/pivot/query, progressive, compare), Explain = provenance | **moved** | drishti-grid, the field list and zones, their CSS | `test_pivot_screen_browser.py`, `test_pivot_switches_browser.py`, `test_pivot_functions_browser.py`, `test_pivot_expand_browser.py` (grand totals per column against the sample), `test_pivot_grid_fmt.py` (`measureText`), a one-off old-against-new parity on the VaR demo |
-| MR cube (`MCUBE`) and CCR cube presets | the Pivot screen; the lens's sparklines and the switches' comments as `decorateCell`; live patches flashed by the grid | **moved** | the lens's and switches' writes into the old grid's cells | `test_mr_cube_browser.py` (every cell the VaR engine's scope VaR, a total never the sum of its rows) |
+| Pivot screen (`drishti_pivot.js`, `terminal/pivot.html`) | drishti-grid, `layout: 'wells'`, `clientAggregation: false`, `serverPivot` (/api/pivot/query, progressive, compare), Explain = provenance | **moved** | drishti-grid, the field list and zones, their CSS | `test_pivot_screen_browser.py`, `test_pivot_switches_browser.py`, `test_pivot_functions_browser.py`, `test_pivot_expand_browser.py` (grand totals per column against the sample), `test_pivot_grid_fmt.py` (`measureText`), a one-off old-against-new parity on the risk measure demo |
+| MR cube (`cube`) and counterparty exposure cube presets | the Pivot screen; the lens's sparklines and the switches' comments as `decorateCell`; live patches flashed by the grid | **moved** | the lens's and switches' writes into the old grid's cells | `test_mr_cube_browser.py` (every cell the risk measure engine's scope risk measure, a total never the sum of its rows) |
 | Pivot functions' cards (why, what-if, functions) | drishti-inputs `DatePicker` for the two dates; the results stay plain tables (no sort, filter or paging) | **moved** | the two text date fields | `test_pivot_functions_browser.py` |
 | Tree rows, the nested pivot (`drishti_tree-rows.js`) | drishti-grid pivot mode, `chrome: false`, the panel's own answer | **moved** | the call into the old grid | `test_tree_rows.py` (in Chromium), `test_render_behaviours_browser.py` |
 | Tree rows, the table with children (`table.tbl-tree`) | drishti-tree's table tree (`treeTables`: the tree grid on drishti-grid's tree data, the org chart for one chain) | **moved** | the console's toggles, filter and funnels on trees, drishti-grid's `tree` and `treeVisibility` | `test_tree_rows.py`, `tests/elements/tree-panel.test.mjs`, `test_colfilter_browser.py`, `test_render_library_browser.py`, `test_render_parity_browser.py` |
@@ -900,47 +900,47 @@ old code is gone and its tests run against the new DOM with the same assertions.
 The embed (the first Elements embed) loads drishti-core and drishti-grid with the console's scripts, and its view sheet carries the grid's style, so
 an embedded view or report draws the same grid.
 
-#### 9.10.2 The VaR and exposure family (step 9, 2.9.11.e): the migration checklist
+#### 9.10.2 The risk measure and exposure family (step 9, 2.9.11.e): the migration checklist
 
-Every table of the family is a `<drishti-grid>` made by drishti-risk's preset `riskGrid` (the `terminal` layout and density, the
-product owner's default for VaR screens; the grid's own command line, wells, toolbar and function keys off inside a screen that has
-its own; `clientAggregation: false`; VaR, ES, limits and exposures `additive: false`, never summed in the browser), every chart a
-`<drishti-chart>` made by `riskChart` (drishti-risk's kinds where one fits), the figures in words by `riskMoney`, `riskSigned`,
+Every table of the family is a `<drishti-grid>` made by drishti-<app>'s preset `riskGrid` (the `terminal` layout and density, the
+product owner's default for risk measure screens; the grid's own command line, wells, toolbar and function keys off inside a screen that has
+its own; `clientAggregation: false`; risk measure, ES, limits and exposures `additive: false`, never summed in the browser), every chart a
+`<drishti-chart>` made by `riskChart` (drishti-<app>'s kinds where one fits), the figures in words by `riskMoney`, `riskSigned`,
 `riskInt` and `riskPct` (one home; the texts the screens printed before, so no figure changed). What the libraries gained for it:
 drishti-grid (a column's `cellClass` and `cellRenderer`, a row's `getRowClass` and `getRowData`, `fitRows`, `chrome: false`,
 `pinnedTopRows` with `pinnedCellClicked`, a tree node's own row in its cell context), drishti-chart (the histogram of the server's
-bins), drishti-risk (the P&L distribution from the server's bins with its fitted normal; the presets).
+bins), drishti-<app> (the P&L distribution from the server's bins with its fitted normal; the presets).
 
 | Screen | Before (file, lines) | After | Tables → grids | Charts | Old code and CSS deleted |
 |---|---|---|---|---|---|
-| [x] VaR explorer (`VAR <scope>`) | `drishti_var-explorer.js` 1,343, `drishti_var-charts.js` 208, `drishti_var.css` 217 | explorer 1,326, charts deleted, CSS 168 | the scope tree (tree data: nodes, a book's positions and a position's trades asked when opened; the column widths kept per mode), the path, the scenario's contributors, the history, the contributions (Euler totals the server's, under the grid), the captures, a capture reopened, a comparison, the currencies | `risk.pnl-distribution` (the server's bins, VaR and ES), the worst 25 and the P&L by scenario date (bars, the VaR scenario and the tail toned, −VaR line), the history (P&L, −VaR, −ES, exceptions) | the SVG charts and their tip, the hand-built tables and the tree's rows |
-| [x] Parametric VaR (`PVAR`) | `drishti_var-parametric.js` 124, `drishti_var-parametric.css` 46 | 132, CSS 35 | the tree's Parametric and Gap columns (grid columns with the ?) | the fitted normal and its marker on the P&L distribution (the server's curve) | the tree cells, the SVG curve, tails and gap bracket (the gap is in its tile) |
+| [x] risk measure explorer (`VAR <scope>`) | `drishti_var-explorer.js` 1,343, `drishti_var-charts.js` 208, `drishti_var.css` 217 | explorer 1,326, charts deleted, CSS 168 | the scope tree (tree data: nodes, a book's positions and a position's trades asked when opened; the column widths kept per mode), the path, the scenario's contributors, the history, the contributions (Euler totals the server's, under the grid), the captures, a capture reopened, a comparison, the currencies | `risk.pnl-distribution` (the server's bins, risk measure and ES), the worst 25 and the P&L by scenario date (bars, the risk measure scenario and the tail toned, −risk measure line), the history (P&L, −risk measure, −ES, exceptions) | the SVG charts and their tip, the hand-built tables and the tree's rows |
+| [x] Parametric risk measure (`MEASURE`) | `drishti_var-parametric.js` 124, `drishti_var-parametric.css` 46 | 132, CSS 35 | the tree's Parametric and Gap columns (grid columns with the ?) | the fitted normal and its marker on the P&L distribution (the server's curve) | the tree cells, the SVG curve, tails and gap bracket (the gap is in its tile) |
 | [x] Basket sheet | `drishti_var-basket-sheet.js` 292, sheet CSS 22 lines | 186, 7 | one grid with cell editing: typing, Enter, Tab, Delete, undo; the paste with headings stays the sheet's; each cell toned by the server's check | — | the sheet's own table, editor, keys and windowing |
 | [x] Basket what-if | two tables in `drishti_var-basket.js` (831) | grids (807) | the what-if trades, before and after | — | `vb-table` |
-| [x] VaR Playground | `drishti_var-playground.js` 425, `drishti_var-playground.css` 118 | 405, CSS 111 | the workbook grid (the six header rows pinned, the label column pinned, 500 × 509 windowed), the Parametric tab's figures, positions and scenarios | — | the canvas, its windowing, keys and scroll code |
+| [x] risk measure Playground | `drishti_var-playground.js` 425, `drishti_var-playground.css` 118 | 405, CSS 111 | the workbook grid (the six header rows pinned, the label column pinned, 500 × 509 windowed), the Parametric tab's figures, positions and scenarios | — | the canvas, its windowing, keys and scroll code |
 | [x] Backtesting (`VAR <scope> BACKTEST`) | `drishti_var-backtesting.js` 235 | 181 | the zone counts, the bank and its desks (a desk redraws in place), the exceptions | `risk.backtest` with the server's zone, count and multiplier on the card (`spec.light`), both exception sets marked | the SVG chart |
-| [x] Regulatory screens (`VRES`, reports, statistics) | `drishti_var-reports.js` 283, `drishti_var-regulatory.css` 96 | 281, CSS 77 | the pilot pack (Generate in a cell), the report as filed (a cell opens its lineage; totals marked), the checks | — | the hand-built tables |
-| [x] Stress window | `drishti_stress-window.js` 281, CSS 69 | 225, CSS 52 | the candidates, by node, current against proposed, the proposals | an area of the windows' VaR with today's line, the candidates and the selected window; a click selects | the SVG chart |
-| [x] Scenario matrix (`SMAT`) | `drishti_scenario-matrix.js` 869, CSS 130 | 669, CSS 91 | the matrix (a column per date, the heat, V and E, the tail outline), each date's VaR, ES and base PV under it | line, scatter, area or bar with −VaR, base PV, the tail and the VaR scenario marked | about 400 lines of SVG and the virtualised table |
+| [x] Regulatory screens (`MEASURE`, reports, statistics) | `drishti_var-reports.js` 283, `drishti_var-regulatory.css` 96 | 281, CSS 77 | the pilot pack (Generate in a cell), the report as filed (a cell opens its lineage; totals marked), the checks | — | the hand-built tables |
+| [x] Stress window | `drishti_stress-window.js` 281, CSS 69 | 225, CSS 52 | the candidates, by node, current against proposed, the proposals | an area of the windows' risk measure with today's line, the candidates and the selected window; a click selects | the SVG chart |
+| [x] Scenario matrix (`matrix`) | `drishti_scenario-matrix.js` 869, CSS 130 | 669, CSS 91 | the matrix (a column per date, the heat, V and E, the tail outline), each date's risk measure, ES and base PV under it | line, scatter, area or bar with −risk measure, base PV, the tail and the risk measure scenario marked | about 400 lines of SVG and the virtualised table |
 | [x] MR lens and cube panes | `drishti_mr-lens.js` 384, CSS 99 | 392, CSS 86 | the components (the server's total row), the heat map, the ladder, the what-if | `risk.pnl-distribution` of the server's bins, a waterfall to the server's total | the string tables and SVG |
-| [x] Exposure explorer and counterparty screens (`EXP`) | `drishti_exposure-explorer.js` 985, `drishti_exposure-charts.js` 126, `drishti_exposure.css` 142 | 967, charts deleted, CSS 109 | all nine tables (netting sets with the server's peak PFE as their total, a row drills to its scope) | `risk.exposure-profile` (EE, PFE, the server's EEPE, the limit at the page's confidence, the peak; the uncollateralised EE and a netting set's 5/25/75/95% paths as more series) | the SVG profile and its legend |
-| [x] FRTB-SA | `drishti_frtb-sa.js` 250, CSS 52 | 269, CSS 44 | class by measure, scenarios, contributions, the bucket drill, compare, the playground's sensitivities (the formula bar follows the focus) | the capital stack as horizontal bars | the hand-built tables |
-| [x] SIMM | `drishti_simm.js` 242 | 241 | the netting sets, against the counterparty, the breakdown, compare, the sensitivities | — | the hand-built tables |
+| [x] Exposure explorer and counterparty screens (`EXP`) | `drishti_exposure-explorer.js` 985, `drishti_exposure-charts.js` 126, `drishti_exposure.css` 142 | 967, charts deleted, CSS 109 | all nine tables (groupings with the server's peak exposure profile as their total, a row drills to its scope) | `risk.exposure-profile` (EE, exposure profile, the server's EEPE, the limit at the page's confidence, the peak; the uncollateralised EE and a grouping's 5/25/75/95% paths as more series) | the SVG profile and its legend |
+| [x] standardised-capital method | `drishti_regulatory-capital-sa.js` 250, CSS 52 | 269, CSS 44 | class by measure, scenarios, contributions, the bucket drill, compare, the playground's sensitivities (the formula bar follows the focus) | the capital stack as horizontal bars | the hand-built tables |
+| [x] margin model | `drishti_margin-model.js` 242 | 241 | the groupings, against the counterparty, the breakdown, compare, the sensitivities | — | the hand-built tables |
 
-drishti-risk also gained `textColumn` and `moneyColumn` (the exposure, FRTB and SIMM columns), `more` series on the exposure profile, and
+drishti-<app> also gained `textColumn` and `moneyColumn` (the exposure, regulatory capital and margin model columns), `more` series on the exposure profile, and
 the shared page partials `terminal/_risk_elements.html` and `_risk_elements_css.html` load the libraries in order.
 
 **Before and after.** `tests/screen_figures.py` reads every table or grid of a screen as rows by heading, the tiles and the playground's
 cells, the same way before and after the move; `tests/test_var_family_figures_browser.py` (run only with `DRISHTI_FIGURES_OUT` or
-`DRISHTI_FIGURES_BASELINE`) captures sixteen screens and tabs on the market-risk demo data and compares them with a capture of the code
+`DRISHTI_FIGURES_BASELINE`) captures sixteen screens and tabs on the markets-pack demo data and compares them with a capture of the code
 before the move.
 
-**Pickers.** Every picker of the VaR family and the exposure screens is drishti-inputs' `Select` (`<drishti-select>`, section 8.2): the
-VaR explorer's reporting currency (its "More…" group), scenarios, horizon, VaR and ES confidence and hierarchy (a hierarchy skipped on the
+**Pickers.** Every picker of the risk measure family and the exposure screens is drishti-inputs' `Select` (`<drishti-select>`, section 8.2): the
+Risk measure explorer's reporting currency (its "More…" group), scenarios, horizon, risk measure and ES confidence and hierarchy (a hierarchy skipped on the
 date disabled with why), the basket sheet's saved baskets (asked when the list opens, searchable), the playground's horizon, confidences,
 currency and workbook size (a refused size disabled with its reason), the stress window's hierarchy and window, the period statistics'
-measure (a plain form: the hidden input), and the exposure explorer's pre-deal form (the netting set, the candidate, the method, whose
-figures). `terminal/_risk_elements.html` loads drishti-inputs. FRTB-SA's and SIMM's own choice selects (side, by, compare) and the
+measure (a plain form: the hidden input), and the exposure explorer's pre-trade form (the grouping, the candidate, the method, whose
+figures). `terminal/_risk_elements.html` loads drishti-inputs. Standardised-capital method's and margin model's own choice selects (side, by, compare) and the
 library's own two (a form's enum of more than three, the grid's select editor) are still native.
 
 ```bash
@@ -949,7 +949,7 @@ DRISHTI_FIGURES_BASELINE=data/figures/before python3 -m pytest -q drishti-consol
 ```
 
 **Open.** The exposure scope tree is still hand-built (not tree data yet); the scenario matrix's date headings lose their hover note (in the column
-description instead); the screens' scripts move into the banking plugin with the module platform (section 8).
+description instead); the screens' scripts move into the domain plugin with the module platform (section 8).
 
 #### 9.10.3 Every designer, editor and authoring tool on the kit (the standing rule: no bespoke UI)
 
@@ -974,7 +974,7 @@ table editor, `/build/tables?new=table`; "the model designer" in two notes means
 | Admin › Connectors, Drishti*net (`templates/admin/_connector_dialogs.html`, `net.html`) | | the YAML areas (→ `YamlPane`) |
 | Reader layout mode, arranging a screen, workspaces (`drishti_layout.js`, `drishti_screen-grid.js`, `drishti_workspace.js`) | | the pointer moves (→ `LayoutCanvas`, `trackPointer`) |
 | Forms, record forms, subscriptions (`drishti_form.js`, `drishti_record-forms.js`, `drishti_subscribe-when.js`), the table editor's fields, BI's Format pane, the Build inspector's structured options (`build/drishti_forms.js`) | `Form` (live, embedded, steps, named fields, hooks, custom widgets, time, date-and-time, money: 8.2, "The forms on Form"); the alert form (`drishti_alert-form.js`: the server's schema from `core/alert_form.py`, embedded in its POST form) | the record forms' cells (→ drishti-grid editing) |
-| Packs, lake files, lenses, editions, engines, settings (`drishti_pack-new.js`, `drishti_admin-*.js`) | a lake file's fields (drishti-grid editing); every Admin form (sixth pass below): Users, Roles, Access, Audit, Configuration, Connectors and the connector editor, Artifacts, Packs, a pack's page, Lakes and Lakes › Maintain (its row picks are drishti-grid's row selection), Drishti*net, Capacity, Health, Engines, Edits, Compute, Inbox, Caches, Collaboration, Data loads, Embedding, the uninstall dialogs, the banking module's Scopes (`Form`s from `core/admin_forms.py`, one machinery) | `drishti_pack-new.js`; `test_admin_forms_guard.py` holds `templates/admin/` at no raw `<input>`, `<select>` or `<textarea>` (allow-list empty) |
+| Packs, lake files, lenses, editions, engines, settings (`drishti_pack-new.js`, `drishti_admin-*.js`) | a lake file's fields (drishti-grid editing); every Admin form (sixth pass below): Users, Roles, Access, Audit, Configuration, Connectors and the connector editor, Artifacts, Packs, a pack's page, Lakes and Lakes › Maintain (its row picks are drishti-grid's row selection), Drishti*net, Capacity, Health, Engines, Edits, Compute, Inbox, Caches, Collaboration, Data loads, Embedding, the uninstall dialogs, the domain module's Scopes (`Form`s from `core/admin_forms.py`, one machinery) | `drishti_pack-new.js`; `test_admin_forms_guard.py` holds `templates/admin/` at no raw `<input>`, `<select>` or `<textarea>` (allow-list empty) |
 | Approvals' change views (`drishti_approvals.js`, `build/_diff.html`) | | the diffs (→ drishti-inputs' `CodeDiff`) |
 
 **Second pass (the allow-list from 19 to 3).** On drishti-core's `trackPointer` (now with pointer capture) or the kit's `DragHub`: the

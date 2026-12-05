@@ -27,7 +27,7 @@ About 25 minutes after the one-time build (a few minutes) and the demo lakes (ab
 
 You need a Linux, macOS or Windows machine with Java 21 or newer, Python 3.13 ([the minimum](../guides/OPERATIONS_GUIDE.md#21-prerequisites)) and git ([uv](https://docs.astral.sh/uv/) only when you build Drishti Lake's wheel from a git clone; the source zip and the wheel pack carry it). Nothing else: no database, no Docker. On Windows follow [OPERATIONS_GUIDE.md (Windows)](../guides/OPERATIONS_GUIDE.md#4-drishti-on-windows) for the same steps in PowerShell, and write every `python3 tools/drishti.py ...` below as `py -3.13 tools\drishti.py ...`.
 
-These tutorials run on the **quick-start environment** of [data/testdata/README.md](../../data/testdata/README.md): the seven packs (`core`, `market-data`, `trading`, `counterparty-risk`, `market-risk`, `world-economy`, `news-and-markets`) reading the **demo lakes**, sixty business days of production-shaped test data (5,000 trades from each of three booking systems, ENDUR, CALYPSO and MUREX, and everything the packs need around them). Every field name is UPPER_SNAKE (`TRADE_ID`, `COUNTERPARTY`, `QUANTITY`), as in production. The banking data is synthetic; the world data and its licences are in [WORLD_DATA_GUIDE.md](../guides/WORLD_DATA_GUIDE.md).
+These tutorials run on the **quick-start environment** of [data/testdata/README.md](../../data/testdata/README.md): the seven packs (`core`, `market-data`, `trading`, `counterparties-pack`, `markets-pack`, `world-economy`, `news-and-markets`) reading the **demo lakes**, sixty business days of production-shaped test data (5,000 trades from each of three booking systems, ENDUR, CALYPSO and MUREX, and everything the packs need around them). Every field name is UPPER_SNAKE (`TRADE_ID`, `COUNTERPARTY`, `QUANTITY`), as in production. The domain data is synthetic; the world data and its licences are in [WORLD_DATA_GUIDE.md](../guides/WORLD_DATA_GUIDE.md).
 
 In these tutorials `<GO>` means "press Enter", commands are run from the repository root (the folder called `drishti`), and the server and the console are the two programs of [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine): the **server** reads the data (port 18480), the **console** is the web pages you open (port 17480).
 
@@ -143,7 +143,7 @@ under **My account** before you ever put real data in; tutorials here leave it s
 ![Your Home: the command line and the menus in the top bar, the key figures of your role and the panels below them](img/t01/02-home.jpg)
 
 You should see, from left to right in the top bar: the **command line** (the rounded box, `> TRD MX-20000001, CPTY ...` is its hint), the **business date** box, the menu icons
-(**Views**, then Risk, BI, Build, Admin, Help; **Risk** holds the pages of the risk engines your roles open, VaR, exposure, FRTB-SA and SIMM among them), the bell for your inbox, the packs icon with a count, the theme button, the round **Live** button and your name.
+(**Views**, then Risk, BI, Build, Admin, Help; **Risk** holds the pages of the risk engines your roles open, risk measure, exposure, standardised-capital method and margin model among them), the bell for your inbox, the packs icon with a count, the theme button, the round **Live** button and your name.
 Signed in, you land on **your Home**, the page made for your role: a status line, the key figures of your role, then the panels, with the launch bar of your commands at the bottom (the tutorial [Your Home](26-your-home.md) goes through it).
 
 The command line is the heart of Drishti. A command is a **mnemonic** (a short code for a kind of thing: `TRD` is a trade) and an **identifier**:
@@ -239,7 +239,7 @@ You should see one card for each pack that offers a form. Pick **Trading**, kind
 
 You should see a form with a box, a list or a set of tick boxes for each field people search by, grouped as **Identity** (trade id, source system, counterparty), **Product**
 (product type, sub type, status, buy / sell), **Where** (currency, legal entity, portfolio, trader), **Money** (quantity) and **Dates** (trade date, maturity date). Part C
-uses it. The form is written in the pack (`form:` in `modules/trading-systems/packs/trading/pack.yaml`):
+uses it. The form is written in the pack (`form:` in `modules/<domain>/packs/trading/pack.yaml`):
 
 ```yaml
 form:

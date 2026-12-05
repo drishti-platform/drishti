@@ -30,7 +30,7 @@
 <text x="526" y="172" font-size="14" font-weight="700" fill="#1f5fbf" text-anchor="start">MODULES (.dmod)</text>
 <text x="526" y="191" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">packages, built apart</text>
 <text x="526" y="209" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start"></text>
-<text x="526" y="227" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">banking</text>
+<text x="526" y="227" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">domain</text>
 <text x="526" y="245" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">market-data</text>
 <text x="526" y="263" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">capital-markets</text>
 <text x="526" y="281" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">economy</text>

@@ -49,7 +49,7 @@ $.pnl |> window('desk', 'date', { cum: running(sum(@.pnl)), rk: rank(@.pnl, desc
 ```
 
 **Statistics.** Descriptive statistics over lists and columns (`percentile`, `stdev`, `zscore`, `histogram` bins), pinned by
-`CoreMath` so the three runtimes agree. **Not in the language: risk measures and pricing** (VaR and ES, bond prices and yields, option
+`CoreMath` so the three runtimes agree. **Not in the language: risk measures and pricing** (risk measure and ES, bond prices and yields, option
 formulas). A screen shows risk figures the server computed, with their explanation; it never computes them. Display helpers for those
 figures stay in scope (formats such as `bp1`, sparklines of a P&L vector the server sent).
 

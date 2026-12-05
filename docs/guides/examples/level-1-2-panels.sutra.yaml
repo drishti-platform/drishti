@@ -19,7 +19,7 @@ description: >
   desk document in level-1-2-panels.json; all-panels-showcase has the other twenty-two.
 doc:
   summary: "The panel kinds of language levels 1.1 and 1.2 (grid, tree, chart, treemap, bullet, form, live) on one screen, each..."
-  description: "The panel kinds of language levels 1.1 and 1.2 (grid, tree, chart, treemap, bullet, form, live) on one screen, each reading the desk document in level-1-2-panels.json; all-panels-showcase has the other twenty-two. The panels are: 23 · grid: the desk's trades (grid); 24 · tree: VaR by node (tree); 25 · chart: notional by book (chart); 26 · treemap: exposure by issuer (treemap); 27 · bullet: net delta against its limit (bullet); 28 · form: an order ticket (form); 29 · live: the desk's orders (live)."
+  description: "The panel kinds of language levels 1.1 and 1.2 (grid, tree, chart, treemap, bullet, form, live) on one screen, each reading the desk document in level-1-2-panels.json; all-panels-showcase has the other twenty-two. The panels are: 23 · grid: the desk's trades (grid); 24 · tree: risk measure by node (tree); 25 · chart: notional by book (chart); 26 · treemap: exposure by issuer (treemap); 27 · bullet: net delta against its limit (bullet); 28 · form: an order ticket (form); 29 · live: the desk's orders (live)."
   category: "Desk"
   tags: ["desk"]
   use-when: "You have one desk (its id, or a link from another screen) and want to read it in full: the panel kinds of language levels 1.1 and 1.2 (grid, tree, chart, treemap, bullet, form, live) on one screen, each."
@@ -38,7 +38,7 @@ panels:
   - { id: trades, kind: grid, title: "23 · grid: the desk's trades", rows: $.TRADES, rowKey: TRADE_ID, group: BOOK, sort: NOTIONAL desc,
       columns: [ { label: Trade, bind: "@.TRADE_ID" }, { label: Book, bind: "@.BOOK" }, { label: Notional, bind: "@.NOTIONAL", fmt: amount0 },
                  { label: PV, bind: "@.PV", fmt: amount2, tone: sign } ] }
-  - { id: org, kind: tree, title: "24 · tree: VaR by node", rows: $.NODES, node: ID, parent: PARENT, label: NAME, fmt: amount0 }
+  - { id: org, kind: tree, title: "24 · tree: risk measure by node", rows: $.NODES, node: ID, parent: PARENT, label: NAME, fmt: amount0 }
   - { id: by-book, kind: chart, title: "25 · chart: notional by book", rows: $.TRADES, x: BOOK, y: NOTIONAL, agg: sum }
   - { id: issuers, kind: treemap, title: "26 · treemap: exposure by issuer", rows: $.POSITIONS, group: SECTOR, label: ISSUER, value: EXPOSURE,
       color: PNL, fmt: amount0 }

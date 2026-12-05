@@ -66,7 +66,7 @@ may be run but what you type yourself, [section 3](#3-manual-installation-step-b
 
 | Process | What it does | Port | Health | Runs on |
 |---|---|---|---|---|
-| **server** | one Java program, `drishti-server-<version>-exec.jar` in `<drishti>/lib` (the version is the one in `.mvn/maven.config`: `python3 tools/version.py` prints it; every Java library is inside it): reads the lakes and sources, computes every number (VaR, exposure, BI), lays out every screen | **18480** | `/actuator/health` | Java 21 |
+| **server** | one Java program, `drishti-server-<version>-exec.jar` in `<drishti>/lib` (the version is the one in `.mvn/maven.config`: `python3 tools/version.py` prints it; every Java library is inside it): reads the lakes and sources, computes every number (risk measure, exposure, BI), lays out every screen | **18480** | `/actuator/health` | Java 21 |
 | **console** | the web pages people open, a Python program, `drishti-console/run_drishti_web.py`: renders what the server sends | **17480** | `/healthz`, `/readyz` | the Python you run Drishti with (`drishti.python`) |
 
 Both read from **one install folder** (`DRISHTI_HOME`, read only) and write everything under **one data folder** (`DRISHTI_DATA_DIR`):
@@ -121,7 +121,7 @@ sizing planner (`drishti.py admin capacity-workbook`, and **Admin → Capacity**
 
 The platform's source is in `C:\Users\<you>\IdeaProjects\drishti-platform\` (one folder per repository,
 [QUICKSTART_DEVELOPERS.md section 1.2](QUICKSTART_DEVELOPERS.md#12-the-code-a-bundle-or-clone_allpy)); the products install into `%USERPROFILE%\.m2`
-from their tags, in the order tools, Rachana, Lake, the engine API, Drishti ([section 2](QUICKSTART_DEVELOPERS.md#2-build)). Drishti Risk's two engine JARs and the five platform engines of drishti-engines (seven JARs in all) are Java
+from their tags, in the order tools, Rachana, Lake, the engine API, Drishti ([section 2](QUICKSTART_DEVELOPERS.md#2-build)). The domain application's two engine JARs and the five platform engines of drishti-engines (seven JARs in all) are Java
 files in `lib\engines` of the release: nothing to register or install on Windows. The linear algebra is OpenBLAS where the **server** provides it (one copy for the JVM); with no
 OpenBLAS on the machine, which is the usual case on Windows, the engines compute with Java and the figures are bit-identical. No `.exe` or DLL has to be placed for that; the engine's card says `java` and why ([9.6a](#96a-var-on-the-engine)).
 Getting the release onto a Windows machine and running it: [4.2](#42-windows-from-the-release-bundle-to-a-running-server).
@@ -160,9 +160,9 @@ Every jar lives under the install folder, in two places that never mix:
 | On an upgrade | replaced with the release | kept: copy it into the new install |
 | Found by | every tool: `start`, `lake demo --engine java`, `doctor` (exactly one server jar: `start` refuses two) | the server at start (`drishti.lib.path`, `DRISHTI_LIB_PATH`) |
 
-**Drishti Risk's engines are not in the jar either.** The six engine JARs (Drishti Risk's `market-risk` and `ccr`, and the four platform engines of drishti-engines 0.1.0: `engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`) sit in `<drishti>/lib/engines`, put there by the same build and replaced with the release; the server reads the folder at start only (`drishti.engine-lib.path`, `DRISHTI_ENGINE_LIB_PATH`). A JAR in `lib/ext` is not loaded as an engine. [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions) describes the engine path once.
+**the domain application's engines are not in the jar either.** The six engine JARs (the domain application's `markets-pack` and `counterparty-exposure`, and the four platform engines of drishti-engines 0.1.0: `engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`) sit in `<drishti>/lib/engines`, put there by the same build and replaced with the release; the server reads the folder at start only (`drishti.engine-lib.path`, `DRISHTI_ENGINE_LIB_PATH`). A JAR in `lib/ext` is not loaded as an engine. [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions) describes the engine path once.
 
-**Drishti's modules are not in the jar.** Each module is a package, `<module>-<version>.dmod`, in `<drishti>/modules`, with `first-party.yaml` (which packages are the product's own) beside them. `python tools/drishti.py build modules` (or `build all`, the jar and the modules in one Maven run; in IntelliJ **Drishti: build modules** and **Drishti: build all**) makes them: Maven builds the modules' jars, packs every module with the one packer (`module pack` of the server classes, Java; no Python), and installs each package through a `.part` file and one replace, an older file of the same module removed. A package built for a module with Java is stamped for one kernel build: the jar in `lib/`. `start server` (and `start cluster`, and a test session) **refuses a package older than its module folder** or stamped for another jar, naming the module and the command (`modules/banking changed since banking-1.0.0.dmod was built (packs/market-risk/...): python tools/drishti.py build modules banking`); `build jar` alone says which modules are missing or stale instead of leaving banking refused at the next start. A release carries the packages and no module folders: it is never stale. An empty modules folder starts a server with no module (Admin → Modules shows only the core).
+**Drishti's modules are not in the jar.** Each module is a package, `<module>-<version>.dmod`, in `<drishti>/modules`, with `first-party.yaml` (which packages are the product's own) beside them. `python tools/drishti.py build modules` (or `build all`, the jar and the modules in one Maven run; in IntelliJ **Drishti: build modules** and **Drishti: build all**) makes them: Maven builds the modules' jars, packs every module with the one packer (`module pack` of the server classes, Java; no Python), and installs each package through a `.part` file and one replace, an older file of the same module removed. A package built for a module with Java is stamped for one kernel build: the jar in `lib/`. `start server` (and `start cluster`, and a test session) **refuses a package older than its module folder** or stamped for another jar, naming the module and the command (`modules/<domain> changed since domain-1.0.0.dmod was built (packs/markets-pack/...): python tools/drishti.py build modules domain`); `build jar` alone says which modules are missing or stale instead of leaving domain refused at the next start. A release carries the packages and no module folders: it is never stale. An empty modules folder starts a server with no module (Admin → Modules shows only the core).
 
 A jar found in the data folder's old `lib/` is moved into `lib/ext` once, at the first start that finds it, listed in the moved list, and
 **Admin → Health** says so ([ADMIN_GUIDE.md › Module packages and the shared lib folder](guides/ADMIN_GUIDE.md#221-module-packages-and-the-shared-lib-folder)).
@@ -182,10 +182,10 @@ engine host applies to a pack's `uses.engines`. Write both keys, and quote the r
 2. Start the server. When it is ready it holds every loaded module's engines against what is installed. Under `production` a required engine that is missing or outside its range **stops the start**, one line per engine, naming the engine, the version found and the version wanted:
 
 ```text
-module banking requires the engine 'var', which is installed as 0.9.0 (found: 0.9.0; wanted: >=1.0). Fix: install the engine 'var' in /opt/drishti/lib/engines at >=1.0 (drishti.engine-lib.path), or mark it `required: false` in the module's manifest if the module can run without it
+module domain requires the engine 'var', which is installed as 0.9.0 (found: 0.9.0; wanted: >=1.0). Fix: install the engine 'var' in /opt/drishti/lib/engines at >=1.0 (drishti.engine-lib.path), or mark it `required: false` in the module's manifest if the module can run without it
 ```
 
-3. An engine built into the server and supplied by its module (banking's `var`, `exposure`, `sensitivities`, `frtb-sa`, `simm`, `mr-cube`) is found at its module's version; an engine JAR is found at the version its descriptor states.
+3. An engine built into the server and supplied by its module (domain's `var`, `exposure`, `sensitivities`, `regulatory-capital-sa`, `margin-model`, `cube`) is found at its module's version; an engine JAR is found at the version its descriptor states.
 4. The old ids-only entry (`- id: var`, or `- var`) is not read: the module is refused, under every profile, with the line that names the new form. Rewrite the entry.
 
 ### 1.5 Environment variables
@@ -391,7 +391,7 @@ runs Drishti. It holds:
 <drishti>/                     DRISHTI_HOME: read only
   lib/                         drishti-server-<version>-exec.jar (Drishti's own; every Java library inside)
     ext/                       your site's jars: JDBC drivers, connector plugins (kept on an upgrade)
-    engines/                   the six engine JARs: Drishti Risk's market-risk and ccr, and the platform engines capacity, indicators, query and python (replaced with the release)
+    engines/                   the six engine JARs: the domain application's markets-pack and counterparty exposure, and the platform engines capacity, indicators, query and python (replaced with the release)
   bin/                         README.md (the commands are tools/drishti.py)
   config/                      the kernel's packs, lakes, module switches, lenses, engines, settings examples
   modules/                     the modules (the server refuses to start without this folder)
@@ -461,7 +461,7 @@ environment (step 6), start again.
 ```bash
 cd /home/you/IdeaProjects/drishti-platform/drishti
 python3 tools/drishti.py build all           # one Maven clean package: it installs the jar into lib/, the module packages into modules/
-ls lib/ modules/                             # drishti-server-<version>-exec.jar  ext/ ; banking-1.0.0.dmod ... first-party.yaml
+ls lib/ modules/                             # drishti-server-<version>-exec.jar  ext/ ; domain-1.0.0.dmod ... first-party.yaml
 ```
 
 ```powershell
@@ -482,9 +482,9 @@ the jar into `<drishti>/lib` (removing an older server jar there) and the packag
 | Path | What |
 |---|---|
 | `lib/drishti-server-<version>-exec.jar` | the server, every library inside; `lib/ext/` is for your site's jars ([1.4](#14-drishtis-jars-and-your-jars)) |
-| `lib/engines/` | the six engine JARs: `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar`, and the four platform engines of drishti-engines 0.1.0 (`engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`, as `<name>-0.1.0.jar`) (files, read at start; VaR, exposure and SIMM are answered by them: [9.6a](#96a-var-on-the-engine)) |
+| `lib/engines/` | the six engine JARs: `drishti-<app>-market-<version>.jar` and `drishti-<app>-counterparty-exposure-<version>.jar`, and the four platform engines of drishti-engines 0.1.0 (`engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`, as `<name>-0.1.0.jar`) (files, read at start; risk measure, exposure and margin model are answered by them: [9.6a](#96a-var-on-the-engine)) |
 | `deploy/jvm/server-service.args` | the service unit's JVM options (generated from the function `start server` runs), copied to `<drishti>/lib/server.args` |
-| `modules/` | the modules (banking, market data, reference data, external data, news and events and trading systems): their packs, connector templates, Sutras and help. The server refuses to start without this folder |
+| `modules/` | the modules (domain, market data, reference data, external data, news and events and trading systems): their packs, connector templates, Sutras and help. The server refuses to start without this folder |
 | `config/` | the kernel's packs, the lakes, the module switches, lenses, engines, tables, BI files and the example settings files (`config/settings.examples/`): the site's configuration |
 | `drishti-console/` | the console's code and `requirements.txt` (the libraries go into the machine's Python: `setup`) |
 | `lib/lake-wheel.pin`, `lib/wheels/` | the pin of Drishti Lake's Python wheel (ref, version, SHA-256) and the wheel itself, which `requirements.txt` installs |
@@ -533,7 +533,7 @@ machine that ran an older one, **stop both processes and move these aside** (mov
 | `<drishti>/config/connectors/` | connector files an older release generated. Keep only a file you wrote yourself as an override of a template (it names `template:`) |
 | `<drishti>/config/bindings.yaml` | bindings an older `lake demo` or server wrote; the trade kinds now read what the modules that are on declare |
 | the demo lake, `<data>/delta/demo/` | when it was built by an older release: build it again ([section 6](#6-build-the-demo-lake)) |
-| every `.dmod` in `<drishti>/modules/` that the new release does not ship | a module package of an older release is read beside the release's own; a stale one is what answers a VaR route `404`. This release ships `banking`, `external-data`, `market-data`, `news-and-events`, `reference-data` and `trading-systems` (the one `.dmod` each); every other `.dmod` (for example `economy`, `capital-markets`, `trading`, `source-*`) is moved aside |
+| every `.dmod` in `<drishti>/modules/` that the new release does not ship | a module package of an older release is read beside the release's own; a stale one is what answers a risk measure route `404`. This release ships `domain`, `external-data`, `market-data`, `news-and-events`, `reference-data` and `source-systems` (the one `.dmod` each); every other `.dmod` (for example `economy`, `capital-markets`, `trading`, `source-*`) is moved aside |
 
 ```bash
 # Linux and macOS (both stopped: python3 tools/drishti.py stop all)
@@ -574,13 +574,13 @@ connector with origin `pack` (a module's template), and nothing written to `conf
 For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-operating-system)) and no source tree. Nothing is built, installed by Drishti or placed as an `.exe`. Commands are PowerShell; `<drishti>` is the folder you unpack into (`C:\drishti`).
 
 1. **Unpack the release bundle** into `<drishti>` (a new folder for a new release; on an upgrade keep the old one beside it until the new one passes). It holds
-   `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (the six engine JARs: `drishti-risk-market-<version>.jar` and `drishti-risk-ccr-<version>.jar`, version 0.2.3 for this release, and the four platform engines of drishti-engines 0.1.0: `engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`),
+   `lib\drishti-server-<version>-exec.jar`, `lib\engines\` (the six engine JARs: `drishti-<app>-market-<version>.jar` and `drishti-<app>-counterparty-exposure-<version>.jar`, version 0.2.3 for this release, and the four platform engines of drishti-engines 0.1.0: `engine-capacity`, `engine-indicators`, `engine-query` and `engines-python`),
    `lib\wheels\` (Drishti Lake's Python wheel, 0.9.3, named by `lib\lake-wheel.pin`), `modules\` (the `.dmod` packages), `config\`, `tools\`, `drishti-console\` and `docs\`.
 2. **Check the files** against the checksum list that comes with the bundle (SHA-256), with PowerShell or with Python:
 
    ```powershell
    Get-FileHash -Algorithm SHA256 lib\drishti-server-<version>-exec.jar, lib\engines\*.jar | Format-Table Hash, Path
-   py -3.13 -c "import hashlib,sys; [print(hashlib.sha256(open(f,'rb').read()).hexdigest(), f) for f in sys.argv[1:]]" lib\engines\drishti-risk-market-0.2.3.jar lib\engines\drishti-risk-ccr-0.2.3.jar
+   py -3.13 -c "import hashlib,sys; [print(hashlib.sha256(open(f,'rb').read()).hexdigest(), f) for f in sys.argv[1:]]" lib\engines\drishti-<app>-market-0.2.3.jar lib\engines\drishti-<app>-counterparty-exposure-0.2.3.jar
    py -3.13 tools\lake\lakewheel.py          # the Lake wheel against its pin: exit 0 and (ok)
    ```
 
@@ -592,7 +592,7 @@ For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-
    cd C:\drishti
    py -3.13 tools\drishti.py setup          # checks Java, the jar, the libraries, the folders; prints the pip command if one is missing; ends "Drishti is ready."
    py -3.13 tools\drishti.py start all --demo   # the server (18480) and the console (17480) on the demo profile; without --demo, your settings file
-   py -3.13 tools\drishti.py doctor --acceptance   # demo stack: VaR BANK 167,372,692 and ES 210,131,972 through the console
+   py -3.13 tools\drishti.py doctor --acceptance   # demo stack: risk measure BANK 167,372,692 and ES 210,131,972 through the console
    py -3.13 tools\drishti.py stop all
    ```
 
@@ -611,13 +611,13 @@ came from.
 | What | Where | Default |
 |---|---|---|
 | **The data folder** | `drishti.data.dir` in the settings file, `--data-dir`, or `DRISHTI_DATA_DIR` | `<drishti>/data` |
-| **The lakes** | one file per lake, `config/lakes/<lake>.yaml` (and `config/lakes/<module>/`), each with its root folder | `demo` at `<data>/delta/demo`; `risklake`, `worldlake`, `newslake`, `referencelake`, `capitalmarket`, `regulators` ship empty |
+| **The lakes** | one file per lake, `config/lakes/<lake>.yaml` (and `config/lakes/<module>/`), each with its root folder | `demo` at `<data>/delta/demo`; `examplelake`, `worldlake`, `newslake`, `referencelake`, `capitalmarket`, `regulators` ship empty |
 | **The demo lake** | built by `lake demo` ([section 6](#6-build-the-demo-lake)); `DRISHTI_DELTA_ROOT` moves it | `<data>/delta/demo` |
 | **Packs** | `drishti.packs.enabled` in a settings file, or `DRISHTI_PACKS` (comma list; the word `default` stands for the default packs) | the packs of every module that is on: every shipped pack is on by default (an administrator switches one off in Admin → Artifacts); the list takes `-name` to switch a pack off and a pack that `includes` others brings them (`trading` brings its six source packs) |
-| **Modules** | `config/modules/<module>.yaml` (`enabled: true/false`), or `DRISHTI_MODULES_<MODULE>_ENABLED` | banking, market-data, reference-data, external-data, news-and-events and trading-systems on; the core is always loaded |
-| **Lenses** | `config/lenses/<module>/<lens>.yaml`; the lenses each person may open: `drishti.lenses` (`DRISHTI_LENSES`) | `default`: every lens of the modules that are on: risk, trading, market (banking), world (external-data). A lens named that cannot be offered is left out with an ERROR in the log and a red line on Admin → Health; the server still starts |
-| **Engines** | `config/engines/<engine>.yaml`, **Admin → Engines** | VaR, exposure, sensitivities, FRTB-SA, SIMM, pivot and the MR cube on; the data inbox, Arrow Flight, the in-memory lake and OpenBLAS off |
-| **Connectors** | the modules' templates (a source module's `connectors/` folder, `modules/trading-systems/packs/endur/connectors/`, or a pack's `connectors:` section): read only, never written by the server. A site changes one with an override file in `config/connectors/<name>.yaml` (`template: <name>` and only the keys it changes), or a `[connector.<name>]` section of the settings file | every connector of every module that is on, as its template says; none in `config/connectors/` |
+| **Modules** | `config/modules/<module>.yaml` (`enabled: true/false`), or `DRISHTI_MODULES_<MODULE>_ENABLED` | domain, market-data, reference-data, external-data, news-and-events and source-systems on; the core is always loaded |
+| **Lenses** | `config/lenses/<module>/<lens>.yaml`; the lenses each person may open: `drishti.lenses` (`DRISHTI_LENSES`) | `default`: every lens of the modules that are on: risk, trading, market (domain), world (external-data). A lens named that cannot be offered is left out with an ERROR in the log and a red line on Admin → Health; the server still starts |
+| **Engines** | `config/engines/<engine>.yaml`, **Admin → Engines** | Risk measure, exposure, sensitivities, standardised-capital method, margin model, pivot and the MR cube on; the data inbox, Arrow Flight, the in-memory lake and OpenBLAS off |
+| **Connectors** | the modules' templates (a source module's `connectors/` folder, `modules/<domain>/packs/endur/connectors/`, or a pack's `connectors:` section): read only, never written by the server. A site changes one with an override file in `config/connectors/<name>.yaml` (`template: <name>` and only the keys it changes), or a `[connector.<name>]` section of the settings file | every connector of every module that is on, as its template says; none in `config/connectors/` |
 | **Brokers** (Kafka, ActiveMQ, RabbitMQ) | `[broker.<name>]` sections of the settings file | **none needed**. A stream connector whose broker does not answer shows *waiting for broker* in Admin, its health says `WAITING`, overall health stays `UP`, and pages serve the lake with a *live updates paused* banner |
 | **Your jars** (JDBC drivers, connector plugins) | the site's lib folder, `drishti.lib.path` / `DRISHTI_LIB_PATH` (one place, [1.4](#14-drishtis-jars-and-your-jars); jars found in an older place are moved into it once, listed in the moved list, and Health says so) | `<drishti>/lib/ext` |
 | **Secrets** | the environment only, never a file in `config/` | none: set them ([below](#secrets)) |
@@ -625,12 +625,12 @@ came from.
 **Modules** (YAML; `POST /api/v1/admin/modules` writes the same file; a change takes effect at the next start):
 
 ```yaml
-# config/modules/banking.yaml
+# config/modules/<domain>.yaml
 enabled: true
-module: { id: banking, domain: banking, title: Banking and risk }
+module: { id: domain, domain: domain, title: Domain and risk }
 ```
 
-**Lenses.** A lens is a way of seeing the product (Drishti Risk, Trading, Market, World): its Home, menus, commands and packs. The
+**Lenses.** A lens is a way of seeing the product (the domain application, Trading, Market, World): its Home, menus, commands and packs. The
 instance stays the full product; each person opens a lens for their session from Home. `drishti.lenses`
 (`DRISHTI_LENSES`) is `default`: every lens of the modules that are on (Risk, Trading, Market, and World);
 a list narrows it, and a name that cannot be offered is left out with an ERROR in the log and a red line on Admin → Health ([ADMIN_GUIDE.md › Modules, functions and lenses](guides/ADMIN_GUIDE.md#121-modules-functions-and-lenses)).
@@ -676,11 +676,11 @@ The examples, each with comments: `config/settings.examples/dev.ini` (a develope
 
 **Try a changed module file from outside the module** (a developer's or a QA machine's): name an override folder in the same file and
 put your copy of any module file there under the module's **id** (`id:` of its `module.yaml`) at the same relative path it has inside the
-module: `banking/...` for `modules/banking/`, `external-data/...` for `modules/external-data/`. The server lays the folder over the
+module: `domain/...` for `modules/<domain>/`, `external-data/...` for `modules/external-data/`. The server lays the folder over the
 modules at start and reads every file from there; the module itself is never touched. Any module file may be overridden (a Sutra, a pack's
 YAML, a page's `console/plugin.yaml`, `data/needs.yaml`, a mapping, a blotter, Help) except `module.yaml`, the connector templates (change
 a connector in `config/connectors/<name>.yaml`) and the module's code (`java/`, `lib/`, `python/`, `engines/`, any `.jar`, `.py`,
-`.class`, `.so`, `.dll` or script file, and symbolic links). To change the Endur cash Sutra of the trading pack:
+`.class`, `.so`, `.dll` or script file, and symbolic links). To change the trading system cash Sutra of the trading pack:
 
 ```ini
 [roots]
@@ -689,8 +689,8 @@ drishti.overrides.dir=C:/Users/you/drishti-overrides
 ```
 
 ```text
-C:/Users/you/drishti-overrides/banking/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml     (your edited copy of
-modules/trading-systems/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml)
+C:/Users/you/drishti-overrides/domain/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml     (your edited copy of
+modules/<domain>/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml)
 ```
 
 Restart the server (`stop server`, then `start server`; the console too). The log names each overridden file with its source, and
@@ -1070,19 +1070,19 @@ machine and on three machines, are in [section 11.6](#116-start-order-and-joinin
 
 One build, several products: a distribution (`config/distributions/drishti.<name>.yaml`,
 [DISTRIBUTIONS.md](architecture/KERNEL_AND_MODULES.md)) decides the name, theme, modules, lenses, Home and Help. Without one you get
-Drishti All, exactly as in 7.2. What a distribution leaves out does not exist in it: Drishti Finance has no VaR command, menu, Help page
-or AI tool; Drishti Risk has no external-data command; market data is in both.
+Drishti All, exactly as in 7.2. What a distribution leaves out does not exist in it: Drishti Finance has no risk measure command, menu, Help page
+or AI tool; the domain application has no external-data command; market data is in both.
 
-**Drishti Risk, one machine:**
+**the domain application, one machine:**
 
 ```bash
 cd <drishti>
 python3 tools/drishti.py start all --demo --distribution risk          # Windows: py -3.13 tools\drishti.py start all --demo --distribution risk
 ```
 
-**You should see** the same lines as in 7.2, then, at `http://<host>:17480`: **Drishti Risk** in the top bar on the navy dark theme,
+**You should see** the same lines as in 7.2, then, at `http://<host>:17480`: **the domain application** in the top bar on the navy dark theme,
 the menus Views, Blotter, Positions, Risk, Counterparties, Markets, BI, Admin, Help; Home's cards `VAR BANK`, `VAR DESK RATES`; Help
-titled **Drishti Risk Help**. Typing `ECON CAN <GO>` answers *DRS-4023 ECON is not in Drishti Risk*. `python3 tools/drishti.py status`:
+titled **the domain application Help**. Typing `ECON CAN <GO>` answers *DRS-4023 ECON is not in the domain application*. `python3 tools/drishti.py status`:
 
 ```text
 process                     pid  state      port   health     distribution     address
@@ -1092,13 +1092,13 @@ console                 2031702  running    17480  UP         risk             h
 
 **Drishti Finance, one machine.** The same with `--distribution finance`.
 **You should see** **Drishti Finance** on the light theme, the menus Views, Economies, Markets, Companies, BI, Admin, Help; no Risk menu;
-Home's cards `USEQ AAPL`, `FUND SPY`, `ECON CAN`, `NEWS rates`; Help titled **Drishti Finance Help** with no VaR, exposure, FRTB or SIMM
+Home's cards `USEQ AAPL`, `FUND SPY`, `ECON CAN`, `NEWS rates`; Help titled **Drishti Finance Help** with no risk measure, exposure, regulatory capital or margin model
 guide; `VAR BANK <GO>` answers *DRS-4023 VAR is not in Drishti Finance*; `CRV <GO>` (market data) works.
 
 **Drishti Public Sector.** `--distribution public-sector`. **You should see** **Drishti Public Sector** on the light theme with the `external-data` and
 `news-and-events` modules and no finance.
 
-**Drishti Risk and Drishti Finance over one cluster (the owner's stack).** In the stack file, a `consoles:` list beside the nodes:
+**the domain application and Drishti Finance over one cluster (the owner's stack).** In the stack file, a `consoles:` list beside the nodes:
 
 ```yaml
 consoles:
@@ -1122,7 +1122,7 @@ setting `drishti.distribution` (`--drishti.distribution=finance` as a server arg
 (`--distribution=finance` as a console argument). A console given its own keeps it whatever the server runs.
 
 **From the IDEs:** [IDE_GUIDE.md › A distribution](guides/IDE_GUIDE.md#34-a-distribution-risk-or-finance) (**Two consoles against one server**, Risk on 17480 and Finance on 17481).
-**You should see** Drishti Risk at `http://localhost:17480` and
+**You should see** the domain application at `http://localhost:17480` and
 Drishti Finance at `http://127.0.0.1:17481`, each with its own top bar, theme and Help. Open the second by another host name (or in
 another browser profile): browsers share sign-in cookies across the ports of one host.
 
@@ -1256,7 +1256,7 @@ On Windows: `Invoke-RestMethod http://<host>:18480/actuator/health`.
 
 ```text
 $ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/modules
-{"modules":[{"id":"core",…}, {"id":"reference-data",…}, {"id":"market-data",…}, {"id":"trading-systems",…}, {"id":"banking","title":"Risk",…},
+{"modules":[{"id":"core",…}, {"id":"reference-data",…}, {"id":"market-data",…}, {"id":"source-systems",…}, {"id":"domain","title":"Risk",…},
             {"id":"external-data",…}, {"id":"news-and-events",…}],
  "off":[],
  "lenses":[{"id":"world","title":"World","modules":["external-data"],"functions":["ECON","MACRO",…],…},
@@ -1264,7 +1264,7 @@ $ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/
  "functions":{"off":[…]}}
 ```
 
-**You should see** the modules loaded (core, banking, market-data, reference-data, external-data, news-and-events, trading-systems),
+**You should see** the modules loaded (core, domain, market-data, reference-data, external-data, news-and-events, source-systems),
 `off` empty, and the lenses this person may open. `GET /api/v1/admin/modules` (administrators) adds each module's switch, licence and whether a restart is
 needed ([OPERATIONS_GUIDE.md › Engines, modules and editions](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)).
 
@@ -1294,14 +1294,14 @@ doctor: 0 red, 0 yellow
 
 ### 9.4 The Home of each lens
 
-**In the UI.** Home (the logo, top left) → **Open Drishti Risk**: the risk Home with the bank's VaR and exposure cards and the risk
+**In the UI.** Home (the logo, top left) → **Open the domain application**: the risk Home with the bank's risk measure and exposure cards and the risk
 commands; then **Switch to Drishti World**: the world Home (economies, markets, news). **Leave Drishti World** returns to the full product.
 
 ![Home through the Risk lens](img/deploy/02-home-risk.jpg)
 
 ![Home through the World lens](img/deploy/03-home-world.jpg)
 
-**In YAML** the Home of a lens is its file's `home:` block (`modules/banking/lenses/risk.yaml`, `config/lenses/external-data/world.yaml`).
+**In YAML** the Home of a lens is its file's `home:` block (`modules/<domain>/lenses/risk.yaml`, `config/lenses/external-data/world.yaml`).
 
 ### 9.5 The demo lake is loaded
 
@@ -1312,15 +1312,15 @@ the other lakes listed empty.
 
 **From the command line:** `tools/drishti.py lake check` (section 6) prints the same lakes and says each connector names a known lake.
 
-### 9.6 A VaR answer: the bank, then a desk
+### 9.6 A risk measure answer: the bank, then a desk
 
-**In the UI.** Type `VAR BANK` in the command line (or **Risk → VaR explorer**) and press Enter: the bank's historical VaR and expected
+**In the UI.** Type `VAR BANK` in the command line (or **Risk → risk measure explorer**) and press Enter: the bank's historical risk measure and expected
 shortfall, the scope tree with every node's figure and limit bar, the P&L path. Then `VAR DESK RATES`: one desk, the tree below it with a
-breadcrumb up. **Explain ›** on a row or on the VaR tile opens how the figure was built; **Why it moved** compares it with the previous
-day (or a week, a month end, a date you pick) in steps that add up ([VAR_GUIDE.md section 3.2](../modules/banking/guides/VAR_GUIDE.md#32-the-screen),
-[section 3.11](../modules/banking/guides/VAR_GUIDE.md#311-why-it-moved-the-var-change-explained)).
+breadcrumb up. **Explain ›** on a row or on the risk measure tile opens how the figure was built; **Why it moved** compares it with the previous
+day (or a week, a month end, a date you pick) in steps that add up (VAR_GUIDE.md section 3.2,
+section 3.11).
 
-![VAR BANK: the bank's VaR, its hierarchy and the P&L path](img/deploy/06-var-bank.jpg)
+![VAR BANK: the bank's risk measure, its hierarchy and the P&L path](img/deploy/06-var-bank.jpg)
 
 ![VAR DESK RATES: one desk](img/deploy/07-var-desk.jpg)
 
@@ -1329,8 +1329,8 @@ day (or a week, a month end, a date you pick) in steps that add up ([VAR_GUIDE.m
 ```text
 $ python3 tools/drishti.py var show BANK
 VAR BANK  ·  Drishti Bank  ·  node  ·  2026-12-04
-  horizon    1-day   (1-day · 99% VaR, ES 97.5% · historical simulation, 250 scenarios)
-  VaR 99%   167,372,692 USD   (the 3th worst of 250)
+  horizon    1-day   (1-day · 99% risk measure, ES 97.5% · historical simulation, 250 scenarios)
+  Risk measure 99%   167,372,692 USD   (the 3th worst of 250)
   ES 97.5%   210,131,972 USD   (mean of the 7 worst)
   limit      150,000,000 USD   use 111.6%
   parts      2 division   standalone sum 194,907,251   diversification 27,534,559
@@ -1339,57 +1339,57 @@ VAR BANK  ·  Drishti Bank  ·  node  ·  2026-12-04
   …
 ```
 
-The date is the demo lake's last business date (the day it was built, here 2026-12-04); the VaR and ES do not move with it. The trade and position counts and the limit use follow the exposure the lake was built with.
+The date is the demo lake's last business date (the day it was built, here 2026-12-04); the risk measure and ES do not move with it. The trade and position counts and the limit use follow the exposure the lake was built with.
 
-The figures and how they are computed: [VAR_GUIDE.md](../modules/banking/guides/VAR_GUIDE.md).
+The figures and how they are computed: VAR_GUIDE.md.
 
-### 9.6a VaR on the engine
+### 9.6a risk measure on the engine
 
-VaR, the readers of VaR inside Drishti, exposure and SIMM are answered by Drishti Risk's engines as shipped (`var.route`, `var.consumers.route`, `exposure.route` and `simm.route` are `engine`); `DRISHTI_*_ROUTE=in-tree` puts a family back on the module's own code, and `?path=in-tree` or `?path=engine` on one call asks the other path. This is how QA proves it, on the demo lake, in four checks. The design and every setting: [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions); the routes for operators: [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#engine-routes-which-code-answers-var-exposure-and-simm).
+Risk measure, the readers of risk measure inside Drishti, exposure and margin model are answered by the domain application's engines as shipped (`<engine>.route`, `var.consumers.route`, `exposure.route` and `margin-model.route` are `engine`); `DRISHTI_*_ROUTE=in-tree` puts a family back on the module's own code, and `?path=in-tree` or `?path=engine` on one call asks the other path. This is how QA proves it, on the demo lake, in four checks. The design and every setting: [OPERATIONS_GUIDE.md section 6.5](guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions); the routes for operators: [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#engine-routes-which-code-answers-var-exposure-and-margin-model).
 
-**1. The engine card.** In the UI: **Admin → Engines** lists the six engines of the six JARs in `lib/engines` (`market-risk`, `ccr`, `capacity`, `indicators`, `query` and `python`, each with its source JAR). `market-risk` and `ccr` show *running*, the JAR (file name and SHA-384), the date prepared ("ready", or "preparing"
+**1. The engine card.** In the UI: **Admin → Engines** lists the six engines of the six JARs in `lib/engines` (`markets-pack`, `counterparty-exposure`, `capacity`, `indicators`, `query` and `python`, each with its source JAR). `markets-pack` and `counterparty-exposure` show *running*, the JAR (file name and SHA-384), the date prepared ("ready", or "preparing"
 for a moment after a start or a load), and the linear algebra in use. Where the server's OpenBLAS loaded it says `native`; where it did not (the usual case on Windows) it says `java` with the reason,
 and that is a pass, not a fail: the figures are bit-identical. From the command line:
 
 ```text
 $ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/admin/engines/host      # the folder, every JAR, every engine's card
-$ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" "http://<host>:18480/api/v1/risk/var/scope?scope=BANK"   # the bank's VaR: "path":"engine" says the engine answered
+$ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" "http://<host>:18480/api/v1/risk/var/scope?scope=BANK"   # the bank's risk measure: "path":"engine" says the engine answered
 ```
 
 **You should see** both Risk engines `running`, and `"path":"engine"` in the bank's answer (`drishti.py var show BANK` ends its engine line with `(engine)`). Of the platform engines `capacity` and `indicators` run; `query` is off as shipped (a decision, not a fault) and `python` follows `compute.enabled` (off as shipped, so *off* with that reason). The server's engine platform: `GET /api/v1/engines/platform`.
 
-**2. The figures.** `VAR BANK` and `VAR DESK RATES` give exactly the figures of [section 9.6](#96-a-var-answer-the-bank-then-a-desk): BANK VaR 167,372,692, ES
+**2. The figures.** `VAR BANK` and `VAR DESK RATES` give exactly the figures of [section 9.6](#96-a-var-answer-the-bank-then-a-desk): BANK risk measure 167,372,692, ES
 210,131,972; DESK RATES 74,633,680 and 79,246,576, to the last digit. The engine and the module's own code give the same bits; a QA run that shows one figure different is a failure to report with both answers. **Admin → Caches**
 lists `engines.answers`: after the first look at a page, a second look raises its hits and not its misses, and the first ask after a load is "preparing" for a moment (a calm busy sentence, never an error).
 
 **3. The rollback switch.** Stop the server, set `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` (in the env-file of [7.4](#74-the-secrets-in-an-env-file) or the
 settings file), start, and repeat check 2: the same figures; the answer has no `path` field (and `var show BANK` no `(engine)`), which is how an in-tree answer reads. Take the two variables out again and restart: back on `engine`. A request can also name one
-path for one call (`?path=in-tree`). A server that still has a retired setting (`drishti.var.*`, `drishti.module.banking.var.path`) does not start and names the new key: pass.
+path for one call (`?path=in-tree`). A server that still has a retired setting (`drishti.var.*`, `drishti.module.<domain>.var.path`) does not start and names the new key: pass.
 
 **4. Risk off.** Stop the server, move the Risk pair out of `lib/engines` (to a folder outside the install; the five platform JARs stay), start: the server starts and is `UP`; **Admin → Engines** shows both Risk engines *not installed* and the platform engines as before; a risk route answers one sentence naming the missing
 engine instead of a figure, and the same route with `DRISHTI_*_ROUTE=in-tree` still answers. Put the JARs back and restart: check 2 passes again.
 
-**5. The date rules.** The engine answers one date: the host's parts and the engine's figures are of one run and one declared scenario set. A date whose vectors are of another scenario set is refused (`DRS-5203`) and every VaR route answers the newest date before it, with the reason in the answer's `warnings` ([OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#engine-routes-which-code-answers-var-exposure-and-simm)). On the demo lake no date is inconsistent, so QA sees no warning; one seen on the demo lake is a failure to report.
+**5. The date rules.** The engine answers one date: the host's parts and the engine's figures are of one run and one declared scenario set. A date whose vectors are of another scenario set is refused (`DRS-5203`) and every risk measure route answers the newest date before it, with the reason in the answer's `warnings` ([OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#engine-routes-which-code-answers-var-exposure-and-margin-model)). On the demo lake no date is inconsistent, so QA sees no warning; one seen on the demo lake is a failure to report.
 
-### 9.7 Exposure and the pre-deal check
+### 9.7 Exposure and the pre-trade check
 
-**In the UI.** `EXP BANK`: the counterparty exposure explorer at the bank, its legal entities and counterparties with PFE and limits.
-Then **Counterparties → Pre-deal check** (or `PREDEAL`): a proposed trade checked against a counterparty's limit before it is dealt.
+**In the UI.** `EXP BANK`: the counterparty exposure explorer at the bank, its legal entities and counterparties with exposure profile and limits.
+Then **Counterparties → pre-trade check** (or `pre-trade`): a proposed trade checked against a counterparty's limit before it is dealt.
 
 ![EXP BANK: the exposure explorer](img/deploy/08-exposure.jpg)
 
-![The pre-deal check](img/deploy/09-predeal.jpg)
+![The pre-trade check](img/deploy/09-pre-trade.jpg)
 
-Details: [EXPOSURE_GUIDE.md](../modules/banking/guides/EXPOSURE_GUIDE.md).
+Details: EXPOSURE_GUIDE.md.
 
 ### 9.8 A BI report and the MR cube
 
-**In the UI.** **BI → Catalogue → Trades overview**: the report's pages over the sixty days, its slicers live. Then `MCUBE`: the
-market-risk cube, the Pivot screen on the VaR source with VaR and ES by desk (a total is never the sum of its rows).
+**In the UI.** **BI → Catalogue → Trades overview**: the report's pages over the sixty days, its slicers live. Then `cube`: the
+markets-pack cube, the Pivot screen on the risk measure source with risk measure and ES by desk (a total is never the sum of its rows).
 
 ![BI: Trades overview](img/deploy/10-bi-report.jpg)
 
-![The MR cube: VaR by desk in the Pivot](img/deploy/11-mr-cube.jpg)
+![The MR cube: risk measure by desk in the Pivot](img/deploy/11-cube.jpg)
 
 **From the command line:** `tools/drishti.py pivot run --source var --rows MGMT.DESK --values "var()"` prints the same cube.
 Details: [guides/bi/README.md](guides/bi/README.md), [guides/bi/README.md](guides/bi/README.md).
@@ -1420,7 +1420,7 @@ the files it has seen (none yet). **Admin → Data loads → Feeds**: the public
 
 ```yaml
 # data/dataload/inbox/trade_endur.2026-11-06.jsonl.gz.ready  (an example: not for the demo lake)
-lake: risklake
+lake: examplelake
 pack: trading
 mode: replace
 ```
@@ -1450,31 +1450,31 @@ A dry run contacts nothing and writes nothing: it says what a run would fetch an
 
 ### 9.11 Modules off and on
 
-Switch the banking module off, restart, check that every risk page is gone, then switch it back on.
+Switch the domain module off, restart, check that every risk page is gone, then switch it back on.
 
-**In YAML** (`config/modules/banking.yaml`): `enabled: false`. **From the command line** instead:
+**In YAML** (`config/modules/<domain>.yaml`): `enabled: false`. **From the command line** instead:
 
 ```bash
 curl -s -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' http://<host>:18480/api/v1/admin/modules \
-  -d '{"module": "banking", "enabled": false, "reason": "QA: banking off"}'
+  -d '{"module": "domain", "enabled": false, "reason": "QA: domain off"}'
 ```
 
-Or for one run only: `DRISHTI_MODULES_BANKING_ENABLED=false` in the server's environment. Restart the server.
+Or for one run only: `DRISHTI_MODULES_DOMAIN_ENABLED=false` in the server's environment. Restart the server.
 
-**You should see** `GET /api/v1/modules` list banking under `off` with its reason; the Risk menu gone from the top bar (its engines
-are the banking module's); Home offering no Risk or Trading lens; `VAR BANK` answering *VAR is not available to you: ask your
-administrator (the module 'Banking and risk' is not on here …)*; and the risk API answering `404 DRS-1025`:
+**You should see** `GET /api/v1/modules` list domain under `off` with its reason; the Risk menu gone from the top bar (its engines
+are the domain module's); Home offering no Risk or Trading lens; `VAR BANK` answering *VAR is not available to you: ask your
+administrator (the module 'Domain and risk' is not on here …)*; and the risk API answering `404 DRS-1025`:
 
 ```text
 $ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" "http://<host>:18480/api/v1/risk/var/scope?scope=BANK"
-{"type":"about:blank","title":"module off","status":404,"detail":"DRS-1025 the module 'banking' is not on here: switched off (setting drishti.modules.banking.enabled) …","code":"DRS-1025","module":"banking"}
+{"type":"about:blank","title":"module off","status":404,"detail":"DRS-1025 the module 'domain' is not on here: switched off (setting drishti.modules.domain.enabled) …","code":"DRS-1025","module":"domain"}
 ```
 
 In a cluster switch a module on every node alike ([section 11.5](#115-secrets)).
 
-![With banking off: VAR is not available](img/deploy/15-banking-off.jpg)
+![With domain off: VAR is not available](img/deploy/15-domain-off.jpg)
 
-Set `enabled: true` (or remove the variable), restart, and repeat 8.6: VaR answers again.
+Set `enabled: true` (or remove the variable), restart, and repeat 8.6: risk measure answers again.
 
 ### 9.12 The phone layout
 
@@ -1513,46 +1513,46 @@ newest date of the demo lake's scenario PVs, `2026-11-13`; use a date your lake 
 **1 · See what it would delete** (nothing changes):
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake delete --lake demo --kind scenario-pv --date 2026-11-13 --dry-run
+python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake delete --lake demo --kind scenario-values --date 2026-11-13 --dry-run
 ```
 
 ```powershell
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake delete --lake demo --kind scenario-pv --date 2026-11-13 --dry-run
+py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake delete --lake demo --kind scenario-values --date 2026-11-13 --dry-run
 ```
 
 ```text
-would delete risk/scenario-pv 2026-11-13: 15,000 rows
-risk/scenario-pv would keep 2 business dates (newest 2026-11-12)
+would delete risk/scenario-values 2026-11-13: 15,000 rows
+risk/scenario-values would keep 2 business dates (newest 2026-11-12)
 ```
 
-A date the table does not hold is refused, nothing deleted: *2026-11-15 is not in risk/scenario-pv: it holds 3 business dates
+A date the table does not hold is refused, nothing deleted: *2026-11-15 is not in risk/scenario-values: it holds 3 business dates
 (2026-11-11 .. 2026-11-13); nothing deleted*.
 
 **2 · Delete it and tell the running server.** The token needs the `loads:write` scope (your name → **My account** → **API tokens** →
-scope `loads:write`); the command asks you to type the table's name (`risk/scenario-pv`) unless you give `--yes`:
+scope `loads:write`); the command asks you to type the table's name (`risk/scenario-values`) unless you give `--yes`:
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake delete --lake demo --kind scenario-pv --date 2026-11-13 --server http://<host>:18480 --token-file ~/drishti-token
+python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake delete --lake demo --kind scenario-values --date 2026-11-13 --server http://<host>:18480 --token-file ~/drishti-token
 ```
 
 ```powershell
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake delete --lake demo --kind scenario-pv --date 2026-11-13 --server http://<host>:18480 --token-file C:\Users\you\drishti-token
+py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake delete --lake demo --kind scenario-values --date 2026-11-13 --server http://<host>:18480 --token-file C:\Users\you\drishti-token
 ```
 
 ```text
-deleted risk/scenario-pv 2026-11-13: 15,000 rows
-risk/scenario-pv keeps 2 business dates (newest 2026-11-12)
+deleted risk/scenario-values 2026-11-13: 15,000 rows
+risk/scenario-values keeps 2 business dates (newest 2026-11-12)
 one commit, version 61 (the files stay for time travel until the table's vacuum)
   signal 2026-11-13: sent: the server dropped the date
 run 20261113T180210.441-5120 logged in /home/you/IdeaProjects/drishti-platform/drishti/data/delta/demo/_drishti-lake/runs.log
 ```
 
-**3 · How the running server reacts.** The signal (status `deleted`) drops the date from the VaR engine at once; nothing is captured
-for it. `VAR BANK` (or the VaR explorer) opens on the newest date that still has scenario P&L (2026-11-12). Asked for the deleted date
+**3 · How the running server reacts.** The signal (status `deleted`) drops the date from the risk measure engine at once; nothing is captured
+for it. `VAR BANK` (or the risk measure explorer) opens on the newest date that still has scenario P&L (2026-11-12). Asked for the deleted date
 (`asOf=2026-11-13`, or the date picker), it shows the earlier date with the notice **scenario P&L for 2026-11-13 not loaded — showing
-2026-11-12** at the top and in the provenance: never the deleted figures. **Admin → Data loads** lists the signal as *scenario-pv for
+2026-11-12** at the top and in the provenance: never the deleted figures. **Admin → Data loads** lists the signal as *scenario-values for
 2026-11-13 deleted from the lake: 15,000 rows*; **Admin → Audit** has `data-load-deleted` and `var-reload`. The official records already
-captured for 2026-11-13 stay as history (the node history still shows them); they are not the date's live VaR. With `--no-signal` (or no
+captured for 2026-11-13 stay as history (the node history still shows them); they are not the date's live risk measure. With `--no-signal` (or no
 token) the server reaches the same state by itself a few seconds later (the connector's next refresh; at most the version check, 30 s).
 
 ```text
@@ -1562,13 +1562,13 @@ VAR BANK  ·  Drishti Bank  ·  node  ·  2026-11-12
   warning: scenario P&L for 2026-11-13 not loaded — showing 2026-11-12
 ```
 
-**4 · Bring it back.** Load the date again, with its signal: in the demo lake, `lake demo --only market-risk/scenario-pv` (that table
+**4 · Bring it back.** Load the date again, with its signal: in the demo lake, `lake demo --only markets-pack/scenario-values` (that table
 rebuilt from the test data; the server told as in section 6); your own file through `lake build … --signal http://<host>:18480` or the
 data inbox ([12.2](#122-put-the-data-in-place)). The date answers again at once and is
 captured again. `lake undo` cannot bring back a deleted date (it works on the rows of one load, and those rows are gone).
 
 More: [DATA_LAKE_GUIDE.md section 5.8](guides/DATA_LAKE_GUIDE.md#58-delete-business-dates),
-[VAR_GUIDE.md section 15.8](../modules/banking/guides/VAR_GUIDE.md#158-cadence-delivery-and-the-load-signal),
+VAR_GUIDE.md section 15.8,
 [CLI_REFERENCE.md section 7.15](guides/CLI_REFERENCE.md#715-lake-delete-whole-business-dates-out-of-a-table).
 
 ### 9.15 GenUI: boards and Ask (optional)
@@ -1606,25 +1606,25 @@ Tick one column per operating system tested. *Expected* is what section 9 shows.
 | 4 | `lake check` | no error line | ☐ | ☐ | ☐ |
 | 5 | Server start | `Started DrishtiApplication`, no `ERROR` line | ☐ | ☐ | ☐ |
 | 6 | `/actuator/health`, console `/readyz` | `"status":"UP"`; `"server":"reachable"` | ☐ | ☐ | ☐ |
-| 7 | `/api/v1/modules` | the modules loaded (core, banking, market-data, reference-data, external-data, news-and-events, trading-systems); `off` empty | ☐ | ☐ | ☐ |
+| 7 | `/api/v1/modules` | the modules loaded (core, domain, market-data, reference-data, external-data, news-and-events, source-systems); `off` empty | ☐ | ☐ | ☐ |
 | 8 | Sign in, change the password, make a token | Home opens; `doctor --token-file` green | ☐ | ☐ | ☐ |
 | 9 | Home through Risk and through World | each lens's Home with its cards | ☐ | ☐ | ☐ |
 | 10 | Admin → Lakes | the demo lake's tables with rows and dates | ☐ | ☐ | ☐ |
-| 11 | `VAR BANK`, `VAR DESK RATES`; Explain ›, Why it moved | the bank's VaR 167,372,692 and ES 210,131,972 on the lake's last date (`VAR DESK RATES` 74,633,680 and 79,246,576), the scope tree; one desk; the change in steps that add up | ☐ | ☐ | ☐ |
-| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | the seven engines listed with their JARs; `market-risk` and `ccr` running (`query` off as shipped, `python` off with `compute.enabled`); the linear algebra `native`, or `java` with its reason (normal on Windows); the four routes `engine` | ☐ | ☐ | ☐ |
-| 11b | Admin → Engines shows the switch of `market-risk` on; `DRISHTI_VAR_ROUTE=in-tree` (and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`), restart, `VAR BANK`; then unset, restart | the same figures to the digit on both paths | ☐ | ☐ | ☐ |
-| 11c | the Risk pair moved out of `lib/engines`, restart | the server `UP`, both Risk engines *not installed* (the platform engines unchanged), VaR, exposure and SIMM routes answer one sentence naming the engine; BI works; JARs back, the figures again | ☐ | ☐ | ☐ |
+| 11 | `VAR BANK`, `VAR DESK RATES`; Explain ›, Why it moved | the bank's risk measure 167,372,692 and ES 210,131,972 on the lake's last date (`VAR DESK RATES` 74,633,680 and 79,246,576), the scope tree; one desk; the change in steps that add up | ☐ | ☐ | ☐ |
+| 11a | Admin → Engines; `GET /api/v1/admin/engines/host` (9.6a) | the seven engines listed with their JARs; `markets-pack` and `counterparty-exposure` running (`query` off as shipped, `python` off with `compute.enabled`); the linear algebra `native`, or `java` with its reason (normal on Windows); the four routes `engine` | ☐ | ☐ | ☐ |
+| 11b | Admin → Engines shows the switch of `markets-pack` on; `DRISHTI_VAR_ROUTE=in-tree` (and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree`), restart, `VAR BANK`; then unset, restart | the same figures to the digit on both paths | ☐ | ☐ | ☐ |
+| 11c | the Risk pair moved out of `lib/engines`, restart | the server `UP`, both Risk engines *not installed* (the platform engines unchanged), risk measure, exposure and margin model routes answer one sentence naming the engine; BI works; JARs back, the figures again | ☐ | ☐ | ☐ |
 | 11d | Optional: GenUI on (9.15), a token with `read` and `genui:use` | `GET /genui/boards` `200` with the token, `404` with a read token; `GET /genui/ask` `404` without a model; **My boards** in the console; no token in any file under `config/` | ☐ | ☐ | ☐ |
-| 12 | `EXP BANK`, Pre-deal check | the exposure explorer; the check's form | ☐ | ☐ | ☐ |
-| 13 | BI Trades overview; `MCUBE` | the report with live slicers; VaR by desk | ☐ | ☐ | ☐ |
+| 12 | `EXP BANK`, pre-trade check | the exposure explorer; the check's form | ☐ | ☐ | ☐ |
+| 13 | BI Trades overview; `cube` | the report with live slicers; risk measure by desk | ☐ | ☐ | ☐ |
 | 14 | Create → Elements gallery, a Playground page | every component drawn; an edited cell redraws the visual | ☐ | ☐ | ☐ |
 | 15 | Admin → Data loads → Inbox and Feeds; `feed list`, `feed run gleif --dry-run` | the owner node; the feeds; `exit=0` | ☐ | ☐ | ☐ |
-| 16 | Banking off, restart | `off` lists banking; no risk pages; `DRS-1025` | ☐ | ☐ | ☐ |
-| 17 | Banking on, restart | VaR answers again | ☐ | ☐ | ☐ |
+| 16 | Domain off, restart | `off` lists domain; no risk pages; `DRS-1025` | ☐ | ☐ | ☐ |
+| 17 | Domain on, restart | Risk measure answers again | ☐ | ☐ | ☐ |
 | 18 | Phone width (390 px) | one column, no sideways scroll | ☐ | ☐ | ☐ |
 | 19 | Logs and `/actuator/prometheus` | no `ERROR`; `drishti_` metrics | ☐ | ☐ | ☐ |
 | 20 | Service start at boot, stop with drain | the process comes back after a reboot; a stop drains first | ☐ | ☐ | ☐ |
-| 20a | `lake delete --kind scenario-pv --date <newest>` (9.14), then load it again | dry run counts; `signal … sent`; `VAR BANK` on the date before with the notice *not loaded — showing …*; back after the load | ☐ | ☐ | ☐ |
+| 20a | `lake delete --kind scenario-values --date <newest>` (9.14), then load it again | dry run counts; `signal … sent`; `VAR BANK` on the date before with the notice *not loaded — showing …*; back after the load | ☐ | ☐ | ☐ |
 | 21 | Optional: the cluster checklist | [section 11.10](#1110-the-cluster-qa-checklist) | ☐ | ☐ | ☐ |
 
 ## 11. A cluster of three
@@ -1645,8 +1645,8 @@ The three-node layout used here (and by `deploy/stack/`, the repository's ready-
 
 | Node | Role | Packs and engines | Special settings |
 |---|---|---|---|
-| `drishti-a` | **owner and data-load node**: the seed the others are given, the only node that runs the data inbox | all packs; VaR, exposure, the inbox | `DRISHTI_DATALOAD_ENABLED=true`, `DRISHTI_DATALOAD_OWNER=true` |
-| `drishti-b` | **compute**: VaR shards, exposure, BI | all packs (or a subset) | `DRISHTI_COMPUTE_ENABLED=true` |
+| `drishti-a` | **owner and data-load node**: the seed the others are given, the only node that runs the data inbox | all packs; risk measure, exposure, the inbox | `DRISHTI_DATALOAD_ENABLED=true`, `DRISHTI_DATALOAD_OWNER=true` |
+| `drishti-b` | **compute**: risk measure shards, exposure, BI | all packs (or a subset) | `DRISHTI_COMPUTE_ENABLED=true` |
 | `drishti-c` | **compute**, the third copy of every shard | the same | the same |
 | console(s) | one per machine, or one behind a load balancer | — | `DRISHTI_SERVERS=http://<host-a>:18480` (one is enough: it learns the rest) |
 
@@ -1875,7 +1875,7 @@ The drain answers at once with what it is handing over; `safeToStop` turns true 
 ```text
 {"node":"drishti-c","drained":true,"since":"2026-11-08T12:59:44Z","safeToStop":false,
  "parts":[{"name":"net","draining":true,"detail":"drained: waiting 5 s for every peer to hear it","safeToStop":false},
-          {"name":"var-shards","draining":false,"detail":"VaR sharding is off on this server: no shards to hand over","safeToStop":true}],
+          {"name":"var-shards","draining":false,"detail":"risk measure sharding is off on this server: no shards to hand over","safeToStop":true}],
  "readiness":{"status":"OUT_OF_SERVICE","enabled":true,"waitingFor":{}}}
 ```
 
@@ -2006,13 +2006,13 @@ antivirus scanning `data`).
 | another system's files | `--source-dir <folder> --system calypso --files-only` |
 | some datasets only | `--only trades/calypso,trades/murex --as-of <the lakes' last date>` |
 | one system in Iceberg, the others in Delta | `--store endur=delta --store calypso=iceberg` (`--store all=iceberg` for every system) |
-| your bank's names instead of the demo's | edit `config\demo\names.yaml`, then `--only core/legal-entity,market-risk/pnl-history --as-of <date>` ([BANK_DATA_GUIDE.md › 9.14 Your bank's names](../modules/banking/guides/BANK_DATA_GUIDE.md#914-your-banks-names)) |
+| your bank's names instead of the demo's | edit `config\demo\names.yaml`, then `--only core/legal-entity,markets-pack/pnl-history --as-of <date>` (BANK_DATA_GUIDE.md › 9.14 Your bank's names) |
 | a running server told at once | `--server http://<host>:18480` with a `loads:write` token in `DRISHTI_TOKEN` (or `--token-file`) |
 
 **By hand, one file:**
 
 ```powershell
-& py -3.13 "$tools\drishti.py" --settings C:\Users\you\drishti-envs\dev.ini lake build --from <private>\trade_endur.2026-10-15.jsonl --pack <drishti>\modules\trading-systems\packs\trading --connector trade-endur --key TRADE_ID --mode overwrite-dates --lake demo
+& py -3.13 "$tools\drishti.py" --settings C:\Users\you\drishti-envs\dev.ini lake build --from <private>\trade_endur.2026-10-15.jsonl --pack <drishti>\modules\source-systems\packs\trading --connector trade-endur --key TRADE_ID --mode overwrite-dates --lake demo
 ```
 
 The business date comes from the file name; the pack's schema checks each trade; `--mode overwrite-dates` makes a repeat safe. The last
@@ -2046,12 +2046,12 @@ which sets none of the demo settings). Then:
 | 1 | An ENDUR deal from your file | type one of your trade ids → Enter: ticket, legs, cash flows, resets, events |
 | 2 | Trades by system and product | **Views → Forms → Trading**: Source system `ENDUR`, a product type → Search; then `CALYPSO`, `MUREX` |
 | 3 | A CALYPSO and a MUREX deal | `/v/trade/CLY-3000157`, `/v/trade/MX-20000001` |
-| 4 | Counterparty → netting set → CSA → collateral | `CTRD CP-NORTHPLAINS`, then click through |
+| 4 | Counterparty → grouping → CSA → collateral | `CTRD CP-NORTHPLAINS`, then click through |
 | 5 | A curve | `/v/commodity-curve/CMDC-BRENT` |
 | 6 | An equity price and news | `/v/listed-company/CO-AAPL`; `/v/news-topic/TOPIC-FED` |
 | 7 | Compare two dates | on a trade, pick one of your dates → **Compare** → the other |
 | 8 | BI by source system | **BI → Catalogue → Trades overview**; change a slicer |
-| 9 | VaR and exposure on your data | `VAR BANK`, `EXP BANK` (section 9) |
+| 9 | Risk measure and exposure on your data | `VAR BANK`, `EXP BANK` (section 9) |
 | 10 | A history | `TRD <your id> 60` (two or more of your files), `TRD 1000279 60` (amended ten times); **C** changes only, **D** the fields that changed |
 
 | | |
@@ -2093,7 +2093,7 @@ Afterwards stop both, and check that `git status` (in a clone) shows nothing new
 | A lens is not offered | `DRISHTI_LENSES` names it, and its modules are on |
 | Home draws without its fact of the day, or `GET /api/v1/homes/facts` takes up to its 15 s limit | a known limit on a full lake: the fact is worked out on the server and kept six hours per person; the page draws without it and the next visit has it |
 | An engine is *off* in Admin → Engines with a sentence naming a setting | read the sentence: `python` follows `compute.enabled`, `query` is shipped off, a Python worker set that does not fit `drishti.python-workers-max` is `ENG-7001`, two JARs of one engine are `ENG-1006` |
-| A VaR answer carries a warning `DRS-5203` and shows the day before | the date's vectors are not one run of one scenario set: load the date again as one run ([9.6a](#96a-var-on-the-engine)) |
+| A risk measure answer carries a warning `DRS-5203` and shows the day before | the date's vectors are not one run of one scenario set: load the date again as one run ([9.6a](#96a-var-on-the-engine)) |
 
 Everything else, with the error codes: [OPERATIONS_GUIDE.md › Troubleshooting](guides/OPERATIONS_GUIDE.md#21-troubleshooting).
 
@@ -2134,7 +2134,7 @@ You should see the amber banner on every Admin page, and the users with their ro
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin/status
-{"forceChangeOnCreate":false,"users":4,"defaultAdminPasswordInUse":true,"installedPacks":["core","market-data","trading","counterparty-risk","market-risk","world-economy","news-and-markets","desk-quotes"]}
+{"forceChangeOnCreate":false,"users":4,"defaultAdminPasswordInUse":true,"installedPacks":["core","market-data","trading","counterparties-pack","markets-pack","world-economy","news-and-markets","desk-quotes"]}
 ```
 
 Make your own administrator first (**New user**): a name, an email, the role `admin`, and a password (or *Must change at first sign-in*, which you will usually want).
@@ -2239,7 +2239,7 @@ config/bi/themes/
 $ tar tzf /backup/drishti/drishti-20261013-0130.tgz | grep -E '^config/tables/' | head -6
 config/tables/
 config/tables/bi/
-modules/banking/bi/tables/counterparty-exposure.model.yaml
+modules/<domain>/bi/tables/counterparty-exposure.model.yaml
 config/tables/bi/counterparty_exposure_counterparties.table.yaml
 config/tables/bi/counterparty_exposure_netting_sets.table.yaml
 config/tables/bi/counterparty_exposure_official.table.yaml
@@ -2268,7 +2268,7 @@ $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" localhost:18480/api/v1/admin
 {'version': '2.5.0', 'uptimeSeconds': 7, 'java': '21.0.12.1', 'heapUsedMb': 866, 'heapMaxMb': 2048, 'threads': 64, 'cpus': 24}
 ```
 
-You should see `heapMaxMb` at `2048`. How big? Give the server a heap of **8 GB or more** when it serves a big lake or many live streams ([OPERATIONS_GUIDE.md section 11](guides/OPERATIONS_GUIDE.md#7-data-stores-lakes-and-feeds)); for VaR, `-Xmx6g` served 1,000,000 positions with two dates open and 200 users, about 0.72 GB of heap a date ([BENCHMARK.md section 4.8](admin/BENCHMARK.md#48-1000000-positions-the-heap-and-what-the-formula-missed)); leave the machine memory for the BI engine (`drishti.bi.query.memory-limit`, 768 MB by default, and its threads), and watch **Heap high** in monitoring: `sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.9` for ten minutes means raise it or lower a cache.
+You should see `heapMaxMb` at `2048`. How big? Give the server a heap of **8 GB or more** when it serves a big lake or many live streams ([OPERATIONS_GUIDE.md section 11](guides/OPERATIONS_GUIDE.md#7-data-stores-lakes-and-feeds)); for risk measure, `-Xmx6g` served 1,000,000 positions with two dates open and 200 users, about 0.72 GB of heap a date ([BENCHMARK.md section 4.8](admin/BENCHMARK.md#48-1000000-positions-the-heap-and-what-the-formula-missed)); leave the machine memory for the BI engine (`drishti.bi.query.memory-limit`, 768 MB by default, and its threads), and watch **Heap high** in monitoring: `sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.9` for ten minutes means raise it or lower a cache.
 Every cache has a bound you can set; **Admin → Caches** lists them with their statistics and a purge button. Its first row is the
 **memory budget**: the Delta connectors share caches sized from the heap (half of it in all) unless a connector sets its own, and the row
 shows each shared cache against its cap. The same list and purge from the terminal: `drishti.py server caches [purge NAME|all]`.
@@ -2284,7 +2284,7 @@ You should see each cache with its statistics; `layoutHitRate` well below 0.99 a
 max_connections  >=  (sum of the pool sizes of every connector that points at it + the identity pool + loaders + your own clients)  x  server instances
 ```
 
-With the six banking connectors of the `postgres` example files, the identity database and a loader, on two server instances (a worked sum you can run):
+With the six domain connectors of the `postgres` example files, the identity database and a loader, on two server instances (a worked sum you can run):
 
 ```text
 $ python3 docs/tutorials/data/pools.py
@@ -2302,7 +2302,7 @@ There are three levels. For a **load balancer or an orchestrator**, no token:
 ```text
 $ curl -s localhost:18480/actuator/health/liveness       # restart the process if this fails
 {"status":"UP"}
-$ curl -s localhost:18480/actuator/health/readiness      # send traffic only when this is UP (DOWN while the newest VaR date opens)
+$ curl -s localhost:18480/actuator/health/readiness      # send traffic only when this is UP (DOWN while the newest risk measure date opens)
 {"status":"UP"}
 $ curl -s localhost:17480/healthz                        # the console process answers
 {"status":"UP","pythonRuntime":"not installed: run python tools/drishti.py calc install"}

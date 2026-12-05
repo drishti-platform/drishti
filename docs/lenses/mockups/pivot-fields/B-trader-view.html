@@ -216,7 +216,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const m = v => v == null ? '' : v.toFixed(2) + ' m';
 
-/* ---- the data: the same VaR · MR cube as the owner's screenshot, plus a desk ---- */
+/* ---- the data: the same risk measure · MR cube as the owner's screenshot, plus a desk ---- */
 const SC = {
   pos: {
     word: 'POS:POS-BOOK-CREDIT-1~CLY-4001063',
@@ -233,7 +233,7 @@ const SC = {
     ],
     total: {CSR:10.21,GIRR:1.12,T:10.60},
     div: null,
-    tiles: {VaR:10.60, ES:15.21, lim:null, d1:+0.42, trades:3},
+    tiles: {risk-measure:10.60, ES:15.21, lim:null, d1:+0.42, trades:3},
     scan: 'This view reads ≈ 3 rows (≈ 2 KB, 7 of 35 columns): under a second. Every figure is exact, computed by the server from the trades\' scenario P&L vectors.'
   },
   desk: {
@@ -262,7 +262,7 @@ const SC = {
     ],
     total: null,
     div: {t:'Diversification  (Σ books − desk)',v:{T:-29.24}},
-    tiles: {VaR:74.63, ES:106.71, lim:83, limv:90.00, d1:+2.31, trades:1284},
+    tiles: {risk-measure:74.63, ES:106.71, lim:83, limv:90.00, d1:+2.31, trades:1284},
     scan: 'This view reads ≈ 1,284 rows (≈ 410 KB, 7 of 35 columns): under a second. Every figure is exact, computed by the server from the trades\' scenario P&L vectors.'
   }
 };
@@ -279,15 +279,15 @@ const CAT = {
   ],
   trade: ['Risk class','Product group','Product type','Currency','PV currency','Counterparty','Strategy','Portfolio','Trade status','Instrument'],
   meas: [
-    {f:'VaR', items:['VaR','ES','Parametric VaR','Stressed VaR']},
-    {f:'Contribution', items:['Comp VaR','Comp ES','Incr VaR']},
+    {f:'risk measure', items:['risk measure','ES','Parametric risk measure','Stressed risk measure']},
+    {f:'Contribution', items:['Comp risk measure','Comp ES','Incr risk measure']},
     {f:'Limits', items:['Limit','Limit use']},
     {f:'Sensitivities', items:['DV01','CS01','SBM capital']},
     {f:'Book', items:['PV','Trades']},
   ],
   more: ['LEGAL_ENTITY','DIVISION','DESK','TT_BOOK','LIMIT_LETTER','BANK','POSITION_RULE','SOURCE_SYSTEM','BOOKING_DATE','MATURITY_BUCKET','PRODUCT_SUBTYPE','TRADER','SETTLEMENT_CCY','EXCHANGE'],
 };
-const USED_M = ['VaR','ES'];
+const USED_M = ['risk measure','ES'];
 const USED_T = ['Risk class'];
 
 function fieldTree(o) {
@@ -334,12 +334,12 @@ function fieldTree(o) {
 /* ---- the grid ---- */
 function grid(corner) {
   const cls = D.classes;
-  const meas = OPT === 'C' && !OPEN && SCOPE==='desk' ? ['VaR','ES','Limit use'] : ['VaR','ES'];
+  const meas = OPT === 'C' && !OPEN && SCOPE==='desk' ? ['risk measure','ES','Limit use'] : ['risk measure','ES'];
   let h = '<table class="g"><thead><tr>';
   h += `<th class="corner" rowspan="2">${corner}</th>`;
   for (const c of cls) h += `<th class="grp" colspan="2">${c}</th>`;
   h += `<th class="grp t" colspan="${meas.length}">Total</th></tr><tr>`;
-  for (const c of cls) h += '<th>VaR</th><th>ES</th>';
+  for (const c of cls) h += '<th>Risk measure</th><th>ES</th>';
   meas.forEach((x,i)=> h += `<th class="${i===0?'tc':''}">${x}</th>`);
   h += '</tr></thead><tbody>';
   const cell = (v, t, cl) => v == null ? `<td class="e ${cl||''}"></td>` : `<td class="${cl||''}">${m(v)}</td>`;
@@ -357,7 +357,7 @@ function grid(corner) {
     h += '</tr>';
   }
   if (D.div) {
-    h += `<tr class="div"><td class="rh" style="padding-left:28px" title="The desk's VaR is smaller than the sum of its books' VaR: VaR does not add up. This is the gap, in money.">${D.div.t}</td>`;
+    h += `<tr class="div"><td class="rh" style="padding-left:28px" title="The desk's risk-measure is smaller than the sum of its books' risk-measure: risk-measure does not add up. This is the gap, in money.">${D.div.t}</td>`;
     for (const c of cls) h += '<td></td><td></td>';
     h += `<td class="tc">${m(D.div.v.T)}</td><td></td>${meas.length>2?'<td></td>':''}</tr>`;
   }
@@ -367,13 +367,13 @@ function grid(corner) {
 function gfoot() {
   const n = D.rows.length;
   return `<div class="gfoot"><span>${n} rows · ${SCOPE==='desk'?'7 books, 9 positions shown':'1 position, 3 trades'}</span><span>figures in USD m · 1d · 99% · exact</span><span class="sp"></span>`
-       + `<span>selected: <b style="color:var(--ink)">${SCOPE==='desk'?'BOOK-RATES-3':'POS-BOOK-CREDIT-1~CLY-4001063'}</b> · VaR ${SCOPE==='desk'?'22.48 m':'10.60 m'}</span></div>`;
+       + `<span>selected: <b style="color:var(--ink)">${SCOPE==='desk'?'BOOK-RATES-3':'POS-BOOK-CREDIT-1~CLY-4001063'}</b> · risk-measure ${SCOPE==='desk'?'22.48 m':'10.60 m'}</span></div>`;
 }
 
 /* ---- the frame common to every option ---- */
 function head() {
   const t = D.tiles;
-  let tiles = `<div class="tile"><small>VaR</small><b>${m(t.VaR)}</b></div><div class="tile"><small>ES</small><b>${m(t.ES)}</b></div>`;
+  let tiles = `<div class="tile"><small>Risk measure</small><b>${m(t.Risk measure)}</b></div><div class="tile"><small>ES</small><b>${m(t.ES)}</b></div>`;
   if (t.lim) tiles += `<div class="tile lim"><small>Limit use · ${m(t.limv)}</small><b>${t.lim}% <span class="meter"><i style="width:${t.lim}%"></i></span></b></div>`;
   tiles += `<div class="tile"><small>vs 2026-11-05</small><b class="up">+${t.d1.toFixed(2)} m</b></div>`;
   tiles += `<div class="tile"><small>Trades</small><b>${t.trades.toLocaleString('en-US')}</b></div>`;
@@ -383,7 +383,7 @@ function head() {
     + `<div class="tools"><span class="btn ghost">Compare <kbd>D</kbd></span><span class="btn ghost">Chart <kbd>G</kbd></span><span class="btn ghost">Export <kbd>X</kbd></span><span class="btn ghost">Share</span><span class="btn ghost" title="the lens tabs: components, DV01 ladder, what-if">Lens ▾</span></div></div>`;
 }
 function bar() {
-  return `<div class="bar"><span class="brand">DRISHTI</span><span class="cmd">MCUBE ${esc(D.word)} &lt;GO&gt;</span>`
+  return `<div class="bar"><span class="brand">DRISHTI</span><span class="cmd">Cube ${esc(D.word)} &lt;GO&gt;</span>`
     + '<div class="menus"><span>Home</span><span class="on">Risk</span><span>Views</span><span>Data</span><span>Build</span><span>Help</span></div></div>';
 }
 function cap(txt) {
@@ -407,7 +407,7 @@ function optA() {
     const build = `<div class="pane build"><h4>Build <span class="x" title="collapse (\\)">»</span></h4><div class="body">`
       + `<div class="well"><div class="wh">Rows<kbd>R</kbd></div>${wi('⋔','<b>MGMT</b>&nbsp;<small>Desk › Book</small>')}${wi('⋔','<b>Positions</b>&nbsp;<small>Position › Trade</small>')}<div class="drop hot">＋ drop here</div></div>`
       + `<div class="well"><div class="wh">Columns<kbd>C</kbd></div>${wi('Aa','Risk class')}</div>`
-      + `<div class="well"><div class="wh">Values<kbd>V</kbd></div>${wi('Σ','VaR','m')}${wi('Σ','ES','m')}</div>`
+      + `<div class="well"><div class="wh">Values<kbd>V</kbd></div>${wi('Σ','risk-measure','m')}${wi('Σ','ES','m')}</div>`
       + `<div class="well"><div class="wh">Filters<kbd>F</kbd></div><div class="fscope">on this view</div>${wi('Aa','Trade status <small>= LIVE</small>')}<div class="fscope">on every view of the MR cube</div><div class="drop">＋ drop here</div></div>`
       + `</div></div>`;
     const fields = `<div class="pane"><h4>Fields <span class="x" title="collapse (\\)">»</span></h4><div class="body">`
@@ -425,8 +425,8 @@ function optA() {
 function wellsLine(open) {
   const hchip = `<span class="chip ${open==='rows'?'open':''}" id="rowsChip"><span class="ic">⋔</span><span class="hp">MGMT <i>▾</i> Desk <i>›</i> Book</span>`
     + `<span class="step" title="drill up / down a level ([ and ])"><span>▲</span><span>▼</span></span></span>`;
-  const meas = OPT==='C' ? ['VaR','ES','Limit use','Comp VaR','Incr VaR','SVaR'] : ['VaR','ES','Comp VaR','Incr VaR','Limit use','SVaR','DV01','CS01','SBM'];
-  const on = OPT==='C' && SCOPE==='desk' && !OPEN ? ['VaR','ES','Limit use'] : ['VaR','ES'];
+  const meas = OPT==='C' ? ['risk measure','ES','Limit use','Comp risk measure','Incr risk measure','stressed risk measure'] : ['risk measure','ES','Comp risk measure','Incr risk measure','Limit use','stressed risk measure','DV01','CS01','SBM'];
+  const on = OPT==='C' && SCOPE==='desk' && !OPEN ? ['risk measure','ES','Limit use'] : ['risk measure','ES'];
   let tg = '<span class="tog">'; for (const x of meas) tg += `<span class="${on.includes(x)?'on':''}">${x}${on.includes(x)?'<i>▾</i>':''}</span>`; tg += '<span>⋯</span></span>';
   return `<span class="lab">Rows</span>${hchip}<span class="chip"><span class="ic">⋔</span>› Position › Trade<span class="car">▾</span></span>`
     + `<span class="dot">·</span><span class="lab">Columns</span><span class="chip ${open==='cols'?'open':''}"><span class="ic">Aa</span>Risk class<span class="car">▾</span></span>`
@@ -454,17 +454,17 @@ function optB() {
 /* ---- C: saved views + B ---- */
 const VIEWS = [
   {g:'Ready-made for the MR cube'},
-  {n:'By desk', d:'MGMT Desk · VaR, ES, Limit use', k:'1'},
-  {n:'By book', d:'MGMT Desk › Book · VaR, ES, Limit use', k:'2', on:1},
-  {n:'By limit letter', d:'LL Limit letter › Desk · VaR, Limit, Limit use', k:'3'},
-  {n:'By risk class × desk', d:'MGMT Desk × Risk class · VaR, ES', k:'4'},
-  {n:'Top contributors', d:'Positions by Comp VaR, top 20 · Comp VaR, Incr VaR, VaR', k:'5'},
-  {n:'Trades in my scope', d:'Trade · VaR, Incr VaR, PV · sorted by Incr VaR', k:'6'},
+  {n:'By desk', d:'MGMT Desk · risk measure, ES, Limit use', k:'1'},
+  {n:'By book', d:'MGMT Desk › Book · risk measure, ES, Limit use', k:'2', on:1},
+  {n:'By limit letter', d:'LL Limit letter › Desk · risk measure, Limit, Limit use', k:'3'},
+  {n:'By risk class × desk', d:'MGMT Desk × Risk class · risk measure, ES', k:'4'},
+  {n:'Top contributors', d:'Positions by Comp risk measure, top 20 · Comp risk measure, Incr risk measure, risk measure', k:'5'},
+  {n:'Trades in my scope', d:'Trade · risk measure, Incr risk measure, PV · sorted by Incr risk measure', k:'6'},
   {g:'My views'},
-  {n:'Rates books vs limits', d:'MGMT Book · VaR, Limit use, Stressed VaR', who:'personal'},
-  {n:'EM and XCCY check', d:'Book × Currency · VaR, DV01', who:'personal'},
+  {n:'Rates books vs limits', d:'MGMT Book · risk measure, Limit use, Stressed risk measure', who:'personal'},
+  {n:'EM and XCCY check', d:'Book × Currency · risk measure, DV01', who:'personal'},
   {g:'Shared with me'},
-  {n:'Rates morning view', d:'MGMT Desk › Book × Risk class · VaR, ES, DV01', who:'shared · desk head'},
+  {n:'Rates morning view', d:'MGMT Desk › Book × Risk class · risk measure, ES, DV01', who:'shared · desk head'},
 ];
 function viewsPicker() {
   let h = `<div class="pop" id="pop" style="width:500px"><div class="ph">Views <small>the layouts for this cube</small><span class="sp" style="flex:1"></span></div>`
@@ -473,7 +473,7 @@ function viewsPicker() {
     if (v.g) { h += `<div class="grp-h">${v.g}</div>`; continue; }
     h += `<div class="vi ${v.on?'on':''} ${v.n==='Top contributors'?'hov':''}"><span class="ic">${v.on?'●':'○'}</span><b>${v.n}</b>${v.who?`<span class="who">${v.who}</span>`:`<span class="k2">${v.k}</span>`}<small>${v.d}</small></div>`;
   }
-  h += `</div></div><div class="saveas"><span style="font-size:12px;white-space:nowrap">Save view as…</span><span class="inp">By book, with Stressed VaR</span><span class="seg2"><span class="on">Personal</span><span>Shared</span></span><span class="btn p">Save <kbd>Ctrl+S</kbd></span></div>`
+  h += `</div></div><div class="saveas"><span style="font-size:12px;white-space:nowrap">Save view as…</span><span class="inp">By book, with Stressed risk-measure</span><span class="seg2"><span class="on">Personal</span><span>Shared</span></span><span class="btn p">Save <kbd>Ctrl+S</kbd></span></div>`
     + `<div class="pf"><span><kbd>1</kbd>–<kbd>6</kbd>pick a ready-made view</span><span><kbd>Enter</kbd>open</span><span><kbd>Esc</kbd>close</span><span class="sp"></span><a>Manage views ›</a></div></div>`;
   return h;
 }

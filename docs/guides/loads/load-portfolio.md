@@ -15,7 +15,7 @@
 -->
 # Load portfolios (books) every day
 
-Drishti has no *portfolio* kind: a booking portfolio **is the book**. The PVF extract's `portfolio_d2.csv` (PORTFOLIO_D2: the portfolios with their desks, groups and limits) loads as the **`reference/book`** table, one book per portfolio valid on the date. The same file is also joined into every scenario-PV record by [the PVF load](load-scenario-pv.md); you load the book table when you want the masters themselves in the lake (Admin pages, hierarchies, `TT_BOOK` links).
+Drishti has no *portfolio* kind: a booking portfolio **is the book**. The PVF extract's `portfolio_d2.csv` (PORTFOLIO_D2: the portfolios with their desks, groups and limits) loads as the **`reference/book`** table, one book per portfolio valid on the date. The same file is also joined into every scenario-value record by the PVF load; you load the book table when you want the masters themselves in the lake (Admin pages, hierarchies, `TT_BOOK` links).
 
 Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. Loading needs Java 21 and the server jar in `lib` (`drishti.py build jar`); converting needs neither. A date in an example is an example: use the business date of your file.
 
@@ -68,7 +68,7 @@ schtasks /Create /F /TN "Drishti load books" /SC WEEKLY /D MON,TUE,WED,THU,FRI /
 
 ## When a day fails or is late
 
-- **Run it again, a late day, a restated day:** the same command with that `--date`; the date's books are replaced **whole**. Several days, oldest first, as in the loops of [the scenario PV page](load-scenario-pv.md#when-a-day-fails-or-is-late) with `csv_load.py` in place of `pvf_run.py`.
+- **Run it again, a late day, a restated day:** the same command with that `--date`; the date's books are replaced **whole**. Several days, oldest first, as in the loops of the scenario PV page with `csv_load.py` in place of `pvf_run.py`.
 - **A master that skips a day** is answered from its last delivery (reference tables are read as *effective*); a book left out of today's file does **not** disappear: delete its earlier dates or keep sending it with its status.
 - **Take a date out:** `python3.13 tools/drishti.py lake delete --lake demo --kind book --date 2026-11-24 --dry-run`, then without `--dry-run`.
 - A kind with `on-reject: refuse` (masters, limits) **refuses the whole file on any rejected row**: fix the file, run again; nothing was loaded. A scheduler reads the exit code: **0** done, **1** refused or failed (one line says why), **2** loaded with rejected rows, **3** another load holds the lake's lock (wait and repeat).
@@ -112,4 +112,4 @@ PORT_100002,Fx Options-Zrh book 1,FX OPTIONS-ZRH,Fair value (FVTPL),Trading book
 | *kind refused* | masters refuse on any rejected row | fix the file, run again |
 | *lake demo has no table for reference.book* | the lake file lacks the entry | add `reference.book: {id: BOOK_ID}` to `config/lakes/<lake>.yaml` |
 
-More: [CSV_FORMATS.md](../../contracts/CSV_FORMATS.md), [BANK_DATA_GUIDE.md section 7](../../../modules/banking/guides/BANK_DATA_GUIDE.md#7-the-daily-run-csv-extracts-to-var-and-exposure-inputs) and [the mrloader README](../../../tools/loaders/mrloader/README.md).
+More: [CSV_FORMATS.md](../../contracts/CSV_FORMATS.md), BANK_DATA_GUIDE.md section 7 and the mrloader README.

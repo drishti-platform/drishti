@@ -4,30 +4,30 @@
 <defs><marker id="a1a2333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1a2333"/></marker><marker id="a1f5fbf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f5fbf"/></marker><marker id="a1e8a55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1e8a55"/></marker><marker id="ac62828" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c62828"/></marker><marker id="ae8a33a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#e8a33a"/></marker><marker id="a2bb3a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#2bb3a3"/></marker><marker id="a5c6a80" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#5c6a80"/></marker><marker id="a12324f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#12324f"/></marker><marker id="a6a4fb3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#6a4fb3"/></marker></defs>
 <rect x="0.5" y="0.5" width="759" height="717" rx="14" fill="#f7f9fc" stroke="#cdd6e3"/>
 <text x="24" y="38" font-size="20" font-weight="700" fill="#12324f">Data needs and kernel-controlled binding</text>
-<text x="24" y="60" font-size="13" fill="#5c6a80">Banking names kinds; the kernel decides which connector or lake table serves each.</text>
-<text x="24" y="92" font-size="12" font-weight="700" fill="#5c6a80" text-anchor="start">BANKING DECLARES (data/needs.yaml)</text>
+<text x="24" y="60" font-size="13" fill="#5c6a80">Domain names kinds; the kernel decides which connector or lake table serves each.</text>
+<text x="24" y="92" font-size="12" font-weight="700" fill="#5c6a80" text-anchor="start">DOMAIN DECLARES (data/needs.yaml)</text>
 <text x="282" y="92" font-size="12" font-weight="700" fill="#5c6a80" text-anchor="start">THE KERNEL BINDS (config/bindings.yaml)</text>
 <text x="560" y="92" font-size="12" font-weight="700" fill="#5c6a80" text-anchor="start">THE SITE&#x27;S SOURCES</text>
 <rect x="24" y="102" width="212" height="50" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
 <text x="36" y="124" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">trade</text>
 <text x="36" y="143" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">read · live</text>
 <rect x="24" y="164" width="212" height="50" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="36" y="186" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">scenario-pv</text>
+<text x="36" y="186" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">scenario-values</text>
 <text x="36" y="205" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">read · live</text>
 <rect x="24" y="226" width="212" height="50" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="36" y="248" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">pnl-vector</text>
+<text x="36" y="248" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">result-vector</text>
 <text x="36" y="267" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">any-of</text>
 <rect x="24" y="288" width="212" height="50" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="36" y="310" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">var-limit</text>
+<text x="36" y="310" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">measure-limit</text>
 <text x="36" y="329" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">read</text>
 <rect x="24" y="350" width="212" height="50" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
 <text x="36" y="372" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">fx-vol-surface</text>
 <text x="36" y="391" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">read</text>
 <rect x="24" y="412" width="212" height="50" rx="8" fill="#fbe3e3" stroke="#c62828" stroke-width="1.5"/>
-<text x="36" y="434" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">position-sensitivity</text>
+<text x="36" y="434" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">position-input</text>
 <text x="36" y="453" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">required</text>
 <rect x="24" y="474" width="212" height="50" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="36" y="496" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">var-official</text>
+<text x="36" y="496" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">official-results</text>
 <text x="36" y="515" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">write</text>
 <rect x="270" y="102" width="250" height="428" rx="10" fill="#ffffff" stroke="#12324f" stroke-width="2"/>
 <text x="284" y="123" font-size="13" font-weight="700" fill="#12324f" text-anchor="start">trade-endur + calypso + murex</text>
@@ -43,13 +43,13 @@
 <text x="284" y="371" font-size="13" font-weight="700" fill="#e8a33a" text-anchor="start">demo: true</text>
 <path d="M236,375 L268,375" fill="none" stroke="#1f5fbf" stroke-width="1.8" marker-end="url(#a1f5fbf)"/>
 <text x="284" y="433" font-size="13" font-weight="700" fill="#c62828" text-anchor="start">— UNBOUND —</text>
-<text x="284" y="450" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">FRSA, SIMM off</text>
+<text x="284" y="450" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">MEASURE, margin model off</text>
 <path d="M236,437 L268,437" fill="none" stroke="#c62828" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ac62828)"/>
-<text x="284" y="495" font-size="13" font-weight="700" fill="#12324f" text-anchor="start">write: risklake</text>
-<text x="284" y="512" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">banking.var-official</text>
+<text x="284" y="495" font-size="13" font-weight="700" fill="#12324f" text-anchor="start">write: examplelake</text>
+<text x="284" y="512" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start">domain.official-results</text>
 <path d="M236,499 L268,499" fill="none" stroke="#1f5fbf" stroke-width="1.8" marker-end="url(#a1f5fbf)"/>
 <rect x="560" y="110" width="176" height="96" rx="8" fill="#dff1e7" stroke="#1e8a55" stroke-width="1.5"/>
-<text x="572" y="132" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">risklake (Delta)</text>
+<text x="572" y="132" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">examplelake (Delta)</text>
 <text x="572" y="150" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">risk-store · trade-endur</text>
 <text x="572" y="167" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">trade-calypso · trade-murex</text>
 <rect x="560" y="222" width="176" height="96" rx="8" fill="#fbefd9" stroke="#e8a33a" stroke-width="1.5"/>

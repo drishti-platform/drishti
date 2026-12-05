@@ -28,24 +28,24 @@ domains:
 
 terms:
   # ---- market risk ---------------------------------------------------------------------------------------------------------------
-  - term: VaR
-    name: value at risk
+  - term: risk measure
+    name: risk measure
     synonyms: [var, value-at-risk]
     domain: risk
     meaning: "The loss a set of trades should not exceed on 99 days out of 100, over one day. Drishti reads it from the set's P&L under 509 historical days: minus the 6th worst."
     command: VAR BANK
     cli: drishti.py var show BANK
   - term: ES
-    name: expected shortfall
-    synonyms: [expected shortfall, cvar, conditional var]
+    name: tail measure
+    synonyms: [tail measure, cvar, conditional var]
     domain: risk
-    meaning: "The average loss on the worst days beyond a confidence level: in Drishti the mean of the 13 worst of 509 days (97.5%). It sees how bad the tail is, which VaR does not."
+    meaning: "The average loss on the worst days beyond a confidence level: in Drishti the mean of the 13 worst of 509 days (97.5%). It sees how bad the tail is, which risk measure does not."
     command: VAR BANK
     cli: drishti.py var show BANK
   - term: Historical simulation
     synonyms: [hs, historical var, historical simulation var]
     domain: risk
-    meaning: "VaR from real past market moves: each of the last 509 business days' moves is applied to today's trades, and the losses are ranked. Equal weights, one-day horizon."
+    meaning: "risk measure from real past market moves: each of the last 509 business days' moves is applied to today's trades, and the losses are ranked. Equal weights, one-day horizon."
     command: SSET HS-509
   - term: Scenario set
     synonyms: [scenario days, scenarios, sset]
@@ -54,20 +54,20 @@ terms:
     command: SSET HS-509
   - term: P&L vector
     name: profit and loss vector
-    synonyms: [pnl vector, pnl-vector, p and l vector, pnlv, vector]
+    synonyms: [pnl vector, result-vector, p and l vector, pnlv, vector]
     domain: risk
-    meaning: "One trade's P&L under each of the 509 scenario days, priced upstream by the risk batch. Drishti adds vectors element by element; every VaR figure is read from the sum."
+    meaning: "One trade's P&L under each of the 509 scenario days, priced upstream by the risk batch. Drishti adds vectors element by element; every risk measure figure is read from the sum."
     command: PNLV PNL-MX-20000274-HS-509
   - term: Scenario matrix
-    synonyms: [smat, scenario p&l matrix, scenarios across days, tail across days]
+    synonyms: [matrix, scenario p&l matrix, scenarios across days, tail across days]
     domain: risk
-    meaning: "One trade's, position's or node's scenario P&L laid out by scenario day (rows) and business date (columns), each date's VaR scenario and ES tail outlined: it shows whether a loss scenario is new or has sat in the tail for weeks."
-    command: SMAT DESK:DESK-RATES 20
+    meaning: "One trade's, position's or node's scenario P&L laid out by scenario day (rows) and business date (columns), each date's risk measure scenario and ES tail outlined: it shows whether a loss scenario is new or has sat in the tail for weeks."
+    command: matrix DESK:DESK-RATES 20
     cli: drishti.py var matrix DESK:DESK-RATES --days 20
-  - term: VaR Playground
+  - term: risk measure Playground
     synonyms: [playground, play var, var workbook, var in excel, var worked out]
     domain: risk
-    meaning: "A scope's VaR worked out cell by cell: every position's scenario P&L, the portfolio, its rank, VaR, ES, components and both 10-day methods in a grid with the explanation beside it, and the same as an Excel workbook of real formulas whose figures equal the engine's to the cent."
+    meaning: "A scope's risk measure worked out cell by cell: every position's scenario P&L, the portfolio, its rank, risk measure, ES, components and both 10-day methods in a grid with the explanation beside it, and the same as an Excel workbook of real formulas whose figures equal the engine's to the cent."
     command: PLAY VAR DESK:DESK-RATES
     cli: drishti.py var playground DESK:DESK-RATES --xlsx rates.xlsx
   - term: Full revaluation
@@ -83,44 +83,44 @@ terms:
   - term: Confidence level
     synonyms: [confidence, alpha, quantile]
     domain: risk
-    meaning: "How far into the tail a figure looks: 99% for VaR (the 6th worst of 509), 97.5% for ES. Exposure uses 95% and 99% for PFE. On the VaR page you may choose another (95%, 97.5%, 99.5%): another rank of the same sorted scenarios."
+    meaning: "How far into the tail a figure looks: 99% for risk measure (the 6th worst of 509), 97.5% for ES. Exposure uses 95% and 99% for exposure profile. On the risk measure page you may choose another (95%, 97.5%, 99.5%): another rank of the same sorted scenarios."
     command: VAR BANK 95
-  - term: 10-day VaR
-    synonyms: [ten-day VaR, 10D, horizon, square root of time, sqrt10, overlapping windows]
+  - term: 10-day risk measure
+    synonyms: [ten-day risk measure, 10D, horizon, square root of time, sqrt10, overlapping windows]
     domain: risk
-    meaning: "VaR over 10 days, from the same 1-day scenarios: the 1-day VaR × √10 (independent days, a linear book), or the worst of the sums of 10 consecutive scenario days (509 days give 500 overlapping windows). On the demo bank: 354m by √10, 275m by the sum, against 112m for 1 day."
+    meaning: "risk measure over 10 days, from the same 1-day scenarios: the 1-day risk measure × √10 (independent days, a linear book), or the worst of the sums of 10 consecutive scenario days (509 days give 500 overlapping windows). On the demo bank: 354m by √10, 275m by the sum, against 112m for 1 day."
     command: VAR BANK 10D SUM
-  - term: Standalone VaR
+  - term: Standalone risk measure
     synonyms: [standalone]
     domain: risk
-    meaning: "The VaR of a part (a desk, a book, a position) measured alone, with its own worst days. Standalone VaRs do not add up to the whole."
+    meaning: "The risk measure of a part (a desk, a book, a position) measured alone, with its own worst days. Standalone VaRs do not add up to the whole."
     command: VAR DESK RATES
     cli: drishti.py var parts DESK:RATES
-  - term: Component VaR
+  - term: Component risk measure
     synonyms: [component, euler allocation, contribution to var]
     domain: risk
-    meaning: "A part's share of the whole's VaR, measured on the whole's worst days. Components add up to the VaR exactly; a hedge has a negative component."
+    meaning: "A part's share of the whole's risk measure, measured on the whole's worst days. Components add up to the risk measure exactly; a hedge has a negative component."
     command: VAR DESK RATES
     cli: drishti.py var parts DESK:RATES
-  - term: Incremental VaR
+  - term: Incremental risk measure
     synonyms: [incremental]
     domain: risk
-    meaning: "The whole's VaR minus its VaR without the part: what this trade or book does to my VaR. Below zero means removing it would raise the VaR."
+    meaning: "The whole's risk measure minus its risk measure without the part: what this trade or book does to my risk measure. Below zero means removing it would raise the risk-measure."
     cli: drishti.py var parts DESK:RATES
-  - term: Marginal VaR
+  - term: Marginal risk measure
     synonyms: [marginal]
     domain: risk
-    meaning: "Component VaR per million of the part's size (a position's market value, a trade's PV): which positions cost the most risk per dollar."
+    meaning: "Component risk measure per million of the part's size (a position's market value, a trade's PV): which positions cost the most risk per dollar."
     cli: drishti.py var parts DESK:RATES --by position
   - term: Diversification
     synonyms: [diversification benefit]
     domain: risk
-    meaning: "The sum of the parts' standalone VaRs minus the whole's VaR: what holding them together saves, because they do not lose on the same days."
+    meaning: "The sum of the parts' standalone VaRs minus the whole's risk measure: what holding them together saves, because they do not lose on the same days."
     command: VAR BANK
   - term: Scope
     synonyms: [var scope, exposure scope, any set of trades]
     domain: risk
-    meaning: "Any set of trades written as text: BANK, LE:LE-NY, DESK:RATES, CPTY:CP-ALDERSHOT, a portfolio, a rule, joined with + (union), - (difference) and & (intersection). VaR and exposure use the same grammar."
+    meaning: "Any set of trades written as text: BANK, LE:LE-NY, DESK:RATES, CPTY:CP-ALDERSHOT, a portfolio, a rule, joined with + (union), - (difference) and & (intersection). Risk measure and exposure use the same grammar."
     command: VAR SCOPE BANK - DESK:CREDIT
   - term: Position
     synonyms: [pos, positions]
@@ -130,66 +130,66 @@ terms:
   - term: System basket
     synonyms: [port, portfolio, stored portfolio]
     domain: risk
-    meaning: "One of the bank's own baskets, kept in Drishti (never a data feed): a hierarchy node, a rule (every short EUR position) or a basket of chosen positions and trades, the same for everyone, changed only with the permission var:system-baskets; its VaR limit is a var-limit row."
+    meaning: "One of the bank's own baskets, kept in Drishti (never a data feed): a hierarchy node, a rule (every short EUR position) or a basket of chosen positions and trades, the same for everyone, changed only with the permission var:system-baskets; its risk measure limit is a measure-limit row."
     command: PORT PF-USD-RATES
   - term: Basket
     synonyms: [saved basket]
     domain: risk
-    meaning: "A scope you saved under a name in the VaR explorer (`BASKET:<owner>/<name>`), so you can open it again or compare it over time."
+    meaning: "A scope you saved under a name in the risk measure explorer (`BASKET:<owner>/<name>`), so you can open it again or compare it over time."
     cli: drishti.py var baskets
   - term: Hierarchy
     synonyms: [risk hierarchy, hier, mgmt, legal hierarchy, management hierarchy, node, (blank)]
     domain: risk
-    meaning: "A tree VaR and exposure roll up, built from the trades' promoted columns as configured (any number): MGMT (DIVISION > DESK > TT_BOOK), LEGAL (LEGAL_ENTITY > DESK > TT_BOOK), LL (LIMIT_LETTER > DESK). A row with an empty level value sits under a (Blank) node. A node's VaR limit is its var-limit row."
+    meaning: "A tree risk measure and exposure roll up, built from the trades' promoted columns as configured (any number): MGMT (DIVISION > DESK > TT_BOOK), LEGAL (LEGAL_ENTITY > DESK > TT_BOOK), LL (LIMIT_LETTER > DESK). A row with an empty level value sits under a (Blank) node. A node's risk measure limit is its measure-limit row."
     command: VAR NODE:LEGAL~LE-NY
     cli: drishti.py var tree --hierarchy LEGAL
-  - term: VaR limit
+  - term: risk measure limit
     synonyms: [limit use, var limit use, limit utilisation]
     domain: risk
-    meaning: "The most VaR a node or portfolio may take. Limit use is VaR divided by the limit; above 100% is a breach."
+    meaning: "The most risk measure a node or portfolio may take. Limit use is risk measure divided by the limit; above 100% is a breach."
     cli: drishti.py var tree
   - term: Backtesting
     synonyms: [backtest, exceptions, traffic light, kupiec, christoffersen]
     domain: risk
-    meaning: "Checking VaR against what happened: a day whose loss exceeds the day's VaR is an exception. Basel's traffic light counts them over 250 days (green up to 4, amber 5 to 9, red 10 or more)."
+    meaning: "Checking risk measure against what happened: a day whose loss exceeds the day's risk measure is an exception. Regulatory's traffic light counts them over 250 days (green up to 4, amber 5 to 9, red 10 or more)."
     cli: drishti.py var history BANK
   - term: Hypothetical P&L
     synonyms: [hypo pnl, hypothetical pnl, hypo p&l]
     domain: risk
-    meaning: "The P&L the day's positions would have made had they been held unchanged through the next day's market move. The backtest compares it with VaR."
+    meaning: "The P&L the day's positions would have made had they been held unchanged through the next day's market move. The backtest compares it with risk-measure."
     cli: drishti.py var history BANK
   - term: Capture
     synonyms: [var capture, snapshot]
     domain: risk
     meaning: "A frozen copy of a scope's answer (figures, members, vector, provenance), kept so you can compare it with now or with another capture."
     cli: drishti.py var captures
-  - term: Official VaR
+  - term: Official risk measure
     synonyms: [voff, official results, end of day var]
     domain: risk
-    meaning: "The end-of-day VaR and ES of every hierarchy node, captured and published once a day as the record of the date (kind var-official)."
+    meaning: "The end-of-day risk measure and ES of every hierarchy node, captured and published once a day as the record of the date (kind official-results)."
     command: VOFF MGMT~DESK-RATES
     cli: drishti.py var official
-  - term: VaR what-if
-    synonyms: [var whatif, what if, pre-deal what-if]
+  - term: risk measure what-if
+    synonyms: [var whatif, what if, pre-trade what-if]
     domain: risk
-    meaning: "The VaR of a scope with trades added or removed before they are dealt, computed by the server's VaR engine on request (POST /api/v1/var/what-if)."
+    meaning: "The risk measure of a scope with trades added or removed before they are dealt, computed by the server's risk measure engine on request (POST /api/v1/var/what-if)."
     cli: drishti.py var whatif
   - term: Stress test
     synonyms: [stress scenario, stress, scn, stress result, str]
     domain: risk
     meaning: "The P&L of a desk under a named shock, historical (COVID-19 March 2020) or hypothetical, against a stress limit. Stored results from the upstream risk engine."
     command: STR STR-COVID2020-COMM
-  - term: FRTB
+  - term: regulatory capital
     name: Fundamental Review of the Trading Book
-    synonyms: [frtb sa, sbm, sensitivities based method]
+    synonyms: [regulatory capital sa, sbm, sensitivities based method]
     domain: risk
-    meaning: "Basel's market-risk capital rules. Drishti stores the standardised approach's delta, vega and curvature charges per book from an upstream engine; it does not compute them."
-    command: FRTB FRTB-COMM-1
+    meaning: "regulatory's markets-pack capital rules. Drishti stores the standardised approach's delta, vega and curvature charges per book from an upstream engine; it does not compute them."
+    command: regulatory capital regulatory capital-COMM-1
   - term: Sensitivity
     synonyms: [delta, vega, curvature, greeks, sensitivities]
     domain: risk
     meaning: "How much a value changes for a small move in one risk factor: delta for the price or rate, vega for volatility, curvature for what delta misses."
-    command: FRTB FRTB-COMM-1
+    command: regulatory capital regulatory capital-COMM-1
   - term: P&L explain
     synonyms: [pnl explain, attribution, unexplained pnl, pnl attribution]
     domain: risk
@@ -200,10 +200,10 @@ terms:
   - term: Counterparty
     synonyms: [cpty, client, obligor]
     domain: risk
-    meaning: "A firm the bank trades with: its rating, sector, country of risk, group, credit limit and netting sets."
+    meaning: "A firm the bank trades with: its rating, sector, country of risk, group, credit limit and groupings."
     command: CPTY CP-ALDERSHOT
   - term: Counterparty credit risk
-    synonyms: [ccr, credit exposure risk]
+    synonyms: [counterparty exposure, credit exposure risk]
     domain: risk
     meaning: "The risk that a counterparty defaults while it owes the bank money on its trades. Unlike a loan, the amount owed moves with markets, so it is simulated."
     command: EXP BANK
@@ -213,20 +213,20 @@ terms:
     meaning: "Counterparties that belong together for credit (a parent and its subsidiaries), with one group limit. The scope `GROUP:<id>` adds their exposures."
     command: GRP GRP-ALDERSHOT
   - term: Master agreement
-    synonyms: [agr, isda, isda master agreement, gmra, gmsla, agreement]
+    synonyms: [agr, master agreement, master agreement master agreement, gmra, gmsla, agreement]
     domain: risk
-    meaning: "The legal contract (ISDA for derivatives, GMRA for repo, GMSLA for securities lending) under which all trades with a counterparty sit, including close-out netting."
-    command: AGR AGR-ALDERSHOT-ISDA
+    meaning: "The legal contract (master agreement for derivatives, GMRA for repo, GMSLA for securities lending) under which all trades with a counterparty sit, including close-out netting."
+    command: AGR AGR-ALDERSHOT-master-agreement
   - term: Close-out netting
     synonyms: [close out netting, netting enforceability]
     domain: risk
     meaning: "The right, on default, to end every trade under an agreement and settle one net amount. Exposure may be netted only where a legal opinion says it is enforceable."
-    command: AGR AGR-ALDERSHOT-ISDA
-  - term: Netting set
-    synonyms: [nset, ns]
+    command: AGR AGR-ALDERSHOT-master-agreement
+  - term: grouping
+    synonyms: [grouping, ns]
     domain: risk
     meaning: "The trades that net on close-out under one agreement and CSA. In Drishti one per counterparty and bank legal entity: `NS-<counterparty>-<legal entity>`."
-    command: NSET NS-ALDERSHOT-LDN
+    command: grouping NS-ALDERSHOT-LDN
   - term: CSA
     name: credit support annex
     synonyms: [credit support annex, collateral agreement]
@@ -258,7 +258,7 @@ terms:
     synonyms: [im]
     domain: risk
     meaning: "Collateral held against how much the value could move before a defaulted counterparty is closed out. Usually segregated; the bank keeps what it receives on every path."
-    command: SIMM SIMM-ALDERSHOT
+    command: margin model margin model-ALDERSHOT
   - term: MPOR
     name: margin period of risk
     synonyms: [margin period of risk, look-back, lookback]
@@ -268,7 +268,7 @@ terms:
   - term: Collateral balance
     synonyms: [coll, collateral, held, posted]
     domain: risk
-    meaning: "The collateral held from, and posted to, a counterparty under a CSA for one netting set, after haircuts. Net = held minus posted."
+    meaning: "The collateral held from, and posted to, a counterparty under a CSA for one grouping, after haircuts. Net = held minus posted."
     command: COLL COLL-ALDERSHOT-LDN
   - term: Margin call
     synonyms: [mc, call]
@@ -276,9 +276,9 @@ terms:
     meaning: "A demand for collateral under a CSA, its amount, who calls whom, its status and any disputed part."
     command: MC MC-ALDERSHOT-FRA-1
   - term: Credit limit
-    synonyms: [lim, limit, pfe limit, utilisation]
+    synonyms: [lim, limit, exposure profile limit, utilisation]
     domain: risk
-    meaning: "The most exposure the bank accepts to a counterparty on a measure (usually peak PFE at 95%), with its use. Above 100% is a breach."
+    meaning: "The most exposure the bank accepts to a counterparty on a measure (usually peak exposure profile at 95%), with its use. Above 100% is a breach."
     command: LIM LIM-ALDERSHOT
   - term: Simulation run
     synonyms: [xrun, run, paths, monte carlo, grid]
@@ -299,13 +299,13 @@ terms:
     name: current exposure
     synonyms: [current exposure, replacement cost today]
     domain: risk
-    meaning: "Today's exposure: the netting set's mark to market less the collateral held, floored at zero. It adds up across netting sets."
+    meaning: "Today's exposure: the grouping's mark to market less the collateral held, floored at zero. It adds up across groupings."
     command: EXP NS-ALDERSHOT-NY
   - term: EE
     name: expected exposure
     synonyms: [expected exposure]
     domain: risk
-    meaning: "The average exposure over all paths at a future date: the input to CVA. It adds up across netting sets."
+    meaning: "The average exposure over all paths at a future date: the input to valuation adjustment. It adds up across groupings."
     command: EXP NS-ALDERSHOT-LDN
   - term: ENE
     name: expected negative exposure
@@ -319,19 +319,19 @@ terms:
     domain: risk
     meaning: "EE that never falls: the running maximum of EE over the dates. Regulators use it so a trade maturing soon does not hide a later roll-over."
     command: EXP NS-ALDERSHOT-LDN
-  - term: PFE
+  - term: exposure profile
     name: potential future exposure
-    synonyms: [potential future exposure, pfe95, pfe 95, pfe99, pfe 99]
+    synonyms: [potential future exposure, pfe95, exposure profile 95, pfe99, exposure profile 99]
     domain: risk
     meaning: "The bad case: the exposure at a future date that only 5% (or 1%) of paths exceed. Credit limits are set on it. It does not add up."
     command: EXP CP-ALDERSHOT
     cli: drishti.py exposure show CPTY:CP-ALDERSHOT
-  - term: Peak PFE
-    synonyms: [mpfe, maximum pfe, peak]
+  - term: Peak exposure profile
+    synonyms: [mpfe, maximum exposure profile, peak]
     domain: risk
-    meaning: "The largest PFE over the future dates, and when it happens: the single number most credit limits use."
+    meaning: "The largest exposure profile over the future dates, and when it happens: the single number most credit limits use."
     command: EXP CP-ALDERSHOT
-  - term: EPE
+  - term: exposure profile
     name: expected positive exposure
     synonyms: [expected positive exposure]
     domain: risk
@@ -339,9 +339,9 @@ terms:
     command: EXP CP-ALDERSHOT
   - term: EEPE
     name: effective expected positive exposure
-    synonyms: [effective epe, effective expected positive exposure]
+    synonyms: [effective exposure profile, effective expected positive exposure]
     domain: risk
-    meaning: "EEE averaged over the first year: the regulatory figure under the internal model method. EEPE is never below EPE."
+    meaning: "EEE averaged over the first year: the regulatory figure under the internal model method. EEPE is never below exposure-profile."
     command: EXP CP-ALDERSHOT
   - term: EAD
     name: exposure at default
@@ -352,53 +352,53 @@ terms:
   - term: Exposure profile
     synonyms: [profile, exposure result]
     domain: risk
-    meaning: "EE, ENE, EEE and PFE of a scope at each future date (1W to 10Y): the shape of the exposure over time. Computed when asked (kind exposure-result)."
+    meaning: "EE, ENE, EEE and exposure profile of a scope at each future date (1W to 10Y): the shape of the exposure over time. Computed when asked (kind profile-result)."
     command: EXP NS-ALDERSHOT-LDN
-    cli: drishti.py exposure profile NSET:NS-ALDERSHOT-LDN
+    cli: drishti.py exposure profile grouping:NS-ALDERSHOT-LDN
   - term: Netting benefit
     synonyms: [netting, netting effect]
     domain: risk
-    meaning: "How much lower a netting set's exposure is than the sum of its trades' exposures alone, because gains and losses on its trades offset."
-    cli: drishti.py exposure parts NSET:NS-ALDERSHOT-LDN --by trade
+    meaning: "How much lower a grouping's exposure is than the sum of its trades' exposures alone, because gains and losses on its trades offset."
+    cli: drishti.py exposure parts grouping:NS-ALDERSHOT-LDN --by trade
   - term: Collateral effect
     synonyms: [effect of collateral, uncollateralised, uncollateralized]
     domain: risk
     meaning: "The change in EE that collateral makes at the peak date. Collateral held lowers exposure; collateral the bank has posted can raise it."
     command: EXP NS-ALDERSHOT-LDN
   - term: Exposure what-if
-    synonyms: [xwif, pre-deal, pre deal, pre-deal check, incremental exposure]
+    synonyms: [xwif, pre-trade, pre deal, pre-trade check, incremental exposure]
     domain: risk
-    meaning: "What a new trade (or an unwind) would do to a counterparty's PFE before it is dealt: exactly on the paths, or by a conservative add-on proxy."
+    meaning: "What a new trade (or an unwind) would do to a counterparty's exposure profile before it is dealt: exactly on the paths, or by a conservative add-on proxy."
     cli: drishti.py exposure whatif CPTY:CP-ALDERSHOT --like CLY-4003028 --factor -1 --set NS-ALDERSHOT-FRA
   - term: Official exposure
     synonyms: [xofc, official exposure results]
     domain: risk
-    meaning: "The end-of-day exposure figures of every netting set and counterparty, captured and published once a day as the record of the date."
+    meaning: "The end-of-day exposure figures of every grouping and counterparty, captured and published once a day as the record of the date."
     cli: drishti.py exposure official
-  - term: CVA
+  - term: valuation adjustment
     name: credit valuation adjustment
     synonyms: [credit valuation adjustment, xva]
     domain: risk
     meaning: "The market price of the counterparty's possible default, taken off the trades' value: roughly loss given default times EE weighted by default probability. Stored from an upstream XVA engine; Drishti does not compute it yet."
-    command: CVA CVA-ALDERSHOT-FRA
+    command: valuation adjustment valuation adjustment-ALDERSHOT-FRA
   - term: DVA
     name: debit valuation adjustment
     synonyms: [debit valuation adjustment, fva, kva]
     domain: risk
-    meaning: "CVA's mirror: the value of the bank's own possible default. FVA prices funding and KVA the cost of capital. All stored on the CVA record; not computed by Drishti."
-    command: CVA CVA-ALDERSHOT-FRA
-  - term: SA-CCR
+    meaning: "valuation adjustment's mirror: the value of the bank's own possible default. FVA prices funding and KVA the cost of capital. All stored on the valuation adjustment record; not computed by Drishti."
+    command: valuation adjustment valuation adjustment-ALDERSHOT-FRA
+  - term: standardised exposure method
     name: standardised approach for counterparty credit risk
-    synonyms: [saccr, sa ccr, standardised approach]
+    synonyms: [saccr, sa counterparty exposure, standardised approach]
     domain: risk
-    meaning: "Basel's formula for EAD without a model: 1.4 times (replacement cost plus multiplier times add-ons by asset class). Stored from an upstream engine; Drishti does not compute it."
+    meaning: "regulatory's formula for EAD without a model: 1.4 times (replacement cost plus multiplier times add-ons by asset class). Stored from an upstream engine; Drishti does not compute it."
     command: SACCR SACCR-ALDERSHOT-FRA
-  - term: SIMM
-    name: ISDA Standard Initial Margin Model
-    synonyms: [isda simm]
+  - term: margin model
+    name: master agreement Standard Initial Margin Model
+    synonyms: [master agreement margin model]
     domain: risk
     meaning: "The industry model for initial margin on uncleared derivatives, from sensitivities by risk class. Stored, with IM posted and received."
-    command: SIMM SIMM-ALDERSHOT
+    command: margin model margin model-ALDERSHOT
   - term: CCP
     name: central counterparty
     synonyms: [central counterparty, clearing house, ccp]
@@ -485,12 +485,12 @@ terms:
   - term: Trade valuation
     synonyms: [tval, valuation]
     domain: risk
-    meaning: "The risk engine's daily figures for a trade: MTM, one-day P&L and DV01, with its netting set."
+    meaning: "The risk engine's daily figures for a trade: MTM, one-day P&L and DV01, with its grouping."
     command: TVAL TVAL-1000001
   - term: Maturity
     synonyms: [maturity date, tenor, expiry]
     domain: risk
-    meaning: "The date the trade ends. Exposure profiles fall as trades mature; a netting set's EPE horizon stops at its last maturity when that is under a year."
+    meaning: "The date the trade ends. Exposure profiles fall as trades mature; a grouping's exposure profile horizon stops at its last maturity when that is under a year."
     command: TRD 1000001
 
   # ---- entities and ownership ----------------------------------------------------------------------------------------------------
@@ -597,7 +597,7 @@ terms:
   - term: Credit curve
     synonyms: [cds, cds spread, credit spread, default probability, pd, recovery]
     domain: data
-    meaning: "CDS spreads by maturity for one reference entity, with the recovery rate and the default probabilities they imply. CVA reads it."
+    meaning: "CDS spreads by maturity for one reference entity, with the recovery rate and the default probabilities they imply. Valuation adjustment reads it."
     command: CDS CDS-BUND
   - term: Dividend curve
     synonyms: [div]
@@ -649,17 +649,17 @@ terms:
   - term: Pack
     synonyms: [domain pack]
     domain: data
-    meaning: "A folder that teaches Drishti one domain: its kinds, commands, links, screens, connectors and contracts (trading, counterparty-risk, market-risk ...)."
+    meaning: "A folder that teaches Drishti one domain: its kinds, commands, links, screens, connectors and contracts (trading, counterparties-pack, markets-pack ...)."
     command: FUNC
   - term: Kind
     synonyms: [entity kind, data kind]
     domain: data
-    meaning: "One type of record (trade, netting-set, economy) with its key and fields. Every command opens a kind."
+    meaning: "One type of record (trade, grouping, economy) with its key and fields. Every command opens a kind."
     command: FUNC
   - term: Mnemonic
     synonyms: [command, command word, function]
     domain: data
-    meaning: "The short word that opens a kind (TRD, CPTY, NSET): type it with an id and press Enter."
+    meaning: "The short word that opens a kind (TRD, CPTY, grouping): type it with an id and press Enter."
     command: FUNC
   - term: Fundamental data
     synonyms: [fundamental, stored data, source data]
@@ -669,8 +669,8 @@ terms:
   - term: Computed data
     synonyms: [computed, derived, computed kind, on demand]
     domain: data
-    meaning: "Figures Drishti works out from fundamental data when asked (VaR, exposure, ownership groups, correlations), never stored, so they never drift from their inputs."
-    command: VRES BANK
+    meaning: "Figures Drishti works out from fundamental data when asked (risk measure, exposure, ownership groups, correlations), never stored, so they never drift from their inputs."
+    command: MEASURE BANK
   - term: Input data
     synonyms: [upstream input, engine input]
     domain: data
@@ -680,7 +680,7 @@ terms:
     synonyms: [contract, contracts]
     domain: data
     meaning: "The written agreement for one kind: its grain, key, every field with type and meaning, links, where it is stored and how often it comes."
-    cli: drishti.py contract show netting-set
+    cli: drishti.py contract show grouping
   - term: Business date
     synonyms: [as of, as-of, date, cob, close of business]
     domain: data
@@ -688,8 +688,8 @@ terms:
   - term: Grain
     synonyms: [row grain]
     domain: data
-    meaning: "What one row means: one netting set per business date, one trade's path values at one grid date."
-    cli: drishti.py contract show netting-set
+    meaning: "What one row means: one grouping per business date, one trade's path values at one grid date."
+    cli: drishti.py contract show grouping
   - term: Link
     synonyms: [links, foreign key, relationship]
     domain: data

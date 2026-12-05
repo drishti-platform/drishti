@@ -28,7 +28,7 @@
 <text x="274" y="78" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="700" fill="#12324f" text-anchor="start">one server (JVM)</text>
 <rect x="274" y="92" width="330" height="290" rx="8" fill="#e8f0fa" stroke="#8fb0d6" stroke-width="1.2"/>
 <text x="286" y="114" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="13.5" font-weight="700" fill="#1b4a73" text-anchor="start">JAVA HEAP (-Xmx)</text>
-<text x="286" y="135" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• the skeleton of each open VaR date</text>
+<text x="286" y="135" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• the skeleton of each open risk measure date</text>
 <text x="286" y="154" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• exposure set statistics, index</text>
 <text x="286" y="173" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• answer caches</text>
 <text x="286" y="192" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• connector caches: id maps, columns,</text>
@@ -38,7 +38,7 @@
 <text x="286" y="268" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• identity, settings, pack access</text>
 <rect x="618" y="92" width="344" height="130" rx="8" fill="#e3f3f0" stroke="#7fbcb1" stroke-width="1.2"/>
 <text x="630" y="114" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="13.5" font-weight="700" fill="#0f5e57" text-anchor="start">OFF-HEAP, MAPPED (not -Xmx)</text>
-<text x="630" y="135" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• VaR hot files (float32 rows)</text>
+<text x="630" y="135" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• risk measure hot files (float32 rows)</text>
 <text x="630" y="154" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• exposure hot files</text>
 <text x="630" y="173" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• Delta / Iceberg id maps</text>
 <text x="630" y="192" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="400" fill="#1d2430" text-anchor="start">• multi-day type-ahead segments</text>
@@ -57,7 +57,7 @@
 <rect x="40" y="478" width="74.4" height="26" rx="6" fill="#ffffff" stroke="#c9d3de" stroke-width="1.2"/>
 <text x="77.2" y="496" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="500" fill="#1d2430" text-anchor="middle">var/hot/</text>
 <rect x="122.4" y="478" width="74.4" height="26" rx="6" fill="#ffffff" stroke="#c9d3de" stroke-width="1.2"/>
-<text x="159.60000000000002" y="496" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="500" fill="#1d2430" text-anchor="middle">ccr/hot/</text>
+<text x="159.60000000000002" y="496" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="500" fill="#1d2430" text-anchor="middle">counterparty-exposure/hot/</text>
 <rect x="204.8" y="478" width="191.2" height="26" rx="6" fill="#ffffff" stroke="#c9d3de" stroke-width="1.2"/>
 <text x="300.4" y="496" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="500" fill="#1d2430" text-anchor="middle">cache/&lt;connector&gt;/idmaps</text>
 <rect x="404.0" y="478" width="176.6" height="26" rx="6" fill="#ffffff" stroke="#c9d3de" stroke-width="1.2"/>

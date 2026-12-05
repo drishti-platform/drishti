@@ -227,18 +227,18 @@ var FIELDS=[
  {id:'Desk',t:'text',kind:'dim',g:'Hierarchy'},{id:'Book',t:'text',kind:'dim',g:'Hierarchy'},{id:'Trader',t:'text',kind:'dim',g:'Hierarchy'},
  {id:'Region',t:'text',kind:'dim',g:'Market'},{id:'Currency',t:'text',kind:'dim',g:'Market'},
  {id:'MTM',kind:'m',label:'MTM',aggs:['Sum','Average','Min','Max','Count'],g:'Measures'},
- {id:'VaR',kind:'m',label:'VaR',na:true,aggs:['VaR 99% 1d','VaR 97.5% 1d','VaR 99% 10d'],g:'Measures'},
+ {id:'risk measure',kind:'m',label:'risk measure',na:true,aggs:['risk measure 99% 1d','risk measure 97.5% 1d','risk measure 99% 10d'],g:'Measures'},
  {id:'ES',kind:'m',label:'ES 97.5%',na:true,aggs:['ES 97.5% 1d','ES 97.5% 10d'],g:'Measures'},
  {id:'Trades',kind:'m',label:'Trades',aggs:['Sum'],g:'Measures'}];
 function F(id){for(var i=0;i<FIELDS.length;i++)if(FIELDS[i].id===id)return FIELDS[i];}
 /* ---------- state ---------- */
-var S={opt:'A',rows:['Desk','Book'],cols:['Region','Currency'],vals:['MTM','VaR'],filters:['Trader'],
-  agg:{MTM:'Sum',VaR:'VaR 99% 1d',ES:'ES 97.5% 1d',Trades:'Sum'},
-  dimf:{Trader:{}},vf:{on:true,m:'VaR',op:'>',v:400000},
+var S={opt:'A',rows:['Desk','Book'],cols:['Region','Currency'],vals:['MTM','risk measure'],filters:['Trader'],
+  agg:{MTM:'Sum',risk-measure:'risk measure 99% 1d',ES:'ES 97.5% 1d',Trades:'Sum'},
+  dimf:{Trader:{}},vf:{on:true,m:'risk measure',op:'>',v:400000},
   open:{'Rates':1,'Credit':1},colOpen:{'Americas':1,'EMEA':1},hidden:{},pinTotal:true,
   sort:null,range:null,anchor:null,rowsel:{},cf:{heat:true,bars:true},dense:false,q:''};
 function label(m){var f=F(m),a=S.agg[m];return f.na?a:(a==='Sum'?f.label:f.label+' ('+a.toLowerCase()+')');}
-/* the "server": additive measures add; VaR and ES of any total are worked out over the whole group's positions (diversified), never summed */
+/* the "server": additive measures add; risk measure and ES of any total are worked out over the whole group's positions (diversified), never summed */
 var RHO=0.32;
 function measure(rows,m){
   if(!rows.length)return null;
@@ -250,8 +250,8 @@ function measure(rows,m){
   if(m==='Trades')return rows.reduce(function(p,f){return p+f.trades;},0);
   var s2=0,s=0; rows.forEach(function(f){s2+=f.var99*f.var99;s+=f.var99;});
   var v=Math.sqrt((1-RHO)*s2+RHO*s*s);
-  if(/97\.5% 1d/.test(a)&&m==='VaR')v*=0.86; if(/10d/.test(a))v*=Math.sqrt(10);
-  return m==='VaR'?v:v*1.19;
+  if(/97\.5% 1d/.test(a)&&m==='risk measure')v*=0.86; if(/10d/.test(a))v*=Math.sqrt(10);
+  return m==='risk measure'?v:v*1.19;
 }
 function isCount(m){return m==='Trades'||(m==='MTM'&&S.agg.MTM==='Count');}
 function fmt(v,m){
@@ -372,7 +372,7 @@ function selStats(){
   if(nr)h+='<span><b>'+nr+'</b> rows selected</span>';
   if(cs.length>1){var sum=cs.reduce(function(a,x){return a+x.v;},0),ms={};cs.forEach(function(x){ms[x.m]=1;});var m=Object.keys(ms)[0];
     h+='<span class="agg">Count <b>'+cs.length+'</b></span><span class="agg">Sum <b>'+fmt(sum,m)+'</b></span><span class="agg">Average <b>'+fmt(sum/cs.length,m)+'</b></span><span class="agg">Min <b>'+fmt(Math.min.apply(null,cs.map(function(x){return x.v;})),m)+'</b></span><span class="agg">Max <b>'+fmt(Math.max.apply(null,cs.map(function(x){return x.v;})),m)+'</b></span>';
-    if(cs.some(function(x){return F(x.m).na;}))h+='<span class="warn">◆ a sum of VaR figures is not a VaR: Explain the range for the server\'s figure</span>';
+    if(cs.some(function(x){return F(x.m).na;}))h+='<span class="warn">◆ a sum of risk measure figures is not a risk measure: Explain the range for the server\'s figure</span>';
     if(Object.keys(ms).length>1)h+='<span class="warn">mixed measures</span>';}
   else if(cs.length===1)h+='<span>1 cell · '+esc(label(cs[0].m))+' <b>'+fmt(cs[0].v,cs[0].m)+'</b></span>';
   return h;
@@ -395,13 +395,13 @@ function explainHTML(){
   if(f.na){
     var sp=parts.reduce(function(s,x){return s+x.v;},0),div=v-sp;
     h+='<div style="margin-top:10px"><div class="step"><i>1</i><span>509 scenario P&amp;L vectors of the '+rows.length+' positions added scenario by scenario</span><span></span></div>'+
-       '<div class="step"><i>2</i><span>'+esc(S.agg[m])+(m==='VaR'?': the loss at that percentile of the summed vector':': the mean loss beyond the percentile')+'</span><span>'+fmt(v,m)+'</span></div>'+
+       '<div class="step"><i>2</i><span>'+esc(S.agg[m])+(m==='risk measure'?': the loss at that percentile of the summed vector':': the mean loss beyond the percentile')+'</span><span>'+fmt(v,m)+'</span></div>'+
        '<div class="step"><i>3</i><span>Sum of the '+parts.length+' '+esc(child)+' figures (shown, not used)</span><span>'+fmt(sp,m)+'</span></div>'+
        '<div class="step"><i>4</i><span>Diversification</span><span style="color:var(--ok)">'+fmt(div,m)+'</span></div></div>';
     h+='<div class="sc" style="margin:10px 0 4px">Stand-alone by '+esc(child)+' (◆ each from its own vector)</div><div class="bars">';
     parts.slice(0,6).forEach(function(x){h+='<div class="r"><span>'+esc(x.k)+'</span><div><div class="b" style="width:'+(100*x.v/mx).toFixed(0)+'%"></div></div><span class="v">'+fmt(x.v,m)+'</span></div>';});
     h+='<div class="r"><span>Diversification</span><div><div class="b dv" style="width:'+Math.min(100,100*Math.abs(div)/mx).toFixed(0)+'%"></div></div><span class="v">'+fmt(div,m)+'</span></div></div>';
-    h+='<div class="links"><a href="#">Open in the VaR explorer</a><a href="#">Worst 25 scenarios</a><a href="#">Workbook with formulas</a><a href="#">Why did it move?</a></div>';
+    h+='<div class="links"><a href="#">Open in the risk measure explorer</a><a href="#">Worst 25 scenarios</a><a href="#">Workbook with formulas</a><a href="#">Why did it move?</a></div>';
   }else{
     h+='<div style="margin-top:10px"><div class="step"><i>1</i><span>'+esc(S.agg[m])+' of '+rows.length+' positions\' '+esc(f.label)+'</span><span>'+fmt(v,m)+'</span></div><div class="step"><i>2</i><span>'+(S.agg[m]==='Sum'?'Additive: every subtotal is the sum of what it holds':'Each total is the '+esc(S.agg[m].toLowerCase())+' over its own positions')+'</span><span>✓</span></div></div>';
     h+='<div class="sc" style="margin:10px 0 4px">By '+esc(child)+'</div><div class="bars">';
@@ -418,7 +418,7 @@ function chipHTML(id,zone){var f=F(id);
   return '<span class="chip'+(f.kind==='m'?' m':'')+(f.na?' nadd':'')+'" draggable="true" data-f="'+id+'" data-from="'+(zone||'')+'">'+esc(txt)+(f.na&&zone==='vals'?' <span class="k">◆</span>':'')+dd+(zone?'<span class="x" data-rm="'+zone+':'+id+'" title="Remove">×</span>':'')+'</span>';}
 function vfChip(){if(S.vals.indexOf(S.vf.m)<0)return '';return '<span class="chip vf'+(S.vf.on?'':' off')+'" data-vfchip>'+esc(label(S.vf.m))+' '+S.vf.op+' '+fmt(S.vf.v,S.vf.m)+' <span class="dd" data-vfmenu>▾</span></span>';}
 function zoneHTML(z,lab){return '<div class="zone" data-z="'+z+'">'+(lab?'<span class="zl">'+lab+'</span>':'')+S[z].map(function(id){return chipHTML(id,z);}).join('')+(z==='filters'?vfChip():'')+'</div>';}
-function toolbarHTML(title){return '<div class="toolbar"><span class="t">'+title+'</span><span class="badge ok">live</span><span class="meta">VaR source · as of 2026-11-06</span><span class="sp"></span>'+
+function toolbarHTML(title){return '<div class="toolbar"><span class="t">'+title+'</span><span class="badge ok">live</span><span class="meta">Risk measure source · as of 2026-11-06</span><span class="sp"></span>'+
   '<button class="ghost" data-act="expand">Expand all</button><button class="ghost" data-act="collapse">Collapse all</button>'+
   '<button class="ghost'+(S.pinTotal?' on':'')+'" data-act="pin">Pin totals</button><button class="ghost" data-act="cf">Formatting ▾</button><button class="ghost" data-act="export">Export ▾</button></div>';}
 function used0(f){return !['rows','cols','vals','filters'].some(function(z){return S[z].indexOf(f.id)>=0;});}
@@ -464,7 +464,7 @@ function render(){
 function qmatch(f){return !S.q||(f.label||f.id).toLowerCase().indexOf(S.q.toLowerCase())>=0;}
 function cSplit(){
   var a=M[S.anchor.r][S.anchor.c],worst='';
-  for(var i=0;i<8;i++){var d=new Date(2024,2+i*3,3+i*2);worst+='<div class="step"><i>'+(i+1)+'</i><span>'+d.toISOString().slice(0,10)+'</span><span style="color:var(--neg)">−'+fmt(measure(a.rows,'VaR')*(1.6-i*0.07),'VaR')+'</span></div>';}
+  for(var i=0;i<8;i++){var d=new Date(2024,2+i*3,3+i*2);worst+='<div class="step"><i>'+(i+1)+'</i><span>'+d.toISOString().slice(0,10)+'</span><span style="color:var(--neg)">−'+fmt(measure(a.rows,'risk measure')*(1.6-i*0.07),'risk measure')+'</span></div>';}
   return '<div>'+explainHTML()+'</div><div class="ex"><h3>Worst scenarios</h3>'+worst+'</div><div class="ex"><h3>Trend (20 days)</h3>'+spark(a.v||1)+'<p class="sc">Day on day +3.4% · limit 82% used</p></div>';
 }
 function spark(v){var pts=[],x;for(var i=0;i<20;i++){x=Math.abs(v)*(0.85+0.3*Math.sin(i/3)+0.04*Math.cos(i*1.7));pts.push(i*14+','+(70-60*(x/(Math.abs(v)*1.25))).toFixed(1));}
@@ -555,11 +555,11 @@ function vfMenu(x,y){
   showMenu(x,y,items);
 }
 function cfMenu(x,y){showMenu(x,y,[{hd:'Conditional formatting'},
-  {t:'Colour scale on ◆ VaR and ES',on:S.cf.heat,a:function(){S.cf.heat=!S.cf.heat;render();}},
+  {t:'Colour scale on ◆ risk measure and ES',on:S.cf.heat,a:function(){S.cf.heat=!S.cf.heat;render();}},
   {t:'Data bars on MTM',on:S.cf.bars,a:function(){S.cf.bars=!S.cf.bars;render();}},
   {t:'Negative figures in the theme\'s loss colour',on:true,a:function(){}},
   {sep:1},{t:'Rules…  (a rule per measure: thresholds, 2- or 3-stop scales, icons)',a:function(){toast('The rules editor: drishti-inputs');}}]);}
-function exportMenu(x,y){showMenu(x,y,[{t:'CSV of the pivot as shown',ic:'⤓',a:exportCSV},{t:'Excel: values, outline, Provenance sheet',a:function(){toast('pivot.xlsx: built by the server as you see it');}},{t:'Excel with formulas (where they are right)',a:function(){toast('Totals of ◆ measures stay values: a VaR is not a SUM');}},{t:'Arrow / Parquet of the rows',a:function(){toast('Arrow stream of the answer');}},{sep:1},{t:'Copy the view as a link',a:function(){toast('Link copied: the wells, filters, sort and expansion travel with it');}}]);}
+function exportMenu(x,y){showMenu(x,y,[{t:'CSV of the pivot as shown',ic:'⤓',a:exportCSV},{t:'Excel: values, outline, Provenance sheet',a:function(){toast('pivot.xlsx: built by the server as you see it');}},{t:'Excel with formulas (where they are right)',a:function(){toast('Totals of ◆ measures stay values: a risk measure is not a SUM');}},{t:'Arrow / Parquet of the rows',a:function(){toast('Arrow stream of the answer');}},{sep:1},{t:'Copy the view as a link',a:function(){toast('Link copied: the wells, filters, sort and expansion travel with it');}}]);}
 /* ---------- events ---------- */
 document.getElementById('opts').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.opt=b.dataset.o;
   [].forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});render();});

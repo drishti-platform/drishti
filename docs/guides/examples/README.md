@@ -28,9 +28,9 @@ Each example is `<name>.sutra.yaml` (the layout), `<name>.json` (a self-containe
 | [pivot-row-groups](#pivot-with-row-groups) | Nested row groups with subtotals and expand | `pivot` |
 | [tree-table](#tree-table) | Rows that hold child rows | `table`, `ladder` |
 | [market-charts](#market-charts) | Prices, closes and a volatility surface | `candlestick`, `line`, `surface` |
-| [risk-distribution](#risk-distribution) | VaR histogram, books scatter, limit gauge | `histogram`, `scatter`, `gauge` |
+| [risk-distribution](#risk-distribution) | Risk measure histogram, books scatter, limit gauge | `histogram`, `scatter`, `gauge` |
 | [pnl-explain](#pl-explain) | Where P&L came from, and sensitivities | `waterfall`, `hbar`, `kv` |
-| [relationships](#relationships) | Group graph, netting-set tabs, linked entities | `graph`, `tabs`, `links` |
+| [relationships](#relationships) | Group graph, grouping tabs, linked entities | `graph`, `tabs`, `links` |
 | [operations-status](#operations-status) | Status, lifecycle, coupon ladder, notes | `status`, `timeline`, `ladder`, `markdown`, `provenance` |
 | [exposure-profile](#exposure-profile) | Exposure over tenor against a limit | `area` |
 | [linked-sources](#linked-sources) | Panels that read other entities with `source` (needs the live demo packs) | `tabs`, `area`, `pivot` |
@@ -65,7 +65,7 @@ A desk's headline numbers as big-number tiles: one large formatted, toned figure
 
 **Open it:** in the workbench, **Create → New → Examples** and pick `metric`: it opens as a copy (this Sutra, the JSON as samples, this note as notes). Or **File → Open** in the workbench with `metric.sutra.yaml` and `metric.json`.
 
-**What to look for:** the MTM tile shows a signed figure toned by its sign, with the change since yesterday in its own tone beside it; the VaR tile's change is toned `neg` whichever way it moves (a rise in risk is bad); the limit-use tile has a caption built with `${...}`; the last tile is a plain count; the bars below say where the MTM comes from.
+**What to look for:** the MTM tile shows a signed figure toned by its sign, with the change since yesterday in its own tone beside it; the risk measure tile's change is toned `neg` whichever way it moves (a rise in risk is bad); the limit-use tile has a caption built with `${...}`; the last tile is a plain count; the bars below say where the MTM comes from.
 
 **Lines to copy:** `value` (an expression, required), `fmt` and `tone` for the figure, `delta` with `deltaFmt` and `deltaTone` for the change, `unit` and `caption` for the small texts.
 
@@ -79,7 +79,7 @@ The panel kinds of Rachana language levels 1.1 and 1.2 on one desk screen, each 
 
 **Open it:** in the workbench, **Create → New → Examples** and pick `level-1-2-panels`, or **File → Open** with `level-1-2-panels.sutra.yaml` and `level-1-2-panels.json`.
 
-**What to look for:** the grid groups the trades by book and sorts them by notional; the tree adds VaR up the nodes; the chart sums
+**What to look for:** the grid groups the trades by book and sorts them by notional; the tree adds risk measure up the nodes; the chart sums
 notional by book; the treemap sizes issuers by exposure and colours them by P&L; the bullet shows the net delta inside its two-sided
 limit; the form's Set writes the quantity into the screen's `state`; the live panel reads the table its `data:` entry names
 (`live-orders`, key `ORDER_ID`) and stays empty until a live table of that name is served.
@@ -144,13 +144,13 @@ Market data: daily bars, a line of closes and a volatility surface.
 <!-- example: risk-distribution -->
 ## Risk distribution
 
-How risk is spread: scenario P&L as a histogram with VaR lines, books as points, a limit as a dial.
+How risk is spread: scenario P&L as a histogram with risk measure lines, books as points, a limit as a dial.
 
 **Panel kinds:** `histogram`, `scatter`, `gauge`.
 
 **Open it:** in the workbench, **Create → New → Examples** and pick `risk-distribution`: it opens as a copy (this Sutra, the JSON as samples, this note as notes). Or **File → Open** in the workbench with `risk-distribution.sutra.yaml` and `risk-distribution.json`.
 
-**What to look for:** dashed marker lines for VaR 99%, ES 97.5% and the mean on the histogram; one labelled point per book on the scatter; the gauge reading usage against the limit.
+**What to look for:** dashed marker lines for risk measure 99%, ES 97.5% and the mean on the histogram; one labelled point per book on the scatter; the gauge reading usage against the limit.
 
 **Lines to copy:** `markers:` with `value: "-$.VAR99"` (an expression over the document), `x`, `y` and `label` on the scatter, `value` and `max` on the gauge.
 
@@ -172,13 +172,13 @@ Where a trade's P&L came from, and how sensitive it is.
 <!-- example: relationships -->
 ## Relationships
 
-How entities relate: a group and its agreements as a graph, netting sets as tabs, and the entities a document refers to.
+How entities relate: a group and its agreements as a graph, groupings as tabs, and the entities a document refers to.
 
 **Panel kinds:** `graph`, `tabs`, `links`.
 
 **Open it:** in the workbench, **Create → New → Examples** and pick `relationships`: it opens as a copy (this Sutra, the JSON as samples, this note as notes). Or **File → Open** in the workbench with `relationships.sutra.yaml` and `relationships.json`.
 
-**What to look for:** the group at the top of the graph and the netting sets at the bottom; one tab per netting set, each a small `kv`. The `links` panel resolves ids in the document against the live reference catalogue, so it lists entries only where your packs know them.
+**What to look for:** the group at the top of the graph and the groupings at the bottom; one tab per grouping, each a small `kv`. The `links` panel resolves ids in the document against the live reference catalogue, so it lists entries only where your packs know them.
 
 **Lines to copy:** `NODES`, `EDGES`, `layout: tree` on the graph; `each`, `tabTitle` and `body` on tabs.
 
@@ -204,16 +204,16 @@ Expected and potential future exposure over tenor, against a limit.
 
 **Open it:** in the workbench, **Create → New → Examples** and pick `exposure-profile`: it opens as a copy (this Sutra, the JSON as samples, this note as notes). Or **File → Open** in the workbench with `exposure-profile.sutra.yaml` and `exposure-profile.json`.
 
-**What to look for:** two filled series (EE and PFE 95) rising then falling over the tenors, and the limit as a line across them.
+**What to look for:** two filled series (EE and exposure profile 95) rising then falling over the tenors, and the limit as a line across them.
 
 **Lines to copy:** `series:` (one entry per measure, each with `label`, `value` and `tone`) and `limit: $.LIMIT`.
 
 <!-- example: linked-sources -->
 ## Linked sources
 
-Panels that read other entities with `source: "link(id, kind)"`: the counterparty's netting sets, a netting set's MTM by asset (its exposure is computed by the exposure engine, not stored on the record) and a desk's pivot, all fetched live.
+Panels that read other entities with `source: "link(id, kind)"`: the counterparty's groupings, a grouping's MTM by asset (its exposure is computed by the exposure engine, not stored on the record) and a desk's pivot, all fetched live.
 
-**This example is not self-contained.** Its JSON names the entities (`CP-SUMMIT`, `NS-SUMMIT-NY`, `DESK-FI`), and the panels read those from a running server with the demo packs (`counterparty-risk`, `market-risk`). Without them the panels say they are waiting for the entity.
+**This example is not self-contained.** Its JSON names the entities (`CP-SUMMIT`, `NS-SUMMIT-NY`, `DESK-FI`), and the panels read those from a running server with the demo packs (`counterparties-pack`, `markets-pack`). Without them the panels say they are waiting for the entity.
 
 **Panel kinds:** `tabs`, `area`, `pivot`, each with `source`.
 

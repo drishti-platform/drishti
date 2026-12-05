@@ -17,7 +17,7 @@
 
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
 
-Write a lake of your own, load a day of your own data into it, and then load the next day, every day. Part A writes a new lake, routes and loads a day of your own data into it and points the connectors at it. Part B plays your nightly job: it tells Drishti each day's data has landed, and watches what Drishti does when a day is late or fails. Every step shows the UI, the command line and the YAML. The one-file-per-lake rules, the data inbox, news held in memory and Iceberg are the next tutorials: [13](13-one-file-per-lake.md), [14](14-load-files-with-the-data-inbox.md), [18](18-news-held-in-memory.md) and [23](23-the-risk-lake-on-iceberg.md).
+Write a lake of your own, load a day of your own data into it, and then load the next day, every day. Part A writes a new lake, routes and loads a day of your own data into it and points the connectors at it. Part B plays your nightly job: it tells Drishti each day's data has landed, and watches what Drishti does when a day is late or fails. Every step shows the UI, the command line and the YAML. The one-file-per-lake rules, the data inbox, news held in memory and Iceberg are the next tutorials: [13](13-one-file-per-lake.md), [14](14-load-files-with-the-data-inbox.md), [18](18-news-held-in-memory.md) and 23.
 
 ## Time to complete
 
@@ -56,22 +56,22 @@ The failed batch, the REST call, the states in full, the alert's YAML and the ex
 
 ### Part A · A new lake of your own
 
-You have your own trades, positions with their scenario PVs, and the VaR limits of your hierarchy, and you want Drishti to read them instead of the demo.
-In this tutorial you create a lake of your own, `risklake`, in its own folder beside the demo lake; route files to it; drop one business
-day of trades, scenario PVs and VaR limits with full `.ready` files; watch them load; point the connectors at the new lake; check and undo
+You have your own trades, positions with their scenario PVs, and the risk measure limits of your hierarchy, and you want Drishti to read them instead of the demo.
+In this tutorial you create a lake of your own, `examplelake`, in its own folder beside the demo lake; route files to it; drop one business
+day of trades, scenario PVs and risk measure limits with full `.ready` files; watch them load; point the connectors at the new lake; check and undo
 a load; and go back to the demo. Each step shows the UI, the command line and the YAML.
 
-The data is synthetic and Endur-style (`TRADE_ID`, `PRODUCT_TYPE`, `DESK`, `BOOK`, `COUNTERPARTY_ID`), written by a small script that
+The data is synthetic and trading system-style (`TRADE_ID`, `PRODUCT_TYPE`, `DESK`, `BOOK`, `COUNTERPARTY_ID`), written by a small script that
 ships with the tutorials; your own files take its place once you have seen the way through.
 
 ## Step 1 · Describe the new lake
 
-A lake is one file. Create `modules/banking/lakes/risklake.yaml`:
+A lake is one file. Create `modules/<domain>/lakes/examplelake.yaml`:
 
 **The YAML.**
 
 ```yaml
-lake: risklake                    # the file's name; its folder is data/delta/risklake (no root: needed)
+lake: examplelake                    # the file's name; its folder is data/delta/examplelake (no root: needed)
 format: delta
 defaults:
   load-mode: replace              # a load replaces each business date it holds
@@ -87,7 +87,7 @@ tables:
     sort-by: [DESK, BOOK, id]
     file-rows: 250000
     row-group-rows: 1000
-  risk.scenario-pv:
+  risk.scenario-values:
     promote: [VALUE_TYPE, GRAIN, TRADE_ID, POSITION_ID, CURRENCY, SOURCE_SYSTEM, SECURITY_ID, LEGAL_ENTITY, DIVISION, DESK, TT_BOOK,
       LIMIT_LETTER, PORTFOLIO, PRODUCT_GROUP, PRODUCT_TYPE, DIRECTION, QUANTITY, BASE_PV, VALUATION_DATE, SCENARIO_SET_ID, BATCH_ID, RUN_KIND,
       COMPUTED_AT, STATUS]
@@ -98,7 +98,7 @@ tables:
     sort-by: [DESK, TT_BOOK, id]
     file-size-mb: 256
     row-group-mb: 64
-  risk.var-limit:
+  risk.measure-limit:
     promote: [LIMIT_ID, HIERARCHY, NODE_ID, LIMIT_VAR, CURRENCY]
     id: LIMIT_ID
     date: BUSINESS_DATE
@@ -118,22 +118,22 @@ python3 tools/drishti.py lake show
 ```
 
 ```text
-  risklake: delta at data/delta/risklake, 3 tables
+  examplelake: delta at data/delta/examplelake, 3 tables
     trading.trade_endur                      trading/trade_endur                      partitioned by business_date, PRODUCT_TYPE; 18 promoted
-    risk.scenario-pv                         risk/scenario-pv                         partitioned by business_date; 24 promoted, vectors SCENARIO_PV
-    risk.var-limit                           risk/var-limit                           partitioned by business_date; 5 promoted
+    risk.scenario-values                         risk/scenario-values                         partitioned by business_date; 24 promoted, vectors SCENARIO_PV
+    risk.measure-limit                           risk/measure-limit                           partitioned by business_date; 5 promoted
 ```
 
-(The other lakes, `demo`, `var-official` and `ccr-official`, are listed too.) A mistake in the file is refused with the key named:
+(The other lakes, `demo`, `official-results` and `official-profiles`, are listed too.) A mistake in the file is refused with the key named:
 a fifth partition column, `business_date` in `partition-by`, a misspelt key (*unknown key tables.trading.trade_endur.promte*).
 
-**The UI.** Admin → Lakes lists `risklake` with its format, root and three tables, read-only from the file. No table exists yet: the
+**The UI.** Admin → Lakes lists `examplelake` with its format, root and three tables, read-only from the file. No table exists yet: the
 first load creates each one exactly as the file says.
 
-![Admin → Lakes: risklake opened, at ./data/delta/risklake, with its three tables, their partitions, promoted columns, vector and ids](img/t45/01-lake-file.jpg)
+![Admin → Lakes: examplelake opened, at ./data/delta/examplelake, with its three tables, their partitions, promoted columns, vector and ids](img/t45/01-lake-file.jpg)
 
-**You should see** `risklake` beside `demo`, at `./data/delta/risklake`, with three tables: `trading.trade_endur` partitioned by
-`business_date, PRODUCT_TYPE` (18 promoted), `risk.scenario-pv` with the vector `SCENARIO_PV` (24 promoted) and `risk.var-limit`
+**You should see** `examplelake` beside `demo`, at `./data/delta/examplelake`, with three tables: `trading.trade_endur` partitioned by
+`business_date, PRODUCT_TYPE` (18 promoted), `risk.scenario-values` with the vector `SCENARIO_PV` (24 promoted) and `risk.measure-limit`
 (5 promoted), each *replace each date*.
 
 ## Step 2 · Route the files to it
@@ -150,31 +150,31 @@ dataload:
       pack: trading
       kind: trade
       connector: trade-endur          # the table that connector's entry names: trading/trade_endur
-      lake: risklake
+      lake: examplelake
       date-from: name                 # the name must carry the business date
     - match: "scenario_pv.*.jsonl.gz"
-      pack: market-risk
-      kind: scenario-pv
-      lake: risklake
+      pack: markets-pack
+      kind: scenario-values
+      lake: examplelake
       date-field: BUSINESS_DATE
     - match: "var_limit.*"
-      pack: market-risk
-      kind: var-limit
-      lake: risklake
+      pack: markets-pack
+      kind: measure-limit
+      lake: examplelake
   unmatched: fail
 ```
 
 The rules are read again at every cycle: no restart.
 
 **The command line.** `python3 tools/drishti.py dataload status --json` gives the rules in effect under `rules`, each with its pack,
-kind, lake and where the business date comes from (`"lake": "risklake"`, `"date": "from the name (required)"`).
+kind, lake and where the business date comes from (`"lake": "examplelake"`, `"date": "from the name (required)"`).
 
 **The UI.** Admin → Data loads → Inbox → **Routing rules in effect** shows the same three rules, read-only.
 
 ![The Inbox screen: the three routing rules in effect, with the pack and kind, the table and where the business date comes from](img/t45/02-rules.jpg)
 
 **You should see** three rules: `trade_endur.*.jsonl.gz` to *trading / trade*, table `trade-endur`, the date *from the name
-(required)*; `scenario_pv.*.jsonl.gz` and `var_limit.*` to *market-risk*, the pack's table, the date *from the .ready file, else
+(required)*; `scenario_pv.*.jsonl.gz` and `var_limit.*` to *markets-pack*, the pack's table, the date *from the .ready file, else
 the name, else today*; and a last line, *anything else: unmatched: fail*. The screen does not show the lake; `dataload status --json`
 does.
 
@@ -183,7 +183,7 @@ does.
 **The command line.**
 
 ```bash
-python3 docs/tutorials/data/risklake/make_day.py --out data/tmp/drop --date 2026-11-06
+python3 docs/tutorials/data/examplelake/make_day.py --out data/tmp/drop --date 2026-11-06
 ```
 
 ```text
@@ -200,17 +200,17 @@ from the name, never from a row. Look at the first line of each:
 for f in data/tmp/drop/*.jsonl*; do echo "== $f"; (zcat -f "$f" | head -1 | cut -c1-300); done
 ```
 
-Each line is one record of its kind: a trade, a trade's scenario PVs (509 numbers, one per scenario day), a node's VaR limit. What every
+Each line is one record of its kind: a trade, a trade's scenario PVs (509 numbers, one per scenario day), a node's risk measure limit. What every
 field means is the kind's data contract, and a real record with every field explained is its example:
 
 | File | Kind | Contract | Example |
 |---|---|---|---|
-| `trade_endur…` | `trade` | [trade](../contracts/packs/trading.md#trd-trade-trade) | [an Endur trade](../contracts/packs/trading.md#example-trades-endur) |
-| `scenario_pv…` | `scenario-pv` | [scenario-pv](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv) | [scenario PVs](../contracts/packs/market-risk.md#example-market-risk-scenario-pv) |
-| `var_limit…` | `var-limit` | [var-limit](../contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit) | [a node's VaR limit](../contracts/packs/market-risk.md#example-market-risk-var-limit) |
+| `trade_endur…` | `trade` | trade | a trading system trade |
+| `scenario_pv…` | `scenario-values` | scenario-values | scenario PVs |
+| `var_limit…` | `measure-limit` | measure-limit | a node's risk measure limit |
 
-**You should see** the three files in `data/tmp/drop/` with exactly the rows and checksums above: 2,000 trades, 300 scenario-PV
-rows, 26 VaR limits.
+**You should see** the three files in `data/tmp/drop/` with exactly the rows and checksums above: 2,000 trades, 300 scenario-value
+rows, 26 risk measure limits.
 
 ## Step 4 · Drop the files with their `.ready` files
 
@@ -220,7 +220,7 @@ Copy each data file first, then its `.ready` file: the marker says the file is c
 
 ```yaml
 # data/dataload/inbox/trade_endur.2026-11-06.jsonl.gz.ready
-lake: risklake                  # over the rule's lake (the same here)
+lake: examplelake                  # over the rule's lake (the same here)
 mode: replace                   # the date replaced if you load it again
 sha256: 521f496bb0793e6c2cbf2922c44c0aa58adfe7ca80440ed90dd0ca76283ee4e7
 rows: 2000                      # a file cut short fails before anything is written
@@ -228,9 +228,9 @@ rows: 2000                      # a file cut short fails before anything is writ
 
 ```yaml
 # data/dataload/inbox/scenario_pv.2026-11-06.jsonl.gz.ready
-lake: risklake
-pack: market-risk
-kind: scenario-pv
+lake: examplelake
+pack: markets-pack
+kind: scenario-values
 sha256: e46294c4566b785f780d3f6dd8b9edaf71473b3cd4b87a0336cc448cd6b0eb90
 rows: 300
 hold: true                      # wait: the risk run is not signed off yet
@@ -238,7 +238,7 @@ hold: true                      # wait: the risk run is not signed off yet
 
 ```yaml
 # data/dataload/inbox/var_limit.2026-11-06.ready     (the short form of the name)
-lake: risklake
+lake: examplelake
 rows: 26
 ```
 
@@ -258,7 +258,7 @@ that routes it and *2026-11-06 from the name*; the scenario PVs **held**.
 ![The Inbox screen: three files waiting, the limits and the trades ready with their rules, the scenario PVs held](img/t45/03-waiting.jpg)
 
 **You should see** **Waiting 3**: `var_limit.2026-11-06.jsonl` and `trade_endur.2026-11-06.jsonl.gz` *ready* (*stable 40 s · marker
-with keys*, *rule 3 → market-risk / var-limit* and *rule 1 → trading / trade · trade-endur*, *2026-11-06 from the name*, *taken at
+with keys*, *rule 3 → markets-pack / measure-limit* and *rule 1 → trading / trade · trade-endur*, *2026-11-06 from the name*, *taken at
 the next cycle*), and `scenario_pv.2026-11-06.jsonl.gz` *held: its .ready file says hold: true (remove the key to release it)*.
 `dataload status` says the same:
 
@@ -276,12 +276,12 @@ waiting (3):
 
 **The UI.** Press **Load now** (or wait for the next cycle). **Loading** shows the run table by table (the limits, then the trades),
 each with its date's version and rows while it commits; **Last cycles** then shows the cycle as loaded, with its two files, two tables,
-one date and 2,026 rows. Each table was created in `data/delta/risklake/` as the lake file says.
+one date and 2,026 rows. Each table was created in `data/delta/examplelake/` as the lake file says.
 
-![The Inbox screen after Load now: the cycle loaded, 2 files, 2 tables, 2,026 rows, with the two notices that no connector reads risklake; the scenario PVs still held](img/t45/04-loaded.jpg)
+![The Inbox screen after Load now: the cycle loaded, 2 files, 2 tables, 2,026 rows, with the two notices that no connector reads examplelake; the scenario PVs still held](img/t45/04-loaded.jpg)
 
-The cycle carries two notices, one per pack: *loaded into risklake, but no connector reads it: point market-risk's connectors at it
-(lake: risklake) and restart*, and the same for trading. (A scheduled cycle that falls due while a run loads is shown *skipped: run …
+The cycle carries two notices, one per pack: *loaded into examplelake, but no connector reads it: point markets-pack's connectors at it
+(lake: examplelake) and restart*, and the same for trading. (A scheduled cycle that falls due while a run loads is shown *skipped: run …
 still loading*: runs never overlap.)
 
 Now remove the `hold: true` line from the scenario PVs' `.ready` file and press **Load now** again: it loads. The position rows carry
@@ -292,7 +292,7 @@ Now remove the `hold: true` line from the scenario PVs' `.ready` file and press 
 ```bash
 python3 tools/drishti.py dataload run
 python3 tools/drishti.py dataload status
-ls data/delta/risklake/trading/trade_endur/business_date=2026-11-06/
+ls data/delta/examplelake/trading/trade_endur/business_date=2026-11-06/
 ls data/dataload/outbox/*/*/
 ```
 
@@ -302,14 +302,14 @@ log and summary.
 
 Admin → Data loads → **Loads** lists every load by pack, as the packs were told of them:
 
-![Admin → Data loads → Loads: trading's trade 2026-11-06 ready with 2,000 rows; market risk's scenario-pv and var-limit ready, not found](img/t45/05-loads.jpg)
+![Admin → Data loads → Loads: trading's trade 2026-11-06 ready with 2,000 rows; market risk's scenario-values and measure-limit ready, not found](img/t45/05-loads.jpg)
 
-**You should see**, on Admin → Data loads → Inbox and in each report, the warning *loaded into risklake, but no connector reads it:
-point trading's connectors at it (lake: risklake) and restart*; on **Loads**, *trade 2026-11-06 · ready · 2,000 rows* for Trading and,
-for Market risk, *scenario-pv 2026-11-06 · ready, not found · 300 rows* and *var-limit 2026-11-06 · ready, not found · 26 rows*:
+**You should see**, on Admin → Data loads → Inbox and in each report, the warning *loaded into examplelake, but no connector reads it:
+point trading's connectors at it (lake: examplelake) and restart*; on **Loads**, *trade 2026-11-06 · ready · 2,000 rows* for Trading and,
+for Market risk, *scenario-values 2026-11-06 · ready, not found · 300 rows* and *measure-limit 2026-11-06 · ready, not found · 26 rows*:
 the rows are in the lake, but no connector of the pack reads it, so no page shows them yet. That is the next step.
 
-## Step 6 · Point the connectors at risklake
+## Step 6 · Point the connectors at examplelake
 
 A connector reads one lake. Edit the two connector files the packs wrote at the first start.
 
@@ -318,20 +318,20 @@ A connector reads one lake. Edit the two connector files the packs wrote at the 
 ```yaml
 plugin: delta
 settings:
-  lake: risklake                  # was: demo
+  lake: examplelake                  # was: demo
   lake-tables: trading.trade_endur
   union: true                     # as the pack's template: read with calypso and murex as one store
   source-name: trade-endur
 ```
 
-`config/connectors/risk-store.yaml`, with only the tables risklake holds (a table the lake file lacks is refused, naming it):
+`config/connectors/risk-store.yaml`, with only the tables examplelake holds (a table the lake file lacks is refused, naming it):
 
 ```yaml
 plugin: delta
 enabled: true
 settings:
-  lake: risklake
-  lake-tables: risk.scenario-pv,risk.var-limit
+  lake: examplelake
+  lake-tables: risk.scenario-values,risk.measure-limit
   refresh-seconds: 30
 ```
 
@@ -349,26 +349,26 @@ lake check: 4 lakes, 0 errors
 differs from its file).
 
 **The UI.** After the restart, Admin → Connectors → `trade-endur` shows the connector's page: the kinds it serves, the packs that use
-it, its settings in effect (`lake: risklake`, `lake-tables: trading.trade_endur`) and its file.
+it, its settings in effect (`lake: examplelake`, `lake-tables: trading.trade_endur`) and its file.
 
-![Admin → Connectors → trade-endur after the restart: its kinds, packs, settings in effect with lake risklake, and its file](img/t45/06-connector.jpg)
+![Admin → Connectors → trade-endur after the restart: its kinds, packs, settings in effect with lake examplelake, and its file](img/t45/06-connector.jpg)
 
-Now open a trade: `TRD 7000001 <GO>` shows the synthetic trade from risklake.
+Now open a trade: `TRD 7000001 <GO>` shows the synthetic trade from examplelake.
 
-![TRD 7000001: the synthetic TRS from risklake, VALIDATED, BUY, JPY 444,000, with its desk, book, legal entity and trader linked](img/t45/07-trade.jpg)
+![TRD 7000001: the synthetic TRS from examplelake, VALIDATED, BUY, JPY 444,000, with its desk, book, legal entity and trader linked](img/t45/07-trade.jpg)
 
-`trade-endur` now reads risklake only; a connector never reads two lakes at once. Demo and real data never mix: once a kind's connector
+`trade-endur` now reads examplelake only; a connector never reads two lakes at once. Demo and real data never mix: once a kind's connector
 reads a lake other than `demo`, the packs' sample documents no longer answer for that kind, so the demo ComSwap `TRD 1000001` is not
 found any more (by id or in a search). `trade-calypso` and `trade-murex` still say `lake: demo`, though, so the trading pack now reads two
 lakes: Admin → Health shows the pack *DEGRADED* with *trading's connectors read different lakes: demo (trade-calypso, trade-murex);
-risklake (trade-endur)*. For a server that shows only your data, point them at risklake too (if it holds their tables), or switch them
+examplelake (trade-endur)*. For a server that shows only your data, point them at examplelake too (if it holds their tables), or switch them
 off. Keep `union: true` in `trade-endur.yaml` as the pack's template has it: a connector file replaces the template whole, and without it
 the derived trade pages (CTRD, PTRD) leave its trades out.
 
-**You should see** `lake check: 4 lakes, 0 errors`; after the restart, `trade-endur` *running* with `lake: risklake` in its settings;
+**You should see** `lake check: 4 lakes, 0 errors`; after the restart, `trade-endur` *running* with `lake: examplelake` in its settings;
 and `TRD 7000001` as the trade above: *Trade status VALIDATED*, *Product type TRS*, *BUY*, *JPY*, *Quantity 444,000*, *Trade date
-2026-10-04*, *Maturity date 2036-08-15*, source `trade-endur`, linked to `DESK-CREDIT`, `BOOK-CREDIT-2`, `LE-NY` and `TR-105`. Its VaR
-and P&L-vector notes say the VaR engine has not loaded the day's vectors yet: this tutorial loads scenario PVs, not the VaR run.
+2026-10-04*, *Maturity date 2036-08-15*, source `trade-endur`, linked to `DESK-CREDIT`, `BOOK-CREDIT-2`, `LE-NY` and `TR-105`. Its risk measure
+and P&L-vector notes say the risk measure engine has not loaded the day's vectors yet: this tutorial loads scenario PVs, not the risk measure run.
 
 ## Step 7 · Check a load, undo it, and go back to the demo
 
@@ -382,14 +382,14 @@ gives the same as JSON; the ledger `data/dataload/ledger/ledger-<yyyy-MM>.jsonl`
 **Undo.** A load's id is in its report (`loads` in the loader's summary, `loaderRun` in `dataload status --json`, plus `.1` for its
 first load) and on every row (`_load_id`).
 
-**The command line.** Check first, on risklake's folder:
+**The command line.** Check first, on examplelake's folder:
 
 ```bash
-python3 tools/drishti.py lake undo 20261107T101740.754-2543825.1 --lake data/delta/risklake --dry-run
+python3 tools/drishti.py lake undo 20261107T101740.754-2543825.1 --lake data/delta/examplelake --dry-run
 ```
 
 ```text
-would undo risk/var-limit 2026-11-06: 26 rows of load 20261107T101740.754-2543825.1 removed
+would undo risk/measure-limit 2026-11-06: 26 rows of load 20261107T101740.754-2543825.1 removed
 ```
 
 Your id differs (it carries the time of your load). Run it again without `--dry-run` (it asks for the id once more; `--yes` in a
@@ -397,8 +397,8 @@ script). The limits were appended (its `.ready` names no mode, and the inbox's `
 undone replace restores the date as it was.
 
 **The UI.** Admin → Data loads → Inbox → **Undo a load**: paste the id, **Check** (nothing changes), then **Undo…**, type the id again,
-confirm. The server finds the load's lake in the ledger (the route's `lake`), so for this load it answers *would undo in risklake: 1
-table date* and lists *risk/var-limit 2026-11-06: 26 rows removed*. A load the inbox did not make (a `lake build`) is looked for in
+confirm. The server finds the load's lake in the ledger (the route's `lake`), so for this load it answers *would undo in examplelake: 1
+table date* and lists *risk/measure-limit 2026-11-06: 26 rows removed*. A load the inbox did not make (a `lake build`) is looked for in
 the inbox's own lake; use the command line for those.
 
 **The command line, through the server.** The same check and undo, the lake found the same way:
@@ -412,8 +412,8 @@ python3 tools/drishti.py dataload undo 20261107T101740.754-2543825.1 --yes      
 in run … (the same SHA-256)*, and **Last cycles** *duplicate · 1 file · already loaded*; then the dry run's one line, *26 rows … removed*.
 
 **Go back to the demo.** Set `lake: demo` back in both connector files (for `risk-store`, its full `lake-tables` list, or
-delete the file: the pack writes its template again at the next start) and restart. Neither lake changes: risklake stays in
-`data/delta/risklake/` for the next time, the demo in `data/delta/demo/`.
+delete the file: the pack writes its template again at the next start) and restart. Neither lake changes: examplelake stays in
+`data/delta/examplelake/` for the next time, the demo in `data/delta/demo/`.
 
 **The YAML** of the rules: comment out the three rules in `config/dataload.yaml`, or leave them: a file nobody drops is never loaded.
 
@@ -422,7 +422,7 @@ delete the file: the pack writes its template again at the next start) and resta
 ```bash
 rm -rf data/tmp/drop
 # to remove the lake completely (with the server stopped):
-rm -rf data/delta/risklake modules/banking/lakes/risklake.yaml
+rm -rf data/delta/examplelake modules/<domain>/lakes/examplelake.yaml
 ```
 
 
@@ -536,7 +536,7 @@ A failed batch, the same call through REST, the history on the command line, the
 
 - [Tutorial 13 · One file per lake](13-one-file-per-lake.md) and [tutorial 14 · Load files with the data inbox](14-load-files-with-the-data-inbox.md): the next two on the same lake.
 - [The data lake and data load guide](../guides/DATA_LAKE_GUIDE.md): sizing a real day (section 9), modes and repeats (section 5), a lake in S3 or Iceberg, reading an existing Databricks lakehouse (section 10).
-- [The VaR tutorial, Part A](../../modules/banking/guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade): VaR from the bank to a trade, now on your own scenario PVs.
+- The risk measure tutorial, Part A: risk measure from the bank to a trade, now on your own scenario PVs.
 - Wire your own job: [DATA_GUIDE.md](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed) section 11 has copy-ready recipes; make a token with only `loads:write` for it ([Permissions](../guides/DATA_GUIDE.md#10-permissions)).
 - [The reports tutorial, Part E](../guides/bi/DISTRIBUTION_AND_ALERTS.md#1-distribution-the-reports-page-export-and-subscriptions): alerts on numbers in full.
 - [Data guide, section 1](../guides/DATA_GUIDE.md#1-telling-drishti-new-data-has-landed): the data-load signal each load sends, expectations and late data.
@@ -545,7 +545,7 @@ A failed batch, the same call through REST, the history on the command line, the
 
 | You see | Do |
 |---|---|
-| a connector refused: *lake risklake has no table risk.pnl-vector* | list only risklake's tables in `lake-tables:` |
+| a connector refused: *lake examplelake has no table risk.result-vector* | list only examplelake's tables in `lake-tables:` |
 | the page still shows demo trades | the connector file still says `lake: demo`, or the server was not restarted |
 
 More in the guide's [troubleshooting table](../guides/DATA_LAKE_GUIDE.md#8-checking-a-load-and-troubleshooting).

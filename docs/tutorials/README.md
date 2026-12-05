@@ -17,7 +17,7 @@
 
 Hands-on, one worked example per major feature. Every tutorial uses the demo data that ships with Drishti: the **demo lakes** that `drishti.py lake demo` builds from
 [data/testdata](../../data/testdata/README.md) (sixty business days of trades from three booking systems, ENDUR, CALYPSO and MUREX, with their counterparties,
-netting sets, market data and risk), the public data of the world packs, and a few small files in [data/](data/). Every field is UPPER_SNAKE (`TRADE_ID`,
+groupings, market data and risk), the public data of the world packs, and a few small files in [data/](data/). Every field is UPPER_SNAKE (`TRADE_ID`,
 `COUNTERPARTY`, `QUANTITY`), as production data is. Each step says what to do **in the UI**, gives the real command and its real output **from the command line** wherever a
 command exists, shows the YAML it produces, shows a real screenshot, and tells you what you should see. Each ends with next steps and what to do when something goes wrong.
 A tutorial is one task of 15 to 30 minutes; the few that have two parts say so, and each part can be done on its own day. Every tutorial numbers its steps from 1.
@@ -45,12 +45,12 @@ For everyone: sign in, find anything, share it, see an entity over time. Begin h
 
 ### Risk engines
 
-VaR, exposure, FRTB-SA and SIMM, each from the bank (or the hand-built cases) down to a trade, with its playground; the computed groupings and analytics.
+Risk measure, exposure, standardised-capital method and margin model, each from the bank (or the hand-built cases) down to a trade, with its playground; the computed groupings and analytics.
 
 Each risk measure has one document, its guide and its tutorial together: the tutorial is the document's last part.
-[VaR](../../modules/banking/guides/VAR_GUIDE.md#tutorial-var-from-the-bank-to-a-trade), [exposure](../../modules/banking/guides/EXPOSURE_GUIDE.md#tutorial-exposure-from-the-bank-to-a-trade),
-[FRTB-SA](../../modules/banking/guides/FRTB_SA_GUIDE.md#tutorial-frtb-sa-from-the-hand-built-cases-to-a-desk) and
-[SIMM](../../modules/banking/guides/SIMM_GUIDE.md#tutorial-simm-from-the-hand-built-examples-to-a-netting-set).
+Risk measure, exposure,
+Standardised-capital method and
+Margin model.
 
 ### BI and analysis
 
@@ -72,10 +72,10 @@ Connecting a source, a lake of your own and loading it every day, the data inbox
 | 13 | [One file per lake](13-one-file-per-lake.md) | the demo lake's file, a connector that names a lake, a load that follows the lake file, a contradicting `--partition-by` refused, an append table, `lake check` | 20 min | written |
 | 14 | [Load files with the data inbox](14-load-files-with-the-data-inbox.md) | the inbox on, a routing rule, a file and its `.ready` marker, `ready.all`, a failed file retried, the outbox and the ledger | 30 min | written |
 | 15 | [Connect your data](15-connect-your-data.md) | a file connector in Admin → Connectors and from the command line, no password in a connector, TLS, a proxy, a pool, Test and retry | 30 min | written |
-| 16 | [Load your own data into a new lake](16-load-your-own-data-into-a-new-lake.md) | Part A: a new lake (`modules/banking/lakes/risklake.yaml`), routed, loaded with `.ready` files, the connectors pointed at it, a load undone; Part B: load it every day: expectations, the data-load signal from the command line and the API, a failed batch, what is due, an alert for a missing day, a day taken back out | 55 min | written |
-| 17 | [Data out: from a token to a pandas DataFrame of a desk's VaR scenario P&L](17-data-out-with-arrow-flight.md) | Arrow Flight on, a token with `data:read`, a desk's scenario P&L in pandas, the same in Java and through JDBC, a live stream resumed, Admin → Data out | 20 min | written |
+| 16 | [Load your own data into a new lake](16-load-your-own-data-into-a-new-lake.md) | Part A: a new lake (`modules/<domain>/lakes/examplelake.yaml`), routed, loaded with `.ready` files, the connectors pointed at it, a load undone; Part B: load it every day: expectations, the data-load signal from the command line and the API, a failed batch, what is due, an alert for a missing day, a day taken back out | 55 min | written |
+| 17 | [Data out: from a token to a pandas DataFrame of a desk's risk measure scenario P&L](17-data-out-with-arrow-flight.md) | Arrow Flight on, a token with `data:read`, a desk's scenario P&L in pandas, the same in Java and through JDBC, a live stream resumed, Admin → Data out | 20 min | written |
 | 18 | [News held in memory only](18-news-held-in-memory.md) | `mem://news`, the replenish jobs and the warm-up, what the guard refuses, a refill, the cap and Health, back to the disk lake | 20 min | written |
-| 23 | [The risk lake and the official results on Iceberg](23-the-risk-lake-on-iceberg.md) | `--store risk=iceberg`, the official results published to Iceberg, each table's format in Admin → Lakes, back to Delta | 20 min | written |
+| 23 | The risk lake and the official results on Iceberg | `--store risk=iceberg`, the official results published to Iceberg, each table's format in Admin → Lakes, back to Delta | 20 min | written |
 
 ### Build
 
@@ -99,14 +99,14 @@ Several servers as one, with health and a rolling upgrade. The single-server pro
 
 ### Trader: your first 10 minutes
 
-A path through steps of the tutorials above, for someone who trades or watches a desk, on a server someone else runs (with the VaR data built: the VaR tutorial,
+A path through steps of the tutorials above, for someone who trades or watches a desk, on a server someone else runs (with the risk measure data built: the risk measure tutorial,
 step 1).
 
 1. Sign in and find your way around: [tutorial 1, steps 3 and 4](01-first-15-minutes.md#step-3--sign-in).
 2. Open a trade, follow its links, and look at another day: [tutorial 2, steps 3 to 6](02-look-up-anything.md#step-3--open-one-entity-or-pick-from-many).
 3. See what changed on a trade over the last 30 days: [tutorial 5, steps 1 to 3](05-an-entity-over-time.md#step-1--a-range-after-the-id).
-4. Your desk's VaR, down to a trade, and who makes it: [the VaR tutorial, steps 2 to 4](../../modules/banking/guides/VAR_GUIDE.md#step-2--drill-down-from-the-bank-to-a-trade).
-5. What a hedge would do before you deal: [the VaR tutorial, step 11](../../modules/banking/guides/VAR_GUIDE.md#step-11--what-would-a-hedge-do-the-what-if).
+4. Your desk's risk measure, down to a trade, and who makes it: the risk measure tutorial, steps 2 to 4.
+5. What a hedge would do before you deal: the risk measure tutorial, step 11.
 6. Your trades by product, as a pivot: [the pivot tutorial, steps 1 and 2](../guides/bi/PIVOT.md#step-1--a-first-pivot-of-the-trades).
 
 ## What you need once
@@ -124,7 +124,7 @@ booking system on the last day are the same on every machine. `MX-20000001` is c
 tutorial that shows it live was captured before that. For history, the trades amended most (ten times each) are ENDUR `1000279` and `1001049`, CALYPSO
 `CLY-4000509` and MUREX `MX-30001745`.
 
-The pictures are made, not drawn: `tools/docs/screenshots.py --guide tNN` (one script per picture folder, `tools/docs/shots/tNN.py`) drives a scratch stack with a real browser and writes them to `img/tNN/`. The folders keep the names of the pieces the tutorials were built from: tutorial 1 shows `t01`, `t02`, `t03`, `t08` and `t21`; the VaR tutorial `t25`, `t43` and `t29`; the pivot tutorial `t33`, `t37` and `t38`; the reports tutorial `t09` to `t13`, `t18` and `t20`; the world data tutorial `t28`; tutorial 16 `t45`, `t34`, `t36`, `t31` and `t29`; tutorial 19 `t05`, `t06` and `t23`; each other tutorial one folder. Some scripts build what they need first: `t25` its own VaR lake, `t29` an Iceberg risk lake, `t30` and `t32` a lake with the sensitivities and the toy SIMM file, `t31` a server with the news held in memory. The pictures of `t20` and `t21` were captured separately, those of tutorial 19's Sutra designer are the Rachana reference's own (`docs/guides/img/designer/`), those of `t23` are made by `drishti-console/tests/test_reactive_panels_browser.py`. When the screens change, run it again. A step marked *(screenshot filled in the heavy run: ...)* has its picture taken in the next screenshot run.
+The pictures are made, not drawn: `tools/docs/screenshots.py --guide tNN` (one script per picture folder, `tools/docs/shots/tNN.py`) drives a scratch stack with a real browser and writes them to `img/tNN/`. The folders keep the names of the pieces the tutorials were built from: tutorial 1 shows `t01`, `t02`, `t03`, `t08` and `t21`; the risk measure tutorial `t25`, `t43` and `t29`; the pivot tutorial `t33`, `t37` and `t38`; the reports tutorial `t09` to `t13`, `t18` and `t20`; the world data tutorial `t28`; tutorial 16 `t45`, `t34`, `t36`, `t31` and `t29`; tutorial 19 `t05`, `t06` and `t23`; each other tutorial one folder. Some scripts build what they need first: `t25` its own risk measure lake, `t29` an Iceberg risk lake, `t30` and `t32` a lake with the sensitivities and the toy margin model file, `t31` a server with the news held in memory. The pictures of `t20` and `t21` were captured separately, those of tutorial 19's Sutra designer are the Rachana reference's own (`docs/guides/img/designer/`), those of `t23` are made by `drishti-console/tests/test_reactive_panels_browser.py`. When the screens change, run it again. A step marked *(screenshot filled in the heavy run: ...)* has its picture taken in the next screenshot run.
 
 ## The sample data
 
@@ -144,7 +144,7 @@ The pictures are made, not drawn: `tools/docs/screenshots.py --guide tNN` (one s
 | `data/pools.py` | the connection-pool sum | the [production checklist](../DEPLOYMENT_AND_QA_GUIDE.md#14-a-production-checklist-step-by-step) |
 | `data/cp-risk.model.yaml`, `data/cp-risk-view.report.yaml`, `data/cp-table.python.yaml`, `data/cp-table.dataset.yaml`, `data/cp-risk-extracts.notebook.yaml` | one model with two facts, a report on it, a Python Transform and its dataset over two model queries, and the notebook of the join trap | the reports tutorial, Part B |
 | `data/desk-params.model.yaml`, `data/monthly-statement.report.yaml` | a model with two field parameters and a statement on it | the reports tutorial, Part C |
-| `data/risklake/make_day.py` | a day of synthetic, Endur-style trades, positions' scenario PVs (509 scenarios) and VaR nodes, named by the load rules, with each file's rows and SHA-256 | tutorial 16, Part A |
+| `data/examplelake/make_day.py` | a day of synthetic, trading system-style trades, positions' scenario PVs (509 scenarios) and risk measure nodes, named by the load rules, with each file's rows and SHA-256 | tutorial 16, Part A |
 
 Everything else is the demo lake (`data/delta/demo`, built by `lake demo`) and the packs you already have. The `world-economy` pack holds published data from the World Bank, UNDP, the CIA World Factbook and the IMF
 ([../guides/WORLD_DATA_GUIDE.md (world-economy)](../guides/WORLD_DATA_GUIDE.md#the-world-economy-data-in-detail)); the IMF part is for internal demonstration only, so the tutorials use the world-economy pack.

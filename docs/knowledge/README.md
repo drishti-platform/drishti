@@ -23,7 +23,7 @@ to them, with real numbers from the demo data and the commands that show them.
 
 | Page | What it explains |
 |---|---|
-| [Risk](risk.md) | [market risk](risk.md#1-market-risk): VaR and expected shortfall, P&L vectors and historical simulation, positions, portfolios, hierarchies, contributions, backtesting, stress and FRTB in brief; [counterparty credit risk](risk.md#2-counterparty-credit-risk): counterparties, agreements, CSAs, netting sets, collateral, exposure (EE, PFE, EPE, EEPE), limits, CVA, SA-CCR and SIMM in brief; [trades and products](risk.md#3-trades-and-products): a trade and its booking systems, statuses, products, legs and events, books, desks and traders, valuations |
+| Risk | market risk: risk measure and tail measure, P&L vectors and historical simulation, positions, portfolios, hierarchies, contributions, backtesting, stress and regulatory capital in brief; counterparty credit risk: counterparties, agreements, CSAs, groupings, collateral, exposure (EE, exposure profile, exposure profile, EEPE), limits, valuation adjustment, standardised exposure method and margin model in brief; trades and products: a trade and its booking systems, statuses, products, legs and events, books, desks and traders, valuations |
 | [Data](data.md) | [market data](data.md#1-market-data): curves, fixings, FX, volatility surfaces, credit curves, equities and indices, correlations and beta; [entities and ownership](data.md#2-entities-and-ownership): the LEI, GLEIF parents and ownership groups, the bank's legal entities, counterparties and their groups, issuers; [data and contracts](data.md#3-data-and-contracts): packs, kinds and commands, fundamental against computed data, data contracts, business dates, where data comes from |
 | [World](world.md) | [companies, funds and ETFs](world.md#1-companies-funds-and-etfs): tickers, CIK, SIC codes and divisions, share classes, EDGAR filings; mutual funds, ETFs, NAV, look-through holdings, expense ratios, index weights, active share, fund overlap; [economies](world.md#2-economies): GDP, growth, inflation, debt, forecasts, country groups, and how counterparties link to their economies |
 
@@ -42,10 +42,10 @@ guides, tutorials and contracts).
 
 ## WHAT: ask from the command line
 
-Type `WHAT` and press Enter to open this page. Type `WHAT` and a term to open its glossary entry: `WHAT PFE`, `WHAT netting set`,
-`WHAT expected shortfall`. Case does not matter, and the term's long name and usual synonyms work too (`WHAT value at risk` opens
-VaR). Words that are not a term open a search of these pages (`WHAT collateral posted`). On a data page, the **What does this mean?**
-link beside the help **?** opens the page that explains it: the VaR explorer, `VRES` and `DESK` open Risk's market-risk part; `CPTY`, `NSET`,
+Type `WHAT` and press Enter to open this page. Type `WHAT` and a term to open its glossary entry: `WHAT exposure-profile`, `WHAT grouping`,
+`WHAT tail-measure`. Case does not matter, and the term's long name and usual synonyms work too (`WHAT risk-measure` opens
+Risk measure). Words that are not a term open a search of these pages (`WHAT collateral posted`). On a data page, the **What does this mean?**
+link beside the help **?** opens the page that explains it: the risk measure explorer, `MEASURE` and `DESK` open Risk's markets-pack part; `CPTY`, `grouping`,
 `CSA` and the exposure explorer open its counterparty-credit-risk part.
 
 ## Glossary A to Z
@@ -56,73 +56,73 @@ link beside the help **?** opens the page that explains it: the VaR explorer, `V
 
 | Term | Page |
 |---|---|
-| [10-day VaR](risk.md#term-10-day-var) | [Risk](risk.md) |
+| 10-day risk measure | Risk |
 | [Active share](world.md#term-active-share) | [World](world.md) |
 | [Adviser](world.md#term-adviser) | [World](world.md) |
-| [Backtesting](risk.md#term-backtesting) | [Risk](risk.md) |
+| Backtesting | Risk |
 | [Bank legal entity](data.md#term-bank-legal-entity) | [Data](data.md) |
-| [Basket](risk.md#term-basket) | [Risk](risk.md) |
+| Basket | Risk |
 | [Beta](data.md#term-beta) | [Data](data.md) |
 | [Bond](data.md#term-bond) | [Data](data.md) |
-| [Book](risk.md#term-book) | [Risk](risk.md) |
+| Book | Risk |
 | [Business date](data.md#term-business-date) | [Data](data.md) |
-| [Capture](risk.md#term-capture) | [Risk](risk.md) |
-| [Cash-flow event](risk.md#term-cash-flow-event) | [Risk](risk.md) |
-| [CCP](risk.md#term-ccp) (central counterparty) | [Risk](risk.md) |
-| [CE](risk.md#term-ce) (current exposure) | [Risk](risk.md) |
+| Capture | Risk |
+| Cash-flow event | Risk |
+| CCP (central counterparty) | Risk |
+| CE (current exposure) | Risk |
 | [CIK](world.md#term-cik) (Central Index Key) | [World](world.md) |
-| [Close-out netting](risk.md#term-close-out-netting) | [Risk](risk.md) |
-| [Collateral balance](risk.md#term-collateral-balance) | [Risk](risk.md) |
-| [Collateral effect](risk.md#term-collateral-effect) | [Risk](risk.md) |
+| Close-out netting | Risk |
+| Collateral balance | Risk |
+| Collateral effect | Risk |
 | [Commodity curve](data.md#term-commodity-curve) | [Data](data.md) |
-| [Component VaR](risk.md#term-component-var) | [Risk](risk.md) |
+| Component risk measure | Risk |
 | [Computed data](data.md#term-computed-data) | [Data](data.md) |
 | [Concentration](world.md#term-concentration) | [World](world.md) |
-| [Confidence level](risk.md#term-confidence-level) | [Risk](risk.md) |
+| Confidence level | Risk |
 | [Connector](data.md#term-connector) | [Data](data.md) |
 | [Correlation](data.md#term-correlation) | [Data](data.md) |
-| [Counterparty](risk.md#term-counterparty) | [Risk](risk.md) |
-| [Counterparty credit risk](risk.md#term-counterparty-credit-risk) | [Risk](risk.md) |
-| [Counterparty group](risk.md#term-counterparty-group) | [Risk](risk.md) |
-| [Counterparty trades](risk.md#term-counterparty-trades) | [Risk](risk.md) |
+| Counterparty | Risk |
+| Counterparty credit risk | Risk |
+| Counterparty group | Risk |
+| Counterparty trades | Risk |
 | [Country group](world.md#term-country-group) | [World](world.md) |
 | [Country of risk](data.md#term-country-of-risk) | [Data](data.md) |
 | [Credit curve](data.md#term-credit-curve) | [Data](data.md) |
-| [Credit limit](risk.md#term-credit-limit) | [Risk](risk.md) |
-| [CSA](risk.md#term-csa) (credit support annex) | [Risk](risk.md) |
+| Credit limit | Risk |
+| CSA (credit support annex) | Risk |
 | [Current account](world.md#term-current-account) | [World](world.md) |
-| [CVA](risk.md#term-cva) (credit valuation adjustment) | [Risk](risk.md) |
+| Valuation adjustment (credit valuation adjustment) | Risk |
 | [Data contract](data.md#term-data-contract) | [Data](data.md) |
 | [Debt to GDP](world.md#term-debt-to-gdp) | [World](world.md) |
-| [Desk](risk.md#term-desk) | [Risk](risk.md) |
+| Desk | Risk |
 | [Direct parent](data.md#term-direct-parent) | [Data](data.md) |
-| [Diversification](risk.md#term-diversification) | [Risk](risk.md) |
+| Diversification | Risk |
 | [Dividend curve](data.md#term-dividend-curve) | [Data](data.md) |
-| [DV01](risk.md#term-dv01) | [Risk](risk.md) |
-| [DVA](risk.md#term-dva) (debit valuation adjustment) | [Risk](risk.md) |
-| [EAD](risk.md#term-ead) (exposure at default) | [Risk](risk.md) |
+| DV01 | Risk |
+| DVA (debit valuation adjustment) | Risk |
+| EAD (exposure at default) | Risk |
 | [Economic forecast](world.md#term-economic-forecast) | [World](world.md) |
 | [Economy](world.md#term-economy) | [World](world.md) |
 | [EDGAR](world.md#term-edgar) (the SEC's filing system) | [World](world.md) |
-| [EE](risk.md#term-ee) (expected exposure) | [Risk](risk.md) |
-| [EEE](risk.md#term-eee) (effective expected exposure) | [Risk](risk.md) |
-| [EEPE](risk.md#term-eepe) (effective expected positive exposure) | [Risk](risk.md) |
-| [ENE](risk.md#term-ene) (expected negative exposure) | [Risk](risk.md) |
+| EE (expected exposure) | Risk |
+| EEE (effective expected exposure) | Risk |
+| EEPE (effective expected positive exposure) | Risk |
+| ENE (expected negative exposure) | Risk |
 | [Entitlement](data.md#term-entitlement) | [Data](data.md) |
-| [EPE](risk.md#term-epe) (expected positive exposure) | [Risk](risk.md) |
+| Exposure profile (expected positive exposure) | Risk |
 | [Equity](data.md#term-equity) | [Data](data.md) |
 | [Equity index](data.md#term-equity-index) | [Data](data.md) |
-| [ES](risk.md#term-es) (expected shortfall) | [Risk](risk.md) |
+| ES (tail measure) | Risk |
 | [ETF](world.md#term-etf) (exchange-traded fund) | [World](world.md) |
 | [Expense ratio](world.md#term-expense-ratio) | [World](world.md) |
-| [Exposure](risk.md#term-exposure) | [Risk](risk.md) |
-| [Exposure path](risk.md#term-exposure-path) | [Risk](risk.md) |
-| [Exposure profile](risk.md#term-exposure-profile) | [Risk](risk.md) |
-| [Exposure what-if](risk.md#term-exposure-what-if) | [Risk](risk.md) |
+| Exposure | Risk |
+| Exposure path | Risk |
+| Exposure profile | Risk |
+| Exposure what-if | Risk |
 | [External data](data.md#term-external-data) | [Data](data.md) |
 | [Financial fact](world.md#term-financial-fact) | [World](world.md) |
-| [FRTB](risk.md#term-frtb) (Fundamental Review of the Trading Book) | [Risk](risk.md) |
-| [Full revaluation](risk.md#term-full-revaluation) | [Risk](risk.md) |
+| Regulatory capital (Fundamental Review of the Trading Book) | Risk |
+| Full revaluation | Risk |
 | [Fund overlap](world.md#term-fund-overlap) | [World](world.md) |
 | [Fundamental data](data.md#term-fundamental-data) | [Data](data.md) |
 | [FX forward curve](data.md#term-fx-forward-curve) | [Data](data.md) |
@@ -132,19 +132,19 @@ link beside the help **?** opens the page that explains it: the VaR explorer, `V
 | [GLEIF](data.md#term-gleif) (Global Legal Entity Identifier Foundation) | [Data](data.md) |
 | [Grain](data.md#term-grain) | [Data](data.md) |
 | [Held by funds](world.md#term-held-by-funds) | [World](world.md) |
-| [Hierarchy](risk.md#term-hierarchy) | [Risk](risk.md) |
-| [Historical simulation](risk.md#term-historical-simulation) | [Risk](risk.md) |
+| Hierarchy | Risk |
+| Historical simulation | Risk |
 | [Holiday calendar](data.md#term-holiday-calendar) | [Data](data.md) |
-| [Hypothetical P&L](risk.md#term-hypothetical-p-l) | [Risk](risk.md) |
+| Hypothetical P&L | Risk |
 | [Identifier mapping](data.md#term-identifier-mapping) | [Data](data.md) |
-| [Incremental VaR](risk.md#term-incremental-var) | [Risk](risk.md) |
-| [Independent amount](risk.md#term-independent-amount) | [Risk](risk.md) |
+| Incremental risk measure | Risk |
+| Independent amount | Risk |
 | [Index fund](world.md#term-index-fund) | [World](world.md) |
 | [Index membership](world.md#term-index-membership) | [World](world.md) |
 | [Index weight](world.md#term-index-weight) | [World](world.md) |
 | [Inflation](world.md#term-inflation) | [World](world.md) |
 | [Inflation index](data.md#term-inflation-index) | [Data](data.md) |
-| [Initial margin](risk.md#term-initial-margin) | [Risk](risk.md) |
+| Initial margin | Risk |
 | [Input data](data.md#term-input-data) | [Data](data.md) |
 | [Interest rate curve](data.md#term-interest-rate-curve) | [Data](data.md) |
 | [Issuer](data.md#term-issuer) | [Data](data.md) |
@@ -152,75 +152,75 @@ link beside the help **?** opens the page that explains it: the VaR explorer, `V
 | [Kind](data.md#term-kind) | [Data](data.md) |
 | [Lake](data.md#term-lake) | [Data](data.md) |
 | [Lapsed LEI](data.md#term-lapsed-lei) | [Data](data.md) |
-| [Leg](risk.md#term-leg) | [Risk](risk.md) |
-| [Legal entity trades](risk.md#term-legal-entity-trades) | [Risk](risk.md) |
+| Leg | Risk |
+| Legal entity trades | Risk |
 | [LEI](data.md#term-lei) (legal entity identifier) | [Data](data.md) |
 | [LEI country](data.md#term-lei-country) | [Data](data.md) |
 | [Link](data.md#term-link) | [Data](data.md) |
 | [Look-through](world.md#term-look-through) | [World](world.md) |
 | [LOU](data.md#term-lou) (local operating unit) | [Data](data.md) |
 | [Macro indicator](world.md#term-macro-indicator) | [World](world.md) |
-| [Margin call](risk.md#term-margin-call) | [Risk](risk.md) |
-| [Marginal VaR](risk.md#term-marginal-var) | [Risk](risk.md) |
-| [Master agreement](risk.md#term-master-agreement) | [Risk](risk.md) |
-| [Maturity](risk.md#term-maturity) | [Risk](risk.md) |
+| Margin call | Risk |
+| Marginal risk measure | Risk |
+| Master agreement | Risk |
+| Maturity | Risk |
 | [Mnemonic](data.md#term-mnemonic) | [Data](data.md) |
-| [MPOR](risk.md#term-mpor) (margin period of risk) | [Risk](risk.md) |
-| [MTA](risk.md#term-mta) (minimum transfer amount) | [Risk](risk.md) |
-| [MTM](risk.md#term-mtm) (mark to market) | [Risk](risk.md) |
+| MPOR (margin period of risk) | Risk |
+| MTA (minimum transfer amount) | Risk |
+| MTM (mark to market) | Risk |
 | [Mutual fund](world.md#term-mutual-fund) | [World](world.md) |
 | [N-PORT](world.md#term-n-port) (Form N-PORT) | [World](world.md) |
 | [NAV](world.md#term-nav) (net asset value) | [World](world.md) |
-| [Netting benefit](risk.md#term-netting-benefit) | [Risk](risk.md) |
-| [Netting set](risk.md#term-netting-set) | [Risk](risk.md) |
-| [Notional](risk.md#term-notional) | [Risk](risk.md) |
-| [Official exposure](risk.md#term-official-exposure) | [Risk](risk.md) |
-| [Official VaR](risk.md#term-official-var) | [Risk](risk.md) |
+| Netting benefit | Risk |
+| Grouping | Risk |
+| Notional | Risk |
+| Official exposure | Risk |
+| Official risk measure | Risk |
 | [Ownership group](data.md#term-ownership-group) | [Data](data.md) |
-| [P&L explain](risk.md#term-p-l-explain) | [Risk](risk.md) |
-| [P&L vector](risk.md#term-p-l-vector) (profit and loss vector) | [Risk](risk.md) |
+| P&L explain | Risk |
+| P&L vector (profit and loss vector) | Risk |
 | [Pack](data.md#term-pack) | [Data](data.md) |
-| [Peak PFE](risk.md#term-peak-pfe) | [Risk](risk.md) |
-| [PFE](risk.md#term-pfe) (potential future exposure) | [Risk](risk.md) |
-| [Position](risk.md#term-position) | [Risk](risk.md) |
-| [Product type](risk.md#term-product-type) | [Risk](risk.md) |
+| Peak exposure profile | Risk |
+| Exposure profile (potential future exposure) | Risk |
+| Position | Risk |
+| Product type | Risk |
 | [Provenance](data.md#term-provenance) | [Data](data.md) |
 | [Rate fixing](data.md#term-rate-fixing) | [Data](data.md) |
 | [Real growth](world.md#term-real-growth) | [World](world.md) |
 | [Repo curve](data.md#term-repo-curve) | [Data](data.md) |
-| [SA-CCR](risk.md#term-sa-ccr) (standardised approach for counterparty credit risk) | [Risk](risk.md) |
-| [Scenario matrix](risk.md#term-scenario-matrix) | [Risk](risk.md) |
-| [Scenario set](risk.md#term-scenario-set) | [Risk](risk.md) |
-| [Scenario shift](risk.md#term-scenario-shift) | [Risk](risk.md) |
-| [Scope](risk.md#term-scope) | [Risk](risk.md) |
-| [Sensitivity](risk.md#term-sensitivity) | [Risk](risk.md) |
+| Standardised exposure method (standardised approach for counterparty credit risk) | Risk |
+| Scenario matrix | Risk |
+| Scenario set | Risk |
+| Scenario shift | Risk |
+| Scope | Risk |
+| Sensitivity | Risk |
 | [Share class](world.md#term-share-class) | [World](world.md) |
 | [SIC code](world.md#term-sic-code) (Standard Industrial Classification) | [World](world.md) |
 | [SIC division](world.md#term-sic-division) | [World](world.md) |
-| [SIMM](risk.md#term-simm) (ISDA Standard Initial Margin Model) | [Risk](risk.md) |
-| [Simulation run](risk.md#term-simulation-run) | [Risk](risk.md) |
-| [Source system](risk.md#term-source-system) | [Risk](risk.md) |
-| [Standalone VaR](risk.md#term-standalone-var) | [Risk](risk.md) |
-| [Stress test](risk.md#term-stress-test) | [Risk](risk.md) |
+| Margin model (master agreement Standard Initial Margin Model) | Risk |
+| Simulation run | Risk |
+| Source system | Risk |
+| Standalone risk measure | Risk |
+| Stress test | Risk |
 | [Swaption cube](data.md#term-swaption-cube) | [Data](data.md) |
-| [System basket](risk.md#term-system-basket) | [Risk](risk.md) |
-| [Threshold](risk.md#term-threshold) | [Risk](risk.md) |
+| System basket | Risk |
+| Threshold | Risk |
 | [Ticker](world.md#term-ticker) | [World](world.md) |
-| [Trade](risk.md#term-trade) | [Risk](risk.md) |
-| [Trade status](risk.md#term-trade-status) | [Risk](risk.md) |
-| [Trade valuation](risk.md#term-trade-valuation) | [Risk](risk.md) |
-| [Trader](risk.md#term-trader) | [Risk](risk.md) |
+| Trade | Risk |
+| Trade status | Risk |
+| Trade valuation | Risk |
+| Trader | Risk |
 | [Ultimate parent](data.md#term-ultimate-parent) | [Data](data.md) |
 | [Unemployment](world.md#term-unemployment) | [World](world.md) |
 | [Unit investment trust](world.md#term-unit-investment-trust) | [World](world.md) |
 | [US company](world.md#term-us-company) | [World](world.md) |
-| [VaR](risk.md#term-var) (value at risk) | [Risk](risk.md) |
-| [VaR limit](risk.md#term-var-limit) | [Risk](risk.md) |
-| [VaR Playground](risk.md#term-var-playground) | [Risk](risk.md) |
-| [VaR what-if](risk.md#term-var-what-if) | [Risk](risk.md) |
-| [Variation margin](risk.md#term-variation-margin) | [Risk](risk.md) |
+| Risk measure (risk measure) | Risk |
+| Risk measure limit | Risk |
+| Risk measure Playground | Risk |
+| Risk measure what-if | Risk |
+| Variation margin | Risk |
 | [Volatility surface](data.md#term-volatility-surface) | [Data](data.md) |
-| [Wrong-way risk](risk.md#term-wrong-way-risk) | [Risk](risk.md) |
+| Wrong-way risk | Risk |
 
 <!-- glossary:end -->
 

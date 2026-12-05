@@ -25,7 +25,7 @@ About 35 minutes.
 
 ## Before you start
 
-- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done: a running server and console with the `trading`, `core` and `counterparty-risk` packs (all on by default) and the demo lakes (`drishti.py lake demo`), signed in. Anyone may design; saving a Sutra for everyone needs an author and a reviewer, which this tutorial does not do.
+- [Tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around) done: a running server and console with the `trading`, `core` and `counterparties-pack` packs (all on by default) and the demo lakes (`drishti.py lake demo`), signed in. Anyone may design; saving a Sutra for everyone needs an author and a reviewer, which this tutorial does not do.
 - The designer switched on. It is off by default; in the console's `config/application.yaml` set `ui.designer: true`, or start the console with `DRISHTI_UI_DESIGNER=true` ([CONFIGURATION.md](../admin/CONFIGURATION.md)), and restart the console. Off, there is no **Customize** button and `/designer/*` answers 404. For its command-line steps: a token, `DRISHTI_SERVER=http://localhost:18480` and `DRISHTI_TOKEN=...` (My account → API tokens; [CLI_REFERENCE.md](../guides/CLI_REFERENCE.md#3-connecting-to-a-server-url-tokens-and-permissions)), and `B=$DRISHTI_SERVER/api/v1` for `curl`. Nothing you do here changes the pack's screen: the designer keeps **your own design**, which only you see until you share it.
 
 ## What you will learn
@@ -77,10 +77,10 @@ A hidden panel is kept in the design's notes, not in the Sutra, so *Show* restor
 **In the UI.** In the side panel, **When I click** a row in *[Trades ▾]* show *[what ▾]* in *[the right column ▾]*. Open *what*: it
 lists the row's details, and every record linked to a trade the way the packs link entities, across packs, each with the pack that
 serves it: *the trade itself (trading)*, *its events*, *its counterparty (core)*, *its counterparty's credit limits*... Pick **its
-counterparty's credit limits (counterparty-risk)** and press **Make it so**. Click a trade: its counterparty's limits open on the right.
+counterparty's credit limits (counterparties-pack)** and press **Make it so**. Click a trade: its counterparty's limits open on the right.
 **Stop** removes it.
 
-![When I click a trade, show its counterparty's credit limits (counterparty-risk pack)](../guides/img/designer/customize-linked.jpg)
+![When I click a trade, show its counterparty's credit limits (counterparties-pack pack)](../guides/img/designer/customize-linked.jpg)
 
 **You should see** *Pick a row of Trades to see it here* on the right until you click a trade, then a table of that
 counterparty's credit limits titled *Credit limits of CP-...*.
@@ -98,7 +98,7 @@ counterparty's credit limits titled *Credit limits of CP-...*.
     children:
       - place: detail-right
         waits: Pick a row of Trades to see it here
-        source: { pack: counterparty-risk, kind: credit-limit, where: "@.COUNTERPARTY == @parent.open.COUNTERPARTY", limit: 20 }
+        source: { pack: counterparties-pack, kind: credit-limit, where: "@.COUNTERPARTY == @parent.open.COUNTERPARTY", limit: 20 }
         panels:
           - id: trades-credit-limit
             kind: table
@@ -259,13 +259,13 @@ panels:
     title: Counterparty limits
     area: right
     waits: Pick a trade to see its counterparty's limits
-    source: { pack: counterparty-risk, kind: credit-limit, where: "@.COUNTERPARTY == @trades.open.ref", limit: 1 }
+    source: { pack: counterparties-pack, kind: credit-limit, where: "@.COUNTERPARTY == @trades.open.ref", limit: 1 }
     columns: [ ... ]
   - { use: data-provenance@1 }
 ```
 
 The trading pack ships a screen written this way, by hand: the book desk, `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`
-(`modules/trading-systems/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`).
+(`modules/<domain>/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`).
 
 **Command line.** As in step 5: `design list` shows *My screen · Trades of book BOOK-RATES-2*, and `design get <id> --yaml` prints it.
 
@@ -334,7 +334,7 @@ or `drishti.py design propose <id>`.
 | You see | Meaning |
 |---|---|
 | no **Customize** button; `/designer/...` answers 404 | the designer is off: `ui.designer: true` (or `DRISHTI_UI_DESIGNER=true`) and restart the console |
-| the linked-record list has no *credit limits* | the counterparty-risk pack is not enabled, or not among your active packs, or the table has no field the packs link |
+| the linked-record list has no *credit limits* | the counterparties-pack pack is not enabled, or not among your active packs, or the table has no field the packs link |
 | a panel says *Hidden for you* | the clicked row's value is masked for you; the panel is not looked up |
 | a part of the Describe line is red | the sentence beside it says why; the result says *Fix the red part to see the screen* until it reads |
 | a refresh interval faster than 5 s is not offered | the console's `views.refresh_min_seconds` (default 5) |

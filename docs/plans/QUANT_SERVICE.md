@@ -24,7 +24,7 @@
 **Read [README.md](../guides/bi/README.md) first.** The product owner decided that computations,
 pricing included, run in **compute workers supervised by the Drishti server** (out-of-process Python workers with QLRisk as the
 default pricer, and an isolated Java worker for QuantLib's own Java binding), used by **reactive connectors**
-([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#4-reactive-connectors)); the first user is the VaR engine ([VAR_GUIDE.md Part III](../../modules/banking/guides/VAR_GUIDE.md#24-where-the-engine-lives)). That replaces the
+([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#4-reactive-connectors)); the first user is the risk measure engine (VAR_GUIDE.md Part III). That replaces the
 *deployment shape* proposed below (a separate `drishti-quant` HTTP service); the rest of this part still stands and is reused:
 pricing stays outside the server's JVM, the `quant` power, the packs' pricer mappings (section 6), market data assembled by the server
 for a business date (section 7), caching by trade version and date (section 11). The QuantLib-SWIG Java option rejected in section 3
@@ -110,7 +110,7 @@ A small Python application (`services/drishti-quant/`), built and shipped as its
 - **Adapters**, one per product family, turning a trade document (through the pack's mapping) into a QuantLib
   instrument and engine: vanilla interest-rate swaps (fixed/float, OIS), FX forwards and FX options
   (Garman–Kohlhagen), fixed-rate bonds, equity options (Black–Scholes, and American by finite differences), then
-  swaptions (Black, Bachelier), caps and floors, CDS (ISDA standard model).
+  swaptions (Black, Bachelier), caps and floors, CDS (master agreement standard model).
 - **Market builders:** discount and forward curves from the points Drishti sends (or bootstrapped from instruments
   when the pack provides quotes), vol surfaces and smiles, fixings for floating legs.
 - **Results:** NPV, the booked comparison is left to Drishti; Greeks (DV01, key-rate DV01 by bucket, delta, gamma,
@@ -164,8 +164,8 @@ refused with the name of the missing entity rather than priced on another day's 
 |---|---|---|
 | **Calc** | `await drishti.pricer.price_async("trade", "MX-20000001")`, `scenario_async(…, shift={"USD-OIS": +25})`, `implied_vol_async(…)`, `curve_async(…)` | DataFrames and charts of NPV, Greeks, cashflows; numpy and pandas stay in the browser for analysis |
 | **A Valuation panel** | opens a trade; a Sutra binds a panel to the pricer (a `quant:` source on a `kv` or `table` panel) | model NPV beside booked MTM, the difference, Greeks by tenor, model and market date; computed when the view opens, then cached |
-| **The what-if drawer** | a key the Sutra assigns (for example F6) on a trade or netting set | sliders and named scenarios from the pack (rates +25 bp, steepener, vols +2); the entity repriced live, shown as a before/after waterfall |
-| **Overnight batch** (later) | an operator schedules a book's repricing | results loaded into the lake as a dated kind ([`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation))), so they are searchable, pivotable and comparable over days like anything else |
+| **The what-if drawer** | a key the Sutra assigns (for example F6) on a trade or grouping | sliders and named scenarios from the pack (rates +25 bp, steepener, vols +2); the entity repriced live, shown as a before/after waterfall |
+| **Overnight batch** (later) | an operator schedules a book's repricing | results loaded into the lake as a dated kind (`trade-valuation` (contract)), so they are searchable, pivotable and comparable over days like anything else |
 
 ## 9. The API
 
@@ -216,7 +216,7 @@ in the body instead of entity ids.
 - **The service**: each adapter against QuantLib's published examples and textbook values (the same discipline as
   `drishti.quant`'s tests), and against the sample trades with known inputs.
 - **The server**: the gateway's permission, redaction, market-data assembly, caching and limits, with a fake service.
-- **End to end**: a scratch server, console and service on the banking samples; a Valuation panel and Calc calls in a
+- **End to end**: a scratch server, console and service on the domain samples; a Valuation panel and Calc calls in a
   real browser; the what-if drawer's numbers against the service's.
 
 ## 14. Phases
@@ -224,9 +224,9 @@ in the body instead of entity ids.
 | Phase | Delivers | Done when |
 |---|---|---|
 | **1. The service** | `drishti-quant` with adapters for vanilla swaps, FX forwards and options, fixed-rate bonds and equity options; curves from the points given; its image | adapters match reference values; the image runs on its own |
-| **2. The gateway** | the server endpoints, the `quant` power, market-data assembly for a business date, pack `quant:` mappings, caching, limits, Health, audit | a banking trade prices through the server with the date's market, refused cleanly when a role or an input is missing |
-| **3. In the UX** | `drishti.pricer` in Calc; a Valuation panel on banking trades through their Sutras; the pack's mappings for the banking products | a trader opens a swap and sees model NPV beside booked MTM, and reprices it from Calc |
-| **4. What-if** | the drawer with named scenarios and sliders, before/after waterfall | shifts reprice live on a trade and a netting set |
+| **2. The gateway** | the server endpoints, the `quant` power, market-data assembly for a business date, pack `quant:` mappings, caching, limits, Health, audit | a domain trade prices through the server with the date's market, refused cleanly when a role or an input is missing |
+| **3. In the UX** | `drishti.pricer` in Calc; a Valuation panel on domain trades through their Sutras; the pack's mappings for the domain products | a trader opens a swap and sees model NPV beside booked MTM, and reprices it from Calc |
+| **4. What-if** | the drawer with named scenarios and sliders, before/after waterfall | shifts reprice live on a trade and a grouping |
 | **5. More products and batches** | swaptions, caps and floors, CDS; overnight repricing of a book into the lake | a book's valuations are searchable and comparable over days |
 
 Each phase is tested, documented (this part becomes a guide, with a deep `docs/guides/PRICING.md` for users, planned),
@@ -258,7 +258,7 @@ Decided 2026-10-24 (product owner); the design is [README.md](../guides/bi/READM
 | a separate Python service, `drishti-quant`, reached over HTTP (sections 2, 5, 12) | **compute workers** started and supervised by the server: a pool of out-of-process Python workers, data passed as Arrow, from a locked, administrator-approved environment ([bi/README.md sections 4 to 7](../architecture/ARCHITECTURE.md#296-requirements-and-approval)); a remote pool on other machines remains a later option and would look much like the service |
 | QuantLib-Python adapters written in the service (section 5) | a **pricer SPI** with **QLRisk as the default provider** (design only until its API is declared stable) and a stand-in for tests ([bi/TABLES_AND_MODELS.md section 9](../architecture/ARCHITECTURE.md#298-pricing-engines-planned)) |
 | QuantLib's Java (SWIG) binding rejected inside the server (section 3) | **accepted in an isolated Java worker**: built per OS (Linux first), packaged in a versioned jar, extracted under the data folder, never loaded in the server; its tests skip on Windows; a parity test against QLRisk |
-| `/api/v1/quant/...` endpoints (section 9) | pricing reaches screens through **reactive connectors** and their kinds (a what-if is a computed kind, [VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)); dedicated endpoints for single-trade pricing may still be added on the same workers |
+| `/api/v1/quant/...` endpoints (section 9) | pricing reaches screens through **reactive connectors** and their kinds (a what-if is a computed kind, VAR_GUIDE.md section 8.4); dedicated endpoints for single-trade pricing may still be added on the same workers |
 | packs' `quant: pricers:` mappings (section 6) | **kept**, shared by every pricer provider |
 | market data for a business date assembled by the server (section 7) | **kept** |
 | the `quant` power, limits, caching, audit (sections 4, 10, 11) | **kept**, joined by the `compute` power and the compute audit ([DATA_ARCHITECTURE.md › Reactive connectors, section 4.15](../architecture/DATA_ARCHITECTURE.md#415-observability-and-audit)) |

@@ -24,7 +24,7 @@ Arrow to the browser where it pays), **external data** (section 4: every public 
 script), **a pack from a schema** (section 5), taking data out, **Export data** (section 6), and connecting the stores themselves:
 **connectors** (section 8: which plugin for which store, unions, combining history and live), **connector files and Admin → Connectors**
 (section 9: the files, live reload, the page, the API, the CLI, health), **TLS and the outbound proxy** (section 10). **The demo data** (the test data, the demo lakes, every other store, your bank's names) is
-[BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data). **Lakes and loading** (the lake file,
+BANK_DATA_GUIDE.md section 9. **Lakes and loading** (the lake file,
 the data inbox, the `.ready` file, `lake build`, the parallel loader, business dates, modes, undo, sizing, and reading a Databricks or
 Iceberg lakehouse) have their own guide: [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md); sections 2.7, 2.8, 3 and 7 below point there.
 
@@ -137,7 +137,7 @@ With the signal, the same four things happen every time, in order, and each leav
 
 **What this is not.** Drishti will not copy, parse, transform or schedule your data. `drishti.py data ingest`, `data ingest --watch` and
 `pack make` exist to stage data for a demo, a small team or a proof of concept; they are not a production ETL (see
-[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying) and [BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data)). In production your ETL loads the store and, as its
+[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying) and BANK_DATA_GUIDE.md section 9). In production your ETL loads the store and, as its
 last step, makes the one call this guide describes.
 
 ### 2. Concepts
@@ -195,12 +195,12 @@ batch (step 3), the same through the API (step 4), the history and what is due (
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```
-$ python3 tools/drishti.py data landed --pack market-risk --kind stress-scenario --date 2026-10-16 --rows 8 --batch eod-20261016-1
-stress-scenario for 2026-10-16 loaded: 8 rows; 0 alerts fired
+$ python3 tools/drishti.py data landed --pack markets-pack --kind shock-scenario --date 2026-10-16 --rows 8 --batch eod-20261016-1
+shock-scenario for 2026-10-16 loaded: 8 rows; 0 alerts fired
   load mvczs759-1  status ready  verified verified  attempt 1
   record  ok      recorded
   refresh ok      caches dropped: file, risk-store
-  verify  ok      8 stress-scenario entities on 2026-10-16
+  verify  ok      8 shock-scenario entities on 2026-10-16
   alerts  ok      0 alerts fired
   smoke   skipped not asked for (loads.smoke is 0)
   notices ok      1 person told
@@ -272,23 +272,23 @@ different `rows` and it is a reload.
 
 | Status | Code | When | Example body |
 |---|---|---|---|
-| 400 | `DRS-5001` | `businessDate`/`asOf` missing, `status` not ready/failed, negative counts, an over-long field, a bad `batchId`, invalid JSON | `{"type":"about:blank","title":"bad request","status":400,"detail":"DRS-5001 businessDate (or asOf) is required, as yyyy-MM-dd","instance":"/api/v1/packs/market-risk/loads","code":"DRS-5001"}` |
-| 400 | `DRS-4003` | the date is not `yyyy-MM-dd` or is in the future | `{"type":"about:blank","title":"bad business date","status":400,"detail":"DRS-4003 cannot read business date '05/10/2026' (use yyyy-MM-dd)","instance":"/api/v1/packs/market-risk/loads","code":"DRS-4003"}` |
+| 400 | `DRS-5001` | `businessDate`/`asOf` missing, `status` not ready/failed, negative counts, an over-long field, a bad `batchId`, invalid JSON | `{"type":"about:blank","title":"bad request","status":400,"detail":"DRS-5001 businessDate (or asOf) is required, as yyyy-MM-dd","instance":"/api/v1/packs/markets-pack/loads","code":"DRS-5001"}` |
+| 400 | `DRS-4003` | the date is not `yyyy-MM-dd` or is in the future | `{"type":"about:blank","title":"bad business date","status":400,"detail":"DRS-4003 cannot read business date '05/10/2026' (use yyyy-MM-dd)","instance":"/api/v1/packs/markets-pack/loads","code":"DRS-4003"}` |
 | 401 | `DRS-5010` | no or an unknown bearer token | `{"title":"unauthenticated","status":401,"code":"DRS-5010","detail":"DRS-5010 missing bearer token"}` |
 | 403 | `DRS-5002` | not an administrator and no `loads:write` token; a token without the scope; the token's user may not open the kind | `{"title":"forbidden","status":403,"code":"DRS-5002","detail":"this token lacks the scope loads:write"}` |
 | 404 | `DRS-5011` | no loaded pack with that name (also for a pack none of whose kinds the caller may open: the two look the same) | `{"type":"about:blank","title":"load pack not found","status":404,"detail":"DRS-5011 no loaded pack named 'nope'","instance":"/api/v1/packs/nope/loads","code":"DRS-5011"}` |
-| 422 | `DRS-5012` | the pack has no such kind | `{"type":"about:blank","title":"load kind unknown","status":422,"detail":"DRS-5012 pack 'market-risk' has no kind 'nope'; its kinds are [stress-scenario, stress-result, frtb-sensitivity, pnl-explain, trade-valuation, position, portfolio, pnl-vector, scenario-set, var-limit]","instance":"/api/v1/packs/market-risk/loads","code":"DRS-5012"}` |
+| 422 | `DRS-5012` | the pack has no such kind | `{"type":"about:blank","title":"load kind unknown","status":422,"detail":"DRS-5012 pack 'markets-pack' has no kind 'nope'; its kinds are [shock-scenario, stress-result, regulatory-capital-sensitivity, pnl-explain, trade-valuation, position, portfolio, result-vector, scenario-set, measure-limit]","instance":"/api/v1/packs/markets-pack/loads","code":"DRS-5012"}` |
 
 A `ready` load that was recorded but could not be verified is **not** an error: it is `201` with `"verified": "not-found"` and a `warn`
 `verify` step, so your job can decide (the CLI exits 1). For example (the shape; a dated connector with no data for the date). On the
 demo lakes this does not happen for a date before the first business day: the check counts the kind's ids from the connectors' listing,
-which is the newest one, so `2026-10-05` (before the lakes begin) also reads `8 stress-scenario entities on 2026-10-05`, a known limit:
+which is the newest one, so `2026-10-05` (before the lakes begin) also reads `8 shock-scenario entities on 2026-10-05`, a known limit:
 
 ```json
 {"status":"ready","verified":"not-found","entities":0,"alerts":0,"notices":1,
  "steps":[{"name":"record","status":"ok","detail":"recorded","ms":0},
           {"name":"refresh","status":"ok","detail":"caches dropped: risk-store","ms":2},
-          {"name":"verify","status":"warn","detail":"no stress-scenario entities found on 2026-10-05; check the connector's root, dates and caches","ms":4},
+          {"name":"verify","status":"warn","detail":"no shock-scenario entities found on 2026-10-05; check the connector's root, dates and caches","ms":4},
           {"name":"alerts","status":"skipped","detail":"the data is not readable for 2026-10-05, so no rule was evaluated","ms":0},
           {"name":"smoke","status":"skipped","detail":"not asked for (loads.smoke is 0)","ms":0},
           {"name":"notices","status":"ok","detail":"1 person told","ms":0}],
@@ -514,7 +514,7 @@ A scope is a door, not a right: the call is checked against the roles the token'
 ```
 # 1. a role that opens only the kinds the job loads
 curl -X PUT $S/api/v1/admin/role-definitions/risk-etl -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
-     -d '{"description":"risk ETL: announces loads","kinds":["stress-scenario","stress-result"]}'
+     -d '{"description":"risk ETL: announces loads","kinds":["shock-scenario","stress-result"]}'
 # 2. a user that holds it (a service account; no human uses its password)
 curl -X POST $S/api/v1/admin/users -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
      -d '{"username":"risk-etl","roles":["risk-etl"],"password":"a-long-random-password"}'
@@ -524,7 +524,7 @@ curl -X POST $S/api/v1/me/tokens -H "Authorization: Bearer $RISK_ETL_SESSION" -H
 # -> {"secret":"drk_...", ...}   shown once: put it in your scheduler's secret store, as DRISHTI_TOKEN
 ```
 
-The same token announces [`stress-scenario`](../contracts/packs/market-risk.md#example-market-risk-stress-scenario) ([contract](../contracts/packs/market-risk.md#scn-stress-scenario-stress-scenario)) and [`stress-result`](../contracts/packs/market-risk.md#example-market-risk-stress-result) ([contract](../contracts/packs/market-risk.md#str-stress-result-stress-result)) and nothing else: a call for another kind is `403`, for a pack it cannot reach `404 DRS-5011`,
+The same token announces `shock-scenario` (contract) and `stress-result` (contract) and nothing else: a call for another kind is `403`, for a pack it cannot reach `404 DRS-5011`,
 and it cannot change expectations, users, tokens or packs.
 
 ### 11. Recipes
@@ -754,7 +754,7 @@ Where the generators put their output:
 
 | Generator | Output |
 |---|---|
-| `tools/packgen/banking/make_data.py` | `modules/<module>/packs/<pack>/samples/<kind>.jsonl`; `--lake ROOT`: `<ROOT>/../build/lake-rows/banking-history.tar` and `banking-restated.tar`, then loaded (`--no-load` stops there); `--jsonl FILE`: loader rows |
+| `tools/packgen/<domain>/make_data.py` | `modules/<module>/packs/<pack>/samples/<kind>.jsonl`; `--lake ROOT`: `<ROOT>/../build/lake-rows/domain-history.tar` and `domain-restated.tar`, then loaded (`--no-load` stops there); `--jsonl FILE`: loader rows |
 | `tools/samplegen/bulk_trades.py` | `<data>/build/bulk/<system>/trade_<system>.<date>.jsonl.gz`, then `lake build` (`--no-lake` stops there) |
 | `tools/packgen/trades/make_trades.py` | `<data>/build/trades/<system>/trade_<system>.<date>.jsonl.gz`, then `lake build` with `--lake` |
 | `tools/realdata/normalise.py` | `tools/realdata/dataset/*.jsonl` (a country, group, series or Factbook profile a line) and the `meta.json` manifest |
@@ -788,15 +788,15 @@ as the CSV's header**, values typed (numbers stay numbers, an empty cell is `nul
 | Where | JSON Lines |
 |---|---|
 | Server API | `GET /api/v1/search/jsonl`; `POST /api/v1/bi/sql` `format: jsonl`; `GET /bi/runs/{id}/result?format=jsonl`, `POST /bi/runs/{id}/export {format: jsonl}`; `POST /api/v1/export/jsonl` (reports, visuals, views); statements `format: jsonl`; subscriptions `format: jsonl` (attached); scheduled reports `format: jsonl` (a webhook gets `application/jsonl`, a folder a `.jsonl` file); `exposure/scope/profile?format=jsonl`, `exposure/captures/{id}/jsonl`, `var/captures/{id}/jsonl`. The media type is `application/jsonl`; a cluster forwards `/search/jsonl` as it does `/search/csv` |
-| Console | the **E** export of a table's chart, Pivot, BI runs, a BI report's Export bar, the statement editor, a view's Export menu, a panel's **{}** icon, the history page's **E** menu, search and form results, the exposure explorer (profile and captures), the VaR explorer (the path and captures), the Subscribe form's *Send as* and the scheduled report's *Format*; routes `/export/search.jsonl`, `/export/grid.jsonl`, `/export/compare/...jsonl`, `/export/<kind>/<id>/<panel>.jsonl`, `/export/history/...jsonl`, `/dist/bi/<id>.jsonl`, `/dist/view/<kind>/<id>.jsonl` |
-| Command line | `drishti.py history ... --jsonl`, `drishti.py exposure profile ... --jsonl`, `bi runs result --format jsonl`, `bi runs export --format jsonl`, `bi sql --format jsonl`, `bi statement file --format jsonl` |
+| Console | the **E** export of a table's chart, Pivot, BI runs, a BI report's Export bar, the statement editor, a view's Export menu, a panel's **{}** icon, the history page's **E** menu, search and form results, the exposure explorer (profile and captures), the risk measure explorer (the path and captures), the Subscribe form's *Send as* and the scheduled report's *Format*; routes `/export/search.jsonl`, `/export/grid.jsonl`, `/export/compare/...jsonl`, `/export/<kind>/<id>/<panel>.jsonl`, `/export/history/...jsonl`, `/dist/bi/<id>.jsonl`, `/dist/view/<kind>/<id>.jsonl` |
+| Command line | `drishti.py history ... --jsonl`, `drishti.py exposure-profile ... --jsonl`, `bi runs result --format jsonl`, `bi runs export --format jsonl`, `bi sql --format jsonl`, `bi statement file --format jsonl` |
 
 The compliance export's files are `.jsonl` (they were JSON Lines named `.ndjson`).
 
-**Official results.** VaR and exposure keep publishing their official end-of-day results to Delta (`risk-results/var-official`,
+**Official results.** risk measure and exposure keep publishing their official end-of-day results to Delta (`risk-results/official-results`,
 `exposure-official`, `exposure-official-cpty`), and each published date is also written as JSON Lines beside them:
 `<root>/risk-results/jsonl/<table>/<date>/<table>-v<table version>.jsonl`, one row a line, one file per commit (a restatement is a new
-file). The setting is `drishti.var.official.jsonl` and `drishti.ccr.exposure.official.jsonl`, on by default
+file). The setting is `drishti.var.official.jsonl` and `drishti.counterparty-exposure.exposure.official.jsonl`, on by default
 ([CONFIGURATION.md](../admin/CONFIGURATION.md)). In the content store the row lists are JSON Lines too: `var/official/<date>-membership-v<n>.jsonl`
 and `exposure/official/<date>-trades-v<n>.jsonl` (a header line, then a row a line). Records written as `.json` keep their `.json`
 and are read as they are: the store is append-only, nothing is rewritten. A single record or capture stays one JSON document.
@@ -826,13 +826,13 @@ it reaches the browser too, for the answers it was measured to win on, and nowhe
 | Java to the Python compute workers | Arrow IPC files, memory-mapped | built ([NOTEBOOK_AND_PYTHON.md](bi/NOTEBOOK_AND_PYTHON.md)) |
 | BI answers to the console's Python, Explore and Perspective-era clients | `?format=arrow` on `POST /bi/reports/{id}/query` and `POST /bi/mq`: the raw rows | 2.1 |
 | **Any JSON answer of the two endpoints below, to any client that asks** | `Accept: application/vnd.apache.arrow.stream`: the JSON answer itself, its table as the record batch, the rest in the schema's metadata | built |
-| **The VaR explorer's contribution tables by position and by trade, in the browser** | read with Arrow JS (vendored) into typed columns | built |
-| **Any program: Python, Java, JDBC tools, any Arrow Flight client** | Arrow Flight on its own port: kinds, models, pivot views, VaR vectors, the in-memory lake, streams ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)) | built |
+| **The risk measure explorer's contribution tables by position and by trade, in the browser** | read with Arrow JS (vendored) into typed columns | built |
+| **Any program: Python, Java, JDBC tools, any Arrow Flight client** | Arrow Flight on its own port: kinds, models, pivot views, risk measure vectors, the in-memory lake, streams ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)) | built |
 
-**Where it deliberately is not.** The **VaR hot files** stay Drishti's own layout (float32 position rows in hierarchy order, memory-mapped,
+**Where it deliberately is not.** The **risk measure hot files** stay Drishti's own layout (float32 position rows in hierarchy order, memory-mapped,
 float64 node totals): summing vectors runs near the machine's memory bandwidth, which Arrow's framing would not improve. **The lake** stays
 Parquet (Delta or Iceberg), Arrow's partner on disk. **Shard partials** between servers stay raw vectors of doubles. **Entity pages and
-small answers** stay JSON. And the measurements below kept three browser payloads on JSON: **the BI grid**, **the VaR P&L path** and **the
+small answers** stay JSON. And the measurements below kept three browser payloads on JSON: **the BI grid**, **the risk measure P&L path** and **the
 search page**.
 
 **How it works.** The server's `ArrowAnswers` writes the stream from a JSON answer with the official Apache Arrow Java library
@@ -857,7 +857,7 @@ a 64-bit integer becomes a Number when every value of its column is within 2^53 
 exact text; a date `YYYY-MM-DD`; a timestamp ISO text, with `Z` when the column has a time zone and without when it has none. `?tables=json`
 in a page's address makes it ask JSON, to compare or to rule Arrow out of a problem. Arrow JS is **Apache Arrow JS 21.1.0**, vendored
 (`/static/vendor/apache-arrow/21.1.0/`, 178,919 bytes, 47,797 gzip; [VENDOR.md](../../drishti-console/web/static/vendor/VENDOR.md)),
-loaded only by the VaR explorer; nothing comes from a CDN.
+loaded only by the risk measure explorer; nothing comes from a CDN.
 
 **Measured** (2026-10-30; one machine, Chromium through Playwright, a scratch server and console on free ports; bytes as the console sends
 them (it does not compress) and gzip -6 as a proxy in front of it would; parse is the median of 7 in the page: `JSON.parse` against reading
@@ -865,17 +865,17 @@ the stream and rebuilding the answer; click-to-painted the median of 5 after a w
 
 | Payload | Rows | JSON bytes (gzip) | Arrow bytes (gzip) | Parse JSON / Arrow | Click-to-painted JSON / Arrow | Kept |
 |---|---:|---:|---:|---:|---:|---|
-| VaR contributions of a desk **by trade** | 1,281 | 631,873 (96,318) | **244,304 (81,628)**, −61% (−15%) | 0.6 / 1.9 ms | 199 / **168 ms** | **Arrow** |
-| VaR contributions of a desk **by position** | 1,173 | 692,324 (87,571) | **243,392 (69,496)**, −65% (−21%) | 0.9 / 3.1 ms | 182 / 227 ms (the run's noise: ±30 ms) | **Arrow** |
-| VaR contributions by child (a desk's books) | 3 | 1,081 (463) | 2,304 (933) | 0 / 0.2 ms | 59 ms | JSON |
-| VaR P&L path, the bank | 509 points | 21,607 (5,791) | 22,032 (7,312) | 0.1 / 0.4 ms | 132 ms | JSON |
-| VaR P&L path, a desk | 509 points | 21,846 (5,733) | 22,360 (7,241) | 0 / 0.2 ms | 46 ms | JSON |
-| VaR paths of a node's children (fetched ahead) | 2 scopes | 43,350 (11,427) | 44,608 (14,435) | 0 / 0.6 ms | (ahead of the click) | JSON |
+| Risk measure contributions of a desk **by trade** | 1,281 | 631,873 (96,318) | **244,304 (81,628)**, −61% (−15%) | 0.6 / 1.9 ms | 199 / **168 ms** | **Arrow** |
+| Risk measure contributions of a desk **by position** | 1,173 | 692,324 (87,571) | **243,392 (69,496)**, −65% (−21%) | 0.9 / 3.1 ms | 182 / 227 ms (the run's noise: ±30 ms) | **Arrow** |
+| Risk measure contributions by child (a desk's books) | 3 | 1,081 (463) | 2,304 (933) | 0 / 0.2 ms | 59 ms | JSON |
+| Risk measure P&L path, the bank | 509 points | 21,607 (5,791) | 22,032 (7,312) | 0.1 / 0.4 ms | 132 ms | JSON |
+| Risk measure P&L path, a desk | 509 points | 21,846 (5,733) | 22,360 (7,241) | 0 / 0.2 ms | 46 ms | JSON |
+| Risk measure paths of a node's children (fetched ahead) | 2 scopes | 43,350 (11,427) | 44,608 (14,435) | 0 / 0.6 ms | (ahead of the click) | JSON |
 | BI grid, a table visual, 5,000 trades × 9 columns | 5,000 | 536,160 (122,953) | 344,280 (112,656), −36% (−8%) | 1.0 / 2.1 ms | 874 / 1,324 ms | JSON |
 | BI grid, 50,000 trades × 9 columns (json-max-rows raised for the test) | 50,000 | 5,355,611 (1,216,777) | 3,394,184 (1,048,434), −37% (−14%) | 9.5 / 12.7 ms | 5,981 / 5,559 ms | JSON |
 | Search, `TRD limit 1000` (the most one search returns): the page as HTML, and its rows as JSON and as Arrow | 1,000 | HTML page 680,347 (66,836); rows as JSON 124,174 (21,152) | 73,752 (18,312) | | page 542 ms | HTML |
 
-What the numbers say. **The contribution tables by position and by trade** are mostly numbers (component, incremental and marginal VaR,
+What the numbers say. **The contribution tables by position and by trade** are mostly numbers (component, incremental and marginal risk measure,
 quantities, PVs) with repeated text (books, currencies, products): Arrow carries them in 35 to 39% of the bytes, the fetch through the
 console took 59 to 61 ms against 81 to 91 ms, and the page paints in the same time (the parse costs 1 to 2 ms more, the table's DOM
 dominates). Over a bank's network, where 400 KB more is tens of milliseconds, that is the win, so they are Arrow. **The P&L path** is 509
@@ -893,7 +893,7 @@ Re-measure, one file at a time, from `drishti-console` (each starts its own scra
 file named):
 
 ```bash
-DRISHTI_ARROW_BENCH=1 DRISHTI_ARROW_BENCH_OUT=/tmp/arrow-bench.json pytest -s tests/test_arrow_bench_var_browser.py   # VaR and search
+DRISHTI_ARROW_BENCH=1 DRISHTI_ARROW_BENCH_OUT=/tmp/arrow-bench.json pytest -s tests/test_arrow_bench_var_browser.py   # risk measure and search
 DRISHTI_ARROW_BENCH=1 DRISHTI_ARROW_BENCH_ROWS=50000 pytest -s tests/test_arrow_bench_bi_browser.py                 # the BI grids
 ```
 
@@ -932,8 +932,8 @@ Taking data **out** of Drishti, a dataset and a day at a time: `EXPORT <GO>` (Vi
 
 ### 6.1 What a dataset is
 
-A dataset is a **stored kind** of a loaded pack that a connector serves ([`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation)), `trade`, [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set))); computed kinds (VaR, EE
-and PFE, the what-ifs) hold no rows and are not listed. For each the view shows:
+A dataset is a **stored kind** of a loaded pack that a connector serves (`trade-valuation` (contract), `trade`, `grouping` (contract)); computed kinds (risk measure, EE
+and exposure profile, the what-ifs) hold no rows and are not listed. For each the view shows:
 
 | Fact | Where it comes from |
 |---|---|
@@ -1131,8 +1131,8 @@ into the engine rather than installed as plugins ([8.5](#85-connectors-built-int
 
 ### 8.3 Several connectors for one kind: a union
 
-When one kind comes from several systems at once (trades from Endur, Calypso and Murex, each with its own extract), give each system
-its own connector serving the kind and mark them `union: true`. Ids must be unique across them (the trading pack's are: Endur deal
+When one kind comes from several systems at once (trades from trading systems, each with its own extract), give each system
+its own connector serving the kind and mark them `union: true`. Ids must be unique across them (the trading pack's are: trading system deal
 numbers, `CLY-…`, `MX-…`), and each document says where it came from (the trading pack's `SOURCE_SYSTEM`).
 
 ```yaml
@@ -1191,7 +1191,7 @@ business date stays a static snapshot either way.
 
 #### Several domains
 
-Run one connector per data domain. A server with the banking packs runs, for example (real output of
+Run one connector per data domain. A server with the domain packs runs, for example (real output of
 `GET /api/v1/sources`, shortened):
 
 ```json
@@ -1199,7 +1199,7 @@ Run one connector per data domain. A server with the banking packs runs, for exa
   {"name":"demo","kinds":[],"live":true,"search":true,"reverseLookup":true,"health":"UP"},
   {"name":"file","kinds":[],"live":false,"search":true,"reverseLookup":false,"health":"UP"},
   {"name":"trade-endur","kinds":["trade"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
-  {"name":"credit-store","kinds":["credit-limit","netting-set","sa-ccr","cva"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
+  {"name":"credit-store","kinds":["credit-limit","grouping","standardised exposure method","valuation adjustment"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
   {"name":"reference-store","kinds":["book","agreement","counterparty", "…"],"live":false,"search":true,"reverseLookup":true,"health":"UP"},
   {"name":"nyfed-sofr-feed","kinds":["rate-fixing"],"live":false,"search":true,"reverseLookup":false,"health":"UP"}],
  "failures":{}}
@@ -1534,7 +1534,7 @@ in `config/connectors.examples/` declares one.
 
 ### 9.4 Examples, one per store
 
-**Delta Lake** (a whole site connector of the shape the source modules' templates have, `modules/trading-systems/packs/endur/pack.yaml (its `connectors:` entry `trade-endur`)`):
+**Delta Lake** (a whole site connector of the shape the source modules' templates have, `modules/<domain>/packs/endur/pack.yaml (its `connectors:` entry `trade-endur`)`):
 
 ```yaml
 plugin: delta
@@ -1562,8 +1562,8 @@ documents), so searches, type-ahead and BI read them without opening documents. 
 heap, one rule for all three. `layout.<kind>.search: true|false` decides a kind; a non-empty `layout.<kind>.type-ahead` (promoted
 columns whose values the search also matches) indexes it. When a connector names any such key, its layout decides and a kind it does
 not name is not held (a pack lists what a person searches by id or name). A connector with no such key, such as a site connector
-written before this rule, holds every kind except the bulk kinds by name: [`pnl-vector`](../contracts/packs/market-risk.md#example-market-risk-pnl-vector) ([contract](../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector)), [`scenario-pv`](../contracts/packs/market-risk.md#example-market-risk-scenario-pv) ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv)), [`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)),
-`trade-valuation`, [`frtb-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-frtb-sensitivity) ([contract](../contracts/packs/market-risk.md#frtb-frtb-sensitivities-frtb-sensitivity)) and [`position-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)), which are read by their keys, not searched. Admin, Caches shows each
+written before this rule, holds every kind except the bulk kinds by name: `result-vector` (contract), `scenario-values` (contract), `profile-path` (contract),
+`trade-valuation`, `regulatory-capital-sensitivity` (contract) and `position-input` (contract), which are read by their keys, not searched. Admin, Caches shows each
 connector's index entries and bytes.
 
 **A derived connector** (the trading pack's `trade-pages` template): no store behind it; it computes the
@@ -1834,7 +1834,7 @@ on a deploy. The connector that runs is computed in memory from three layers (th
 
 | Layer | Where | What it holds |
 |---|---|---|
-| **Template** (read-only) | a loaded pack's `connectors:` entry, or a file directly in the connectors folder of a module that is on (`modules/trading-systems/packs/endur/pack.yaml (its `connectors:` entry `trade-endur`)`; files under `connectors/examples/` are examples to copy, not templates) | the whole connector as shipped; its name is the file's `name:` key, else the file's name |
+| **Template** (read-only) | a loaded pack's `connectors:` entry, or a file directly in the connectors folder of a module that is on (`modules/<domain>/packs/endur/pack.yaml (its `connectors:` entry `trade-endur`)`; files under `connectors/examples/` are examples to copy, not templates) | the whole connector as shipped; its name is the file's `name:` key, else the file's name |
 | **Site override** | `config/connectors/<name>.yaml` | only the keys the site changes, merged over the template key by key (a setting's dotted path is its key: `settings.set.SOURCE_SYSTEM`). Any key may change, the plugin included; every other key is still inherited; a key set to `null` removes the inherited one. Over a template that names a lake, `settings.root` alone keeps the lake and reads its tables under that root; with `domain`, `table.<kind>` or `layout.<kind>` the file is the older form and the template's lake keys are dropped. A file with no template of its name is a complete **site connector** and names its plugin |
 | **Secrets** | `${VAR}` and `file:` references in the file | resolved when the connector starts; a template never holds one |
 
@@ -2092,19 +2092,19 @@ $ drishti.py connector list
   name              origin  plugin    kinds                                                        state     used by            problems
   ----------------  ------  --------  -----------------------------------------------------------  --------  -----------------  --------
   civic-store       file    delta     jurisdiction,party,office-holder +3                          running   world-economy
-  collateral-store  file    delta     collateral-balance,margin-call,simm                          running   counterparty-risk
-  credit-store      file    delta     netting-set,credit-limit,cva +1                            running   counterparty-risk
+  collateral-store  file    delta     pledge-balance,call-notice,margin model                          running   counterparties-pack
+  credit-store      file    delta     grouping,credit-limit,valuation adjustment +1                            running   counterparties-pack
   ecb-estr-feed     file    feed      rate-fixing                                                  disabled  market-data
   ecb-fx-feed       file    feed      fx-spot                                                      disabled  market-data
   fred-feed         file    feed      rate-fixing                                                  disabled  market-data
-  legal-store       file    delta     agreement,csa                                                running   counterparty-risk
+  legal-store       file    delta     agreement,csa                                                running   counterparties-pack
   macro-store       file    delta     economy,macro-indicator,economic-forecast +4                 running   world-economy
   market-store      file    delta     ir-curve,repo-curve,fx-spot +17                              running   market-data
   news              file    news      news                                                         disabled  news-and-markets
   news-store        file    delta     news-topic,listed-company                                    running   news-and-markets
   nyfed-sofr-feed   file    feed      rate-fixing                                                  disabled  market-data
   reference-store   file    delta     counterparty,counterparty-group,issuer +7                    running   core
-  risk-store        file    delta     var,stress-scenario,stress-result +3                         running   market-risk
+  risk-store        file    delta     var,shock-scenario,stress-result +3                         running   markets-pack
   trade-calypso     file    delta     trade                                                        running   trading
   trade-endur       file    delta     trade                                                        running   trading
   trade-murex       file    delta     trade                                                        running   trading
@@ -2194,7 +2194,7 @@ connectors of desk-demo   [files in …/config/connectors; change them with `dri
 
 A connector is a file: `<connectors-dir>/<name>.yaml` (the same keys everywhere: `plugin`, `enabled`, `kinds`, `settings`), or the template
 of a pack or module that names it. Nothing in `application.yaml` or a profile defines one. The store a domain is read from is chosen by
-the files in the folder: `config/connectors.examples/<store>/` holds one file per banking domain for `postgres`, `duckdb`, `aerospike`,
+the files in the folder: `config/connectors.examples/<store>/` holds one file per domain domain for `postgres`, `duckdb`, `aerospike`,
 `mongodb`, `iceberg`, `redis`, `files` and `cassandra`; point `DRISHTI_CONNECTORS_DIR` at that folder (read only, nothing is written) or
 copy the files you want into `config/connectors/` (mind the trade connectors' names, section 4).
 

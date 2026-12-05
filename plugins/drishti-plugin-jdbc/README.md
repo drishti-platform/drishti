@@ -264,7 +264,7 @@ question becomes a scan: `LIKE` over every row for type-ahead, `MAX(business_dat
 
 ## Table mode: loading
 
-`python3.13 tools/drishti.py data load --store postgres` loads the banking packs' sample data (`tools/packgen/banking/make_data.py`), and optionally a large
+`python3.13 tools/drishti.py data load --store postgres` loads the domain packs' sample data (`tools/packgen/<domain>/make_data.py`), and optionally a large
 generated book, through `PostgresLoader` (in the plugin):
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
@@ -375,7 +375,7 @@ table and column names must be plain SQL identifiers, so a setting cannot carry 
 ## Measured results
 
 A developer workstation (24 cores), PostgreSQL 18 in Docker (12 GB, `shared_buffers` 3 GB), **1,000,000 trades a day over three
-business days** plus the banking samples (3,017,910 rows), a Drishti server with `-Xmx8g`, times over HTTP:
+business days** plus the domain samples (3,017,910 rows), a Drishti server with `-Xmx8g`, times over HTTP:
 
 | Question | Time |
 |---|---|
@@ -388,7 +388,7 @@ business days** plus the banking samples (3,017,910 rows), a Drishti server with
 | a search on a currency and a number (13,523 matches) | 225 ms |
 | a search on one portfolio (70,649 matches) | 189 ms |
 | pick list | 106 ms |
-| desk P&L / impact of a netting set (143,842 trades) | 20 ms / 217 ms |
+| desk P&L / impact of a grouping (143,842 trades) | 20 ms / 217 ms |
 | a search on another business day, first / again | 1.4 s / 90 ms |
 | server heap in use | 2.2 GB |
 
@@ -632,7 +632,7 @@ for the whole load (it holds the advisory lock) and one per batch, never more th
 7. Check Admin → Health, then measure on your data (`elapsedMs`, `scanned` and `partial` of a search).
 
 A quick start: `docker compose -f deploy/docker/compose.data.yaml up -d postgres`, `python3.13 tools/drishti.py data load --store postgres
-jdbc:postgresql://localhost:5432/drishti` (one table per banking domain, ten business days), copy
+jdbc:postgresql://localhost:5432/drishti` (one table per domain domain, ten business days), copy
 `config/connectors.examples/postgres/*.yaml` into `config/connectors/`, start the server, then
 `curl -s "http://localhost:18480/api/v1/entities/trade/MX-20000001/raw?asOf=2026-09-29" | jq -c .provenance` shows
 `"source":"trade-endur"`.

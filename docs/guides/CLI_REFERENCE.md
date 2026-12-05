@@ -49,7 +49,7 @@ afterwards.
 10. [`view`, `history` and `convert`](#10-view-history-and-convert)
 11. [`design`: the Screen Designer over REST](#11-design-the-screen-designer-over-rest)
 12. [`bi` and `tables`](#12-bi-and-tables)
-13. [The risk engines: `var`, `exposure`, `sens`, `frtb`, `simm`, `pivot`](#13-the-risk-engines-var-exposure-sens-frtb-simm-pivot)
+13. [The risk engines: `var`, `exposure`, `sens`, `regulatory-capital`, `margin-model`, `pivot`](#13-the-risk-engines-var-exposure-sens-regulatory-capital-margin-model-pivot)
 14. [`compute`, `contract` and `feed`](#14-compute-contract-and-feed)
 15. [Store loaders: `data load`](#15-store-loaders-data-load)
 16. [Generators: `tools/packgen`, `tools/samplegen`, `tools/realdata`](#16-generators-toolspackgen-toolssamplegen-toolsrealdata)
@@ -83,7 +83,7 @@ codes and, where it helps scripts, `--json`.
 | `design` | `list`, `create`, `get`, `save`, `check`, `autodesign`, `propose`, `proposals`, `export`, `import`, `bind`, `delete` | REST `/api/v1/builder/designs` | [11](#11-design-the-screen-designer-over-rest) |
 | `approvals`, `change`, `edits` | `approvals` list, show, approve, reject, withdraw, ask; `change` propose, submit, list, show, history; `edits status` | REST | [11](#approvals-the-one-approvals-queue) |
 | `bi`, `tables` | `bi workspace`, `catalogue`, `expr`, `migrate`, `sql`, `model`, `mq`, `transform`, `item`, `dataset`, `runs`, `statement`; `tables` list, check, preview, lineage, offer, migrate | REST; the Java `tables` tool | [12](#12-bi-and-tables) |
-| `var`, `exposure`, `sens`, `frtb`, `simm`, `play`, `pivot` | the VaR, exposure, FRTB-SA, SIMM and pivot engines | REST | [13](#13-the-risk-engines-var-exposure-sens-frtb-simm-pivot) |
+| `var`, `exposure`, `sens`, `regulatory-capital`, `margin-model`, `play`, `pivot` | the risk measure, exposure, standardised-capital method, margin model and pivot engines | REST | [13](#13-the-risk-engines-var-exposure-sens-regulatory-capital-margin-model-pivot) |
 | `compute`, `contract`, `feed` | reactive connectors; data contracts; the data feeds | REST; `tools/contracts.py`; `tools/loaders/common/` | [14](#14-compute-contract-and-feed) |
 | `docs` | `docs generate [--check]`, `docs shots` | `tools/docs/generate.py`; `tools/docs/screenshots.py` (Playwright) | [17](#docs-generate-every-generated-document); [17](#docs-shots-screenshots) |
 | `calc`, `dev` | `calc install` (Calc's Python runtime); `dev bicompute-unit` (the pivot engine without Maven) | `tools/calcruntime.py`; `tools/dev/bicompute_unit.py` | [17](#17-developer-tools) |
@@ -123,7 +123,7 @@ The browser column names the console page that runs the same engine; those pages
 | Keep a lake small and fast | | `drishti.py lake maintain` (on a timer) |
 | Load the demo data into Postgres, DuckDB, MongoDB, Redis, Aerospike, Cassandra, Iceberg, files or Delta | | `drishti.py data load` |
 | Check a machine before a demo | Admin → **Health** | `drishti.py doctor`, `drishti.py server smoke` |
-| Run the server's many-scope sums (the module's own VaR path) on the bundled OpenBLAS or on the pure-Java path, live. The risk engines bind their own (`linear-algebra: auto\|java` in `config/engines/market-risk.yaml`, once at start; [OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`; [OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)) |
+| Run the server's many-scope sums (the module's own risk measure path) on the bundled OpenBLAS or on the pure-Java path, live. The risk engines bind their own (`linear-algebra: auto\|java` in `config/engines/markets-pack.yaml`, once at start; [OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`; [OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)) |
 | Make, check or remove the AWS side of the S3 Tables or Delta Lake on S3 connector (bucket, namespace or prefix, IAM policy) | | `deploy/aws/s3-tables/s3-tables.sh`, `deploy/aws/delta-s3/delta-s3.sh` (`.ps1` on Windows; [7.14](#714-the-aws-connectors-tool-scripts-s3-tables-and-delta-lake-on-s3)) |
 | See or check the shape of a command's data (its data contract), or draft the contract of a new kind | | `drishti.py contract list`, `contract show`, `contract check`, `contract docs`, `contract bootstrap` |
 | Pin the Python libraries code people write may use on the server's compute pool `python` (every file's sha256, for `pip --require-hashes`) | | `python tools/python_lock.py config/compute/locks/python.in --out config/compute/locks/python.lock` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)) |
@@ -234,19 +234,19 @@ positional arguments:
                 warnings, connector writes)
     approvals   approvals: the one queue of four-eyes items (list, show,
                 approve, reject, withdraw, ask)
-    var         var: the VaR engine as you see it (show, parts, path, history,
+    var         var: the risk measure engine as you see it (show, parts, path, history,
                 tree, status, captures, baskets, what-if)
     exposure    exposure: the exposure engine as you see it (show, parts,
                 tree, profile, distribution, captures, what-if)
     sens        sens: position sensitivities summed for any scope, and the
                 factor dictionary
-    frtb        frtb: FRTB-SA of any scope (SBM by class and scenario, DRC,
+    regulatory capital        regulatory capital: standardised-capital method of any scope (SBM by class and scenario, DRC,
                 RRAO), its steps and contributions
-    play        play: the playgrounds from the command line (play frtb, play
-                simm; PLAY VAR is drishti.py var playground)
-    simm        simm: ISDA SIMM per netting set (collect and post), the list,
+    play        play: the playgrounds from the command line (play regulatory capital, play
+                margin model; PLAY VAR is drishti.py var playground)
+    margin model        margin model: master agreement margin model per grouping (collect and post), the list,
                 the steps, against the counterparty's call
-    pivot       pivot: any table or VaR as a pivot computed by the server:
+    pivot       pivot: any table or risk measure as a pivot computed by the server:
                 run, estimate, export, saved views
     admin       Administration over REST (administrators): the capacity
                 planner, the compute engines
@@ -657,18 +657,18 @@ counterparty-mine/counterparty-mine.v1.sutra.yaml:7 DRS-2021 unknown panel kind 
 $ echo $?
 1
 
-$ python3 tools/drishti.py sutra test modules/banking/packs/market-risk
-     frtb-sensitivity: help coverage 9/9 (100%)
-ok   modules/banking/packs/market-risk/sutras/market-risk/frtb-sensitivity.v1.sutra.yaml (2 samples)
+$ python3 tools/drishti.py sutra test modules/<domain>/packs/markets-pack
+     regulatory capital-sensitivity: help coverage 9/9 (100%)
+ok   modules/<domain>/packs/markets-pack/sutras/markets-pack/regulatory-capital-sensitivity.v1.sutra.yaml (2 samples)
      pnl-explain: help coverage 4/4 (100%)
-ok   modules/banking/packs/market-risk/sutras/market-risk/pnl-explain.v1.sutra.yaml (2 samples)
-…    (stress-result and stress-scenario likewise)
-skip modules/banking/packs/market-risk/sutras/market-risk/trade-valuation.v1.sutra.yaml (no samples)
+ok   modules/<domain>/packs/markets-pack/sutras/markets-pack/pnl-explain.v1.sutra.yaml (2 samples)
+…    (stress-result and shock-scenario likewise)
+skip modules/<domain>/packs/markets-pack/sutras/markets-pack/trade-valuation.v1.sutra.yaml (no samples)
      var: help coverage 5/5 (100%)
-ok   modules/banking/packs/market-risk/sutras/market-risk/var.v1.sutra.yaml (2 samples)
+ok   modules/<domain>/packs/markets-pack/sutras/markets-pack/var.v1.sutra.yaml (2 samples)
 ```
 
-`sutra lint modules/trading-systems/packs/trading` prints `ok` for each of the pack's 134 Sutras (blocks expanded) in about seven seconds; `sutra test modules/trading-systems/packs/trading` renders each against the samples in its
+`sutra lint modules/<domain>/packs/trading` prints `ok` for each of the pack's 134 Sutras (blocks expanded) in about seven seconds; `sutra test modules/<domain>/packs/trading` renders each against the samples in its
 `tests/` folder.
 
 #### The tests convention
@@ -704,7 +704,7 @@ that must never silently vanish. For a trading product, take the samples from th
 
 `sutra design --each <dir>` drafts one Sutra per immediate subfolder of `<dir>` that holds `.json` or `.jsonl` samples, in one JVM (a JVM start costs about 5 s). `sutra gen` (`tools/sutragen.py`) builds on it: it
 splits JSON Lines files into groups by the values of the `--match` fields, writes each group's samples, calls `design --each` once, edits the name, description, `match` line and title id, writes
-`tests/<sutra>/cases.jsonl` (cases `sample-1` ...), and runs `sutra lint`. On 400 Endur trades of the committed test data:
+`tests/<sutra>/cases.jsonl` (cases `sample-1` ...), and runs `sutra lint`. On 400 trading system trades of the committed test data:
 
 ```bash
 mkdir -p /tmp/gen && zcat data/testdata/trades/endur/trade_endur.2026-07-08.jsonl.gz | head -400 > /tmp/gen/trade.jsonl
@@ -749,7 +749,7 @@ not found`, which means the pack holding that entity is not enabled. `sutra test
 cannot start (for example a pack that is not found: set `DRISHTI_PACKS_DIR`) ends with `sutra: ...` and exit `1`, never a stack trace. `--kind` is a name (letters, digits, `.`, `_`, `-`, up to 64),
 not a path. `test` looks for `tests/<sutra>/` only inside the paths you gave it.
 
-**In this repository**, `SutraCliTest` runs `sutra test` over every shipped pack that has a `tests/` folder (counterparty-risk, market-risk, trading, world-economy) and over the documented examples,
+**In this repository**, `SutraCliTest` runs `sutra test` over every shipped pack that has a `tests/` folder (counterparties-pack, markets-pack, trading, world-economy) and over the documented examples,
 so the Maven build fails when a Sutra change breaks a pack's own tests. Add a `tests/<sutra>/` folder with one or two sample documents and an `expect.yaml` to any pack to put its Sutra under the same
 guard.
 
@@ -759,7 +759,7 @@ guard.
 It writes nothing to the site it runs in, even from the repository folder beside a running server: the engine starts with a scratch data
 folder made for the command and deleted after it (identity database, content store, caches, derived pages, temp files; its JVM temp
 folder is `DRISHTI_TMP_DIR`, else a fresh folder in the system temp folder), the packs' connector templates are read in memory (nothing
-in `config/connectors/`), and the official VaR and exposure captures, the demo ticker, hot reload, compute workers, write-back and
+in `config/connectors/`), and the official risk measure and exposure captures, the demo ticker, hot reload, compute workers, write-back and
 Drishti*net are off. The site's lakes (`DRISHTI_DELTA_ROOT`, `DRISHTI_ICEBERG_ROOT`, `DRISHTI_FILES_ROOT`, `DRISHTI_FEEDS`, each
 defaulting under `DRISHTI_DATA_DIR` or `data/`) and its added and installed packs are still read. The `tests/<sutra>/` convention, `expect.yaml`, the exit codes and
 CI wiring are also in section 15 of the [Sutra developer guide](BUILD_GUIDE.md#24-testing-expectyaml-sutra-lint-sutra-test-and-pack-check); the workbench's own use of the same command is in
@@ -1254,7 +1254,7 @@ pack i18n import: 0 of 20 texts -> data/build/curves-demo/config/about.fr.yaml
 `export` writes a CSV with the columns `key`, `source` (the English text) and `translation` (prefilled from an existing
 `config/about.<lang>.yaml`). Keys are `/`-separated paths: `kinds/<kind>/title`, `.../about`, `.../glossary/<field>/<term|means|unit|sign|note>`,
 `.../glossary/<field>/values/<value>`, `.../panels/<panel>/about` and `vocabulary/<term>/...`. Keep every `${...}` expression as it is. `import`
-writes `config/about.<lang>.yaml`, the overlay the server merges over `about.yaml` key by key (the same kind of file the market-risk pack ships
+writes `config/about.<lang>.yaml`, the overlay the server merges over `about.yaml` key by key (the same kind of file the markets-pack pack ships
 as `about.fr.yaml`); what is written is read back and must give exactly the imported keys. It reports **missing** keys (they show in
 English; an error only with `--strict`), **extra** keys (not in `about.yaml`: an error), a **changed source** column (the English text
 changed since the export) and translations whose `${...}` expressions differ from the English (an error). `--dry-run` writes nothing.
@@ -1266,7 +1266,7 @@ The offline path: no server API and no token. Full guide with real output, promo
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#8-deploy-promote-and-roll-back-by-copying).
 
 ```bash
-drishti.py pack bundle modules/trading-systems/packs/trading --out dist                  # trading-1.0.0.tar.gz + .sha256 + .manifest.json (runs pack check first)
+drishti.py pack bundle modules/<domain>/packs/trading --out dist                  # trading-1.0.0.tar.gz + .sha256 + .manifest.json (runs pack check first)
 drishti.py pack verify dist/trading-1.0.0.tar.gz                # sha256, manifest checksums, schema, server version, sutra lint + test
 drishti.py pack deploy dist/trading-1.0.0.tar.gz --to /opt/drishti/packs --backup /opt/drishti/backups [--dry-run]
 drishti.py pack rollback trading --to /opt/drishti/packs --backup /opt/drishti/backups [--version 1.0.0]
@@ -1337,7 +1337,7 @@ package is and whether its files match its hash list; `visual FOLDER --id ID --n
 1 refused or a check failed, 2 usage. `verify` never packs a folder; `pack` takes a folder, never a package.
 
 ```bash
-python3 tools/drishti.py module pack modules/trading --jar build/drishti-trading.jar
+python3 tools/drishti.py module pack modules/trading --jar build/drishti-<domain>.jar
 python3 tools/drishti.py module pack build/greet --jar build/libs/greet.jar --out dist
 python3 tools/drishti.py module verify dist/greet-0.1.0.dmod --conformance --project .
 python3 tools/drishti.py module inspect dist/greet-0.1.0.dmod
@@ -1351,7 +1351,7 @@ The server jar's `module` command has four more verbs, the ones the Maven build 
 |---|---|
 | `first-party FOLDER [--out FILE]` | writes `first-party.yaml` for every `.dmod` in a folder: id, version and the SHA-256 of its `META-INF/DMOD.MF`, under the licence header of the nearest `config/license-header.txt` above it |
 | `fresh MODULES [--kernel-jar JAR]` | the packages of a modules folder against their module folders, by content, never by time (a changed, new or removed file; with `--kernel-jar`, a package stamped for another kernel build); one line each with the command that mends it, exit 1 when there is one. `start server`, `start cluster` and the test sessions ask it |
-| `install DMODS --into MODULES [--only ID,ID]` | the packages of a folder into an install's modules folder, each through a `.part` file and one replace, an older version of the same module removed (`banking-1.0.0`, never `banking-risk-1.0.0`), then `first-party.yaml` of that folder |
+| `install DMODS --into MODULES [--only ID,ID]` | the packages of a folder into an install's modules folder, each through a `.part` file and one replace, an older version of the same module removed (`domain-1.0.0`, never `domain-risk-1.0.0`), then `first-party.yaml` of that folder |
 | `install-jar JAR --into LIB` | the server's exec jar into an install's `lib/` the same way, any other `drishti-server-*-exec.jar` there removed; `lib/ext` is never touched |
 
 ### `module list` and `module run`: the modules folder, and one module alone
@@ -1543,7 +1543,7 @@ drishti.py data loads  --pack P [--kind K] [--date D] [--status ready|failed] [-
 administrator, or a personal token with the `loads:write` scope (`403 DRS-5002 this token lacks the scope loads:write` otherwise).
 
 ```
-$ python tools/drishti.py data landed --pack market-risk --kind stress-result --date 2026-10-05 --rows 840 --rejected 0 --batch eod-20261005-1
+$ python tools/drishti.py data landed --pack markets-pack --kind stress-result --date 2026-10-05 --rows 840 --rejected 0 --batch eod-20261005-1
 stress-result for 2026-10-05 loaded: 840 rows, 0 rejected; 0 alerts fired
   load muwrjavp-5  status ready  verified verified  attempt 1
   record  ok      recorded
@@ -1552,7 +1552,7 @@ stress-result for 2026-10-05 loaded: 840 rows, 0 rejected; 0 alerts fired
   alerts  ok      0 alerts fired
   smoke   ok      opened 2 of 2 sample entities
   notices ok      1 person told
-$ python tools/drishti.py data loads --pack market-risk --limit 2 --expectations
+$ python tools/drishti.py data loads --pack markets-pack --limit 2 --expectations
 received             kind              date        status        rows    rej  verified  alerts told  batch / source
 2026-10-06 14:17:28  stress-result     2026-10-05  ready          840      0  verified       0    1  eod-20261005-1
 ...
@@ -1618,11 +1618,11 @@ python3 tools/drishti.py testdata capture-market
 
 ### `data load`: the demo data, at three sizes
 
-`data load --store <store>` builds the **shipped banking packs' demo data** (1,791 sample documents x 10 business days) in that
+`data load --store <store>` builds the **shipped domain packs' demo data** (1,791 sample documents x 10 business days) in that
 store, and with `--trades N` a generated trade book of N trades a day for `--days` days (`tools/storeload.py`). Stores: `delta`,
 `files`, `postgres`, `duckdb`, `iceberg`, `mongodb`, `redis`, `aerospike`, `cassandra`. A relative root or database means what it means
 where you type the command. Each store's own options are in [section 15](#15-store-loaders-data-load); an option the store does not
-take is refused (exit 2). Everything about the stores and the sizes is in [BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+take is refused (exit 2). Everything about the stores and the sizes is in BANK_DATA_GUIDE.md section 9.
 
 | Size | Command | Use |
 |---|---|---|
@@ -1639,8 +1639,8 @@ python3 tools/drishti.py data load --store files data/demo-files --trades 1000 -
 ```
 
 ```text
-python3 /opt/drishti/tools/packgen/banking/make_data.py --jsonl /opt/drishti/data/build/loader-rows/banking.tar
-/usr/lib/jvm/temurin-21/bin/java -Djava.io.tmpdir=/opt/drishti/data/tmp/server -Djdk.nio.maxCachedBufferSize=262144 -Ddrishti.home=/opt/drishti -Ddrishti.modules.home=/opt/drishti/modules -Xmx4g -Dloader.main=com.ash.drishti.plugin.file.JsonlLoader -jar /opt/drishti/lib/drishti-server-<version>-exec.jar /opt/drishti/data/build/loader-rows/banking.tar /opt/drishti/data/demo-files
+python3 /opt/drishti/tools/packgen/<domain>/make_data.py --jsonl /opt/drishti/data/build/loader-rows/domain.tar
+/usr/lib/jvm/temurin-21/bin/java -Djava.io.tmpdir=/opt/drishti/data/tmp/server -Djdk.nio.maxCachedBufferSize=262144 -Ddrishti.home=/opt/drishti -Ddrishti.modules.home=/opt/drishti/modules -Xmx4g -Dloader.main=com.ash.drishti.plugin.file.JsonlLoader -jar /opt/drishti/lib/drishti-server-<version>-exec.jar /opt/drishti/data/build/loader-rows/domain.tar /opt/drishti/data/demo-files
 python3 /opt/drishti/tools/samplegen/bulk_trades.py --trades 1000 --days 2 --jsonl /opt/drishti/data/build/loader-rows/bulk-trades.tar
 /usr/lib/jvm/temurin-21/bin/java ... -Dloader.main=com.ash.drishti.plugin.file.JsonlLoader -jar /opt/drishti/lib/drishti-server-<version>-exec.jar /opt/drishti/data/build/loader-rows/bulk-trades.tar /opt/drishti/data/demo-files
 ```
@@ -1653,8 +1653,8 @@ load, and the loader files each row under its folder's date and says so:
 
 ```text
 feeds: data/feeds/fixing.jsonl
-jsonl: 25430 rows in data/build/loader-rows/banking.tar (<kind>/<YYYY-MM-DD>/rows.jsonl; drishti.py data load --store postgres, aerospike and the other stores load it)
-files: banking.tar: business dates 2026-09-17 to 2026-09-30 (10 dates) from the archive's folders
+jsonl: 25430 rows in data/build/loader-rows/domain.tar (<kind>/<YYYY-MM-DD>/rows.jsonl; drishti.py data load --store postgres, aerospike and the other stores load it)
+files: domain.tar: business dates 2026-09-17 to 2026-09-30 (10 dates) from the archive's folders
 files: wrote 25,430 rows into 450 files under data/demo-files in 1 s
 
 200 of 200 trade-days written (3 s)
@@ -1743,7 +1743,7 @@ alone is the older form: the options and the pack decide. A table whose lake fil
 loader only (`--engine java --batch-id ID`: the batch recorded in each date's commit, never appended twice); the Python path refuses it.
 
 ```bash
-python3 tools/drishti.py lake build --from drop/endur-2026-10-28.jsonl.gz --as-of 2026-10-28 --pack modules/trading-systems/packs/trading \
+python3 tools/drishti.py lake build --from drop/endur-2026-10-28.jsonl.gz --as-of 2026-10-28 --pack modules/<domain>/packs/trading \
     --connector trade-endur --lake demo                  # partitioned by business_date and PRODUCT_TYPE, as config/lakes/demo.yaml says
 python3 tools/drishti.py lake show                       # every lake and table as the server reads them
 python3 tools/drishti.py lake check                      # connectors name known lakes; lake files match the tables on disk
@@ -1902,8 +1902,8 @@ such as AWS Glue: `catalog=rest`, `uri=…`, `warehouse=…`, `catalog.rest.sign
 to maintain ([OPERATIONS_GUIDE.md › Lake maintenance: Admin → Lakes → Maintain and `lake maintain`, section 8](OPERATIONS_GUIDE.md#163-iceberg-lakes)).
 
 ```bash
-python3 tools/drishti.py lake build --from data/testdata/market-risk/pnl-vector/ --pack modules/banking/packs/market-risk --connector risk-store \
-    --kind pnl-vector --lake data/iceberg --format iceberg
+python3 tools/drishti.py lake build --from data/testdata/markets-pack/result-vector/ --pack modules/<domain>/packs/markets-pack --connector risk-store \
+    --kind result-vector --lake data/iceberg --format iceberg
 ```
 
 ### 7.6 The lake writers: `--engine`
@@ -2018,7 +2018,7 @@ connector (`settings.domain`, `settings.layout.<kind>.columns`), and the key, da
 `ingest.trade.flatten` adds `NOTIONAL` and `INDEX_NAME` from the first leg, [7.6](#76-the-lake-writers---engine)). Options on the command line win.
 
 ```yaml
-# modules/trading-systems/packs/trading/pack.yaml (the parts lake build reads; one Delta connector per source system)
+# modules/<domain>/packs/trading/pack.yaml (the parts lake build reads; one Delta connector per source system)
 pack: trading
 connectors:
   trade-endur:
@@ -2038,7 +2038,7 @@ The pack has three Delta connectors for `trade`, so the run names one with `--co
 sixteen promoted columns); captured as a dry run:
 
 ```bash
-python3 tools/drishti.py lake build --from data/testdata/trades/endur/trade_endur.2026-07-08.jsonl.gz --pack modules/trading-systems/packs/trading \
+python3 tools/drishti.py lake build --from data/testdata/trades/endur/trade_endur.2026-07-08.jsonl.gz --pack modules/<domain>/packs/trading \
     --kind trade --connector trade-endur --key TRADE_ID --as-of 2026-09-22 --partition-by PRODUCT_TYPE --lake lake3 --dry-run --json
 # "pack": "trading", "domain": "trading", "kind": "trade", "table": "lake3/trading/trade_endur", "promote": ["TRADE_ID", "SOURCE_SYSTEM",
 # "PRODUCT_TYPE", ... "TRADER_ID"] (16), "documents": 4407, "status": "dry-run", "exitCode": 0
@@ -2047,7 +2047,7 @@ python3 tools/drishti.py lake build --from data/testdata/trades/endur/trade_endu
 In production the same run names the real lake and tells the server (the ETL's last step):
 
 ```bash
-python3 tools/drishti.py lake build --from /srv/drop/endur-2026-10-16.json.gz --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur \
+python3 tools/drishti.py lake build --from /srv/drop/endur-2026-10-16.json.gz --pack modules/<domain>/packs/trading --kind trade --connector trade-endur \
     --key TRADE_ID --as-of 2026-10-16 --partition-by PRODUCT_TYPE --lake /srv/drishti/delta \
     --signal http://drishti.internal:18480 --token-file /etc/drishti/loads.token
 ```
@@ -2084,8 +2084,8 @@ the page, then binds the lake to the pack's connector and sends the signal as th
 committed test data, `data/testdata`: the seven packs' tables under `data/delta/demo` (the demo lake's own folder) in about 15 minutes (943 s measured, about 3.4 GB), the sixty days moved to end on today's
 business date (`--as-of data` keeps the files' own dates), the connector files checked, the next steps printed. `--only PREFIX` builds
 some datasets, `--keep-other-dates` keeps a dated table's other business dates (each date written is replaced) instead of
-rebuilding the table (the VaR data's three dates are 2026-09-28 to 2026-09-30; `--as-of 2026-09-25 --keep-other-dates --only market-risk/...`
-adds them again moved back, as 2026-09-23 to 2026-09-25, the scenario window moved with it: [the VaR tutorial, step 16](../../modules/banking/guides/VAR_GUIDE.md#step-16--the-scenario-matrix-scenarios-across-the-days)), `--lake DIR` another folder (the connector files then point there), `--with-real FILE[,FILE]` adds real extracts to the
+rebuilding the table (the risk measure data's three dates are 2026-09-28 to 2026-09-30; `--as-of 2026-09-25 --keep-other-dates --only markets-pack/...`
+adds them again moved back, as 2026-09-23 to 2026-09-25, the scenario window moved with it: the risk measure tutorial, step 16), `--lake DIR` another folder (the connector files then point there), `--with-real FILE[,FILE]` adds real extracts to the
 local lake only. The sample feed the `file` connector serves (`feeds/`) and the staging go to the server's data folder: `--data-dir DIR`, else
 `DRISHTI_DATA_DIR`, else the folder holding the lakes' `delta/` folder (`--lake /srv/data/delta/demo`: `/srv/data`), else `data/`, so a
 server on another data folder finds its feeds (`make_data.py --data-dir DIR` does the same). It then tells the server the lakes changed: the data-load signal for every table and date to `--server` (default
@@ -2096,13 +2096,13 @@ summary says how many signals the server took, how many it **refused** (an HTTP 
 many it **did not answer** within 30 s (busy, not a refusal), and how long the signals took beside the build (`built in 193 s, the
 server told in 12 s`). `drishti.py lake demo-all` tells no server unless `--server` names one. Its closing line says what came of the signals: *was told once per table it reads* only when every signal was taken; *was not told: nothing answered there* (with the stamp left for its next start), *was not told: it refused the signals* (a token with `loads:write`), *did not answer the signals in time* (busy) or *was told of only some tables* otherwise, and *would be told* in a dry run. Everything about the data and the five-step quick start is in [data/testdata/README.md](../../data/testdata/README.md).
 
-**The exposure run.** `--exposure demo` (the default) does not load the committed exposure run of eight netting sets: it
-generates the run `XR-2026-09-30-01` for every netting set of the counterparties that fit in 9,500 trades, smallest first and always
-whole (23 of the 24 counterparties, 74 netting sets, 8,022 live trades on the data's date, 200 paths, about a minute and 100 MB in the staging folder,
-nothing downloaded, never committed) with `tools/packgen/ccr/make_ccr_data.py --demo` from the committed netting sets and CSAs. Each
+**The exposure run.** `--exposure demo` (the default) does not load the committed exposure run of eight groupings: it
+generates the run `XR-2026-09-30-01` for every grouping of the counterparties that fit in 9,500 trades, smallest first and always
+whole (23 of the 24 counterparties, 74 groupings, 8,022 live trades on the data's date, 200 paths, about a minute and 100 MB in the staging folder,
+nothing downloaded, never committed) with `tools/packgen/counterparty-exposure/make_counterparty-exposure_data.py --demo` from the committed groupings and CSAs. Each
 trade's paths are seeded by its id, so the eight committed sets keep exactly their committed figures; CP-SUMMIT and CP-NORTHPLAINS stay
 without paths (the 10,000-trade local limit). `--exposure committed` loads the committed run alone. See
-[EXPOSURE_GUIDE.md section 23](../../modules/banking/guides/EXPOSURE_GUIDE.md#23-test-data-and-generators).
+EXPOSURE_GUIDE.md section 23.
 
 **Each source system in Delta or Iceberg.** `drishti.py lake demo-all --store <system>=delta|iceberg` (repeatable; `all=`
 first, then each system over it) chooses where each source system's trades are stored:
@@ -2129,7 +2129,7 @@ closing lines list the store and table of every system and what was done to each
 connector by itself (live reload); with `--server` it is also told once (trading, `trade`, the newest date). The equality test,
 `tools/lake/stores_equality.py --work <empty folder> --port <port>`, builds the same synthetic days all-Delta and mixed and compares
 trade pages, `TRD <id> 10`, counterparty-trades pages, searches and a BI query through a running server
-([BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#92-mixed-delta-and-iceberg-storage)).
+(BANK_DATA_GUIDE.md section 9).
 
 `drishti.py testdata capture-market` refreshes the committed market snapshot that `lake demo` builds for offline demos
 (`data/testdata/news-and-markets/{quote,news}`): it starts a scratch server (or uses `--server`) and fetches the twenty companies'
@@ -2201,7 +2201,7 @@ The parallel loader (`--engine java`, and what `--engine auto`, the default of `
 **parallel lake loader** (module `lake-load`, in the server's exec jar) does the whole build in Java: readers, parsers and writers
 on every core, memory bounded by `memory.budget-mb` whatever the input's size (rows that do not fit are sorted and spilled to disk), Delta
 or Iceberg, from a folder or `s3://`, **one commit per business date**. It writes exactly the tables `lake build` writes (the same
-documents byte for byte, columns and vectors; the connectors and the VaR loader read them unchanged). The design, the memory model and
+documents byte for byte, columns and vectors; the connectors and the risk measure loader read them unchanged). The design, the memory model and
 the 2.3M sizing: [PARALLEL_LOADER.md](../architecture/DATA_ARCHITECTURE.md#10-the-parallel-lake-loader-lake-load). `tools/lake/javaload.py` is `lake build`'s side of it.
 
 The Python tools read a Delta table's rows through Drishti Lake's read API ([READ.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/READ.md)), whatever the table's features.
@@ -2209,7 +2209,7 @@ The Python tools read a Delta table's rows through Drishti Lake's read API ([REA
 **Through lake build** (the lock, the run log, the summary, the signal as always):
 
 ```bash
-python3 tools/drishti.py lake build --engine java --from /data/pv/2026-10-28/ --as-of 2026-10-28 --pack modules/banking/packs/market-risk --kind scenario-pv \
+python3 tools/drishti.py lake build --engine java --from /data/pv/2026-10-28/ --as-of 2026-10-28 --pack modules/<domain>/packs/markets-pack --kind scenario-values \
     --key SCENARIO_PV_ID --mode overwrite-dates --lake /var/lib/drishti/delta \
     --loader-set memory.budget-mb=16384 --loader-set memory.spill-dir=/mnt/nvme/spill
 ```
@@ -2301,13 +2301,13 @@ Options: `--config FILE`, `--set key.path=value` (repeatable; overrides the file
 ```yaml
 source:
   files: /data/pv/2026-10-28/*.jsonl.gz
-  pack: modules/banking/packs/market-risk
+  pack: modules/<domain>/packs/markets-pack
   id: SCENARIO_PV_ID
   as-of: 2026-10-28                       # the day's folder: its business date, given (a row's own date is only counted)
 target:
   format: delta
   lake: s3://bank-lake/delta
-  kind: scenario-pv                       # the table s3://bank-lake/delta/risk/scenario-pv (domain from the pack)
+  kind: scenario-values                       # the table s3://bank-lake/delta/risk/scenario-values (domain from the pack)
   mode: replace                           # the date replaced on a re-run (append is the default)
   storage-options: {region: us-east-1}
   layout: {sort-by: [LEGAL_ENTITY, DESK, id], file-size-mb: 256, shard-aligned: true}
@@ -2330,7 +2330,7 @@ target:
   format: iceberg
   lake: s3://bank-lake/iceberg
   domain: risk
-  kind: scenario-pv
+  kind: scenario-values
 memory: {budget-mb: 8192, spill-dir: /scratch}
 ```
 
@@ -2365,22 +2365,22 @@ datasets: 2
 
 ```yaml
 source:
-  files: 'C:\drishti-private\pv\scenario-pv.2026-10-28.jsonl.gz'      # dated by its name
-  pack: 'C:\drishti\config\packs\banking\market-risk'
+  files: 'C:\drishti-private\pv\scenario-values.2026-10-28.jsonl.gz'      # dated by its name
+  pack: 'C:\drishti\config\packs\domain\markets-pack'
   id: SCENARIO_PV_ID
 target:
   format: delta
   lake: 'C:\drishti\data\delta'
-  kind: scenario-pv
+  kind: scenario-values
 memory: {budget-mb: 4096, spill-dir: 'C:\drishti\data\tmp\spill'}
 ```
 
-What it prints: the market-risk pack's scenario PVs of `data/testdata` (three gzip files, 1,339 positions), the first config above
+What it prints: the markets-pack pack's scenario PVs of `data/testdata` (three gzip files, 1,339 positions), the first config above
 pointed at them and at a scratch lake, `-Xmx2g`, `budget-mb: 512`, captured 2026-10-28 (a cold JVM: a load this small is mostly start-up;
 warm rates are in PARALLEL_LOADER.md section 11). `-q` leaves only the last line.
 
 ```
-loader: delta table /scratch/demo/lake/risk/scenario-pv
+loader: delta table /scratch/demo/lake/risk/scenario-values
   2026-09-30  1,339 rows  (version 0, 1 files)
 documents read: 1,339, rows written: 1,339, rejected: 0
   read         3 threads       0.0 s    1,585.3 MB/s in
@@ -2392,7 +2392,7 @@ documents read: 1,339, rows written: 1,339, rejected: 0
   memory: budget 512 MB, peak heap used 150 MB of 2,048 MB, spilled 0 MB
 summary: /scratch/demo/lake/_drishti-lake/runs/20261028T085451-1591296.json
 load manifest: /scratch/demo/lake/_drishti-lake/runs/20261028T085451-1591296.manifest.json
-2026-10-28T08:54:52-04:00 lake-build ok exit=0 run=20261028T085451-1591296 domain=risk kind=scenario-pv engine=java-loader mode=overwrite-dates rows=1339 rejected=0 dates=1 partitions=1 seconds=1.42
+2026-10-28T08:54:52-04:00 lake-build ok exit=0 run=20261028T085451-1591296 domain=risk kind=scenario-values engine=java-loader mode=overwrite-dates rows=1339 rejected=0 dates=1 partitions=1 seconds=1.42
 ```
 
 (The scratch folder's path shortened to `/scratch`.)
@@ -2417,8 +2417,8 @@ and `AWS_PROFILE`), `--env FILE` and `--dry-run`; a removal needs `--yes`. Crede
 printed. Exit codes: 0 done or the check passed, 1 a step failed (named), 2 usage.
 
 ```bash
-deploy/aws/s3-tables/s3-tables.sh create --bucket drishti-risk --namespace risk --role drishti-server --dry-run
-deploy/aws/delta-s3/delta-s3.sh check --bucket acme-drishti-lake --prefix delta --table risk/pnl-vector
+deploy/aws/s3-tables/s3-tables.sh create --bucket drishti-<app> --namespace risk --role drishti-server --dry-run
+deploy/aws/delta-s3/delta-s3.sh check --bucket acme-drishti-lake --prefix delta --table risk/result-vector
 ```
 
 Their tests need no AWS account (`python -m pytest -q -p no:cacheprovider deploy/aws/s3-tables deploy/aws/delta-s3`: botocore's
@@ -2436,8 +2436,8 @@ drishti.py lake delete --lake NAME|DIR (--kind KIND | --table DOMAIN/TABLE) (--d
 
 | Option | Meaning |
 |---|---|
-| `--lake` | a lake of `config/lakes/` by its name (`risklake`, where its lake file says), or the lake's folder |
-| `--kind` / `--table` | the table: the pack's table of the kind (`scenario-pv` is `risk/scenario-pv`), or its path in the lake |
+| `--lake` | a lake of `config/lakes/` by its name (`examplelake`, where its lake file says), or the lake's folder |
+| `--kind` / `--table` | the table: the pack's table of the kind (`scenario-values` is `risk/scenario-values`), or its path in the lake |
 | `--date` | a business date to delete; repeatable, or comma separated. A date the table does not hold is refused, nothing deleted |
 | `--from`, `--to` | every date of the table in the range, both ends included (one end alone: open on the other side) |
 | `--format` | the table's store; default: read from the table on disk (a `_delta_log`, Iceberg `metadata/`, or day files) |
@@ -2448,24 +2448,24 @@ drishti.py lake delete --lake NAME|DIR (--kind KIND | --table DOMAIN/TABLE) (--d
 | `--pack` | the pack for the signal when no pack has the kind |
 
 ```bash
-python3 tools/drishti.py lake delete --lake risklake --kind scenario-pv --date 2026-11-16 --dry-run
-python3 tools/drishti.py lake delete --lake risklake --kind scenario-pv --date 2026-11-16 --server http://localhost:18480 --yes
-python3 tools/drishti.py lake delete --lake data/delta/demo --table risk/pnl-vector --from 2026-10-01 --to 2026-10-03 --no-signal
+python3 tools/drishti.py lake delete --lake examplelake --kind scenario-values --date 2026-11-16 --dry-run
+python3 tools/drishti.py lake delete --lake examplelake --kind scenario-values --date 2026-11-16 --server http://localhost:18480 --yes
+python3 tools/drishti.py lake delete --lake data/delta/demo --table risk/result-vector --from 2026-10-01 --to 2026-10-03 --no-signal
 ```
 
 ```text
-deleted risk/scenario-pv 2026-11-16: 15,000 rows
-risk/scenario-pv keeps 59 business dates (newest 2026-11-13)
+deleted risk/scenario-values 2026-11-16: 15,000 rows
+risk/scenario-values keeps 59 business dates (newest 2026-11-13)
 one commit, version 61 (the files stay for time travel until the table's vacuum)
   signal 2026-11-16: sent: the server dropped the date
-run 20261118T093000.123-4242 logged in data/delta/risklake/_drishti-lake/runs.log
+run 20261118T093000.123-4242 logged in data/delta/examplelake/_drishti-lake/runs.log
 ```
 
 The dates are removed by the lake loader's `LakeRetention --dates` (the writer of row retention and undo): one Delta commit, one Iceberg
 partition delete, or the files store's day files. What the server does with the signal, how to bring a date back, and why `lake undo`
 cannot: [DATA_LAKE_GUIDE.md section 5.8](DATA_LAKE_GUIDE.md#58-delete-business-dates). Exit codes: 0 deleted (or a dry run), 1 refused
 or failed (nothing changed), 2 deleted but the signal failed, 3 another run holds the table's lock. The tests: `tools/lake/test_delete.py`,
-`DeleteDatesParityTest` (lake-load: the three stores), `VarDeletedDateTest` (the VaR engine) and `LoadsApiTest` (the signal).
+`DeleteDatesParityTest` (lake-load: the three stores), `VarDeletedDateTest` (the risk measure engine) and `LoadsApiTest` (the signal).
 
 ## 8. `server`: health and packs
 
@@ -2479,7 +2479,7 @@ The Admin pages of a running server from the terminal (an administrator; a perso
 | `server packs list\|load\|unload\|on\|off\|deploy\|history\|rollback\|datasource` | packs on a running server | Admin → Packs |
 | `server commands list\|off\|on\|history` | the commands of Functions (`FUNC`) switched on or off | Functions |
 | `server engines list\|show\|on\|off\|history` (also `admin engines`) | the compute engines on or off | Admin → Engines |
-| `server blas status\|java\|native` (also `admin blas`) | VaR's linear algebra on the bundled OpenBLAS or the pure-Java path, live | Admin → Engines → Linear algebra |
+| `server blas status\|java\|native` (also `admin blas`) | Risk measure's linear algebra on the bundled OpenBLAS or the pure-Java path, live | Admin → Engines → Linear algebra |
 | `server smoke` | opens sample views of every kind on two dates; exit `1` on any failure | |
 | `doctor` | is this machine ready (no server needed) | Admin → Health |
 
@@ -2526,7 +2526,7 @@ The exit code is 1 unless the status is `UP` (here two sources are down, so `DEG
 
 ### `server caches`
 
-`server caches` (or `server caches list`) prints the memory and disk totals, then one line per cache (also VaR's,
+`server caches` (or `server caches list`) prints the memory and disk totals, then one line per cache (also risk measure's,
 exposure's, BI's and pack access) with where it lives and its size against its limit, the same as **Admin → Caches**
 (`GET /api/v1/admin/caches`); `--json` prints the server's document. `server caches --dates var.hot-files` lists the business dates a
 cache holds (open or on disk, size, data versions, digest); `server caches purge var.hot-files --date 2026-09-29` purges one date only,
@@ -2567,8 +2567,8 @@ pack                  version  loaded  on   added  kinds
 core                  1.0.0    yes     yes         10
 market-data           1.0.0    yes     yes         20
 trading               1.0.0    yes     yes         5
-counterparty-risk     1.0.0    yes     yes         10
-market-risk           1.0.0    yes     yes         6
+counterparties-pack     1.0.0    yes     yes         10
+markets-pack           1.0.0    yes     yes         6
 world-economy         1.0.0    yes     yes         13
 news-and-markets      1.0.0    yes     yes         4
 desk-quotes           1.0.0    yes     yes  yes    1
@@ -2589,7 +2589,7 @@ python3 tools/drishti.py server packs off  my-bank       # PUT  /api/v1/admin/pa
 ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)). As the admin
 endpoints are never for a personal token, it runs as an administrator's signed token, or where sign-in is off with `--user`.
 `server engines list|show|on|off|history` (also `admin engines`) switches a compute engine on or off for this instance, and
-`server blas status`, `server blas java --reason ...` and `server blas native --reason ...` (also `admin blas`) run VaR's many-scope
+`server blas status`, `server blas java --reason ...` and `server blas native --reason ...` (also `admin blas`) run risk measure's many-scope
 sums on the bundled OpenBLAS or on the pure-Java path, live ([OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)).
 
 ### `server smoke`: does the server serve what it should
@@ -2601,13 +2601,13 @@ content. Prints a table (timings per view) or `--json`; exit 1 on any failure. A
 a skip, not a failure. The pack list is the administrator's API; with a read-only token pass `--kind K` instead.
 
 ```
-$ python3 tools/drishti.py server smoke --pack counterparty-risk --ids 1 --dates 2
+$ python3 tools/drishti.py server smoke --pack counterparties-pack --ids 1 --dates 2
 OK   health                      status UP
-OK   pack counterparty-risk      loaded, enabled, v1.0.0, 8 kinds, no Sutra problems
+OK   pack counterparties-pack      loaded, enabled, v1.0.0, 8 kinds, no Sutra problems
 
 kind                  id                        date        panels  empty  ms       result
-netting-set           NS-ALDERSHOT-FRA          2026-10-05  5       0      61.4     OK
-netting-set           NS-ALDERSHOT-FRA          2026-10-02  5       0      27.5     OK
+grouping           NS-ALDERSHOT-FRA          2026-10-05  5       0      61.4     OK
+grouping           NS-ALDERSHOT-FRA          2026-10-02  5       0      27.5     OK
 credit-limit          LIM-ALDERSHOT             2026-10-05  4       0      9.2      OK
 credit-limit          LIM-ALDERSHOT             2026-10-02  4       0      9.0      OK
 ...
@@ -2638,8 +2638,8 @@ Exit 0: nothing blocks the switch (the `[TODO]` lines are confirmations); 1: at 
 
 **`doctor --acceptance`** is the end-to-end proof the release workflow and the launcher **Drishti: check acceptance** run once the demo
 stack is up: it signs in to the console (`--console URL`, default `http://127.0.0.1:<console.server.port, else 17480>`) as the development
-administrator, types `VAR BANK` and asks the VaR screen's figures through the console (so the console and the server are proved to share
-their secrets), and compares them with the release's demo figures, VaR 167,372,692 and ES 210,131,972 (`--expect-var`, `--expect-es` for
+administrator, types `VAR BANK` and asks the risk measure screen's figures through the console (so the console and the server are proved to share
+their secrets), and compares them with the release's demo figures, risk measure 167,372,692 and ES 210,131,972 (`--expect-var`, `--expect-es` for
 others); `--wait SECONDS` waits for the console; exit 0 only when both agree. `--server URL` names the server it checks (default the settings files' `server.port`, else 18480). It signs in as the development administrator only on a demo stack: `--profile demo`, or a server whose `/public/about` says `"profile": "demo"` (started with `--demo`); otherwise it stops with one `[FAIL]` and the command that fixes it. Its calls never go through a proxy.
 
 Green, yellow and red lines, each with a fix; exit 1 on any red. It checks Java (on `JAVA_HOME` or the PATH, 21 or newer, vendor),
@@ -2906,22 +2906,22 @@ $ python3 tools/drishti.py connector list
   name               origin  plugin    kinds                                                        state           used by            problems
   -----------------  ------  --------  -----------------------------------------------------------  --------------  -----------------  --------
   civic-store        file    delta     jurisdiction,party,office-holder +3                          running         world-economy
-  collateral-store   file    delta     collateral-balance,margin-call,simm                          running         counterparty-risk
-  credit-store       file    delta     netting-set,credit-limit,cva +1                            running         counterparty-risk
+  collateral-store   file    delta     pledge-balance,call-notice,margin model                          running         counterparties-pack
+  credit-store       file    delta     grouping,credit-limit,valuation adjustment +1                            running         counterparties-pack
   desk-ledger        file    jdbc      ledger-entry                                                 down, retrying
   desk-quotes        file    file      desk-quote                                                   running
   desk-quotes-store  file    delta     desk-quote                                                   down, retrying  desk-quotes
   ecb-estr-feed      file    feed      rate-fixing                                                  disabled        market-data
   ecb-fx-feed        file    feed      fx-spot                                                      disabled        market-data
   fred-feed          file    feed      rate-fixing                                                  disabled        market-data
-  legal-store        file    delta     agreement,csa                                                running         counterparty-risk
+  legal-store        file    delta     agreement,csa                                                running         counterparties-pack
   macro-store        file    delta     economy,macro-indicator,economic-forecast +4                 running         world-economy
   market-store       file    delta     ir-curve,repo-curve,fx-spot +17                              running         market-data
   news               file    news      news                                                         disabled        news-and-markets
   news-store         file    delta     news-topic,listed-company                                    running         news-and-markets
   nyfed-sofr-feed    file    feed      rate-fixing                                                  disabled        market-data
   reference-store    file    delta     counterparty,counterparty-group,issuer +7                    running         core
-  risk-store         file    delta     var,stress-scenario,stress-result +3                         running         market-risk
+  risk-store         file    delta     var,shock-scenario,stress-result +3                         running         markets-pack
   trade-calypso      file    delta     trade                                                        running         trading
   trade-endur        file    delta     trade                                                        running         trading
   trade-murex        file    delta     trade                                                        running         trading
@@ -3173,15 +3173,15 @@ Key figures
   Country   GB
   Type      Pension fund
   Net MTM   +13,812,754
-  PFE peak  145.5m
+  Exposure profile peak  145.5m
 
-Netting sets  (table, nettingSets, F2)
-  Netting set       Agreement           Trades      Net MTM
+Groupings  (table, nettingSets, F2)
+  Grouping       Agreement           Trades      Net MTM
   ----------------  ------------------  ------  -----------
-  NS-ALDERSHOT-FRA  AGR-ALDERSHOT-ISDA       3     −339,550
-  NS-ALDERSHOT-LDN  AGR-ALDERSHOT-ISDA      20   −4,886,451
-  NS-ALDERSHOT-NY   AGR-ALDERSHOT-ISDA      22  +18,471,892
-  NS-ALDERSHOT-TKY  AGR-ALDERSHOT-ISDA       1     +566,863
+  NS-ALDERSHOT-FRA  AGR-ALDERSHOT-master-agreement       3     −339,550
+  NS-ALDERSHOT-LDN  AGR-ALDERSHOT-master-agreement      20   −4,886,451
+  NS-ALDERSHOT-NY   AGR-ALDERSHOT-master-agreement      22  +18,471,892
+  NS-ALDERSHOT-TKY  AGR-ALDERSHOT-master-agreement       1     +566,863
 
 KYC and classification  (kv, kyc)
   field                value
@@ -3198,7 +3198,7 @@ Glossary
   Name         strip        What the record is called, for people to read.
   Country      strip        The country, as a two-letter ISO 3166 code where the data holds one.
   Type         strip        The class of thing the record is, within its kind.
-  Netting set  nettingSets  The value that names this record uniquely within its kind.
+  Grouping  nettingSets  The value that names this record uniquely within its kind.
   Status       kyc          Where the record is in its life, such as open, closed or pending.
 
 Where the data came from
@@ -3220,7 +3220,7 @@ Why this layout: Sutra counterparty v1 + inference (a Sutra plus inference for w
   --------------  --------  -----  ------
   * counterparty  10               true
 
-Next: F2 Netting sets; F3 Group hierarchy; F7 Counterparty group; F8 Impact; F9 Raw JSON
+Next: F2 groupings; F3 Group hierarchy; F7 Counterparty group; F8 Impact; F9 Raw JSON
 ```
 
 ### `history`: an entity over time
@@ -3650,73 +3650,73 @@ drishti.py tables offer NAME --sample FILE.jsonl (--kind KIND | --lake LAKE --ta
                                                                     the flat virtual table offered for a new table, columns from a sample
 ```
 
-## 13. The risk engines: `var`, `exposure`, `sens`, `frtb`, `simm`, `pivot`
+## 13. The risk engines: `var`, `exposure`, `sens`, `regulatory-capital`, `margin-model`, `pivot`
 
 Every figure these commands print is the server's, computed for the token's user with their nodes, counterparties and masks; the
 terminal only displays it.
 
-### `var`: the VaR engine
+### `var`: the risk measure engine
 
-The VaR engine from the terminal (`modules/banking/tools/varcli.py`; [VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md), the API `/api/v1/risk/var`), as the token's user sees
+The risk measure engine from the terminal (`modules/<domain>/tools/varcli.py`; VAR_GUIDE.md, the API `/api/v1/risk/var`), as the token's user sees
 it (their nodes, their masks). A scope is the scope grammar's text: quote it in the shell (`'BANK - DESK:CREDIT'`). `--date YYYY-MM-DD`
 picks the business date (default the newest with vectors); `--json` prints the server's answer.
-- `var show SCOPE` prints the headline: VaR and ES with their ranks, the limit and its use, the parts and diversification, the backtest,
+- `var show SCOPE` prints the headline: risk measure and ES with their ranks, the limit and its use, the parts and diversification, the backtest,
   the trades counted and hidden, the vectors' batch and where the vector came from (`node aggregate (float64)`, `hot file …`).
 - `var parts SCOPE [--by child|node|position|trade|desk|book] [--scenario DATE] [--top N]` prints the contributions: standalone,
-  component (and its share of the VaR), incremental VaR and component ES per part.
+  component (and its share of the risk measure), incremental risk measure and component ES per part.
 - `var path SCOPE [--page N] [--size N]` prints the scenario days worst first, and the part that lost most on each.
 - `var history SCOPE` prints the history and backtest (the official record for a node, else the replay of today's vector) with the
   traffic light, Kupiec and Christoffersen.
-- `var tree [--hierarchy MGMT|LEGAL]` prints every node with its VaR, ES and limit use, indented.
-- `var stress-window [SCOPE] [--hierarchy H] [--date D] [--length DAYS] [--confidence Q] [--propose [--first D] [--note T]] [--proposals]`: the stress window selection ([VAR_GUIDE.md section 18.9](../../modules/banking/guides/VAR_GUIDE.md#189-choosing-the-stress-window)): every window of the node's long-history P&L as a stressed VaR, the current and the worst, the alert, the candidates and every node's own worst window; `--propose` freezes it and proposes a window, `--decide` approves or rejects a proposal (another person than its proposer).
+- `var tree [--hierarchy MGMT|LEGAL]` prints every node with its risk measure, ES and limit use, indented.
+- `var stress-window [SCOPE] [--hierarchy H] [--date D] [--length DAYS] [--confidence Q] [--propose [--first D] [--note T]] [--proposals]`: the stress window selection (VAR_GUIDE.md section 18.9): every window of the node's long-history P&L as a stressed risk measure, the current and the worst, the alert, the candidates and every node's own worst window; `--propose` freezes it and proposes a window, `--decide` approves or rejects a proposal (another person than its proposer).
 - `var matrix ID [--days N] [--by trade [--scenario D]] [--confidence Q] [--es-confidence Q] [--window N] [--top N] [--csv]`: the
   scenario matrix of a trade, a position, a P&L vector's or scenario PV's id, or a scope over its last N business dates (20; at most 60):
-  each date's source (`open`, `lake`, `official`, `engine`), VaR with its rank, ES, base PV and gap, then the scenarios worst on the
+  each date's source (`open`, `lake`, `official`, `engine`), risk measure with its rank, ES, base PV and gap, then the scenarios worst on the
   newest date (`*` in a tail, `—` no value); `--csv` writes the whole matrix as the console's export does
-  ([VAR_GUIDE.md section 3.9](../../modules/banking/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat)).
+  (VAR_GUIDE.md section 3.9).
 - `--ccy EUR` (`show`, `parts`, `path`, `history`, `tree`, `capture`, `official`, `whatif`) asks every figure in a reporting
-  currency; the headline says the currency and where its FX came from ([VAR_GUIDE.md section 15.10](../../modules/banking/guides/VAR_GUIDE.md#1510-reporting-currency)).
+  currency; the headline says the currency and where its FX came from (VAR_GUIDE.md section 15.10).
 - `var status` prints the engine's settings, its tiered memory (hot files on disk, dates open, how this JVM maps) and the dates loaded.
-- `var shards [--date D] [--json]`: VaR sharding across Drishti*net: the settings, the members, the shards held here, and the
+- `var shards [--date D] [--json]`: risk measure sharding across Drishti*net: the settings, the members, the shards held here, and the
   date's shard map with each shard's range, owners and the members ready for it ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built));
   `--drain` / `--undrain` (administrators) hand this member's shards over before it stops, or take shards again.
 - `var capture SCOPE [--note TEXT]`, `var captures [--scope SCOPE]`, `var compare A [B|now]`: captures (writing needs `risk:write`).
-- `var basket NAME SCOPE [--title] [--description] [--share USER|role:NAME ...]`, `var baskets`: saved baskets; `var baskets --all [--owner TEXT]`: every person's (administrators). `var baskets export [--scope system|mine]` writes the system baskets as the YAML import file (or your own baskets); `var baskets import FILE [--apply] [--date D]` shows the difference (add, change field by field, same, invalid with the reason) and writes it only with `--apply` (the permission `var:system-baskets`; exit 1 when an entry is invalid) ([VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)). `var basket-delete NAME [--owner USER] [--reason TEXT] [--version N]`: deletes your basket, or with `--owner` anyone's (administrators; the reason goes to the audit log and the owner's inbox); captures of it are kept ([VAR_GUIDE.md section 3.5](../../modules/banking/guides/VAR_GUIDE.md#35-construct-your-basket)).
+- `var basket NAME SCOPE [--title] [--description] [--share USER|role:NAME ...]`, `var baskets`: saved baskets; `var baskets --all [--owner TEXT]`: every person's (administrators). `var baskets export [--scope system|mine]` writes the system baskets as the YAML import file (or your own baskets); `var baskets import FILE [--apply] [--date D]` shows the difference (add, change field by field, same, invalid with the reason) and writes it only with `--apply` (the permission `var:system-baskets`; exit 1 when an entry is invalid) (VAR_GUIDE.md section 5.7). `var basket-delete NAME [--owner USER] [--reason TEXT] [--version N]`: deletes your basket, or with `--owner` anyone's (administrators; the reason goes to the audit log and the owner's inbox); captures of it are kept (VAR_GUIDE.md section 3.5).
 - `var official [--date] [--capture]`: a date's official end-of-day record; `--capture` takes it now (administrators).
   `--synthetic-history DAYS` seeds a demo server's synthetic official history (VAR_GUIDE.md section 18.10).
 - `var backtest [SCOPE] [--date] [--xlsx FILE]`: the regulatory backtest of a node (VAR_GUIDE.md section 18.11).
 - `var stats [SCOPE] [--period FY2026] [--measure var]`: a node's period statistics over the official records (VAR_GUIDE.md section 18.10).
-- `var explain SCOPE [--from D] [--to D] [--confidence Q] [--matrix] [--xlsx FILE]`: why VaR moved (`VAR EXPLAIN`, VAR_GUIDE.md section 3.11): the change between two business dates (default the one before the newest, and the newest) in steps that add up exactly, printed as sentences, the waterfall as aligned lines, the states and each step's drivers; `--matrix` every child node, the steps across; `--xlsx` the working as a workbook of formulas.
-- `var playground [SCOPE | --ids ...] [--estimate] [--xlsx FILE --count N]`: the VaR Playground (`PLAY VAR`, VAR_GUIDE.md section 3.10): the scope's VaR worked out position by position; `--estimate` states a workbook's size and recalculation time first, `--xlsx` writes the workbook of formulas.
+- `var explain SCOPE [--from D] [--to D] [--confidence Q] [--matrix] [--xlsx FILE]`: why risk measure moved (`VAR EXPLAIN`, VAR_GUIDE.md section 3.11): the change between two business dates (default the one before the newest, and the newest) in steps that add up exactly, printed as sentences, the waterfall as aligned lines, the states and each step's drivers; `--matrix` every child node, the steps across; `--xlsx` the working as a workbook of formulas.
+- `var playground [SCOPE | --ids ...] [--estimate] [--xlsx FILE --count N]`: the risk measure Playground (`PLAY VAR`, VAR_GUIDE.md section 3.10): the scope's risk measure worked out position by position; `--estimate` states a workbook's size and recalculation time first, `--xlsx` writes the workbook of formulas.
 - `var report list|run|show|sign|file [REPORT] [PERIOD]`: report runs, their sign-off (`--step`, `--do`, `--comment`) and files
   (`--format`, `--draft`) (VAR_GUIDE.md section 18.14).
 - `var reload [--date D]`: drops the loaded dates (administrators); with `--date` only that business date.
-- `var intraday [--date D]`: each loaded date's intraday layer (updates, trades, batches, what was ignored or refused); `var intraday --load FILE.jsonl [--date D] [--lake DIR] [--no-signal] [--dry-run]` appends an intraday batch to the lake (`lake build --mode append`) and raises its data-load signal ([VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)); a file mixing scenario PVs and P&L vectors is routed by each record's `VALUE_TYPE`.
-- `var convert FILE.jsonl [--set FIELD=VALUE ...] [--infer] [--out F]`: makes an older PV or vector file say what each record is (`VALUE_TYPE`, `GRAIN`, `CURRENCY`, `SOURCE_SYSTEM`, leading each line), e.g. `--set VALUE_TYPE=PNL --set GRAIN=TRADE --set CURRENCY=USD --set SOURCE_SYSTEM=MUREX`; `--infer` takes `VALUE_TYPE` from the payload and `GRAIN` from the id; exit 1 when a record still lacks one ([VAR_GUIDE.md section 15.13](../../modules/banking/guides/VAR_GUIDE.md#1513-inputs-any-form-any-grain)).
-- `var whatif SCOPE [--copy TRADE=FACTOR ...] [--trades FILE.json]`: the scope's VaR, ES and stressed VaR before and after
-  hypothetical trades, by the server's VaR engine (`POST /api/v1/risk/var/what-if`, no compute workers needed): `--copy` a booked trade or any
+- `var intraday [--date D]`: each loaded date's intraday layer (updates, trades, batches, what was ignored or refused); `var intraday --load FILE.jsonl [--date D] [--lake DIR] [--no-signal] [--dry-run]` appends an intraday batch to the lake (`lake build --mode append`) and raises its data-load signal (VAR_GUIDE.md section 8.4); a file mixing scenario PVs and P&L vectors is routed by each record's `VALUE_TYPE`.
+- `var convert FILE.jsonl [--set FIELD=VALUE ...] [--infer] [--out F]`: makes an older PV or vector file say what each record is (`VALUE_TYPE`, `GRAIN`, `CURRENCY`, `SOURCE_SYSTEM`, leading each line), e.g. `--set VALUE_TYPE=PNL --set GRAIN=TRADE --set CURRENCY=USD --set SOURCE_SYSTEM=MUREX`; `--infer` takes `VALUE_TYPE` from the payload and `GRAIN` from the id; exit 1 when a record still lacks one (VAR_GUIDE.md section 15.13).
+- `var whatif SCOPE [--copy TRADE=FACTOR ...] [--trades FILE.json]`: the scope's risk measure, ES and stressed risk measure before and after
+  hypothetical trades, by the server's risk measure engine (`POST /api/v1/risk/var/what-if`, no compute workers needed): `--copy` a booked trade or any
   scope scaled (`--copy MX-30000121=-1`, its unwind; `--copy BOOK:BOOK-RATES-3=-0.5`), `--trades` trades priced elsewhere (a JSON list of
-  `{LABEL, PNL: [one number per scenario day], FACTOR}`); each trade's standalone, incremental and component VaR
-  ([VAR_GUIDE.md section 8.2](../../modules/banking/guides/VAR_GUIDE.md#82-the-what-if-the-java-engine)).
+  `{LABEL, PNL: [one number per scenario day], FACTOR}`); each trade's standalone, incremental and component risk measure
+  (VAR_GUIDE.md section 8.2).
 
 Examples on the demo data:
 
 ```text
-drishti.py var show 'DESK:RATES'                                   the headline: VaR, ES, limit use, parts, backtest, provenance and tier
+drishti.py var show 'DESK:RATES'                                   the headline: risk measure, ES, limit use, parts, backtest, provenance and tier
 drishti.py var show 'BANK - DESK:CREDIT' --date 2026-09-30         any scope of the grammar (+ - & and parentheses)
-drishti.py var parts 'DESK:RATES' --by position --top 10           standalone, component, incremental VaR and component ES per part
+drishti.py var parts 'DESK:RATES' --by position --top 10           standalone, component, incremental risk measure and component ES per part
 drishti.py var path 'DESK:RATES' --size 10                         the scenario days worst first, and what lost most on each
-drishti.py var history 'DESK:RATES'                                VaR history, exceptions, traffic light, Kupiec and Christoffersen
-drishti.py var tree --hierarchy LEGAL                              every node with its VaR, ES and limit use
-drishti.py var stress-window BANK                                 the stress window selection (SWIN): the worst 250-day window against the current, the candidates
+drishti.py var history 'DESK:RATES'                                risk measure history, exceptions, traffic light, Kupiec and Christoffersen
+drishti.py var tree --hierarchy LEGAL                              every node with its risk measure, ES and limit use
+drishti.py var stress-window BANK                                 the stress window selection (MEASURE): the worst 250-day window against the current, the candidates
 drishti.py var stress-window BANK --propose --first 2007-11-30     freeze the analysis and propose that window; another person decides it
 drishti.py approvals approve stress-window SWP-000001   approve a proposal (not its proposer)
-drishti.py var matrix 'DESK:RATES' --days 20                       the scenario matrix (SMAT): each date's VaR, ES, source and gap, the worst scenarios
-drishti.py var matrix POS-BOOK-1~SEC-A --by trade                  a position's trades under the newest VaR scenario, across the dates
+drishti.py var matrix 'DESK:RATES' --days 20                       the scenario matrix (matrix): each date's risk measure, ES, source and gap, the worst scenarios
+drishti.py var matrix POS-BOOK-1~SEC-A --by trade                  a position's trades under the newest risk measure scenario, across the dates
 drishti.py var matrix MX-30000121 --days 30 --csv > t.csv          the whole matrix as CSV (a gap's cells empty, never 0)
-drishti.py var explain BANK                                        why VaR moved since the previous business date: steps that add up exactly, their drivers
+drishti.py var explain BANK                                        why risk measure moved since the previous business date: steps that add up exactly, their drivers
 drishti.py var explain DESK:DESK-RATES --from 2026-08-31 --to 2026-09-30   a month's change; --matrix: every child node; --xlsx FILE: the working in formulas
-drishti.py var playground BOOK:BOOK-RATES-1                        the VaR Playground (PLAY VAR): the headline, the checks, the largest positions' figures
+drishti.py var playground BOOK:BOOK-RATES-1                        the risk measure Playground (PLAY VAR): the headline, the checks, the largest positions' figures
 drishti.py var playground BANK --estimate                          each export size: file size, recalculation time, the applications that open it
 drishti.py var playground BANK --count 1000 --xlsx bank.xlsx       the workbook of real formulas (100, 500, 1000, 10000 or all; the rest in Rest of scope)
 drishti.py var status                                              settings, the tiered memory (hot files, open dates) and loaded dates
@@ -3724,38 +3724,38 @@ drishti.py var backtest BANK                                       the regulator
 drishti.py var stats BANK --period FY2026                          period end, average, high, low; the 60-day and 12-week stressed averages
 drishti.py var report run annual-report-var FY2026                 generate and freeze a report run (checks, lineage); show, sign, file, list
 drishti.py var official --synthetic-history 259                    a demo server's synthetic official history (administrators)
-drishti.py var shards --date 2026-09-30                            VaR sharding: the date's shard map, owners, members ready
+drishti.py var shards --date 2026-09-30                            risk measure sharding: the date's shard map, owners, members ready
 drishti.py var shards --drain                                      hand this member's shards over before it stops (administrators)
-drishti.py var basket hedges "WHERE:'hedge' in TAGS" --share role:market-risk
+drishti.py var basket hedges "WHERE:'hedge' in TAGS" --share role:markets-pack
 drishti.py var basket-delete hedges                                delete your own basket (captures of it are kept)
 drishti.py var basket-delete unwind --owner asha --reason 'left the desk'   an administrator deletes anyone's, audited, the owner told
 drishti.py var baskets --all --owner asha                          every person's baskets (administrators), filtered by owner
 drishti.py var capture 'BASKET:asha/hedges' --note 'before the unwind'
 drishti.py var compare CAP-20260930-7 now
 drishti.py var whatif 'DESK:RATES' --trades new-swap.json --stress-window 250   the server's engine: before and after hypothetical trades
-drishti.py var show BANK --horizon 10d                             the 10-day VaR by the default method (ten-day-method: sqrt10)
+drishti.py var show BANK --horizon 10d                             the 10-day risk measure by the default method (ten-day-method: sqrt10)
 drishti.py var show BANK --horizon 10d --method sum                the sum of 10 consecutive days: 500 overlapping windows of 509
 drishti.py var show BANK --horizon 10d --method sqrt10             the 1-day figures × √10
-drishti.py var show BANK --confidence 95                           VaR at 95% (one of drishti.var.confidences), ES with --es-confidence
+drishti.py var show BANK --confidence 95                           risk measure at 95% (one of drishti.var.confidences), ES with --es-confidence
 drishti.py var parts DESK:RATES --horizon 10d --method sum         parts, path, history, tree and capture take the same lens
-drishti.py var show BANK --stressed                                stressed VaR: the date's stress scenario set, in USD (213,637,794 on the demo)
+drishti.py var show BANK --stressed                                stressed risk measure: the date's stress scenario set, in USD (213,637,794 on the demo)
 drishti.py var show NODE:MGMT~BANK --stressed --horizon 10d --method sum   the same at 10 days; a node's 12-week average printed too
-drishti.py var show DESK:DESK-RATES                                prints the parametric line under the historical one (PVAR's cross-check, never official)
+drishti.py var show DESK:DESK-RATES                                prints the parametric line under the historical one (MEASURE's cross-check, never official)
 drishti.py var show BANK --no-parametric                           leaves it out (parametric=false)
-drishti.py var parts DESK:DESK-RATES --matrix                      the parametric components (they add up to the parametric VaR) and the parts' correlations
+drishti.py var parts DESK:DESK-RATES --matrix                      the parametric components (they add up to the parametric risk measure) and the parts' correlations
 drishti.py var parts DESK:DESK-RATES --no-parametric               the historical columns only
 drishti.py var playground DESK:DESK-RATES --measure parametric     the Parametric tab: the parametric steps; with --xlsx FILE the workbook gains its Parametric tab
 ```
 
-While parametric VaR is on (`drishti.var.parametric.enabled`), `show` prints `parametric VaR 58,409,229 USD = z·σ − μ = 2.3263 ×
+While parametric risk measure is on (`drishti.var.parametric.enabled`), `show` prints `parametric risk measure 58,409,229 USD = z·σ − μ = 2.3263 ×
 24,792,909 − (-732,297)   ES 58,693,229   fat-tail gap +16,224,451 (+27.8%)   a cross-check, not official` for `DESK:DESK-RATES` on the
 demo data; `parts` adds the *Param. component* and *ρ* columns and, with `--matrix`, the correlation matrix and the engine that computed
-it (`openblas` or `java`); `--json` carries the API's `parametric` block ([the VaR tutorial, Part B](../../modules/banking/guides/VAR_GUIDE.md#part-b--parametric-var-beside-historical-the-fat-tail-gap)).
+it (`openblas` or `java`); `--json` carries the API's `parametric` block (the risk measure tutorial, Part B).
 
 `--horizon`, `--method`, `--confidence` and `--es-confidence` read any answer through a lens: the headline then says
-`horizon    10-day (sum)` and `VaR 99%   274,544,283 USD   (the 5th worst of 500 overlapping windows)` on the demo data; limit use is
+`horizon    10-day (sum)` and `risk-measure 99%   274,544,283 USD   (the 5th worst of 500 overlapping windows)` on the demo data; limit use is
 printed only when the lens is the limit's own (else *limit is for 1-day 99%: not comparable*), the backtest only at 1 day. `show`
-with `--window` keeps the comparison ([VAR_GUIDE.md section 18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)).
+with `--window` keeps the comparison (VAR_GUIDE.md section 18.6).
 
 The same designs the **Build** workbench shows, from a terminal or a pipeline: create one from samples and/or a Sutra file,
 check it against every sample, save edits made in your editor, send it for review, and let an approver decide. Everything the
@@ -3764,18 +3764,18 @@ screens do about review is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#322-sa
 
 ### `exposure`: the exposure engine
 
-The exposure engine from the terminal (`modules/banking/tools/expcli.py`; [EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md), the API `/api/v1/risk/exposure`),
+The exposure engine from the terminal (`modules/<domain>/tools/expcli.py`; EXPOSURE_GUIDE.md, the API `/api/v1/risk/exposure`),
 as the token's user sees it (their counterparties, groups and legal entities; trades, aggregate or none). A scope is the scope grammar's
-text (`BANK`, `LE:LE-NY`, `GROUP:GRP-ALDERSHOT`, `CPTY:CP-ALDERSHOT`, `NSET:NS-ALDERSHOT-LDN`, `TRD:<id>`, `DESK:`, `BOOK:`,
+text (`BANK`, `LE:LE-NY`, `GROUP:GRP-ALDERSHOT`, `CPTY:CP-ALDERSHOT`, `grouping:NS-ALDERSHOT-LDN`, `TRD:<id>`, `DESK:`, `BOOK:`,
 `WHERE:<rule>`, with `+ - &`): quote it in the shell. The scoped subcommands take `--date YYYY-MM-DD` (default the newest date with
-paths), `--q Q` (the PFE confidence, default 0.95) and `--collateral lagged|current|none` (default `lagged`); every subcommand takes
+paths), `--q Q` (the exposure profile confidence, default 0.95) and `--collateral lagged|current|none` (default `lagged`); every subcommand takes
 `--json` (the server's answer).
-- `exposure show SCOPE` prints the figures (peak PFE and its date, EPE, EEPE, CE, EAD under the internal model, informational), the
-  stored credit limit's use where one applies, and the profile (EE, ENE, EEE, PFE, PFE 99%, EE without collateral per primary date).
-- `exposure parts SCOPE [--by child|netting-set|counterparty|legal-entity|trade|asset] [--figure PFE|EE|EPE] [--at TENOR|DATE]
-  [--top N]` prints the contributions (to the peak PFE they add up; EE at a date; EPE) with the incremental PFE of each part.
-- `exposure tree [--date] [--q]` prints the bank, legal entities, counterparties and netting sets with peak PFE, EPE and limit use.
-- `exposure profile SCOPE [--csv]` prints the profile at every primary date (`--csv`: `tenor,date,t,ee,ene,eee,pfe,pfe_99,ee_uncoll`).
+- `exposure show SCOPE` prints the figures (peak exposure profile and its date, exposure profile, EEPE, CE, EAD under the internal model, informational), the
+  stored credit limit's use where one applies, and the profile (EE, ENE, EEE, exposure profile, exposure profile 99%, EE without collateral per primary date).
+- `exposure parts SCOPE [--by child|grouping|counterparty|legal-entity|trade|asset] [--figure exposure profile|EE|Exposure profile] [--at TENOR|DATE]
+  [--top N]` prints the contributions (to the peak exposure profile they add up; EE at a date; exposure profile) with the incremental exposure profile of each part.
+- `exposure tree [--date] [--q]` prints the bank, legal entities, counterparties and groupings with peak exposure profile, exposure profile and limit use.
+- `exposure-profile SCOPE [--csv]` prints the profile at every primary date (`--csv`: `tenor,date,t,ee,ene,eee,exposure-profile,exposure-profile_99,ee_uncoll`).
 - `exposure distribution SCOPE [--at TENOR|DATE]` prints the exposure distribution at a primary date (the peak by default) and the
   path fan at every date.
 - `exposure status` prints the engine's settings, its hot files and the dates loaded.
@@ -3787,25 +3787,25 @@ paths), `--q Q` (the PFE confidence, default 0.95) and `--collateral lagged|curr
   request maps the hot file again or reads the lake.
 - `exposure whatif SCOPE [--like TRADE] [--factor F] [--set NETTING_SET] [--candidates FILE.json] [--method paths|addon]`: the
   scope's exposure before and after candidate trades. `--like` copies a booked trade's paths on the run (`--factor -1` is its unwind),
-  `--set` the netting set it joins (default a set of its own); `--candidates` is a JSON list of `{tradeId, nettingSet, paths:
+  `--set` the grouping it joins (default a set of its own); `--candidates` is a JSON list of `{tradeId, nettingSet, paths:
   {copyOf, factor} or {runId, mtm}, assetClass, notional, maturityDate, mtm}`. `paths` (the default) is exact, the candidates' paths
-  added to their netting sets path by path; `addon` is the conservative proxy; both computed by the server's exposure engine.
-- `exposure predeal WORDS… [--date D]`: the pre-deal check, the command as typed (`PREDEAL <counterparty> LIKE <trade> [<notional>]
-  [REVERSE] [IN <netting set>]`, or `PREDEAL <counterparty> <asset class> <notional> <maturity> [MTM <amount>]`; the word `PREDEAL` may
+  added to their groupings path by path; `addon` is the conservative proxy; both computed by the server's exposure engine.
+- `exposure pre-trade WORDS… [--date D]`: the pre-trade check, the command as typed (`pre-trade <counterparty> LIKE <trade> [<notional>]
+  [REVERSE] [IN <grouping>]`, or `pre-trade <counterparty> <asset class> <notional> <maturity> [MTM <amount>]`; the word `pre-trade` may
   be left out): the server's decision approve, refer or decline with its reasons, the method, the template, the limit and its tenor
-  buckets before and after ([EXPOSURE_GUIDE.md section 18.9](../../modules/banking/guides/EXPOSURE_GUIDE.md#189-the-pre-deal-check)).
+  buckets before and after (EXPOSURE_GUIDE.md section 18.9).
 
 Examples on the demo data:
 
 ```text
-drishti.py exposure show CPTY:CP-ALDERSHOT                           peak PFE, EPE, EEPE, CE, EAD, limit use and the profile
-drishti.py exposure show NSET:NS-ALDERSHOT-LDN --q 0.99 --date 2026-09-30
-drishti.py exposure parts CPTY:CP-ALDERSHOT                          contributions to the peak PFE by netting set (they add up)
-drishti.py exposure parts NSET:NS-ALDERSHOT-NY --by trade --figure EE --top 10
-drishti.py exposure tree                                             bank, legal entities, counterparties, netting sets
-drishti.py exposure profile NSET:NS-ALDERSHOT-NY --csv > ns-ny.csv   the profile as CSV
-drishti.py exposure profile NSET:NS-ALDERSHOT-NY --jsonl > ns-ny.jsonl   the profile as JSON Lines (a grid date a line)
-drishti.py exposure distribution NSET:NS-ALDERSHOT-NY --at 1Y        the distribution at a date and the path fan
+drishti.py exposure show CPTY:CP-ALDERSHOT                           peak exposure profile, exposure profile, EEPE, CE, EAD, limit use and the profile
+drishti.py exposure show grouping:NS-ALDERSHOT-LDN --q 0.99 --date 2026-09-30
+drishti.py exposure parts CPTY:CP-ALDERSHOT                          contributions to the peak exposure profile by grouping (they add up)
+drishti.py exposure parts grouping:NS-ALDERSHOT-NY --by trade --figure EE --top 10
+drishti.py exposure tree                                             bank, legal entities, counterparties, groupings
+drishti.py exposure profile grouping:NS-ALDERSHOT-NY --csv > ns-ny.csv   the profile as CSV
+drishti.py exposure profile grouping:NS-ALDERSHOT-NY --jsonl > ns-ny.jsonl   the profile as JSON Lines (a grid date a line)
+drishti.py exposure distribution grouping:NS-ALDERSHOT-NY --at 1Y        the distribution at a date and the path fan
 drishti.py exposure status                                           settings, hot files and loaded dates
 drishti.py exposure capture CPTY:CP-ALDERSHOT --note 'before the unwind'
 drishti.py exposure captures --scope CPTY:CP-ALDERSHOT
@@ -3815,52 +3815,52 @@ drishti.py exposure retention                                        what is kep
 drishti.py exposure reload [--date D]                                drop the loaded dates, or one date (administrators)
 drishti.py exposure whatif CPTY:CP-ALDERSHOT --like CLY-4003028 --factor -1 --set NS-ALDERSHOT-FRA   exact, the paths method
 drishti.py exposure whatif CPTY:CP-ALDERSHOT --candidates new-swap.json --method addon               the conservative proxy
-drishti.py exposure predeal "PREDEAL CP-ALDERSHOT LIKE CLY-4003028 250M"   the pre-deal check: approve, refer or decline (EXPOSURE_GUIDE.md 18.9)
-drishti.py exposure predeal "PREDEAL CP-ALDERSHOT RATES 250M 5Y"           described, the proxy: it only refers
+drishti.py exposure pre-trade "pre-trade CP-ALDERSHOT LIKE CLY-4003028 250M"   the pre-trade check: approve, refer or decline (EXPOSURE_GUIDE.md 18.9)
+drishti.py exposure pre-trade "pre-trade CP-ALDERSHOT RATES 250M 5Y"           described, the proxy: it only refers
 ```
 
 Exit codes: 0; 1 when the server said no (the code and its message on standard error); 2 for usage. Both what-if methods (`--method
 paths`, the default and exact, and `addon`) are the server's exposure engine's.
-[The exposure tutorial](../../modules/banking/guides/EXPOSURE_GUIDE.md) walks through them with the test data.
+The exposure tutorial walks through them with the test data.
 
-### `sens`, `frtb` and `play frtb`
+### `sens`, `regulatory-capital` and `play regulatory-capital`
 
-Position sensitivities and FRTB-SA as the token's user sees them (`modules/banking/tools/frtbcli.py`; [FRTB_SA_GUIDE.md](../../modules/banking/guides/FRTB_SA_GUIDE.md)):
+Position sensitivities and standardised-capital method as the token's user sees them (`modules/<domain>/tools/frtbcli.py`; regulatory-capital_SA_GUIDE.md):
 
 - `sens show SCOPE [--by RISK_FACTOR|BUCKET|RISK_CLASS|TENOR|MEASURE|<attribute>]`: a scope's sensitivities summed in the reporting currency;
   `sens factors [--q TEXT]`: the factor dictionary, its buckets and source names, and the load's refusals.
-- `frtb sa SCOPE`: SBM per class, measure and scenario, the binding one, DRC, RRAO and the total; `frtb explain SCOPE [--class GIRR]`: the
-  buckets, factors, WS, K_b and S_b; `frtb contributions SCOPE [--by DESK]`: contributions that add up to the total. Every one takes the
+- `regulatory-capital sa SCOPE`: SBM per class, measure and scenario, the binding one, DRC, RRAO and the total; `regulatory-capital explain SCOPE [--class GIRR]`: the
+  buckets, factors, WS, K_b and S_b; `regulatory-capital contributions SCOPE [--by DESK]`: contributions that add up to the total. Every one takes the
   switches (`--curvature-source`, `--girr-curvature-shock`, `--fx-curvature-divisor`, `--girr-correlation`, `--scenario`), `--override
   PATH=VALUE` (repeatable; not the regulatory figure), `--ccy` and `--date`. `EXAMPLE` is the design's hand-built cases.
-- `play frtb SCOPE [--compare SWITCH=VALUE] [--xlsx FILE] [--save]`: the playground: the switches, a comparison explained by step, the
-  workbook of live formulas, a recipe; `play frtb --recipe FR-...` replays a recipe and exits 1 when it does not reproduce to the cent.
+- `play regulatory-capital SCOPE [--compare SWITCH=VALUE] [--xlsx FILE] [--save]`: the playground: the switches, a comparison explained by step, the
+  workbook of live formulas, a recipe; `play regulatory-capital --recipe FR-...` replays a recipe and exits 1 when it does not reproduce to the cent.
 
 ```bash
-python3 tools/drishti.py frtb sa DESK:DESK-RATES
-python3 tools/drishti.py play frtb EXAMPLE --compare girr-correlation=exact
-python3 tools/drishti.py play frtb EXAMPLE --xlsx frtb-cases.xlsx
+python3 tools/drishti.py regulatory capital sa DESK:DESK-RATES
+python3 tools/drishti.py play regulatory capital EXAMPLE --compare girr-correlation=exact
+python3 tools/drishti.py play regulatory capital EXAMPLE --xlsx regulatory capital-cases.xlsx
 ```
 
-### `simm` and `play simm`
+### `margin-model` and `play margin-model`
 
-ISDA SIMM as the token's user sees it (`modules/banking/tools/simmcli.py`; [SIMM_GUIDE.md](../../modules/banking/guides/SIMM_GUIDE.md)):
+Master agreement margin model as the token's user sees it (`modules/<domain>/tools/simmcli.py`; margin-model_GUIDE.md):
 
-- `simm show NETTING-SET`: IM to collect and post, by product class and by risk class (delta, vega, curvature), the binding regimes, the
-  add-ons; `EXAMPLE` is the hand-built examples, any VaR scope an analytic. `simm list [--counterparty CP-...]`: every netting set
-  (computed, stored and labelled, or why not computed) and the sums. `simm explain NETTING-SET [--direction post] [--class Equity]`: the
-  buckets, factors, CR, WS, K_b and S_b. `simm against NETTING-SET`: the margin against the counterparty's call. `simm versions`: the
+- `margin-model show grouping`: IM to collect and post, by product class and by risk class (delta, vega, curvature), the binding regimes, the
+  add-ons; `EXAMPLE` is the hand-built examples, any risk measure scope an analytic. `margin-model list [--counterparty CP-...]`: every grouping
+  (computed, stored and labelled, or why not computed) and the sums. `margin-model explain grouping [--direction post] [--class Equity]`: the
+  buckets, factors, CR, WS, K_b and S_b. `margin-model against grouping`: the margin against the counterparty's call. `margin-model versions`: the
   installed parameter files and the refused ones with why. Every one takes `--version`, `--concentration on|off`, `--hvr on|off`,
   `--override KEY=VALUE` (repeatable; not the regulatory figure) and `--date`.
-- `play simm NETTING-SET [--side post] [--compare SWITCH=VALUE] [--xlsx FILE] [--save]`: the playground: the switches, a comparison in
-  words, the workbook of live formulas (a recipe saved with it), a recipe; `play simm --recipe SM-...` replays a recipe and exits 1 when it
+- `play margin-model grouping [--side post] [--compare SWITCH=VALUE] [--xlsx FILE] [--save]`: the playground: the switches, a comparison in
+  words, the workbook of live formulas (a recipe saved with it), a recipe; `play margin-model --recipe SM-...` replays a recipe and exits 1 when it
   does not reproduce to the cent.
 
 ```bash
-python3 tools/drishti.py simm versions
-python3 tools/drishti.py simm show NS-ALDERSHOT-LDN
-python3 tools/drishti.py play simm NS-ALDERSHOT-LDN --compare concentration=off
-python3 tools/drishti.py play simm NS-ALDERSHOT-LDN --side post --xlsx aldershot.xlsx
+python3 tools/drishti.py margin model versions
+python3 tools/drishti.py margin model show NS-ALDERSHOT-LDN
+python3 tools/drishti.py play margin model NS-ALDERSHOT-LDN --compare concentration=off
+python3 tools/drishti.py play margin model NS-ALDERSHOT-LDN --side post --xlsx aldershot.xlsx
 ```
 
 ### `pivot`: the pivot engine
@@ -3887,7 +3887,7 @@ The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](bi
 - `pivot export --format xlsx|csv|arrow [--what pivot|rows|definition] [--cell DIM=V,...] -o FILE`: the Excel workbook with its outline
   and `SUM` formulas only where a figure adds up and a Provenance sheet; CSV; Arrow; a cell's rows; the view as YAML. Audited.
 - `pivot views`; `pivot save NAME [view flags] [--share role:risk]`.
-- `--option KEY=V` (repeatable): a provider's option; the VaR source's (the MR cube, [PIVOT_SCALE_AND_CUBES.md section 29](bi/PIVOT_SCALE_AND_CUBES.md#7-the-mr-cube-preset)) are `scope`,
+- `--option KEY=V` (repeatable): a provider's option; the risk measure source's (the MR cube, [PIVOT_SCALE_AND_CUBES.md section 29](bi/PIVOT_SCALE_AND_CUBES.md#7-the-cube-preset)) are `scope`,
   `horizon`, `method`, `confidence`, `esConfidence`, `set` and `ccy`.
 - `pivot mr headline|cell|versions|explain|ladder|heat|whatif`: the MR cube's lens (`/api/v1/risk/mr`): the view's headline, a cell's
   tail (`--cell DIM=V,...`), the slider's dates, why a scope moved (`--scope`, `--from`, `--to`), the DV01 ladder (`--grid`), the heat
@@ -3909,7 +3909,7 @@ python3 tools/drishti.py pivot run --source trade --rows productType,counterpart
 python3 tools/drishti.py pivot run --source var --rows DESK --cols CURRENCY --values "var()" --values "es()"
 python3 tools/drishti.py pivot export --view asha/desk-risk --format xlsx -o desk-risk.xlsx
 python3 tools/drishti.py pivot run --source var --rows MGMT.DESK --cols RISK_CLASS --values "comp_var()" --option horizon=10d
-python3 tools/drishti.py pivot mr ladder --scope DESK:RATES --grid FRTB-GIRR
+python3 tools/drishti.py pivot mr ladder --scope DESK:RATES --grid regulatory capital-GIRR
 python3 tools/drishti.py pivot functions test wret.yaml --sample rows.csv --group DESK
 python3 tools/drishti.py pivot live start --view asha/desk-risk
 python3 tools/drishti.py pivot comments asha/desk-risk --cell DESK=RATES --add "checked with the desk" --measure Notional
@@ -3955,7 +3955,7 @@ The data contract of every command (`tools/contracts.py`, also run on its own as
 [docs/contracts/README.md section 16](../contracts/README.md#16-contracts-of-every-command)). Each mnemonic's contract is
 `modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`, checked against `tools/contracts.schema.json`. No server is needed.
 - `contract list` prints every command with its kind, pack, class, status and the number of points still to review.
-- `contract show NSET` prints one contract (by command or kind; `--json` as JSON).
+- `contract show grouping` prints one contract (by command or kind; `--json` as JSON).
 - `contract check` fails when a command has no contract, a contract is invalid or no longer matches its pack (identity, id pattern,
   links, the retirements in `tools/contracts.policy.yaml`) and its samples and test data (fields added or gone, a required field empty,
   a value outside an enum, a changed type). `--no-data` skips the data and takes a second.
@@ -3967,7 +3967,7 @@ The data contract of every command (`tools/contracts.py`, also run on its own as
 Exit codes are `0`, `1` (a problem found, or the contract exists) and `2` (usage). `--packs DIR` and `--testdata DIR` point at other folders.
 
 ```bash
-python3 tools/drishti.py contract show NSET
+python3 tools/drishti.py contract show grouping
 python3 tools/drishti.py contract check
 python3 tools/drishti.py contract bootstrap my-kind --write && python3 tools/drishti.py contract docs
 ```
@@ -4010,7 +4010,7 @@ python3 tools/drishti.py feed schedule --cron
 ## 15. Store loaders: `data load`
 
 `python tools/drishti.py data load --store <store> [target ...] [--trades N --days D] [options]` (`tools/storeload.py`) writes the
-banking packs' demo data (1,791 sample documents x 10 business days, and with `--trades N --days D` a generated trade book) into one
+domain packs' demo data (1,791 sample documents x 10 business days, and with `--trades N --days D` a generated trade book) into one
 store, **in the layout that store's connector reads at scale**. The generators run with the Python that runs `drishti.py`; the
 loader is a main class of the server jar in `<home>/lib` (`-Dloader.main`), started with the one Java of every tool (`--java`,
 `drishti.java.home`, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, the PATH; `--jar` names another jar) at the heap `DRISHTI_LOADER_HEAP` (default
@@ -4045,20 +4045,20 @@ its name, the business today), never the row's own `date`, which it only counts 
 [DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md#5-routing-business-dates-modes-repeats-and-undo), the same as `lake build`'s.
 
 **Scheduling.** The loaders apply Lake's guards ([LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md#rules-that-apply-to-every-load): future dates, the zone, the drop share) and replace each day they reach in one step, so a nightly cron entry
-that re-runs is safe; the details are in `tools/storeload.py` and [BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data). The connectors.
+that re-runs is safe; the details are in `tools/storeload.py` and BANK_DATA_GUIDE.md section 9. The connectors.
 guides are listed in [DATA_GUIDE.md section 8](../guides/DATA_GUIDE.md#8-connectors).
 
 ## 16. Generators: `tools/packgen`, `tools/samplegen`, `tools/realdata`
 
 | Tool | What it makes |
 |---|---|
-| `tools/packgen/comswap_synth.py` | **The synthetic Endur-like commodity-swap book**: deals with 1 to 4 legs, monthly cash flows, resets, events, packages and novations; upper-case keys in a fixed order, digit-string codes that must stay text, blanks spelt as `""`, `null`, `0` and a missing key. `--mix` makes a whole book (ComSwap, ComFut, Cash, Commodity and a rare CallNot by `PRODUCT_TYPE`). Deterministic (`--seed`); at most 10,000 deals. Every value is invented. |
+| `tools/packgen/comswap_synth.py` | **The synthetic trading system-like commodity-swap book**: deals with 1 to 4 legs, monthly cash flows, resets, events, packages and novations; upper-case keys in a fixed order, digit-string codes that must stay text, blanks spelt as `""`, `null`, `0` and a missing key. `--mix` makes a whole book (ComSwap, ComFut, Cash, Commodity and a rare CallNot by `PRODUCT_TYPE`). Deterministic (`--seed`); at most 10,000 deals. Every value is invented. |
 | `tools/packgen/note_synth.py` | a synthetic structured note of another shape (camelCase keys; note, coupon periods, observations, fixings; a call schedule and a basket of underlyings), to show the pack generator is generic. Every value is invented. |
 | `tools/packgen/pack_from_jsonl.py` | the engine of `drishti.py pack new`: a complete pack from a folder of JSON Lines |
 | `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent: run again over later-added text) |
 | `tools/packgen/source_module.py` | `drishti.py pack new --source-for <kind> --system <SYSTEM>`: a source-system pack of the kind's module (connectors, field map, inbox rule, an example role; checked and bundled) from a sample file |
 | `tools/packgen/sourcemap.py` | proposes the native-to-canonical field map of a source system from a sample file (used by `source_module.py`) |
-| `tools/packgen/swapone_synth.py` | a synthetic SwapOne-style trade file with invented names, to show and test `--source-for` |
+| `tools/packgen/swapone_synth.py` | a synthetic trading system-style trade file with invented names, to show and test `--source-for` |
 | `tools/packgen/module_from_jsonl.py` | `drishti.py pack new` as a content module: the plan, the binding, the load, the checked `.dmod`, `--deploy` |
 | `tools/packgen/packprofile.py` | reads every record of the files (parallel with `--workers`): kinds, fields, combinations, dates, id check |
 | `tools/packgen/childkinds.py` | child kinds: an array of records as a kind of its own (the plan, the one explode the full pass and the loader share, the BI tables and model relating it to its parent) |
@@ -4071,22 +4071,22 @@ guides are listed in [DATA_GUIDE.md section 8](../guides/DATA_GUIDE.md#8-connect
 | `tools/packgen/readme.py` | a pack's `README.md` (the README standard, [BUILD_GUIDE.md Part IV](BUILD_GUIDE.md#303-the-readme-standard)) for a pack without a generator of its own; `--all --check` fails on any pack whose README is missing, stale or breaks the standard |
 | `tools/packgen/common/guide_data.py` | every pack guide's *Data contracts* and *Data retrieval* sections (from the contracts and `data_retrieval.yaml`; the pack generators call it); run alone it writes compute-demo's guide and the generated block of the news-and-markets guide; `--check` fails when they are stale ([BUILD_GUIDE.md Part IV](BUILD_GUIDE.md#303-the-readme-standard)) |
 | `tools/connector_readmes.py` | the settings tables of every connector README (from `plugin-settings.yaml`) and the file tables of the template folders' READMEs; `--check` fails when one is stale ([DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#1014-the-readme-standard-for-connectors)) |
-| `tools/packgen/banking/make_data.py`, `make_packs.py`, `make_sutras.py`, `make_docs.py` | the banking packs: their sample data and lake, manifests, Sutras and guides, from one taxonomy |
-| `tools/packgen/climate/make.py`, `liquidity/make.py`, `oprisk/make.py`, `retail/make.py` | the climate-risk, liquidity-risk, operational-risk and retail-banking packs, built on the banking data |
+| `tools/packgen/<domain>/make_data.py`, `make_packs.py`, `make_sutras.py`, `make_docs.py` | the domain packs: their sample data and lake, manifests, Sutras and guides, from one taxonomy |
+| `tools/packgen/climate/make.py`, `liquidity/make.py`, `oprisk/make.py`, `retail/make.py` | the climate-risk, liquidity-risk, operational-risk and retail packs, built on the domain data |
 | `tools/packgen/world/make.py` (the halves `economics/make.py`, `politics/make.py`) with `tools/realdata/realdata.py` | the world-economy pack from real public data (World Bank, IMF; internal demos only) |
 | `tools/packgen/trades/make_trades.py` | **The trading pack's trades of three source systems** in the common schema (upper-snake, `LEGS` → `CASH_FLOWS` → `RESETS`, `EVENTS`): `--trades N` per system (ENDUR, CALYPSO, MUREX), `--days D` business days with about 6% amended each day, one `<out>/<system>/trade_<system>.<date>.jsonl.gz` a day; with `--lake <root>` each goes through `lake build --connector trade-<system>` into that system's table (`trade_endur`, `trade_calypso`, `trade_murex`). Deterministic; 10,000 trades or fewer on a laptop. `python3 tools/packgen/trades/make_trades.py --trades 50 --days 2 --out data/build/trades` prints `ENDUR: 50 trades x 2 days -> data/build/trades/endur` and the same for CALYPSO and MUREX. |
-| `tools/packgen/var/make_var_data.py` | **The VaR engine's inputs** ([VAR_GUIDE.md Part II](../../modules/banking/guides/VAR_GUIDE.md#14-the-contract-at-a-glance)) from the committed trades and desks, as an upstream risk batch delivers them: per position by default, each record a position's 509 scenario PVs (7,993 records of 9,572 live trades; `--position-systems ""` and `--pv-systems` give trade grain and P&L vectors) with the terms the server derives positions from (a synthetic `SECURITY_ID` shared by several trades for securities and listed products, by the market-risk pack's `positions:` rules), the scenario set and the limits (of the nodes and the system baskets), written to `data/testdata/market-risk/<kind>/` with their `testdata.yaml` entries, the pack's samples and Sutra tests, and the demo's 28 system baskets (a desk's, a legal entity's, rules and baskets, overlapping) as the pack's seed, `seeds/system-baskets.yaml` (not data: imported once into the basket store, [VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)). No position, VaR or node history is written: the server derives and computes them. `--budget N` values at most N trades per book (default 0: every live trade), `--out` writes elsewhere, and `--check` fails when the committed files differ. The form is a choice per system: `--pv-systems ENDUR` (the default: Endur's trades as scenario PVs in their own currency, with the scenario FX), `--pnl-systems` (as P&L vectors), `--all-vectors` (every trade a P&L vector: the bank 112,035,906 / 160,132,107). `--position-systems MUREX` sends those systems per position (`GRAIN: POSITION`, naming their trades in `TRADE_IDS`); `--inputs-config` prints the `drishti.var.inputs` pins matching the data. Deterministic; `tools/packgen/var/test_var_data.py` checks the data. |
-| `tools/packgen/sensitivity/make_sensitivity_data.py` | **The demo position sensitivities and the factor dictionary** (the planned kinds [`position-sensitivity`](../contracts/packs/market-risk.md#example-market-risk-position-sensitivity) ([contract](../contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity)) and [`risk-factor`](../contracts/packs/market-risk.md#example-market-risk-risk-factor) ([contract](../contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor)), [SENSITIVITIES_AND_FRTB_SA.md](../../modules/banking/guides/FRTB_SA_GUIDE.md)) from the VaR factor model, into `data/testdata/market-risk/`; run by `tools/testdata/make_testdata.py` |
-| `tools/pvgen/morning.py`, `intraday.py`, `publish_kafka.py`, `check.py` (each with a `.sh` beside it; the Python files run on every system with the console's Python) | **A stand-in pricing system** ([VAR_GUIDE.md section 15.12](../../modules/banking/guides/VAR_GUIDE.md#1512-producing-pl-vectors-and-scenario-pvs)): JSONL only, every line one row of its kind's contract. Every record leads with what it is (`VALUE_TYPE`, `GRAIN`, its id, `CURRENCY`, `SOURCE_SYSTEM`); `--grain position` (or `--position-systems SYS`) sends per position instead of per trade. `morning.py` writes a full day's [`scenario-pv`](../contracts/packs/market-risk.md#example-market-risk-scenario-pv) ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv)), [`pnl-vector`](../contracts/packs/market-risk.md#example-market-risk-pnl-vector) ([contract](../contracts/packs/market-risk.md#pnlv-pl-vector-one-pl-per-scenario-pnl-vector)) and [`fx-scenario`](../contracts/packs/market-risk.md#example-market-risk-fx-scenario) ([contract](../contracts/packs/market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario)) (per-system forms as above, `--date`, `--lake`, `--server`); `intraday.py` N small batches of amended, new and cancelled trades (`--batches 20 --trades-per-batch 15`, `--seed`, `--first` for a second run, `--lake`, `--server`, `--every 30s`); `publish_kafka.py` the same to the PV topic, each message JSONL text of `--per-message` records, a cancel a cancel line (`--rate`, `--seconds`; kafka-python); `check.py` recomputes the bank's and the desks' VaR and ES from the files and compares them with the server. Each has `--help` and `--dry-run`; `tools/pvgen/test_pvgen.py` checks them. `python3 tools/pvgen/morning.py --dry-run` prints `morning run of 2026-09-30: 1,339 trades as scenario PVs (ENDUR), 8,233 as P&L vectors, scenario FX for 6 currencies; computed at 2026-09-30T06:00:00Z`. |
-| `tools/packgen/ccr/make_ccr_data.py` | **The exposure engine's inputs** ([EXPOSURE_GUIDE.md](../../modules/banking/guides/EXPOSURE_GUIDE.md)) from the committed netting sets, as an upstream exposure simulator delivers them: a simulation run ([`simulation-run`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-simulation-run) ([contract](../contracts/packs/counterparty-risk.md#xrun-exposure-simulation-run-simulation-run)): 200 paths, 13 primary dates 1W .. 10Y and their 10-business-day look-back dates) and every live member trade's MtM on every path at every grid date up to its maturity ([`exposure-path`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path) ([contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path))) for eight netting sets, written to `data/testdata/counterparty-risk/<kind>/` with their `testdata.yaml` entries, the pack's samples and `drishti-compute`'s parity reference (`ccrmath.py`'s figures). No exposure figure is written. `--check` fails when the committed files differ, `--full --out DIR` writes every netting set that fits in 10,000 trades with 500 paths (local benchmarks), `--demo --out DIR` writes the demo lake's run (whole counterparties within 9,500 trades, 200 paths: 74 netting sets, 8,022 live trades on the data's date; what `lake demo --exposure demo` loads), `--reconcile I/N --stored DIR` compares stored profiles with the computed ones. Deterministic; `tools/packgen/ccr/test_ccr_data.py` checks the data. |
+| `tools/packgen/var/make_var_data.py` | **The risk measure engine's inputs** (VAR_GUIDE.md Part II) from the committed trades and desks, as an upstream risk batch delivers them: per position by default, each record a position's 509 scenario PVs (7,993 records of 9,572 live trades; `--position-systems ""` and `--pv-systems` give trade grain and P&L vectors) with the terms the server derives positions from (a synthetic `SECURITY_ID` shared by several trades for securities and listed products, by the markets-pack pack's `positions:` rules), the scenario set and the limits (of the nodes and the system baskets), written to `data/testdata/markets-pack/<kind>/` with their `testdata.yaml` entries, the pack's samples and Sutra tests, and the demo's 28 system baskets (a desk's, a legal entity's, rules and baskets, overlapping) as the pack's seed, `seeds/system-baskets.yaml` (not data: imported once into the basket store, VAR_GUIDE.md section 5.7). No position, risk measure or node history is written: the server derives and computes them. `--budget N` values at most N trades per book (default 0: every live trade), `--out` writes elsewhere, and `--check` fails when the committed files differ. The form is a choice per system: `--pv-systems ENDUR` (the default: trading system's trades as scenario PVs in their own currency, with the scenario FX), `--pnl-systems` (as P&L vectors), `--all-vectors` (every trade a P&L vector: the bank 112,035,906 / 160,132,107). `--position-systems MUREX` sends those systems per position (`GRAIN: POSITION`, naming their trades in `TRADE_IDS`); `--inputs-config` prints the `drishti.var.inputs` pins matching the data. Deterministic; `tools/packgen/var/test_var_data.py` checks the data. |
+| `tools/packgen/sensitivity/make_sensitivity_data.py` | **The demo position sensitivities and the factor dictionary** (the planned kinds `position-input` (contract) and `risk-factor` (contract), SENSITIVITIES_AND_regulatory-capital_SA.md) from the risk measure factor model, into `data/testdata/markets-pack/`; run by `tools/testdata/make_testdata.py` |
+| `tools/pvgen/morning.py`, `intraday.py`, `publish_kafka.py`, `check.py` (each with a `.sh` beside it; the Python files run on every system with the console's Python) | **A stand-in pricing system** (VAR_GUIDE.md section 15.12): JSONL only, every line one row of its kind's contract. Every record leads with what it is (`VALUE_TYPE`, `GRAIN`, its id, `CURRENCY`, `SOURCE_SYSTEM`); `--grain position` (or `--position-systems SYS`) sends per position instead of per trade. `morning.py` writes a full day's `scenario-values` (contract), `result-vector` (contract) and `fx-scenario` (contract) (per-system forms as above, `--date`, `--lake`, `--server`); `intraday.py` N small batches of amended, new and cancelled trades (`--batches 20 --trades-per-batch 15`, `--seed`, `--first` for a second run, `--lake`, `--server`, `--every 30s`); `publish_kafka.py` the same to the PV topic, each message JSONL text of `--per-message` records, a cancel a cancel line (`--rate`, `--seconds`; kafka-python); `check.py` recomputes the bank's and the desks' risk measure and ES from the files and compares them with the server. Each has `--help` and `--dry-run`; `tools/pvgen/test_pvgen.py` checks them. `python3 tools/pvgen/morning.py --dry-run` prints `morning run of 2026-09-30: 1,339 trades as scenario PVs (ENDUR), 8,233 as P&L vectors, scenario FX for 6 currencies; computed at 2026-09-30T06:00:00Z`. |
+| `tools/packgen/counterparty-exposure/make_counterparty-exposure_data.py` | **The exposure engine's inputs** (EXPOSURE_GUIDE.md) from the committed groupings, as an upstream exposure simulator delivers them: a simulation run (`simulation-run` (contract): 200 paths, 13 primary dates 1W .. 10Y and their 10-business-day look-back dates) and every live member trade's MtM on every path at every grid date up to its maturity (`profile-path` (contract)) for eight groupings, written to `data/testdata/counterparties-pack/<kind>/` with their `testdata.yaml` entries, the pack's samples and `drishti-compute`'s parity reference (`ccrmath.py`'s figures). No exposure figure is written. `--check` fails when the committed files differ, `--full --out DIR` writes every grouping that fits in 10,000 trades with 500 paths (local benchmarks), `--demo --out DIR` writes the demo lake's run (whole counterparties within 9,500 trades, 200 paths: 74 groupings, 8,022 live trades on the data's date; what `lake demo --exposure demo` loads), `--reconcile I/N --stored DIR` compares stored profiles with the computed ones. Deterministic; `tools/packgen/counterparty-exposure/test_counterparty-exposure_data.py` checks the data. |
 | `tools/testdata/sample_docs.py` | **The data samples** ([docs/contracts/packs/README.md](../contracts/packs/README.md)): one page per data type of `data/testdata` (and per kind a bank or a public source produces that has only pack samples), each with a real record pretty-printed as JSON, long arrays folded, one record per sub-type (a trade's product type, a P&L or PV form, a curve type), every field explained from the kind's data contract, the fields only other rows have, and a checklist for the production query; the index groups them by what the bank produces and lists the kinds Drishti computes. Reads every row of the test data (four worker processes, about 25 s). `--check` fails when a page is stale; `audit` compares every contract with all its committed rows (fields missing from the contract, required fields null, types and enums that differ). `tools/test_sample_docs.py` runs both. |
 | `tools/samplegen/bulk_trades.py` | a large trade book for scale tests, N trades over D business days: one JSONL file a day under `data/build/bulk/<system>/`, then each through `lake build` into the system's trade table (`data load --store delta --trades`; `--no-lake` writes the JSONL only, `--jsonl FILE.tar` loader rows for the other stores: a tar of `trade/<YYYY-MM-DD>/` folders; a plain file or `-` only with `--days 1`) |
-| `tools/demonames.py` | the bank's own names in the demo data (`config/demo/names.yaml`): the mapping `lake demo --names` and `lake demo-all --names` apply as they load, and the pack generators as they write samples ([BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#914-your-banks-names)) |
+| `tools/demonames.py` | the bank's own names in the demo data (`config/demo/names.yaml`): the mapping `lake demo --names` and `lake demo-all --names` apply as they load, and the pack generators as they write samples (BANK_DATA_GUIDE.md section 9) |
 | `tools/convertcmd.py` (`drishti.py convert FILE`) | CSV (deprecated input), a JSON array or a folder of per-entity `.json` files into JSON Lines ([section 10](#convert-csv-a-json-array-or-a-folder-of-json-files-into-json-lines)) |
 | `tools/samplegen/lake.py`, `tools/samplegen/load_rows.py` | one pack's sample history as dated JSONL loader rows (`<name>-history.tar`, `<name>-restated.tar`), and the loader that puts such rows into Delta ([DATA_GUIDE.md](DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)) |
 
 The examples in this guide read the committed test data (`data/testdata`, written by `tools/testdata/make_testdata.py`). It writes the
-same bytes on every Python version and machine: amounts that are sums (a netting set's `NET_MTM`, a counterparty's) are added with
+same bytes on every Python version and machine: amounts that are sums (a grouping's `NET_MTM`, a counterparty's) are added with
 `math.fsum` to the cent, never the built-in `sum()`, whose float result differs at the last bit between Python 3.13 and 3.14
 (`tools/testdata/test_deterministic.py`; give `DRISHTI_OTHER_PYTHON=<another python>` to compare two versions), so
 `make_testdata.py --check` passes wherever it runs. For a book
@@ -4104,7 +4104,7 @@ of Parquet.
 
 | Tool | What it is for |
 |---|---|
-| `tools/drill.sh` | "Drill it" ([BUILD_GUIDE.md §2.6](DEVELOPER_GUIDE.md#26-the-drill-toolsdrillsh)): first a gate of a few minutes (licence headers, the generated documents and data that must be current, the docs and help console tests, the quick file checks (every test marked `static`), and one Java 21 build of the working tree with Javadoc, doclint and Spotless that runs only the rule tests), stopping at its first failure; then at once the console suite in a browser lane (handed out by test on as many workers as the memory available holds, its memory sampled, files over the 300 s per-file budget flagged; [TEST_HARNESS.md](../architecture/TEST_HARNESS.md)) and an other lane (by file), each longest first, the Python tool tests in two lanes (every `tools/**/test_*.py` and `tests/` folder, found rather than listed, one pytest process a file, a failed file listed after all have run), and the Java 21 verify and the Java 25 lane (the whole tree compiled, the tests of what a JDK version can change: `tools/drill-java25.txt`), each in a copy of the committed tree, and the containers lane (both images built and booted on the host network beside the browser lane: health, the VaR golden through the API, four console pages; every Testcontainers test after the browser lane only when the diff since the last release touches the Dockerfiles, the JDK, native code or a module with container tests, or with `DRILL_CONTAINERS=full`; `tools/drillkit/container_smoke.py`); failed console tests run once more file by file (flakes logged, `tools/drill-known.txt` lists accepted failures); a check that the tests left no file under `config/` and wrote nothing to the data folder (a server running from the repository turns the data check into a listed warning); then push develop, merge into main, push main; nothing is pushed unless all pass. `--docs` for a docs-only change, `--no-push` to verify only, `--keep-going` to see every failure, `--gate` for the gate alone, `--affected [--base REF]` for only what a diff can reach (a builder's iterations). **Fix drills:** `--fix` runs the gate and then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach (each lane's last pass is kept in `<data>/drill/lanes-state.json`; a path no rule names reaches every lane; a console lane that failed in some files runs those files and the files the fix reaches); it never skips a lane the commits touch, and pushes like a full drill when everything it ran passed. `--lanes browser,java21` runs the gate and those lanes only, to verify (no push). A gate that passed at this commit with a clean tree is not run again (`--regate` forces it); `--staged` runs the browser lane alone and then the others. The release drill is the full one (`--full`). Once per release wave. |
+| `tools/drill.sh` | "Drill it" ([BUILD_GUIDE.md §2.6](DEVELOPER_GUIDE.md#26-the-drill-toolsdrillsh)): first a gate of a few minutes (licence headers, the generated documents and data that must be current, the docs and help console tests, the quick file checks (every test marked `static`), and one Java 21 build of the working tree with Javadoc, doclint and Spotless that runs only the rule tests), stopping at its first failure; then at once the console suite in a browser lane (handed out by test on as many workers as the memory available holds, its memory sampled, files over the 300 s per-file budget flagged; [TEST_HARNESS.md](../architecture/TEST_HARNESS.md)) and an other lane (by file), each longest first, the Python tool tests in two lanes (every `tools/**/test_*.py` and `tests/` folder, found rather than listed, one pytest process a file, a failed file listed after all have run), and the Java 21 verify and the Java 25 lane (the whole tree compiled, the tests of what a JDK version can change: `tools/drill-java25.txt`), each in a copy of the committed tree, and the containers lane (both images built and booted on the host network beside the browser lane: health, the risk measure golden through the API, four console pages; every Testcontainers test after the browser lane only when the diff since the last release touches the Dockerfiles, the JDK, native code or a module with container tests, or with `DRILL_CONTAINERS=full`; `tools/drillkit/container_smoke.py`); failed console tests run once more file by file (flakes logged, `tools/drill-known.txt` lists accepted failures); a check that the tests left no file under `config/` and wrote nothing to the data folder (a server running from the repository turns the data check into a listed warning); then push develop, merge into main, push main; nothing is pushed unless all pass. `--docs` for a docs-only change, `--no-push` to verify only, `--keep-going` to see every failure, `--gate` for the gate alone, `--affected [--base REF]` for only what a diff can reach (a builder's iterations). **Fix drills:** `--fix` runs the gate and then only the lanes that have not passed at an ancestor of HEAD or that the commits since their last pass can reach (each lane's last pass is kept in `<data>/drill/lanes-state.json`; a path no rule names reaches every lane; a console lane that failed in some files runs those files and the files the fix reaches); it never skips a lane the commits touch, and pushes like a full drill when everything it ran passed. `--lanes browser,java21` runs the gate and those lanes only, to verify (no push). A gate that passed at this commit with a clean tree is not run again (`--regate` forces it); `--staged` runs the browser lane alone and then the others. The release drill is the full one (`--full`). Once per release wave. |
 | `tools/drillkit/drill_plan.py` | the drill's console planner: `lanes` (the browser lane holds every file that drives a browser or uses the scratch ports, the other lane the rest; each longest first from `data/drill/durations.json`), `merge` (a run's per-file seconds into the durations), `rerun` (each failed test once more, file by file, under a time limit of twice the file's recorded time and at least ten minutes; every outcome reported; known failures from `tools/drill-known.txt` accepted), `workers` (the browser lane's workers from the memory available, the CPU threads and the scratch ports' limit of 12), `budget` (the browser files of a run over the 300 s per-file budget; `tools/drill-budgets.txt` lists the files allowed over it with their reasons), `static` (the quick file checks the gate runs: the console files with a test marked `static`, or `--kind tools` the tools files marked so) |
 | `tools/drillkit/drill_monitor.py` | what a test run holds in memory: `watch` samples, every few seconds, the server JVMs, other JVMs, Chromium processes, consoles and pytest processes (count and resident memory) and the machine's available memory into a CSV (`--under PID` for one lane); `summary` prints the peaks. The drill samples its browser lane into `data/drill/monitor-browser.csv` |
 | `tools/drillkit/drill_timings.py` | the drill's pytest plugin (`-p drill_timings`): the seconds each test file took, written to the file `DRILL_TIMINGS_OUT` names when the session ends |
@@ -4112,7 +4112,7 @@ of Parquet.
 | `tools/drill-known.txt` | the console tests the drill accepts when they fail: one line each, its pytest id, a `|` and the reason; reported at the end of the lane, never hidden |
 | `drishti.py admin capacity-workbook` | reads the planner's one file, `kernel/drishti-server/src/main/resources/capacity/planner.yaml`, and writes the single-node sizing planner workbook `docs/architecture/Drishti-Sizing-Planner.xlsx` (inputs, results with the settings and JVM arguments, coefficients, explanation: [CLUSTER_GUIDE.md section 9.7](CLUSTER_GUIDE.md#155-the-sizing-planner)), the server's workbook template (`kernel/drishti-server/src/main/resources/capacity/template/`, for Admin → Capacity's download) and the shared test vectors (`kernel/drishti-server/src/test/resources/capacity/test-vectors.json`); `--check` exits 1 when any of them is not a fresh build; PyYAML |
 | `tools/capacitycli.py` | `drishti.py admin capacity`: Admin → Capacity from a terminal, the server's planner evaluated with `admin capacity-workbook`'s evaluator (`--live`, `--set Name=value`, `--all`, `--xlsx FILE --inputs plan\|live\|both`): [section 8](#admin-capacity-admin--capacity-from-a-terminal) |
-| `tools/domain_strings.py` | the domain boundaries' rule 4 ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md) section 4): counts the banking names (command words, engine ids, connectors, API and console paths, packages) in the core's code against `tools/domain_strings_allowed.yaml`, which only shrinks; `--write` lowers the list after names moved into the module (a quick file check in the drill: `tools/test_domain_strings.py`) |
+| `tools/domain_strings.py` | the domain boundaries' rule 4 ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md) section 4): counts the domain names (command words, engine ids, connectors, API and console paths, packages) in the core's code against `tools/domain_strings_allowed.yaml`, which only shrinks; `--write` lowers the list after names moved into the module (a quick file check in the drill: `tools/test_domain_strings.py`) |
 | `tools/version.py` | the product version from its one home, `.mvn/maven.config`: `python3 tools/version.py` prints it (`<version>`), `--tag` the release tag (`v<version>`, an i-step written `i_<n>`), `--check <tag>` fails when a tag is not the version's; every tool that names the version reads it here |
 | `tools/code_cap.py` | the one line cap of a code file (`CODE_LINE_CAP`, 2,500): the Python guards import it and the Java `SourceFileSizeTest` reads it; a documentation page has its own cap |
 | `tools/resolved.py` | where every pack, module and connector is, as the server's resolver says (`java -jar <server jar> resolve --json`, no server running): the tools and generators ask it, never a folder of their own; the answer is kept under `<data>/tmp/resolved/` until an input changes (the packs and modules folders, the switch files, the connectors, the override folders of `drishti.overrides.dir`) |
@@ -4127,13 +4127,13 @@ of Parquet.
 | `tools/rachana/md_to_yaml.py` | converts Markdown Sutras into YAML Sutras |
 | `tools/maps/build_regions.py` | builds the vendored region maps from Natural Earth |
 | `tools/packreg/packreg.py` | the signed pack registry behind `pack publish`, `pack keygen` and `pack install` |
-| `tools/bench/trades.py` | synthetic trades of the real ENDUR, CALYPSO and MUREX shapes at scale (`--min`/`--max` a day per system, `--days`, `--counterparties`, with netting sets), trades repeat across days and change like a full daily dump (about 5 % amended a day, a few cancelled), loaded day by day through `lake build`; `--parallel` loads a day's tables side by side, `--order random` loads the days in a shuffled order, `--skip`/`--start` resume a run; writes only under `--lake` and `--tmp`; `--dry-run` says the days and counts ([BENCHMARK.md section 2.3](../admin/BENCHMARK.md#23-trades-at-scale)) |
-| `tools/bench/users.py` | simultaneous users against a server's API (`--server`, `--token-file`) or a console's pages (`--console`, `--user`, `--password`) for `--seconds`: a mix of single trades, counterparty pages, netting sets and searches, and with `--history-share` that share of histories (30 and 60 days, 3M, DIFF, now and then *known at*; `--equities` adds equities); one JSON line with requests a second, p50/p95/p99 and failures per kind of request, and the failures per 10 s (`failedBuckets`); with `--var-share` that share of VaR questions of the standard mix (60% nodes, 20% the bank minus a desk, 10% 50,000-position baskets, 10% contributions and P&L paths) on a `vargen.py` lake; `--server` may name several servers (user n asks server n mod k) |
-| `tools/bench/vargen.py` | synthetic VaR inputs at benchmark size (`--positions`, `--portfolios`, `--dates`): P&L vectors of 509 scenarios from a 40-factor model, the scenario set, the MGMT and LEGAL hierarchies' columns and limits, as JSON Lines outside the repository, and `system-baskets.yaml` (hierarchy, rule and basket system baskets, `--big-baskets` of `--basket-size` positions) to import with `drishti.py var baskets import … --apply` ([BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run)) |
-| `tools/bench/var_bench.py` | the VaR benchmark with profiling: `load` times each kind into a lake with the Python path or the Java loader (peak memory of the loader's process tree); `run` starts one server or a three-node sharded cluster (`--mode`, `--java 21/25`, `--gc g1/zgc`, ports from 19480) with JFR, GC logs and NMT, takes heap histograms after a full GC at start, with one and two dates open, warm and at the end, times each date's first open under its own recording, measures log bytes at rest and under load, runs `users.py` at each `--users` level and records swap activity; one JSON line per measure ([BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run)) |
-| `tools/bench/jfr_summary.py` | what a benchmark's JFR recordings say: `stages` splits a VaR date's first open into read, intake, sort, aggregate and write from its CPU samples (the lake read's own threads count as read); `views` writes the JDK's views (allocation by class and site, survivors, hot methods, GC pauses and CPU, pinned threads, contention) and counts pinned events and GC pauses |
+| `tools/bench/trades.py` | synthetic trades of the real ENDUR, CALYPSO and MUREX shapes at scale (`--min`/`--max` a day per system, `--days`, `--counterparties`, with groupings), trades repeat across days and change like a full daily dump (about 5 % amended a day, a few cancelled), loaded day by day through `lake build`; `--parallel` loads a day's tables side by side, `--order random` loads the days in a shuffled order, `--skip`/`--start` resume a run; writes only under `--lake` and `--tmp`; `--dry-run` says the days and counts ([BENCHMARK.md section 2.3](../admin/BENCHMARK.md#23-trades-at-scale)) |
+| `tools/bench/users.py` | simultaneous users against a server's API (`--server`, `--token-file`) or a console's pages (`--console`, `--user`, `--password`) for `--seconds`: a mix of single trades, counterparty pages, groupings and searches, and with `--history-share` that share of histories (30 and 60 days, 3M, DIFF, now and then *known at*; `--equities` adds equities); one JSON line with requests a second, p50/p95/p99 and failures per kind of request, and the failures per 10 s (`failedBuckets`); with `--var-share` that share of risk measure questions of the standard mix (60% nodes, 20% the bank minus a desk, 10% 50,000-position baskets, 10% contributions and P&L paths) on a `vargen.py` lake; `--server` may name several servers (user n asks server n mod k) |
+| `tools/bench/vargen.py` | synthetic risk measure inputs at benchmark size (`--positions`, `--portfolios`, `--dates`): P&L vectors of 509 scenarios from a 40-factor model, the scenario set, the MGMT and LEGAL hierarchies' columns and limits, as JSON Lines outside the repository, and `system-baskets.yaml` (hierarchy, rule and basket system baskets, `--big-baskets` of `--basket-size` positions) to import with `drishti.py var baskets import … --apply` ([BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run)) |
+| `tools/bench/var_bench.py` | the risk measure benchmark with profiling: `load` times each kind into a lake with the Python path or the Java loader (peak memory of the loader's process tree); `run` starts one server or a three-node sharded cluster (`--mode`, `--java 21/25`, `--gc g1/zgc`, ports from 19480) with JFR, GC logs and NMT, takes heap histograms after a full GC at start, with one and two dates open, warm and at the end, times each date's first open under its own recording, measures log bytes at rest and under load, runs `users.py` at each `--users` level and records swap activity; one JSON line per measure ([BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run)) |
+| `tools/bench/jfr_summary.py` | what a benchmark's JFR recordings say: `stages` splits a risk measure date's first open into read, intake, sort, aggregate and write from its CPU samples (the lake read's own threads count as read); `views` writes the JDK's views (allocation by class and site, survivors, hot methods, GC pauses and CPU, pinned threads, contention) and counts pinned events and GC pauses |
 | `tools/bench/pivot_bench.py` | the pivot engine's benchmark ([BENCHMARK.md section 16](../admin/BENCHMARK.md#16-the-pivot-engine-at-scale)): `plan` (the run matrix and the disk it needs), `generate --data-dir D --gb N` (synthetic 40-column trades as JSON Lines loaded into Delta day by day; the lake grows by appending days; refuses /tmp, a tmpfs, the repository and a disk under 150 GB free), `run` (V1 to V5 against one server or a cluster, cold or warm, with or without a rollup; time to the first ≈ and the exact answer, the estimate against the reading; one JSON line each), `report` (the measured tables and 100 GB, 1 TB and 3 TB EXTRAPOLATED, labelled so), `clean`, `all` (5, 25 and 75 GB, every configuration, the data deleted at the end unless `--keep`); `test_pivot_bench.py` runs it small with the tool tests |
-| `tools/bench/charts.py` | the charts of [BENCHMARK.md](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run), drawn from the VaR run's results files (`var_bench.py`'s JSON lines) as plain SVG into `docs/admin/images/benchmark/` (`--to` another folder): requests a second by users, p99 by request type, a first open by stage, heap against the sizing formulas, GC pauses, the hottest CPU frames, disk and load time; transparent background, readable on light and dark pages; only measured cells are drawn; standard library only, rerun after every run |
+| `tools/bench/charts.py` | the charts of [BENCHMARK.md](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run), drawn from the risk measure run's results files (`var_bench.py`'s JSON lines) as plain SVG into `docs/admin/images/benchmark/` (`--to` another folder): requests a second by users, p99 by request type, a first open by stage, heap against the sizing formulas, GC pauses, the hottest CPU frames, disk and load time; transparent background, readable on light and dark pages; only measured cells are drawn; standard library only, rerun after every run |
 | `tools/bench/net_soak.py` (with `tools/bench/soak_check.py`) | the Drishti\*net soak on real processes: three servers (each with only the packs and connectors its lake holds, the others off by connector file), a console, `users.py` load, a shard and the seed killed and restarted, every answer (views, searches, about 140 distinct histories with ten ranges as administrator and as viewer, whose `PRICE` or `NAME` must read masked on every row and in every diff) checked against one server holding all the data; samples memory, heap, open files and threads every minute (the console with all its worker processes, summed and one by one) and ends with a verdict (no wrong answers: each one kept with its time, request and the rule that failed, the first 200 with `partial`, `problems` and a compact diff; errors only in kill windows, p95/p99 per action, memory flat after warm-up: the slope in the steady spans outside the kill windows and `--settle` seconds after each, the whole-run slope reported beside it), exit `0` only when it passes ([CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 17.1](../admin/BENCHMARK.md#215-drishtinet)) |
 | `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning comparison (Java 21 / 25); they start and stop their own servers by process id |
 | `tools/drishti.py setup`, `build jar`, `start`, `stop`, `status` | preparing the machine, building the server jar, and starting, stopping and showing the server, its cluster nodes and the console on Windows, Linux and macOS ([above](#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti); [DEPLOYMENT_AND_QA_GUIDE.md › section 7](../DEPLOYMENT_AND_QA_GUIDE.md#7-start-the-server-and-the-console)) |
@@ -4147,7 +4147,7 @@ of Parquet.
 | `tools/clitable.py` | `money()` and `table()`: how `drishti.py var` and `drishti.py exposure` print a figure and a table. |
 | `tools/settings_catalogue.py`, `tools/settings_sources.py` | the one configuration document: `settings_catalogue.py` writes every setting of every kind into [CONFIGURATION.md](../admin/CONFIGURATION.md) (and the console's Help → Configuration) from the files themselves, with `tools/settings_schemas.yaml` for the content files; `--check` (in the drill) fails when the document is not current or a key has no meaning; `settings_sources.py` holds its readers (a commented YAML's keys and comments, the connector settings catalogue, the shared `tls.*` and `proxy.*` specs) |
 | `tools/under_construction.py` | the under-construction registry's document: writes [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md) from `config/under-construction.yaml` (what depends on unbuilt work, where it shows, the release that builds it, hidden or *Under construction*, the screenshots to retake); `--check` fails when the document is stale or a place it names does not exist |
-| `tools/docs/guide_data.py` (with `tools/docs/guide_data.yaml`) | the guides' data sections: per guide (VaR, exposure, FRTB-SA, SIMM, the market-risk cube, funds, groupings and analytics, pivot) every dataset the feature reads, what it is for (written in the spec), whether it is required, its sample files under `data/testdata`, and links to its two homes, never a copy: its data contract (the pack's contract page and its `<kind>.contract.yaml`, with the key and the field counts) and its example (the data-sample section `docs/contracts/samples/<domain>.md#<table>`, a real record with every field explained). Written between `<!-- guide-data:begin <id> -->` and `<!-- guide-data:end -->`; text outside the markers is never touched. `--check` (a static test, so in the drill's gate checks) fails when a section is stale, a kind has no contract, a sample glob matches no file, a sample folder has no data-sample section, or a link names a heading the guide does not have. To change a section, edit the spec and run `python3 tools/docs/guide_data.py`. `tools/test_guide_contract_links.py` checks every guide and tutorial the same way: a named input kind links its example and its contract, and no JSON block copies a contract record |
+| `tools/docs/guide_data.py` (with `tools/docs/guide_data.yaml`) | the guides' data sections: per guide (risk measure, exposure, standardised-capital method, margin model, the markets-pack cube, funds, groupings and analytics, pivot) every dataset the feature reads, what it is for (written in the spec), whether it is required, its sample files under `data/testdata`, and links to its two homes, never a copy: its data contract (the pack's contract page and its `<kind>.contract.yaml`, with the key and the field counts) and its example (the data-sample section `docs/contracts/samples/<domain>.md#<table>`, a real record with every field explained). Written between `<!-- guide-data:begin <id> -->` and `<!-- guide-data:end -->`; text outside the markers is never touched. `--check` (a static test, so in the drill's gate checks) fails when a section is stale, a kind has no contract, a sample glob matches no file, a sample folder has no data-sample section, or a link names a heading the guide does not have. To change a section, edit the spec and run `python3 tools/docs/guide_data.py`. `tools/test_guide_contract_links.py` checks every guide and tutorial the same way: a named input kind links its example and its contract, and no JSON block copies a contract record |
 | `tools/docs/code_volume.py` | the README's *By the numbers* section from the files git tracks: lines and files by language, rounded, and what the product holds (Maven and domain modules, lenses, functions, console routes, server REST handlers, Elements libraries and their ES modules, packs by domain, Sutras, connector plugins, feeds, lake files, test files by kind, documents), counted, dated; `--check` fails when a line count is more than 10% off (the drill's gate); `--compare <tag>` prints the console's screen code against the Elements libraries' at a tag and now; run in each release's preparation |
 | `tools/api_docs.py` (with `tools/api_docs.yaml`) | the Java and Python API references **Help → Developer** serves, generated at build time and never committed (see [API references](#api-references) below): `check-java`, `check-python` and `check` (in the drill), `build [--maven] [--out DIR]`, `zip [--to FILE]` |
 
@@ -4226,7 +4226,7 @@ The group modules live beside it and are not run on their own: `tools/authoring.
 `tools/packform.py` (the `form:` section a pack check reads), `tools/schemapack.py` (`--schema`), `tools/sutragen.py` (`sutra gen`),
 `tools/ingest_jsonl.py` and `tools/ingest_watch.py` (`data ingest`), `tools/packbundle.py` (`pack bundle|verify|deploy|rollback`),
 `tools/serverpacks.py`, `tools/serverconnectors.py`, `tools/servernet.py` (`net`), `tools/hostaddr.py` (this machine's real address for Drishti*net members), `tools/matrix_oracles.py` (the three checks of the first-run tests: files written, output lines, no network), `drishti.py lake demo-all` (every demo lake start to finish: `lake demo` over all sixty days, then your own ENDUR files one per date, `--store calypso=iceberg` for a source system in Iceberg, `--dry-run` to look first; the Windows QA guide's step 3.0), `tools/smoke.py`, `tools/doctor.py`, `tools/viewcmd.py`, `tools/completion.py`,
-`tools/approvalscli.py` (`approvals`), `tools/bilang.py`, `tools/bimodel.py`, `tools/biitem.py`, `tools/bistatement.py` (`bi statement preview|file`), `tools/historycmd.py` (`history`), `modules/banking/tools/varcli.py` (`var`), `tools/datacli.py` (`data get`), `modules/banking/tools/expcli.py` (`exposure`), and `tools/lake/cli.py` with `tools/lake/build.py`, `tools/lake/scan.py`,
+`tools/approvalscli.py` (`approvals`), `tools/bilang.py`, `tools/bimodel.py`, `tools/biitem.py`, `tools/bistatement.py` (`bi statement preview|file`), `tools/historycmd.py` (`history`), `modules/<domain>/tools/varcli.py` (`var`), `tools/datacli.py` (`data get`), `modules/<domain>/tools/expcli.py` (`exposure`), and `tools/lake/cli.py` with `tools/lake/build.py`, `tools/lake/scan.py`,
 `tools/lake/jsonstream.py`, `tools/lake/stage.py`, `tools/lake/writers.py`, `tools/lake/icebergwrite.py` (`lake build --format iceberg`, section 7.5), `tools/lake/childload.py` (child kinds in `lake build`: each array the pack declares is built as a table of its own after its parent), `tools/test_child_parity.py` (child tables give the same rows in Delta, Iceberg and files), `tools/lake/demo.py` (`lake demo`), `tools/lake/undo.py` (`lake undo`), `tools/lake/delete.py` (`lake delete`), `tools/lake/feedroute.py` (a feed file paired with its `.ready` file and routed to a pack and kind), `tools/lake/feedfiles.py` (our own generators' dated feed files, by the load rules), `tools/lake/memory_cli.py` (`lake memory status|jobs|refill`), `tools/enginescli.py` (`server engines list|show|on|off|history`), `tools/dataloadcli.py` (`dataload status|run|retry`), `tools/lake/memory_caps.py` (the launchers' direct-memory limit from the stores' caps), `tools/lake/compare_lakes.py` (two Delta lakes compared table by table, partition by partition, by row counts from their logs: `compare_lakes.py LAKE_A LAKE_B [--out result.json]`, exit 1 on any difference), `tools/lake/stores.py` (a source system's trades copied into Iceberg, its connector file switched; `lake demo-all --store`) and `tools/lake/laketables.py` (the tables `lake status` lists). `tools/connector_upgrade_fixture.py` is not a `drishti.py` group: it writes the connector files an older release's server generated, the fixture of the connector upgrade drill (`ConnectorUpgradeTest`, [DATA_GUIDE.md section 9](../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) "Upgrades").
 
 ### Running the tools from PyCharm (and the Java `sutra` from IntelliJ)
@@ -4366,7 +4366,7 @@ python3 tools/drishti.py data load --store delta --trades 10000 --days 3        
 ```
 
 Larger books (hundreds of thousands to a million trades a day) are for a machine sized for them: see
-[BANK_DATA_GUIDE.md section 9](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data) for the sizes and what each store needs.
+BANK_DATA_GUIDE.md section 9 for the sizes and what each store needs.
 
 ## 19. JSON output, exit codes and troubleshooting
 
@@ -4455,7 +4455,7 @@ Some commands add codes of their own, each named in its section:
 | `feed run` | `2` refused, `3` locked, `4` partial |
 | `bi runs wait` | `3` failed, `4` cancelled, `5` the `--timeout` passed; `bi runs submit` `2` on a large question without `--yes` |
 | `pack make` | `1` made but a check failed (the folder is still written) |
-| `play frtb --recipe`, `play simm --recipe` | `1` when the recipe does not reproduce to the cent |
+| `play regulatory-capital --recipe`, `play margin-model --recipe` | `1` when the recipe does not reproduce to the cent |
 
 ### Troubleshooting
 
@@ -4492,7 +4492,7 @@ The command line is the box beside the brand in the top bar. Press `/` anywhere 
 <MNEMONIC> <ID> <GO>
 ```
 
-- The **mnemonic** names a kind of entity: `TRD` is a trade, `NSET` a netting set, `ECON` an economy.
+- The **mnemonic** names a kind of entity: `TRD` is a trade, `grouping` a grouping, `ECON` an economy.
 - The **id** names one entity of that kind: `MX-20000001`.
 - `<GO>` means "press Enter".
 
@@ -4503,7 +4503,7 @@ TRD MX-20000001      an interest rate swap (MUREX)
 TRD 1000001          a commodity swap (ENDUR)
 TRD CLY-3000025      an FX option (CALYPSO)
 TRD CLY-3000157      a government bond (CALYPSO)
-NSET NS-SUMMIT-NY    a netting set
+Grouping NS-SUMMIT-NY    a grouping
 CRV CRV-USD-OIS      the USD SOFR discount curve
 CPTY CP-NORTHBRIDGE  a counterparty
 ECON ECON-USA        an economy (world-economy)
@@ -4542,84 +4542,84 @@ Mnemonics come from the packs that are switched on. Every command, with what it 
 | `TRD` | trade | `TRD MX-20000001` |
 | `CPTY` | counterparty | `CPTY CP-NORTHBRIDGE` |
 | `BOOK` | book | `BOOK BOOK-RATES-1` |
-| `NSET` | netting set | `NSET NS-SUMMIT-NY` |
+| `grouping` | grouping | `grouping NS-SUMMIT-NY` |
 | `LIM` | credit limit | `LIM LIM-SUMMIT` |
 | `CRV` | interest rate curve | `CRV CRV-USD-OIS` |
 | `FXV` | FX volatility surface | `FXV FXV-EURUSD` |
-| `VAR` | VaR / expected shortfall | `VAR VAR-RATES` |
+| `VAR` | Risk measure / tail measure | `VAR VAR-RATES` |
 | `TVAL` | trade valuation (MTM, P&L, DV01) | `TVAL TVAL-MX-20000001` |
 | `ECON` | economy | `ECON ECON-USA` |
 
-**VaR in another currency.** The VaR explorer (`VAR BANK`, `VAR DESK DESK-RATES`) has a **Reporting currency** select at the
+**risk measure in another currency.** The risk measure explorer (`VAR BANK`, `VAR DESK DESK-RATES`) has a **Reporting currency** select at the
 right end of its status line: the configured currencies (USD, EUR, CAD, JPY, GBP by default) and **More…** for any other currency with
-scenario FX on the date. Every figure of the page follows it (the tiles say `VaR 99% · 1 day · EUR`), the choice stays while you work in
+scenario FX on the date. Every figure of the page follows it (the tiles say `risk-measure 99% · 1 day · EUR`), the choice stays while you work in
 that browser tab, and it goes into the page's link (`&ccy=EUR`), so a link you send opens in the same currency. Type it too: any VAR
 command ends with `IN <currency>`, `VAR DESK DESK-RATES IN EUR <GO>`. The tab **In other currencies** (loaded when you open it) shows the
-scope's VaR and ES in each configured currency side by side, with each one's VaR in the page's currency at today's rate; click a row to
-move the page to it. A currency's VaR is never the USD VaR at a rate: the currency move on each scenario day is part of its risk
-([VAR_GUIDE.md section 15.11](../../modules/banking/guides/VAR_GUIDE.md#1511-reporting-currencies-built-ahead-per-trade-currency-totals-and-the-picker)).
+scope's risk measure and ES in each configured currency side by side, with each one's risk measure in the page's currency at today's rate; click a row to
+move the page to it. A currency's risk measure is never the USD risk measure at a rate: the currency move on each scenario day is part of its risk
+(VAR_GUIDE.md section 15.11).
 
-**10-day VaR and another confidence.** Beside **Reporting currency** the VaR explorer has **Horizon** (*1-day*, *10-day (√10)*,
+**10-day risk measure and another confidence.** Beside **Reporting currency** the risk measure explorer has **Horizon** (*1-day*, *10-day (√10)*,
 *10-day (sum)*), **Confidence** (95%, 97.5%, 99%, 99.5%: the configured list, 99% the default) and **ES** (its own, 97.5% by default).
 *10-day (√10)* is the 1-day figures × √10; *10-day (sum)* adds 10 consecutive scenario days of the scope's own P&L (509 days give 500
 overlapping windows). Every panel follows the choice, the strip under the tiles says the horizon, the method and the confidences, the
-link keeps it (`&h=10d&m=sum&q=0.95`), and the next VaR page you open remembers it. **Limit use** shows only at the limit's own horizon
+link keeps it (`&h=10d&m=sum&q=0.95`), and the next risk measure page you open remembers it. **Limit use** shows only at the limit's own horizon
 and confidence (1-day 99%), otherwise the tile says *limit is for 1-day 99%: not comparable*; **backtest exceptions** only at 1 day.
 Type it too: `VAR BANK 10D`, `VAR BANK 10D SUM`, `VAR BANK 10D SQRT`, `VAR BANK 95`, `VAR BANK 10D SUM 97.5`, `VAR BANK ES 95`; the
-type-ahead offers them once a scope is typed. Official end-of-day records stay 1-day at 99% ([VAR_GUIDE.md section 18.6](../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)).
-**Stressed VaR.** The **Scenarios** picker beside Horizon chooses *Normal* or *Stressed*: stressed VaR is today's positions revalued
+type-ahead offers them once a scope is typed. Official end-of-day records stay 1-day at 99% (VAR_GUIDE.md section 18.6).
+**Stressed risk-measure.** The **Scenarios** picker beside Horizon chooses *Normal* or *Stressed*: stressed risk measure is today's positions revalued
 under the market moves of a 12-month stress period (in the demo, a synthetic 2008-07-01 to 2009-06-30, said on the page), in USD. Every
-panel follows; the third tile shows the 12-week average of the node's official stressed VaR; limit use and backtest exceptions are not
-shown for it. Horizon and Confidence work the same. The link keeps it (`&set=stressed`); type `VAR BANK SVAR` or `VAR BANK SVAR 10D SUM`.
-A date without a stress set says so ([VAR_GUIDE.md section 18.8](../../modules/banking/guides/VAR_GUIDE.md#188-stressed-var)).
-**The scenario matrix.** `SMAT <trade, position or VaR scope> [N] <GO>` (`SMAT DESK RATES 20`, `SMAT POS <position>`,
-`SMAT TRD <trade> 30`) shows one trade, position or node across its last N business dates (20 by default, at most 60): the scenarios
-down, by historical day, the dates across, each cell its scenario P&L. Each date's VaR scenario and ES tail are outlined and marked **V**
-and **E**; the foot of the table keeps each date's VaR (with its rank), ES and base PV. Switch to **PV** (base PV plus the P&L) or
+panel follows; the third tile shows the 12-week average of the node's official stressed risk measure; limit use and backtest exceptions are not
+shown for it. Horizon and Confidence work the same. The link keeps it (`&set=stressed`); type `VAR BANK stressed-risk-measure` or `VAR BANK stressed-risk-measure 10D SUM`.
+A date without a stress set says so (VAR_GUIDE.md section 18.8).
+**The scenario matrix.** `matrix <trade, position or risk-measure scope> [N] <GO>` (`matrix DESK RATES 20`, `matrix POS <position>`,
+`matrix TRD <trade> 30`) shows one trade, position or node across its last N business dates (20 by default, at most 60): the scenarios
+down, by historical day, the dates across, each cell its scenario P&L. Each date's risk measure scenario and ES tail are outlined and marked **V**
+and **E**; the foot of the table keeps each date's risk measure (with its rank), ES and base PV. Switch to **PV** (base PV plus the P&L) or
 **Change vs day before**, show **Only tail scenarios**, sort by the worst on any date, or, for a position, see it **By trade**. The chart
 beside the matrix has two views: **Scenarios** (the default) charts the selected date's column, every scenario day in the order of its
 date, in the values shown (scenario P&L, scenario PV or the change), with the tail marked and the selected scenario larger (click a point
 to select that scenario in the matrix); **Across dates** charts the selected row across the business dates (it needs two or more dates
-open: with one it shows the value and says so). The reference line follows the values: **−VaR** for the P&L, **PV at VaR** (base PV less
-VaR) and the base PV for the PV, none for the change; the legend names what is drawn. **Line · Dots · Area · Bars** switches the chart
-type for both views (your choice is remembered in this browser); points beyond VaR or in the tail are diamonds, never colour alone. The matrix and the chart fill the window's height, and follow it when the window is resized. The
+open: with one it shows the value and says so). The reference line follows the values: **−risk measure** for the P&L, **PV at risk measure** (base PV less
+Risk measure) and the base PV for the PV, none for the change; the legend names what is drawn. **Line · Dots · Area · Bars** switches the chart
+type for both views (your choice is remembered in this browser); points beyond risk measure or in the tail are diamonds, never colour alone. The matrix and the chart fill the window's height, and follow it when the window is resized. The
 details give the cell's rank that day, its PV, the FX used, its days in the tail and where the
 numbers came from (open in memory, read from the lake by id, the official capture, or the engine), linked to the record. A date with no
 values says why in its column header (`DRS-5203`, refused) and never shows zeros. **Export CSV · Arrow** downloads the whole matrix. A
-**Scenario matrix** link opens it from a trade, a position, a P&L vector (`PNLV`), a scenario PV (`SPV`) and the VaR page; on a phone it
-is the selected scenario's line and its tail count. It is part of Drishti Risk and Drishti Trading
-([VAR_GUIDE.md section 3.9](../../modules/banking/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat); [the VaR tutorial, step 16](../../modules/banking/guides/VAR_GUIDE.md#step-16--the-scenario-matrix-scenarios-across-the-days)).
+**Scenario matrix** link opens it from a trade, a position, a P&L vector (`PNLV`), a scenario PV (`SPV`) and the risk measure page; on a phone it
+is the selected scenario's line and its tail count. It is part of the domain application and Drishti Trading
+(VAR_GUIDE.md section 3.9; the risk measure tutorial, step 16).
 
-**The VaR Playground.** `PLAY VAR <scope> <GO>` (`PLAY VAR DESK RATES`, `PLAY VAR BANK 10D SUM`, `PLAY VAR POS-10442 T-1001` for a few
-positions or trades), or **Playground** on the VaR page, works the scope's VaR out cell by cell: a spreadsheet-like grid of each
+**The risk measure Playground.** `PLAY VAR <scope> <GO>` (`PLAY VAR DESK RATES`, `PLAY VAR BANK 10D SUM`, `PLAY VAR POS-10442 T-1001` for a few
+positions or trades), or **Playground** on the risk measure page, works the scope's risk measure out cell by cell: a spreadsheet-like grid of each
 position's scenario P&L (positions across, the 509 scenarios down, Portfolio, Rank and the **V** and **E** marks at the right, each
 position's standalone, component and incremental figures below), a formula bar with the selected cell's formula as the workbook writes
 it, and a tall explanation that walks through the selected cell's calculation with the real numbers. Click a cell or use the arrow keys.
-At most 500 positions are shown; a larger scope keeps the 500 largest by |component VaR| and combines the rest in one **Rest of scope**
-column, so its VaR is still the VaR page's. **Export to Excel** downloads the same calculation as a workbook of real formulas (100, 500,
+At most 500 positions are shown; a larger scope keeps the 500 largest by |component risk measure| and combines the rest in one **Rest of scope**
+column, so its risk measure is still the risk measure page's. **Export to Excel** downloads the same calculation as a workbook of real formulas (100, 500,
 1,000, 10,000 or All positions, each choice's size, recalculation time and applications stated first) whose **ALL CHECKS PASS** band
-says it equals the engine to the cent. On a phone: the headline and the explanation. Part of Drishti Risk and Drishti Trading
-([VAR_GUIDE.md section 3.10](../../modules/banking/guides/VAR_GUIDE.md#310-the-var-playground-play-var); [the VaR tutorial, step 18](../../modules/banking/guides/VAR_GUIDE.md#step-18--work-the-var-out-by-hand-the-var-playground)).
+says it equals the engine to the cent. On a phone: the headline and the explanation. Part of the domain application and Drishti Trading
+(VAR_GUIDE.md section 3.10; the risk measure tutorial, step 18).
 
-**The VaR page's layout.** The hierarchy tree is on the left (click **▸** to open a node, its name to see its VaR); the toolbar above
+**The risk measure page's layout.** The hierarchy tree is on the left (click **▸** to open a node, its name to see its risk measure); the toolbar above
 the figures has two searchable drop-downs, **System baskets** (key **B**: the bank's own, kept in Drishti) and **My baskets** (key **M**: the
 baskets you saved and those shared with you), where you type to search by name or description, move with ↑ ↓ and open with Enter;
-**Explain ›** (key **E**) opens the Explain drawer of the scope's VaR ([Explain: one for every number](USER_GUIDE.md#explain-one-for-every-number);
-[VAR_GUIDE.md section 3.2](../../modules/banking/guides/VAR_GUIDE.md#32-the-screen)).
+**Explain ›** (key **E**) opens the Explain drawer of the scope's risk measure ([Explain: one for every number](USER_GUIDE.md#explain-one-for-every-number);
+VAR_GUIDE.md section 3.2).
 
-**Construct your basket.** On the VaR page, **+ New basket** in the toolbar (or `Alt+B`) opens the basket's sheet across its top, one
-sheet like Excel: the VaR of any mix of trades, positions, system baskets, books, desks, limit letters and counterparties, a column per kind
+**Construct your basket.** On the risk measure page, **+ New basket** in the toolbar (or `Alt+B`) opens the basket's sheet across its top, one
+sheet like Excel: the risk measure of any mix of trades, positions, system baskets, books, desks, limit letters and counterparties, a column per kind
 and the Op column (+ adds, − takes away). Type in a cell, pick a hint (it lands in its kind's column), use **+ basket** on any row, or
 paste whole columns from Excel; **Start from the whole bank** makes the basket the bank and the rows refine it. The server checks every
-cell (a red cell says why it is not found) and computes the basket's VaR, ES, sum of the parts and diversification under the sheet; then
-a pre-deal what-if, **Save basket and open VaR** and **Download as .xlsx**. It is on the VaR page only; what it holds stays in your
-browser, so it is there when you come back ([VAR_GUIDE.md section 3.5](../../modules/banking/guides/VAR_GUIDE.md#35-construct-your-basket)).
+cell (a red cell says why it is not found) and computes the basket's risk measure, ES, sum of the parts and diversification under the sheet; then
+a pre-trade what-if, **Save basket and open risk measure** and **Download as .xlsx**. It is on the risk measure page only; what it holds stays in your
+browser, so it is there when you come back (VAR_GUIDE.md section 3.5).
 
-**Editing your baskets.** In the toolbar's *My baskets* drop-down (key **M**; *System baskets*, key **B**, lists the bank's own: whoever holds `var:system-baskets` changes those under the sheet, [VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)) each basket of yours has **Edit**: it opens in the sheet and **Save as version *n***
+**Editing your baskets.** In the toolbar's *My baskets* drop-down (key **M**; *System baskets*, key **B**, lists the bank's own: whoever holds `var:system-baskets` changes those under the sheet, VAR_GUIDE.md section 5.7) each basket of yours has **Edit**: it opens in the sheet and **Save as version *n***
 keeps its name as a new version. A portfolio (the bank's) and a basket shared with you have **Edit a copy**: it opens as your own basket,
 to save under your own name. An administrator may edit anyone's basket; you get a notice in your inbox saying who.
 
-**Deleting your ad-hoc scopes.** The baskets you saved are listed in *My baskets* on the VaR page. Open it and point at one (or
+**Deleting your ad-hoc scopes.** The baskets you saved are listed in *My baskets* on the risk measure page. Open it and point at one (or
 Tab to it) and press **Delete**: a dialog names the basket and whom you shared it with (they lose it too) and asks first; **Keep it** or
 **Esc** keeps it. The list refreshes at once; a view of the basket that was open says it was deleted. Captures you took of it are kept and
 still open, saying the basket no longer exists. You can delete only your own; an administrator may delete anyone's (you get a notice in
@@ -4628,37 +4628,37 @@ your inbox saying who and why). On the command line: `drishti.py var basket-dele
 **Many positions in one scope.** The **Contributions** tab lists at most `drishti.var.max-parts` rows (5,000): when a scope has more
 positions or trades, it lists the largest by gross size and says so above the table, for example *5,000 of 18,567 positions shown (the
 largest by gross size); totals are over all 18,567*. The **Total** row, the sum of standalone VaRs and the diversification are always
-over every position ([VAR_GUIDE.md section 27a](../../modules/banking/guides/VAR_GUIDE.md#27a-how-scopes-parts-and-totals-are-computed-and-why-it-scales)).
+over every position (VAR_GUIDE.md section 27a).
 
-**One year or two; 99% or 95%.** The page's labels say the confidence the figures are at (*VaR 95% · 1 day* when the
+**One year or two; 99% or 95%.** The page's labels say the confidence the figures are at (*risk measure 95% · 1 day* when the
 server is set to 95%), and Explain's *Inputs & lineage* says the scenario window (*newest 250 of 509 scenarios*);
 `drishti.py var show BANK --window 250 --confidence 0.95` compares on the command line, never official.
 
-**The top of the tree.** The VaR tree's top node shows the hierarchy data's name (*Drishti Bank* in the demo); an administrator
-can set any name with `drishti.module.banking.var.root-name` (or one per hierarchy with `drishti.var.root-names`), and the page, the command line and new
+**The top of the tree.** The risk measure tree's top node shows the hierarchy data's name (*Drishti Bank* in the demo); an administrator
+can set any name with `drishti.module.<domain>.var.root-name` (or one per hierarchy with `drishti.var.root-names`), and the page, the command line and new
 captures follow it ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
 
 **Hierarchies and limit letters.** The select above the tree lists the date's hierarchies by name: *Management*, *Legal
-entities* and, in the demo, *Limit letters*: the letter of authority each trade's VaR limit is granted under, then its desks. A letter
-may hold part of a book: its VaR is exactly that of its own trades. Choose one and the tree, the breadcrumbs and the contributions
+entities* and, in the demo, *Limit letters*: the letter of authority each trade's risk measure limit is granted under, then its desks. A letter
+may hold part of a book: its risk measure is exactly that of its own trades. Choose one and the tree, the breadcrumbs and the contributions
 follow it, and the link keeps it (`&hierarchy=LL`); a letter's limit bar reads its own limit (blank when it has none). Type a letter in
 the scope box (`LL:LL-0003`, `LL:LL-0003/DESK-RATES`) or search for it. Which hierarchies exist, and from which columns, is set by an
-administrator ([VAR_GUIDE.md section 15.14](../../modules/banking/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns)).
+administrator (VAR_GUIDE.md section 15.14).
 
 **Any form, any grain.** Explain's *Inputs & lineage* says, per source system, whether its figures came as scenario PVs or P&L
-vectors, per trade or per position. A position its system sends whole answers `POS:<id>`; its trades have no VaR of their own on that
+vectors, per trade or per position. A position its system sends whole answers `POS:<id>`; its trades have no risk measure of their own on that
 date (the trade page says so and links the position).
 
-**Intraday.** When pricing systems re-send trades during the day (amended, new or cancelled), the VaR page applies them as they
+**Intraday.** When pricing systems re-send trades during the day (amended, new or cancelled), the risk measure page applies them as they
 land and shows an **intraday** badge in its status line (*intraday · 5 trades · 2026-09-30 11:00*): its figures are the morning run with
 those trades updated; point at the badge for the batches. The official end-of-day records stay the morning run's. `drishti.py var
 intraday` lists what each date holds; the updates may come as files or from a Kafka topic (the `pv-updates` connector, off by default:
-an administrator's **Apply now** on its Admin page applies the waiting window at once) ([VAR_GUIDE.md section 8.4](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
+an administrator's **Apply now** on its Admin page applies the waiting window at once) (VAR_GUIDE.md section 8.4).
 
 **Trade currency.** Every trade page's strip says **Trade currency**: the currency the trade's PVs come in (`EUR · as priced`) when the
-VaR engine holds it as scenario PVs, else the trade's own currency (`USD · as booked`). Its **Risk** group adds where it comes from and
+Risk measure engine holds it as scenario PVs, else the trade's own currency (`USD · as booked`). Its **Risk** group adds where it comes from and
 the trade's **Base PV** in it. (The strip holds eight figures: the source system moved from the strip to the deal ticket, F2 DES.) The
-VaR explorer's contributions and worst scenarios, a position's trades and the trade tables of the counterparty, portfolio, legal
+Risk measure explorer's contributions and worst scenarios, a position's trades and the trade tables of the counterparty, portfolio, legal
 entity and index pages list it too.
 
 ### 20.2 Reserved words
@@ -4668,9 +4668,9 @@ their name. They work in any case, and each has type-ahead.
 
 | Type | You get | More |
 |---|---|---|
-| `WHAT <GO>` | Knowledge, the home of the [Knowledge pages](#203-knowledge-what-the-words-mean): what the words of your data mean and how the data connects | `WHAT PFE <GO>`, `WHAT netting set <GO>`, `WHAT value at risk <GO>` open the term's glossary entry (its long name or a synonym works too, any case); other words (`WHAT collateral posted <GO>`) search the Knowledge pages. The type-ahead lists the terms as you type |
+| `WHAT <GO>` | Knowledge, the home of the [Knowledge pages](#203-knowledge-what-the-words-mean): what the words of your data mean and how the data connects | `WHAT exposure-profile <GO>`, `WHAT grouping <GO>`, `WHAT risk-measure <GO>` open the term's glossary entry (its long name or a synonym works too, any case); other words (`WHAT collateral posted <GO>`) search the Knowledge pages. The type-ahead lists the terms as you type |
 | `FUNC <GO>` | Functions, `/func`: every command you can use, by pack, with what it does and an example ([ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)) | `FUNC exposure <GO>` opens it filtered (every word must appear in a command's code, title, description or its pack); `FUNC trading` lists one pack's commands. Click a command to open it with its example, a pack to open its search form |
-| `DATAMAP <GO>` | the [data map](#205-the-data-map), `/datamap`: every kind of data your packs hold, how much of it there is, and how the kinds join | `DATAMAP trade <GO>` opens it on one kind (its name, mnemonic or label: `DATAMAP CPTY`), `DATAMAP organisation` or `DATAMAP counterparty-risk` on one domain; other words fill its Find box |
+| `DATAMAP <GO>` | the [data map](#205-the-data-map), `/datamap`: every kind of data your packs hold, how much of it there is, and how the kinds join | `DATAMAP trade <GO>` opens it on one kind (its name, mnemonic or label: `DATAMAP CPTY`), `DATAMAP organisation` or `DATAMAP counterparties-pack` on one domain; other words fill its Find box |
 | `EXPORT <GO>` | the [Export data](#206-export-data), `/data`: every dataset you may open, its format and the dates it holds; download a day as `.jsonl.gz` | `EXPORT trade-valuation 2026-09-30 <GO>` opens it on a dataset (its kind or its command: `EXPORT TVAL`) and a date; other words fill its Filter box |
 | `FORM <GO>` | the forms home, `/forms` | `FORM trading <GO>` opens the trading pack's search form, `FORM trading trade <GO>` its form for trades ([Search with a form](USER_GUIDE.md#search-with-a-form-form-pack)) |
 | `BI <GO>` | the Build home, `/build` (`/bi` opens it too; only with the `bi` power; otherwise the terminal says what is missing) | `BI WORKSPACE`, `BI CATALOGUE`, `BI SETTINGS`, `BI <report-or-board>` ([README.md](bi/README.md)) |
@@ -4683,30 +4683,30 @@ that is not a command but reads as words (`live trades over 5m`) is offered as a
 ### 20.3 Knowledge: what the words mean
 
 *See what your data hasn't told you yet.* The **Knowledge** section at the top of the help centre has one page per domain:
-[Market risk](../knowledge/risk.md#1-market-risk), [Counterparty credit risk](../knowledge/risk.md#2-counterparty-credit-risk),
-[Trades and products](../knowledge/risk.md#3-trades-and-products), [Entities and ownership](../knowledge/data.md#2-entities-and-ownership),
+Market risk, Counterparty credit risk,
+Trades and products, [Entities and ownership](../knowledge/data.md#2-entities-and-ownership),
 [Market data](../knowledge/data.md#1-market-data), [Data and contracts](../knowledge/data.md#3-data-and-contracts),
 [Economies](../knowledge/world.md#2-economies) and [Companies, funds and ETFs](../knowledge/world.md#1-companies-funds-and-etfs). Each says what the domain is in plain words, gives a glossary with the command that shows each
 term, draws how the kinds connect (with their id conventions), works an example through on the demo data, lists ready-made questions to
-ask your data, and clears up the common confusions (VaR against ES, why PFE does not add up, why posted collateral raises exposure).
+ask your data, and clears up the common confusions (risk measure against ES, why exposure profile does not add up, why posted collateral raises exposure).
 The [Knowledge home](../knowledge/README.md) lists every term A to Z.
 
 Reach it three ways: `WHAT <GO>` (or `WHAT <term> <GO>` for one entry), **Create → Learn → Knowledge** or **Help → Knowledge**, and
-the **What does this mean?** link on a data page: the VaR explorer, `VRES` and `DESK` open Market risk; `CPTY`, `NSET`, `CSA` and the
+the **What does this mean?** link on a data page: the risk measure explorer, `MEASURE` and `DESK` open Market risk; `CPTY`, `grouping`, `CSA` and the
 exposure explorer open Counterparty credit risk. F1 and **?** open the page's help.
 
-### 20.4 The pre-deal check
+### 20.4 The pre-trade check
 
-*Does this new trade fit the counterparty's credit limit?* **Counterparties → Pre-deal check** (`PREDEAL <GO>`, or **Pre-deal check ›**
-in the exposure explorer at a counterparty or a netting set) asks the server. On the right, the trade: the counterparty, the netting set
+*Does this new trade fit the counterparty's credit limit?* **Counterparties → pre-trade check** (`pre-trade <GO>`, or **pre-trade check ›**
+in the exposure explorer at a counterparty or a grouping) asks the server. On the right, the trade: the counterparty, the grouping
 it goes into, a booked trade to copy (the exact method) or the trade described by asset class and maturity (a proxy, which only
 refers), the notional (`250m`, `1.5bn`) and the side; **Check**. The answer: **approve**, **refer** or **decline** with the reason; the
 limit and each tenor bucket **within**, **near the limit** (from 80% of it, a setting) or **over the limit**, with the numbers before and
-with the trade, the increment and the headroom; EPE and EAD before and after; the profile with the trade over the profile before against
-the limit, the incremental PFE per tenor, and the table by tenor. **Explain ›** (or **E**, or a tile) shows how each number was made.
-Typed with its words the check is made at once: `PREDEAL CP-ALDERSHOT LIKE MX-30001587 250M <GO>`; the same on the command line:
-`drishti.py exposure predeal "PREDEAL CP-ALDERSHOT LIKE MX-30001587 250M"`. Every check is audited. On a phone the verdict comes first.
-Details: [EXPOSURE_GUIDE.md section 7](../../modules/banking/guides/EXPOSURE_GUIDE.md#7-pre-deal-what-if) and [section 18.9](../../modules/banking/guides/EXPOSURE_GUIDE.md#189-the-pre-deal-check).
+with the trade, the increment and the headroom; exposure profile and EAD before and after; the profile with the trade over the profile before against
+the limit, the incremental exposure profile per tenor, and the table by tenor. **Explain ›** (or **E**, or a tile) shows how each number was made.
+Typed with its words the check is made at once: `pre-trade CP-ALDERSHOT LIKE MX-30001587 250M <GO>`; the same on the command line:
+`drishti.py exposure pre-trade "pre-trade CP-ALDERSHOT LIKE MX-30001587 250M"`. Every check is audited. On a phone the verdict comes first.
+Details: EXPOSURE_GUIDE.md section 7 and section 18.9.
 
 ### 20.5 The data map
 
@@ -4714,7 +4714,7 @@ Details: [EXPOSURE_GUIDE.md section 7](../../modules/banking/guides/EXPOSURE_GUI
 date, and how the kinds join. Nothing on it is drawn by hand; it is inferred each time from what is loaded:
 
 - **Domains and kinds** come from the packs switched on for you: each pack's kinds, titled by their data contracts
-  (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`). A kind whose contract says `class: computed` (VaR and ES, EE and PFE, the
+  (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`). A kind whose contract says `class: computed` (risk measure and ES, EE and exposure profile, the
   what-ifs) is drawn as a **diamond** (a stored kind is a square): it is computed on demand and never stored, so it has no count.
 - **Joins** are what the contracts declare: their `links:`, their fields' `link:` and the fields a pack's `graph.fields` names (the
   trade's `COUNTERPARTY` → counterparty, `PORTFOLIO` → book, `TRADER_ID` → trader; the P&L vector's and the exposure paths' `TRADE_ID`
@@ -4795,7 +4795,7 @@ The command line suggests as you type, in a dropdown, like the Bloomberg termina
 | `T` | mnemonics that start with T (`TFLOW` Trade flow, `TRD` Trade, `TRDR` Trader, `TRIAL` Clinical trial), then recent entities |
 | `TRD ` (with a space) | trades: `MX-20000001`, `MX-20000002`, … |
 | `TRD MX-2000010` | trades whose id starts that way: `MX-20000100`, `MX-20000101`, … |
-| `NSET SUMMIT` | netting sets whose id or title contains it: `NS-SUMMIT-LDN`, `NS-SUMMIT-NY` |
+| `grouping SUMMIT` | groupings whose id or title contains it: `NS-SUMMIT-LDN`, `NS-SUMMIT-NY` |
 | `XYZ Q` | `No matches for "XYZ Q"` |
 | `B`, `BI` (with the `bi` power) | the `BI` keyword, then `BI ` lists *Catalogue*, *My workspace* and the published reports whose id or title match |
 | `FORM `, then `FORM tra` | the packs you may open that have a form, then (after a space) their kinds: `FORM trading trade` |
@@ -4862,7 +4862,7 @@ The number of suggestions is a server setting (`drishti.commands.suggest-limit`,
 | `DRS-4004 limit must be a whole number from 1 to 1000, not '0'` | `limit` outside its range | A number from 1 to 1000 |
 | `DRS-5002 <you> may not open trade-valuation entities` | Your roles, or the packs you have switched on, do not include that kind | Switch the pack on in the box menu; otherwise ask an administrator |
 | `DRS-4023 the command TRD (trade) is not part of the edition 'world'`, and under it *You are inside the Drishti World lens, which does not include trades: leave the lens (Views → Leave) or choose an entity it shows* | You opened an entity (a link, a bookmark, a shared view) whose kind the lens you are inside leaves out. The id is right: the lens hides it, for you only | **Views → Leave Drishti World** shows everything your roles open again; or open something the lens shows. On a server that runs an edition (not a lens) the line says so, and an administrator can add the command |
-| A page that says **FRTB is not active on this server**, *Off since 2026-10-24* | An administrator turned the command off for everyone (on Functions, `FUNC`, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)). It is not active anywhere: typed, by its page, in search and type-ahead (it is not suggested), in exports and AI; a link to it on another page is struck through and says *not active*, and a panel that reads it says *not active (turned off by an administrator)* | Ask an administrator if you need it; an open page follows when it is turned on again |
+| A page that says **regulatory capital is not active on this server**, *Off since 2026-10-24* | An administrator turned the command off for everyone (on Functions, `FUNC`, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)). It is not active anywhere: typed, by its page, in search and type-ahead (it is not suggested), in exports and AI; a link to it on another page is struck through and says *not active*, and a panel that reads it says *not active (turned off by an administrator)* | Ask an administrator if you need it; an open page follows when it is turned on again |
 
 ### 20.10 A pack at a glance
 
@@ -4870,7 +4870,7 @@ Type a pack's code alone, for example `MKT <GO>`, to see what the market-data pa
 (`CRV`, `FXV`, `IRV`, …), how many there are, an example you can open, and the fields its pick list shows. Click a
 mnemonic to list that kind. Below the kinds, **What the pack holds** gives the pack README's summary, its data sources (with
 any internal-only flag) and, folded, its *Data structures*: each kind's id rule, fields with an example and a description, and
-nested structures by path, for the kinds you may open only. Every pack has a code (`CORE`, `MKT`, `TRDS`, `CCR`, `MRSK`, `WRLD`,
+nested structures by path, for the kinds you may open only. Every pack has a code (`CORE`, `MKT`, `TRDS`, `counterparty-exposure`, `MRSK`, `WRLD`,
 `NWMK`, … see [BUILD_GUIDE.md](BUILD_GUIDE.md#316-pack-codes)); the pack's name (`market-data`) works too.
 
 ## 14. Running the tools from PyCharm (and the Java `sutra` from IntelliJ)

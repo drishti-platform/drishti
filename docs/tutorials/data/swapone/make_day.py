@@ -12,8 +12,8 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The mocked SwapOne day for the source system tutorial (docs/guides/BUILD_GUIDE.md): a day of the committed mocked SwapOne data
-(data/testdata/trades/swapone/, made by tools/samplegen/src_swapone.py: invented names and numbers, SwapOne's own snake_case fields) as
+"""The mocked trading system day for the source system tutorial (docs/guides/BUILD_GUIDE.md): a day of the committed mocked trading system data
+(data/testdata/trades/swapone/, made by tools/samplegen/src_swapone.py: invented names and numbers, trading system's own snake_case fields) as
 the file a booking system would send, named for the inbox rule of the module the tutorial makes (swapone-<date>.jsonl.gz), without the
 SOURCE_SYSTEM column (the module's connector stamps it); --ready also writes the .ready file holding the SHA-256.
 
@@ -35,7 +35,7 @@ def make(out: Path, day: str) -> tuple[Path, int, str]:
     """Writes swapone-<day>.jsonl.gz into `out`; returns it, its rows and its SHA-256."""
     src = SOURCE / f"trade_swapone.{day}.jsonl.gz"
     if not src.exists():
-        raise SystemExit(f"no mocked SwapOne day {day}: the days are " + ", ".join(p.name.split(".")[1] for p in sorted(SOURCE.glob("*.jsonl.gz"))))
+        raise SystemExit(f"no mocked trading system day {day}: the days are " + ", ".join(p.name.split(".")[1] for p in sorted(SOURCE.glob("*.jsonl.gz"))))
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     with gzip.open(src, "rt", encoding="utf-8") as f:

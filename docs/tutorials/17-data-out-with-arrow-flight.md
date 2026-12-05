@@ -13,13 +13,13 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
-# Tutorial 17 · Data out: from a token to a pandas DataFrame of a desk's VaR scenario P&L
+# Tutorial 17 · Data out: from a token to a pandas DataFrame of a desk's risk measure scenario P&L
 
-In this tutorial you turn Arrow Flight on, make a token that may read data, read a desk's VaR scenario P&L into pandas, read the same
+In this tutorial you turn Arrow Flight on, make a token that may read data, read a desk's risk measure scenario P&L into pandas, read the same
 from Java and from a JDBC tool, follow a live intraday stream, and see your reads on Admin → Data out. Each step shows the UI, the command
 line and the code. The guide is [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md); every request is in [../guides/INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md).
 
-The outputs below are real: a server on the VaR test data of 2026-09-30, a test PKI, and a reader of their own (`ravi`). That server's
+The outputs below are real: a server on the risk measure test data of 2026-09-30, a test PKI, and a reader of their own (`ravi`). That server's
 Flight port was 18825 (`DRISHTI_FLIGHT_PORT`); the shipped port is 18815, as in the commands.
 
 ## Time to complete
@@ -28,7 +28,7 @@ About 20 minutes.
 
 ## Before you start
 
-- The server and console running on the demo lake ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), VaR on (the default).
+- The server and console running on the demo lake ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)), risk measure on (the default).
 - Python 3.13 with `pyarrow` and `pandas`; for step 5 a JDK 17 or newer; for step 6 DBeaver.
 - The server's certificate and its CA as PEM files (a test PKI is fine on your own machine).
 
@@ -36,7 +36,7 @@ About 20 minutes.
 
 - how Arrow Flight is turned on (the engine file, Admin → Engines) and where Admin → Data out shows it;
 - how a token with the `data:read` scope is made, and that Flight reads as the person the token belongs to;
-- how a desk's VaR scenario P&L and its positions' vectors arrive in pandas, Java and a JDBC tool, with the VaR checked by hand;
+- how a desk's risk measure scenario P&L and its positions' vectors arrive in pandas, Java and a JDBC tool, with the risk measure checked by hand;
 - how a live stream follows intraday batches and resumes where it stopped;
 - what administrators see of every read, and how a stream is stopped.
 
@@ -51,7 +51,7 @@ About 20 minutes.
 The row first says *restart needed* (the port opens at start). After the restart the server's log says:
 
 ```text
-c.a.d.server.engines.EngineRegistry      : engines: 9 running here (var, exposure, sensitivities, frtb-sa, simm, pivot, mr-cube, flight, openblas); not running: dataload off, memory-lake off
+c.a.d.server.engines.EngineRegistry      : engines: 9 running here (var, exposure, sensitivities, regulatory capital-sa, margin model, pivot, cube, flight, openblas); not running: dataload off, memory-lake off
 com.ash.drishti.flight.FlightService     : Arrow Flight on 0.0.0.0:18825 (TLS), Arrow memory cap 4294967296 bytes
 ```
 
@@ -97,16 +97,16 @@ f.catalogue()[:5]
 
 **You should see** `whoami()` name you and the token's scopes, and the catalogue's first entries: the kinds, models and measures you may read.
 
-## Step 4 · A desk's VaR scenario P&L in pandas
+## Step 4 · A desk's risk measure scenario P&L in pandas
 
 ```python
 tbl = f.measure("var.scenarios", "DESK:DESK-RATES")      # an Arrow table
-tbl.schema.metadata                                       # scope, date, VaR, ES (the Arrow schema's; pandas does not keep it)
+tbl.schema.metadata                                       # scope, date, risk measure, ES (the Arrow schema's; pandas does not keep it)
 pnl = tbl.to_pandas()
 pnl.sort_values("PNL").head(6)                            # the worst scenarios
 ```
 
-Check by hand: the 6th worst of the 509 scenarios is the 99% VaR shown on the VaR screen for the same desk and date.
+Check by hand: the 6th worst of the 509 scenarios is the 99% risk measure shown on the risk measure screen for the same desk and date.
 
 ```text
 {'drishti.scope': 'DESK:DESK-RATES', 'drishti.var': '7.463368E7', 'drishti.es': '7.5377415E7', 'drishti.measure': 'var.scenarios', 'drishti.date': '2026-09-30', 'drishti.currency': 'USD', 'drishti.intraday': '0'}
@@ -138,8 +138,8 @@ abs(summed - pnl.PNL.to_numpy()).max()
 0.0
 ```
 
-**You should see** 509 rows, one per scenario; the 6th worst (−74,633,680, the scenario of 2025-12-24) equals the desk's 99% VaR on the
-VaR screen and `drishti.var` in the metadata, and the 1,358 positions' vectors summed equal the desk's vector exactly.
+**You should see** 509 rows, one per scenario; the 6th worst (−74,633,680, the scenario of 2025-12-24) equals the desk's 99% risk measure on the
+Risk measure screen and `drishti.var` in the metadata, and the 1,358 positions' vectors summed equal the desk's vector exactly.
 
 ## Step 5 · The same in Java
 
@@ -210,7 +210,7 @@ for seq, batch in f.stream(req):
     print(seq, batch.num_rows)
 ```
 
-In another window apply an intraday batch (VaR → Intraday → Apply, `POST /api/v1/risk/var/intraday/streams/{name}/apply`, or, without a PV
+In another window apply an intraday batch (risk measure → Intraday → Apply, `POST /api/v1/risk/var/intraday/streams/{name}/apply`, or, without a PV
 topic, the stand-in pricing system `tools/pvgen/intraday.py --batches 1 --lake … --server …`): a new batch arrives with a higher sequence.
 Stop the loop, then `f.stream(req, resume=seq)`.
 
@@ -255,7 +255,7 @@ ended: DRS-5610: stopped by drishti-dev-admin on Admin → Data out. gRPC client
 
 ## What you learned
 
-Flight reads Drishti's data as the person a token belongs to, in Arrow, from the node that holds it; VaR's vectors are the engine's own
+Flight reads Drishti's data as the person a token belongs to, in Arrow, from the node that holds it; risk measure's vectors are the engine's own
 numbers, computed when asked; a stream resumes where it stopped; every read is limited, audited and visible to administrators.
 
 ## Next steps
@@ -263,4 +263,4 @@ numbers, computed when asked; a stream resumes where it stopped; every read is l
 - [INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md): turning Flight on, tokens and scopes, what can be read, the cluster, limits and troubleshooting.
 - [../guides/INTEGRATION_GUIDE.md](../guides/INTEGRATION_GUIDE.md): every ticket form, its schema, its errors and the scopes it needs.
 - The client pages: [Python](../guides/INTEGRATION_GUIDE.md#21471-python), [Java](../guides/INTEGRATION_GUIDE.md#21472-java), [JDBC](../guides/INTEGRATION_GUIDE.md#21473-jdbc-dbeaver-datagrip-any-jdbc-program) and [ODBC](../guides/INTEGRATION_GUIDE.md#21474-odbc-excel-power-bi-tableau).
-- The [client examples](../../examples/clients/README.md), notebooks and programs to start your own from (a pivot over trade legs, the VaR scenario and ES tail plotted, a join in DuckDB, the in-memory lake, Excel through Python).
+- The [client examples](../../examples/clients/README.md), notebooks and programs to start your own from (a pivot over trade legs, the risk measure scenario and ES tail plotted, a join in DuckDB, the in-memory lake, Excel through Python).

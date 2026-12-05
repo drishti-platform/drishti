@@ -15,7 +15,7 @@
 -->
 # Tutorial 2 · Look up anything
 
-Open any entity in seconds: type a mnemonic and an id, let the type-ahead finish it, follow links from one entity to the next, look at an earlier business day instead of the latest, and compare two days. The examples use the demo lakes' trades (three booking systems), counterparties and netting sets, and one country from a pack of real public data.
+Open any entity in seconds: type a mnemonic and an id, let the type-ahead finish it, follow links from one entity to the next, look at an earlier business day instead of the latest, and compare two days. The examples use the demo lakes' trades (three booking systems), counterparties and groupings, and one country from a pack of real public data.
 
 ## Time to complete
 
@@ -31,7 +31,7 @@ About 20 minutes.
 
 - the command line's grammar: mnemonics, ids, bare ids and names, pick lists;
 - what the type-ahead offers and how to use the keys;
-- how links and function keys take you from a trade to its counterparty's trades, the counterparty and its netting set;
+- how links and function keys take you from a trade to its counterparty's trades, the counterparty and its grouping;
 - the **Live** toggle against a past business date, and what the amber date box means;
 - **Compare**: every field that changed between two days, and one number over time.
 
@@ -42,7 +42,7 @@ Press `/` and type `T`.
 ![The command line offering the mnemonics that start with T, then recent entities](img/t02/01-mnemonics.jpg)
 
 You should see the mnemonics that start with T (`TOPIC` news topic, `TRD` trade, `TRDR` trader, `TVAL` trade valuation), each with its short name, then entities you opened
-lately. A mnemonic is the first word of a command; every pack that is switched on brings its own. `TRD` is a trade, `CPTY` a counterparty, `NSET` a netting set (the trades with
+lately. A mnemonic is the first word of a command; every pack that is switched on brings its own. `TRD` is a trade, `CPTY` a counterparty, `grouping` a grouping (the trades with
 one counterparty under one agreement), `CTRD` a counterparty's trades, `BOOK` a book, `CRV` a curve. [BUILD_GUIDE.md](../guides/BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which) lists them all.
 
 **From the command line**, the same suggestions come from one call (the answer trimmed to type, mnemonic, id and title):
@@ -59,11 +59,11 @@ recent   TRD    MX-20000001   Rates · Interest rate swap (fixed/float) · CP-ME
 
 ## Step 2 · Type-ahead for an entity
 
-Clear the box and type `NSET SUMMIT`.
+Clear the box and type `grouping SUMMIT`.
 
-![Two netting sets suggested for NSET SUMMIT](img/t02/02-entities.jpg)
+![Two groupings suggested for grouping SUMMIT](img/t02/02-entities.jpg)
 
-You should see two lines: `NS-SUMMIT-LDN` and `NS-SUMMIT-NY`, each with where it comes from (`netting-set · credit-store`). The type-ahead matches the start of an id **or** a
+You should see two lines: `NS-SUMMIT-LDN` and `NS-SUMMIT-NY`, each with where it comes from (`grouping · credit-store`). The type-ahead matches the start of an id **or** a
 word in its title. Keys: `↓` and `↑` move, `Tab` copies the highlighted line into the box (the first, when none is highlighted), `Enter` opens it, `Esc` closes the list. Clear
 the box and type `CPTY north`:
 
@@ -74,25 +74,25 @@ You should see two lines, `CP-NORTHBRIDGE` and `CP-NORTHPLAINS` (a look-alike en
 **From the command line**, the call behind the dropdown:
 
 ```text
-$ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1/command/suggest?q=NSET%20SUMMIT&limit=5'
+$ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" 'http://localhost:18480/api/v1/command/suggest?q=grouping%20SUMMIT&limit=5'
 [
     {
         "type": "entity",
-        "mnemonic": "NSET",
-        "kind": "netting-set",
+        "mnemonic": "grouping",
+        "kind": "grouping",
         "id": "NS-SUMMIT-LDN",
         "title": "NS-SUMMIT-LDN",
-        "subtitle": "netting-set · credit-store",
-        "complete": "NSET NS-SUMMIT-LDN"
+        "subtitle": "grouping · credit-store",
+        "complete": "grouping NS-SUMMIT-LDN"
     },
     {
         "type": "entity",
-        "mnemonic": "NSET",
-        "kind": "netting-set",
+        "mnemonic": "grouping",
+        "kind": "grouping",
         "id": "NS-SUMMIT-NY",
         "title": "NS-SUMMIT-NY",
-        "subtitle": "netting-set · credit-store",
-        "complete": "NSET NS-SUMMIT-NY"
+        "subtitle": "grouping · credit-store",
+        "complete": "grouping NS-SUMMIT-NY"
     }
 ]
 ```
@@ -112,7 +112,7 @@ Press Enter on `CPTY north`.
 
 You should see *Pick a counterparty* with `2 of 2 counterparties match` and the two rows: the command names more than one, so Drishti asks. The rule: **one match opens; several
 give a pick list**. Type `CPTY northb` and press Enter: it names exactly one, and `CP-NORTHBRIDGE` opens straight away (its name *Northbridge Capital LLP*, LEI, rating `BB+`,
-country of risk `GB`, UEN, and its netting sets). Now type `TRD MX-200000` (the start of an id) and press Enter:
+country of risk `GB`, UEN, and its groupings). Now type `TRD MX-200000` (the start of an id) and press Enter:
 
 ![A pick list headed Pick a trade: 99 of 15000 trades match, with a table to choose from](img/t02/05-pick-list.jpg)
 
@@ -138,12 +138,12 @@ You should see blue names. In the title line `CP-MERIDIAN-RE` is the counterpart
 counterparty, the legal entity `LE-NY`, the portfolio, the trader `TRDR-ASHAH` and the desk `DESK-RATES`. Click one and that entity opens. Function keys do the same from the
 keyboard: the bar at the bottom lists them, and **F7** opens **Counterparty trades** for `CP-MERIDIAN-RE`: every trade with that counterparty across the three booking systems
 (670, with the payments due in the next 7, 30 and 90 days, notional by product type and by index, and a maturity ladder). There **F7** opens the counterparty itself, whose
-**Netting sets** table lists `NS-MERIDIAN-RE-NY`. Open it.
+**groupings** table lists `NS-MERIDIAN-RE-NY`. Open it.
 
-![The netting set view: exposure profile, member trades, net MTM by asset class and linked entities](img/t02/07-netting-set.jpg)
+![The grouping view: exposure profile, member trades, net MTM by asset class and linked entities](img/t02/07-grouping.jpg)
 
-You should see the netting set `NS-MERIDIAN-RE-NY` with its strip (270 trades, net MTM `+400,908,419`, collateral after haircut `+284,354,426`, the exposure engine's
-EPE `28.3m` and peak PFE 95 `212.7m`, limit `1.7bn`, and CVA *Under construction*: a stored figure, not yet computed by an engine, shown as the chip ([UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md))), its exposure profile and how it was computed, the member trades, net MTM split by asset class and,
+You should see the grouping `NS-MERIDIAN-RE-NY` with its strip (270 trades, net MTM `+400,908,419`, collateral after haircut `+284,354,426`, the exposure engine's
+Exposure profile `28.3m` and peak exposure profile 95 `212.7m`, limit `1.7bn`, and valuation adjustment *Under construction*: a stored figure, not yet computed by an engine, shown as the chip ([UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md))), its exposure profile and how it was computed, the member trades, net MTM split by asset class and,
 further down, the figures computed from the trade valuations beside the stored ones (the strip shows no stored utilisation).
 **Alt+←** takes you back. Links, impact (**F8**) and search all follow the date in the top
 bar, which is the next step.
@@ -151,8 +151,8 @@ bar, which is the next step.
 **From the command line:**
 
 ```text
-$ python3 tools/drishti.py view get netting-set/NS-MERIDIAN-RE-NY
-Exposure and capital · Netting set  NS-MERIDIAN-RE-NY   [NSET]
+$ python3 tools/drishti.py view get grouping/NS-MERIDIAN-RE-NY
+Exposure and capital · grouping  NS-MERIDIAN-RE-NY   [grouping]
 
 Key figures
   figure                         value
@@ -160,10 +160,10 @@ Key figures
   Trades                         270
   Net MTM                        +400,908,419
   Collateral (+ held, − posted)  +284,354,426
-  EPE (engine)                   28.3m
-  PFE 95 peak (engine)           212.7m
+  Exposure profile (engine)                   28.3m
+  Exposure profile 95 peak (engine)           212.7m
   Limit                          1.7bn
-  CVA                            −994,231
+  Valuation adjustment                            −994,231
 ...
 ```
 

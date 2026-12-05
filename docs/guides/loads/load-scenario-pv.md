@@ -16,7 +16,7 @@
 # Load scenario PVs (PVF) every day
 
 The PVF extract is the bank's position-level scenario PVs: for each position the base PV (path -1) and the PVs under each of 251 historical scenarios (paths 0 to 250). `pvf_run.py` joins the three files of the day, maps and checks them, and loads
-**`risk/scenario-pv`** (one record per position with its vector), preceded by the day's **`risk/scenario-set`** and, when you send it, **`risk/fx-scenario`**. The VaR, explain and *why it moved* engines read these tables.
+**`risk/scenario-values`** (one record per position with its vector), preceded by the day's **`risk/scenario-set`** and, when you send it, **`risk/fx-scenario`**. The risk measure, explain and *why it moved* engines read these tables.
 
 Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. Loading needs Java 21 and the server jar in `lib` (`drishti.py build jar`); converting needs neither. A date in an example is an example: use the business date of your file. The PVF scripts also need Polars and NumPy: `python3.13 -m pip install -r drishti-console/requirements-polars.txt` (Windows `py -3.13 -m pip install -r drishti-console\requirements-polars.txt`); `drishti.py setup` prints the exact command if they are missing.
 
@@ -35,7 +35,7 @@ Windows   cd C:\drishti
 
 `--dry-run` converts nothing and writes nothing; `--plan` with `--load` says what each load would do. `--lake` is the lake your connectors read (`demo` as shipped); `--server` tells a running server that the date landed (leave it off when the server is stopped; a secured server also needs `--token-file FILE`).
 Instead of loading yourself, hand the files to the running server with `--inbox` in place of `--load`: they are copied to `data/dataload/inbox` and the node that owns the data load loads them. Order is always **set, FX, PVs**; the driver does it for you and stops at the first failure.
-**The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `risklake` ships with the entries of the kinds this page loads (the worked example in [DATA_LAKE_GUIDE.md section 2.1](../DATA_LAKE_GUIDE.md#21-a-worked-example-configlakesrisklakeyaml) shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
+**The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `examplelake` ships with the entries of the kinds this page loads (the worked example in DATA_LAKE_GUIDE.md section 2.1 shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
 
 **What you see when it worked** (a real run of this page's author on a synthetic 300-position extract made by `pvf_gen.py`, loaded into a scratch data folder; lines cut for width):
 
@@ -48,16 +48,16 @@ INFO summary: 300 positions in, 284 written, 16 excluded {'MISSING_BASE_PV': 16}
 INFO mapped 284 rows: 284 records, 0 audited {} (0.4s)
 INFO running: .../tools/drishti.py lake build --engine java --from <scratch>/pvf/mr-2026-11-27/scenario-set.2026-11-27.jsonl.gz --lake demo --kind scenario-set --mode overwrite-dates
 2026-11-27T19:44:55-05:00 lake-build ok exit=0 run=20261127T194451.786-3596980 domain=risk kind=scenario-set engine=java-loader mode=overwrite-dates rows=1 rejected=0 dates=1 partitions=1 seconds=3.503
-INFO running: .../tools/drishti.py lake build --engine java --from <scratch>/pvf/mr-2026-11-27/scenario-pv.2026-11-27.jsonl.gz --lake demo --kind scenario-pv --mode overwrite-dates
+INFO running: .../tools/drishti.py lake build --engine java --from <scratch>/pvf/mr-2026-11-27/scenario-values.2026-11-27.jsonl.gz --lake demo --kind scenario-values --mode overwrite-dates
 business date  SCENARIO_SET_ID   GRAIN                  rows
 2026-11-27     HS-PVF-251        POSITION                284
 documents read: 284, rows written: 284, rejected: 0
-2026-11-27T19:44:59-05:00 lake-build ok exit=0 run=20261127T194455.508-3597168 domain=risk kind=scenario-pv engine=java-loader mode=overwrite-dates rows=284 rejected=0 dates=1 partitions=1 seconds=3.965
+2026-11-27T19:44:59-05:00 lake-build ok exit=0 run=20261127T194455.508-3597168 domain=risk kind=scenario-values engine=java-loader mode=overwrite-dates rows=284 rejected=0 dates=1 partitions=1 seconds=3.965
 INFO pvf run of 2026-11-27: 300 positions in, 16 excluded by the join, 0 by the mapping, 284 records written; 0.4s, peak memory 156.4 MB; <scratch>/pvf/mr-2026-11-27
 INFO left out: 16 positions by the join, 0 rows by the mapping: see the audit files
 ```
 
-Exit code 0. What was left out is in `mr-2026-11-27/` beside the output: `pvf_joined.2026-11-27.audit.csv` (positions excluded: `MISSING_PORTFOLIO`, `MISSING_BASE_PV`), `...fills.csv` (gaps in the paths filled by `--fill-policy forward|base|refuse`), `scenario-pv.2026-11-27.rejects.csv` and `scenario-pv.2026-11-27.summary.json` (rows, seconds, peak memory). A full extract (200,000 positions, about 37 million path rows) takes minutes and a few GB; try `--limit 2000` first, and `--chunk 20000` if memory is short.
+Exit code 0. What was left out is in `mr-2026-11-27/` beside the output: `pvf_joined.2026-11-27.audit.csv` (positions excluded: `MISSING_PORTFOLIO`, `MISSING_BASE_PV`), `...fills.csv` (gaps in the paths filled by `--fill-policy forward|base|refuse`), `scenario-values.2026-11-27.rejects.csv` and `scenario-values.2026-11-27.summary.json` (rows, seconds, peak memory). A full extract (200,000 positions, about 37 million path rows) takes minutes and a few GB; try `--limit 2000` first, and `--chunk 20000` if memory is short.
 
 If your 251 scenario days follow your own calendar, give them once per date: `--scenario-dates /data/pvf/scenario_dates_20261127.txt` (one date a line, oldest first); otherwise the 251 weekdays before the date are used. FX alone: `tools/loaders/mrloader/pvf_fx_scenario.py --date D --fx FILE --inbox`; the set alone: `tools/loaders/mrloader/pvf_scenario_set.py --date D --dates FILE --inbox`.
 
@@ -118,7 +118,7 @@ The task's *Last Run Result* is the script's exit code. By hand: Task Scheduler 
   ```
 
 - **Replace (restate) a date:** run it with that `--date` and the corrected files. To change one row, send the whole file again. The date's set, FX and PVs are replaced whole.
-- **Remove a date:** `python3.13 tools/drishti.py lake delete --lake demo --kind scenario-pv --date 2026-11-24 --dry-run`, then without `--dry-run`; the set and FX: `tools/loaders/mrloader/pvf_scenario_set.py --date D --remove --lake demo --dry-run` then `--yes` (same for `pvf_fx_scenario.py`). Reclaim the space: `python3.13 tools/drishti.py lake maintain`.
+- **Remove a date:** `python3.13 tools/drishti.py lake delete --lake demo --kind scenario-values --date 2026-11-24 --dry-run`, then without `--dry-run`; the set and FX: `tools/loaders/mrloader/pvf_scenario_set.py --date D --remove --lake demo --dry-run` then `--yes` (same for `pvf_fx_scenario.py`). Reclaim the space: `python3.13 tools/drishti.py lake maintain`.
 - A scheduler reads the exit code: **0** done, **1** refused or failed (one line says why), **2** loaded with rejected rows, **3** another load holds the lake's lock (wait and repeat).
 
 ## Check it loaded
@@ -132,22 +132,22 @@ Windows   py -3.13 tools\drishti.py lake status --lake demo
 lake <scratch>/data/delta/demo
 tables (2):
   table              rows  files  size      partitions                 dates  latest date  last build
-  risk/scenario-pv   284   1      506.1 KB  1 (GRAIN,SCENARIO_SET_ID)  1      2026-11-27   2026-11-28 00:44:59Z
+  risk/scenario-values   284   1      506.1 KB  1 (GRAIN,SCENARIO_SET_ID)  1      2026-11-27   2026-11-28 00:44:59Z
   risk/scenario-set  1     1      3.2 KB    1                          1      2026-11-27   2026-11-28 00:44:55Z
 lock: free
 ```
 
-Expect one `scenario-pv` row per record written (the run printed the count: 284 of 300, 16 excluded and audited), one `scenario-set` row per date and your date in the list. With a server: `python3.13 tools/drishti.py dataload status` (files waiting, loaded, failed with reasons: the same as Admin → Data loads → Inbox) and a VaR on the date, `python3.13 tools/drishti.py var show BANK --date 2026-11-27` or `VAR` in the console. `python3.13 tools/drishti.py doctor` checks the machine.
+Expect one `scenario-values` row per record written (the run printed the count: 284 of 300, 16 excluded and audited), one `scenario-set` row per date and your date in the list. With a server: `python3.13 tools/drishti.py dataload status` (files waiting, loaded, failed with reasons: the same as Admin → Data loads → Inbox) and a risk measure on the date, `python3.13 tools/drishti.py var show BANK --date 2026-11-27` or `VAR` in the console. `python3.13 tools/drishti.py doctor` checks the machine.
 
 ## Reference
 
-**What it writes.** `risk/scenario-set` (the 251 scenario days), `risk/fx-scenario` (when `--fx`) and `risk/scenario-pv`. The contracts: [scenario-pv](../../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv) ([sample](../../contracts/packs/market-risk.md#example-market-risk-scenario-pv)), [scenario-set](../../contracts/packs/market-risk.md#sset-scenario-set-scenario-set) and [fx-scenario](../../contracts/packs/market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario). Output files are `<table>.<date>.jsonl.gz` plus a `.ready` marker naming the lake; the lake takes the date from that name.
+**What it writes.** `risk/scenario-set` (the 251 scenario days), `risk/fx-scenario` (when `--fx`) and `risk/scenario-values`. The contracts: scenario-values (sample), scenario-set and fx-scenario. Output files are `<table>.<date>.jsonl.gz` plus a `.ready` marker naming the lake; the lake takes the date from that name.
 
 **Input and date rules.**
 
 | File | One row is | Becomes |
 |---|---|---|
-| `pvf_path_YYYYMMDD.csv` | a position and a path: `position_id, valid_dt, risk_metric_cd, dataset_cd, shock_group_nm, val, path_num, histo_valid_dt` (path -1 is the base PV, 0..250 the scenario PVs) | the PV vector of `risk/scenario-pv` |
+| `pvf_path_YYYYMMDD.csv` | a position and a path: `position_id, valid_dt, risk_metric_cd, dataset_cd, shock_group_nm, val, path_num, histo_valid_dt` (path -1 is the base PV, 0..250 the scenario PVs) | the PV vector of `risk/scenario-values` |
 | `pos_YYYYMMDD.csv` | a position: portfolio, currency, trade, amount | joined into every record (no table of its own: see [positions](load-positions.md)) |
 | `portfolio_d2.csv` | a portfolio with its desk, group and limits, valid `valid_dt <= date < valid_to_dt` | joined in (desk, book, entity); as its own table see [portfolio](load-portfolio.md) |
 | `fx_YYYYMMDD.csv` (optional) | a currency's scenario FX, long or wide | `risk/fx-scenario` |
@@ -175,13 +175,13 @@ position_id,valid_dt,risk_metric_cd,dataset_cd,shock_group_nm,val,path_num,histo
 
 | You see | It means | Do this |
 |---|---|---|
-| *lake demo has no table for risk.scenario-set* | the lake file has no entry for the table (seen on `risklake` as shipped) | add the entries (above) |
+| *lake demo has no table for risk.scenario-set* | the lake file has no entry for the table (seen on `examplelake` as shipped) | add the entries (above) |
 | *has no usable path rows of DATE (N of another VALID_DT ...)* | `--date` is not the date inside the file | use the date of the `valid_dt` column |
 | `MISSING_PORTFOLIO` in the audit | the portfolio is not in PORTFOLIO_D2 on that date | send the right portfolio file; the other positions load |
 | `MISSING_BASE_PV` in the audit | no path -1 for the position (16 of 300 above) | the source must send it; the position is left out |
-| a trade in a currency is rejected by VaR | no FX for the date | send `fx_<date>.csv` |
-| the VaR page shows nothing for the date | the connectors still read another lake, or no set or FX for the date | point `config/connectors/risk-store.yaml` at the lake; load the set and the FX |
+| a trade in a currency is rejected by risk measure | no FX for the date | send `fx_<date>.csv` |
+| the risk measure page shows nothing for the date | the connectors still read another lake, or no set or FX for the date | point `config/connectors/risk-store.yaml` at the lake; load the set and the FX |
 | memory error on the full extract | one chunk too large | `--chunk 20000` (default 50,000) |
 | Windows: *can't open file*, a path cut at a space | an unquoted path with a space | put the path in quotes |
 
-More: [BANK_DATA_GUIDE.md](../../../modules/banking/guides/BANK_DATA_GUIDE.md) (every column, the join rules and the mapping) and [the mrloader README](../../../tools/loaders/mrloader/README.md).
+More: BANK_DATA_GUIDE.md (every column, the join rules and the mapping) and the mrloader README.

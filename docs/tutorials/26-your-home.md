@@ -116,7 +116,7 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/
 Read the risk manager's:
 
 ```bash
-sed -n 18,40p modules/banking/homes/risk-manager.home.yaml
+sed -n 18,40p modules/<domain>/homes/risk-manager.home.yaml
 sed -n 17,28p config/homes/core/operations.measures.yaml
 ```
 
@@ -132,7 +132,7 @@ export DRISHTI_HOMES_DIR=$HOME/drishti-site/homes      # then start the server a
 
 ## Step 5 · Add a layout of your own
 
-**In the file.** In `~/drishti-site/homes/banking/risk-manager.home.yaml` add a third variant under `layouts`, placing panels of the library in areas:
+**In the file.** In `~/drishti-site/homes/domain/risk-manager.home.yaml` add a third variant under `layouts`, placing panels of the library in areas:
 
 ```yaml
   focus:

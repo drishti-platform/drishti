@@ -57,7 +57,7 @@
 
 <!-- ================= A ================= -->
 <div class="v" id="A">
-<div class="hdr"><div><div class="crumb">Admin › Modules › Deploy</div><h1>Deploy banking 3.0.1</h1></div></div>
+<div class="hdr"><div><div class="crumb">Admin › Modules › Deploy</div><h1>Deploy domain 3.0.1</h1></div></div>
 <div class="steps"><span class="done">1 Package ✓</span><span class="cur">2 Placement</span><span>3 Plan</span><span>4 Approval</span><span>5 Apply</span><span>6 Result</span></div>
 <div class="card"><h3>Step 2 · Where does each part run?</h3>
 <table><tr><th>Part</th><th>Class</th><th>Nodes or roles</th><th>Memory</th></tr>
@@ -73,7 +73,7 @@
 
 <!-- ================= B ================= -->
 <div class="v" id="B">
-<div class="hdr"><div><div class="crumb">Admin › Modules › Deploy</div><h1>Deploy banking 3.0.1</h1></div><span class="sp"></span><span class="btn p">Propose (four eyes)</span></div>
+<div class="hdr"><div><div class="crumb">Admin › Modules › Deploy</div><h1>Deploy domain 3.0.1</h1></div><span class="sp"></span><span class="btn p">Propose (four eyes)</span></div>
 <div class="card"><h3>Placement and plan · each click updates the matrix</h3>
 <div class="tw"><table><tr><th>Part</th><th>drishti-main · data-serving · 9.1 GB free</th><th>drishti-b · risk-compute · 22.5 GB free</th><th>drishti-c · 30.2 GB free</th></tr>
 <tr><td><b>api</b> light</td><td><span class="box x"></span> 3.0.0 → <span class="cell-new">3.0.1</span></td><td><span class="box x"></span> 3.0.0 → <span class="cell-new">3.0.1</span></td><td><span class="box"></span> <span class="cell-none">not placed</span></td></tr>
@@ -86,14 +86,14 @@
 
 <!-- ================= C ================= -->
 <div class="v on" id="C">
-<div class="hdr"><div><div class="crumb">Admin › Modules › Deploy</div><h1>Deploy banking 3.0.1 <span class="mu" style="font-size:12px;font-weight:400">upgrade of 3.0.0</span></h1></div><span class="sp"></span><span class="btn">Guided</span><span class="btn">Plan as JSON</span></div>
+<div class="hdr"><div><div class="crumb">Admin › Modules › Deploy</div><h1>Deploy domain 3.0.1 <span class="mu" style="font-size:12px;font-weight:400">upgrade of 3.0.0</span></h1></div><span class="sp"></span><span class="btn">Guided</span><span class="btn">Plan as JSON</span></div>
 <div class="split">
 <div>
-<div class="card"><h3>Package</h3><div class="kv"><div>File</div><div>banking-3.0.1.dmod · 38.9 MB · from the module store</div><div>Signature</div><div class="ok">Ed25519 ok · publisher drishti · not revoked</div><div>Licence</div><div class="ok">feature banking · valid to 2027-10-31</div><div>Kernel range</div><div class="ok">&gt;=1.0 &lt;2.0 · this kernel 1.4</div></div></div>
+<div class="card"><h3>Package</h3><div class="kv"><div>File</div><div>domain-3.0.1.dmod · 38.9 MB · from the module store</div><div>Signature</div><div class="ok">Ed25519 ok · publisher drishti · not revoked</div><div>Licence</div><div class="ok">feature domain · valid to 2027-10-31</div><div>Kernel range</div><div class="ok">&gt;=1.0 &lt;2.0 · this kernel 1.4</div></div></div>
 <div class="card"><h3>Placement · part: compute (heavy, 6,144 MB, max nodes 1)</h3>
 <div class="node"><span></span><b class="mu">Node</b><b class="mu">Role</b><b class="mu">Free in module budget · modules</b></div>
-<div class="node"><span class="box"></span><span>drishti-main</span><span class="mu">data-serving</span><span><div class="bar"><i style="width:40%"></i></div>9.1 GB · banking api, jobs · capitalmarkets</span></div>
-<div class="node"><span class="box x"></span><span><b>drishti-b</b></span><span class="mu">risk-compute</span><span><div class="bar"><i style="width:72%"></i></div>22.5 GB · banking api, compute, exposure</span></div>
+<div class="node"><span class="box"></span><span>drishti-main</span><span class="mu">data-serving</span><span><div class="bar"><i style="width:40%"></i></div>9.1 GB · domain api, jobs · capitalmarkets</span></div>
+<div class="node"><span class="box x"></span><span><b>drishti-b</b></span><span class="mu">risk-compute</span><span><div class="bar"><i style="width:72%"></i></div>22.5 GB · domain api, compute, exposure</span></div>
 <div class="node"><span class="box"></span><span>drishti-c</span><span class="mu">—</span><span><div class="bar"><i style="width:88%"></i></div>30.2 GB · capitalmarkets</span></div>
 <div style="margin-top:8px"><span class="chip">api: main, b</span><span class="chip on">compute: b</span><span class="chip">exposure: b</span><span class="chip">jobs: main ★</span><span class="chip">console: all</span></div>
 <div class="warn">Heavy parts warn as they widen; all three nodes would need <b>allow all</b> and a second approval.</div></div>

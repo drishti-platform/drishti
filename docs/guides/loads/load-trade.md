@@ -15,7 +15,7 @@
 -->
 # Load trades every day
 
-Trades from the trading systems (Endur, Calypso, Murex, WSS, SwapOne, ICI) as JSON Lines, one file per system and business date, into the one canonical `trade` kind. Each system has **its own table**
+Trades from the trading systems (trading systems, WSS, trading system, ICI) as JSON Lines, one file per system and business date, into the one canonical `trade` kind. Each system has **its own table**
 (`trading/trade_endur`, `trade_calypso`, `trade_murex`, `trade_wss`, `trade_swapone`, `trade_ici`); a system's file replaces that system's date in its own table and nothing else.
 Your extract or ETL writes the file; Drishti never connects to the trading system for this load.
 
@@ -41,13 +41,13 @@ The file goes first and its `.ready` marker last: the marker says the file is co
 
 ```text
 Linux     cd /opt/drishti && python3.13 tools/drishti.py lake build --engine java --from /landing/endur-2026-11-27.jsonl.gz --as-of 2026-11-27 \
-              --lake demo --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur --key TRADE_ID
+              --lake demo --pack modules/<domain>/packs/trading --kind trade --connector trade-endur --key TRADE_ID
 Windows   cd C:\drishti && py -3.13 tools\drishti.py lake build --engine java --from C:\landing\endur-2026-11-27.jsonl.gz --as-of 2026-11-27 ^
-              --lake demo --pack modules\banking\packs\trading --kind trade --connector trade-endur --key TRADE_ID
+              --lake demo --pack modules\domain\packs\trading --kind trade --connector trade-endur --key TRADE_ID
 ```
 
 `--lake` is the lake your trade connectors read (`lake:` in `config/connectors/trade-endur.yaml`); `demo` is the shipped one. Add `--signal http://localhost:18480 --token-file FILE` to tell a running server at once.
-**What you see when it worked** (a real run of this page's author, the 4,407 synthetic Endur trades of `data/testdata`, into a scratch data folder):
+**What you see when it worked** (a real run of this page's author, the 4,407 synthetic trading system trades of `data/testdata`, into a scratch data folder):
 
 ```text
 engine: java-loader (--engine java: the parallel lake loader)
@@ -63,18 +63,18 @@ summary: <scratch>/data/delta/demo/_drishti-lake/runs/20261127T194416.548-359564
 2026-11-27T19:44:22-05:00 lake-build ok exit=0 run=20261127T194416.548-3595641 domain=trading kind=trade engine=java-loader mode=overwrite-dates rows=4407 rejected=0 dates=1 partitions=5 seconds=5.986
 ```
 
-For another system change the file's prefix and `--connector` (`trade-calypso`, `trade-murex`, `trade-wss`, `trade-swapone`, `trade-ici`); the key is `TRADE_ID` for Endur, Calypso and Murex, `DEAL_REF` for WSS, `SWAP_ID` for SwapOne and `TICKET_NO` for ICI.
+For another system change the file's prefix and `--connector` (`trade-calypso`, `trade-murex`, `trade-wss`, `trade-swapone`, `trade-ici`); the key is `TRADE_ID` for trading systems, `DEAL_REF` for WSS, `SWAP_ID` for trading system and `TICKET_NO` for ICI.
 A system's files that are ready in one inbox cycle (`endur-part1-2026-11-27.jsonl.gz`, `endur-part2-2026-11-27.jsonl.gz`) are **one load and one commit**.
 
 ## Schedule it
 
-Schedule the job **after your extract lands** (the load does not wait for a file that has not come). This one takes today's Endur file from the landing folder and loads it straight into the lake:
+Schedule the job **after your extract lands** (the load does not wait for a file that has not come). This one takes today's trading system file from the landing folder and loads it straight into the lake:
 
 **Linux cron** (`crontab -e`; mind that `%` must be written `\%` in a crontab):
 
 ```text
 SHELL=/bin/bash
-30 19 * * 1-5 cd /opt/drishti && d=$(date +\%F) && python3.13 tools/drishti.py lake build --engine java --from /landing/endur-$d.jsonl.gz --as-of $d --lake demo --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur --key TRADE_ID --signal http://localhost:18480 --token-file $HOME/.drishti-token >> $HOME/drishti-trades.log 2>&1
+30 19 * * 1-5 cd /opt/drishti && d=$(date +\%F) && python3.13 tools/drishti.py lake build --engine java --from /landing/endur-$d.jsonl.gz --as-of $d --lake demo --pack modules/<domain>/packs/trading --kind trade --connector trade-endur --key TRADE_ID --signal http://localhost:18480 --token-file $HOME/.drishti-token >> $HOME/drishti-trades.log 2>&1
 ```
 
 Cron starts with an empty environment: put the working folder (`cd /opt/drishti`) and any variable in the line or the crontab, as above. For the inbox way (A) schedule the copy, the `touch` and `dataload run --wait` in one script the same way.
@@ -86,7 +86,7 @@ Cron starts with an empty environment: put the working folder (`cd /opt/drishti`
 $d = Get-Date -Format yyyy-MM-dd
 Set-Location C:\drishti
 py -3.13 tools\drishti.py lake build --engine java --from "C:\landing\endur-$d.jsonl.gz" --as-of $d `
-  --lake demo --pack modules\banking\packs\trading --kind trade --connector trade-endur --key TRADE_ID `
+  --lake demo --pack modules\domain\packs\trading --kind trade --connector trade-endur --key TRADE_ID `
   --signal http://localhost:18480 --token-file "$env:USERPROFILE\.drishti-token" *>> C:\drishti-logs\trades.log
 exit $LASTEXITCODE
 ```
@@ -108,14 +108,14 @@ The task's *Last Run Result* is the script's exit code. By hand: Task Scheduler 
   ```bash
   for d in 2026-11-24 2026-11-25 2026-11-26; do
     python3.13 tools/drishti.py lake build --engine java --from /landing/endur-$d.jsonl.gz --as-of $d --lake demo \
-      --pack modules/trading-systems/packs/trading --kind trade --connector trade-endur --key TRADE_ID || break
+      --pack modules/<domain>/packs/trading --kind trade --connector trade-endur --key TRADE_ID || break
   done
   ```
 
   ```powershell
   foreach ($d in "2026-11-24","2026-11-25","2026-11-26") {
     py -3.13 tools\drishti.py lake build --engine java --from "C:\landing\endur-$d.jsonl.gz" --as-of $d --lake demo `
-      --pack modules\banking\packs\trading --kind trade --connector trade-endur --key TRADE_ID
+      --pack modules\domain\packs\trading --kind trade --connector trade-endur --key TRADE_ID
     if ($LASTEXITCODE -ne 0) { break }
   }
   ```
@@ -155,21 +155,21 @@ The pivot prints one row per system and a grand total (the runbook's tested run 
 
 ## Reference
 
-**What it writes.** Lake `demo` (or your trade lake), tables `trading/trade_<system>`, kind `trade` (mnemonic `TRD`). The contract of every field: [TRD, the trade contract](../../contracts/packs/trading.md#trd-trade-trade). The files are stored **as the system sent them**; the field map (`modules/source-<system>/mappings/<system>-trade.yaml`) is applied when trades are read, so a new attribute costs nothing at load. The load checks no field of a trade: get the key, `SOURCE_SYSTEM`, status, product, counterparty, legal entity and book right.
+**What it writes.** Lake `demo` (or your trade lake), tables `trading/trade_<system>`, kind `trade` (mnemonic `TRD`). The contract of every field: TRD, the trade contract. The files are stored **as the system sent them**; the field map (`modules/source-<system>/mappings/<system>-trade.yaml`) is applied when trades are read, so a new attribute costs nothing at load. The load checks no field of a trade: get the key, `SOURCE_SYSTEM`, status, product, counterparty, legal entity and book right.
 
 **Input and file naming.** JSON Lines, gzip recommended (`.jsonl`, `.jsonl.gz`, `.zip`, `.tar.gz` are read), `UPPER_SNAKE` field names.
 
 | System | File name | Native key | Table |
 |---|---|---|---|
-| Endur | `endur-<date>.jsonl.gz` | `TRADE_ID` | `trading/trade_endur` |
-| Calypso | `calypso-<date>.jsonl.gz` | `TRADE_ID` | `trading/trade_calypso` |
-| Murex | `murex-<date>.jsonl.gz` | `TRADE_ID` | `trading/trade_murex` |
+| Trading system | `endur-<date>.jsonl.gz` | `TRADE_ID` | `trading/trade_endur` |
+| Trading system | `calypso-<date>.jsonl.gz` | `TRADE_ID` | `trading/trade_calypso` |
+| Trading system | `murex-<date>.jsonl.gz` | `TRADE_ID` | `trading/trade_murex` |
 | WSS | `wss-<date>.jsonl.gz` | `DEAL_REF` | `trading/trade_wss` |
-| SwapOne | `swapone-<date>.jsonl.gz` | `SWAP_ID` | `trading/trade_swapone` |
+| Trading system | `swapone-<date>.jsonl.gz` | `SWAP_ID` | `trading/trade_swapone` |
 | ICI | `ici-<date>.jsonl.gz` | `TICKET_NO` | `trading/trade_ici` |
 
 The date is in the name as `YYYY-MM-DD` (`-(\d{4}-\d{2}-\d{2})\.`; a name that does not match is refused), or `--as-of` on the command line, or `business-date:` in a `.ready` file (which wins). A `.ready` may also say `lake:`, `mode:`, `sha256:` and `rows:` (a file cut short fails before anything is written); every key is in [DATA_LAKE_GUIDE.md section 4](../DATA_LAKE_GUIDE.md#4-the-ready-file-every-key).
-**The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `risklake` ships with the entries of the kinds this page loads (the worked example in [DATA_LAKE_GUIDE.md section 2.1](../DATA_LAKE_GUIDE.md#21-a-worked-example-configlakesrisklakeyaml) shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
+**The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `examplelake` ships with the entries of the kinds this page loads (the worked example in DATA_LAKE_GUIDE.md section 2.1 shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
 
 **A real example** (two rows of `data/testdata/trades/endur`, synthetic and fictitious; fields cut to 14 of about 80):
 
@@ -192,4 +192,4 @@ The date is in the name as `YYYY-MM-DD` (`-(\d{4}-\d{2}-\d{2})\.`; a name that d
 | *lake demo has no table for trading.trade_xyz* | the lake file has no entry for the table | add it (above) |
 | 404 *no source holds trade/ID ... for DATE* | the id is not in that date's file | ask the date that has it; send full dates |
 
-More: [DATA_LAKE_GUIDE.md section 16.2](../DATA_LAKE_GUIDE.md#162-production-trades-from-the-source-systems) (the runbook, sizing and the field maps) and [BANK_DATA_GUIDE.md section 8](../../../modules/banking/guides/BANK_DATA_GUIDE.md#8-the-trading-module) (the trading module).
+More: [DATA_LAKE_GUIDE.md section 16.2](../DATA_LAKE_GUIDE.md#162-production-trades-from-the-source-systems) (the runbook, sizing and the field maps) and BANK_DATA_GUIDE.md section 8 (the trading module).

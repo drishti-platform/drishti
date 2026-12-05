@@ -5,17 +5,17 @@
 module: market-data
 title: Market data
 domain: market-data
-summary: Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds, shared by Drishti Risk and Drishti Finance.
+summary: Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds, shared by the domain application and Drishti Finance.
 packs: [market-data]
 distributions: [drishti.risk, drishti.finance, drishti.all]
-required-by: [banking]
+required-by: [domain]
 ---
 
 # The market-data module
 
 A content module (no code): the `market-data` pack with its kinds, contracts, Sutras and guides, its pages (one Sutra page per
-function under `/m/market-data/`), the Drishti Market lens and its Help. Drishti Risk and Drishti Finance both list it; the `banking`
-module requires it, because the VaR, sensitivity and exposure engines read its curves and surfaces.
+function under `/m/market-data/`), the Drishti Market lens and its Help. The domain application and Drishti Finance both list it; the `domain`
+module requires it, because the risk measure, sensitivity and exposure engines read its curves and surfaces.
 
 | Part | Where in the package |
 |---|---|

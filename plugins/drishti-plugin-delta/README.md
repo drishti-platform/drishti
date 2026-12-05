@@ -134,7 +134,7 @@ A Delta connector never writes per edit: write-back keeps corrections as overlay
 | `domain` | string |  | The data-domain folder under the root; may not contain `..` or start with `/` |
 | `kinds` | list |  | Kinds to serve (comma list); not set: every table found under the domain |
 | `mode.*` | string |  | Per-kind read mode |
-| `layout.*` | string |  | Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.<kind>.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (pnl-vector, scenario-pv, exposure-path, trade-valuation, frtb-sensitivity, position-sensitivity), so a connector with no layout keys searches every kind except the bulk ones |
+| `layout.*` | string |  | Per-kind layout: layout.<kind>.columns (promoted document paths), layout.<kind>.type-ahead (promoted columns whose values the type-ahead also matches: a name finds its id); a kind's ids are held in the search index when layout.<kind>.search says so (true or false), else when it has a type-ahead; a kind with neither is indexed unless some kind of this connector has such a key (then the layout lists exactly what is searched) or it is a bulk kind (result-vector, scenario-values, profile-path, trade-valuation, regulatory capital-sensitivity, position-input), so a connector with no layout keys searches every kind except the bulk ones |
 | `table.*` | string |  | Per-kind table folder under the domain when it is not the kind's name (table.trade: trade_endur) |
 | `date-column` | string | `business_date` | Business date column |
 | `id-column` | string | `id` | Entity id column |
@@ -155,9 +155,9 @@ A Delta connector never writes per edit: write-back keeps corrections as overlay
 | `doc-disk-cache.zone` | string | `America/New_York` | Zone of the daily clearing |
 | `id-map-disk.enabled` | bool | `true` | Each table date id map written once per table version and memory-mapped: no heap per id, kept across restarts |
 | `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` | Id maps written once per table version and date, read through a memory map (plugins/drishti-plugin-delta/README.md › The id map of a day) |
-| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in VaR or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
-| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in VaR or exposure (OPERATIONS_GUIDE.md section 12.3) |
-| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in VaR or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
 | `columns-cache-mb` | int |  | Memory for days' column sets, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own |
 | `id-map-mb` | int |  | Memory for days' id maps, in MB; not set: the shared cache, 20 % of the heap; set: a cache of this connector's own |
 | `s3.endpoint` | string |  | An S3-compatible store (MinIO, Ceph); also sets path-style access and TLS by scheme |
@@ -232,7 +232,7 @@ settings:
   refresh-seconds: 10
 ```
 
-The pack's template, with the layout on the connector (`modules/trading-systems/packs/trading/pack.yaml`; `trade-calypso` and `trade-murex` differ
+The pack's template, with the layout on the connector (`modules/<domain>/packs/trading/pack.yaml`; `trade-calypso` and `trade-murex` differ
 only in table and name; the server writes it to `config/connectors/trade-endur.yaml` at the first start):
 
 ```yaml
@@ -281,7 +281,7 @@ settings:
   domain: trading
   table.trade: trade_endur
   union: "true"
-  root: s3://risk-lake/banking               # the table is s3://risk-lake/banking/trading/trade_endur
+  root: s3://risk-lake/domain               # the table is s3://risk-lake/domain/trading/trade_endur
   s3.region: us-east-1
   # credentials: the AWS chain (environment, profile, instance role), or ${ENV} / file: references:
   # s3.access-key: ${LAKE_ACCESS_KEY}
@@ -289,7 +289,7 @@ settings:
   # an S3-compatible store: s3.endpoint: https://minio.bank.example   (path-style; TLS when https)
 ```
 
-`DRISHTI_DELTA_ROOT=s3://risk-lake/banking` moves every pack's lake at once. Ready-made files: `config/connectors.examples/other/customer-lake.yaml`
+`DRISHTI_DELTA_ROOT=s3://risk-lake/domain` moves every pack's lake at once. Ready-made files: `config/connectors.examples/other/customer-lake.yaml`
 (S3-compatible, keys as references), `other/delta-private-ca.yaml` (TLS), `config/connectors.examples/delta-s3/` (AWS). Build a demo lake
 with `drishti.py lake demo`, `python3.13 tools/drishti.py data load --store delta` (`--trades 50000` for a generated book) (on Windows: `py -3.13 tools\drishti.py lake demo --engine java`).
 
@@ -343,7 +343,7 @@ column, so small groups make single reads cheap; column scans barely notice.
 |---|---|---|
 | `drishti.py lake build`, `lake demo`, `lake demo-all` and the parallel loader into **Delta** (Drishti Lake's writer) | **256 KB**, pages of 64 KB | `LAKE_PARQUET_ROW_GROUP_KB`, `LAKE_PARQUET_PAGE_KB`; the AWS deployment sets 1 MB ([CLUSTER_GUIDE.md section 7.1](../../docs/guides/CLUSTER_GUIDE.md#133-the-layout-buckets-tables-partitions-files)) |
 | the parallel loader into **Iceberg** | 1 MB, unless the layout sets `rowGroupBytes` | the loader's configuration ([DATA_LAKE_GUIDE.md section 3.3](../../docs/guides/DATA_LAKE_GUIDE.md#33-the-parallel-loader)) |
-| the Python writers on `tools/samplegen/layout.py` (`ingest_jsonl.py`, `samplegen/lake.py`, the banking `make_data.py`, `maintain.py relayout`) | `layout.<kind>.row-group-rows` **rows** | the pack's layout |
+| the Python writers on `tools/samplegen/layout.py` (`ingest_jsonl.py`, `samplegen/lake.py`, the domain `make_data.py`, `maintain.py relayout`) | `layout.<kind>.row-group-rows` **rows** | the pack's layout |
 
 `row-group-rows` therefore does not change what `lake build` writes; the byte size does. 256 KB holds a few dozen to a few hundred trade
 documents, so one open decodes a small group either way.
@@ -413,7 +413,7 @@ after a restart a date's first read needs no scan (3 ms instead of 729 ms on 362
 The folder looks after itself: a map leaving the cache is unmapped once its reads finish; a new table version's maps replace those older
 than the previous version (which stays, so a request started on it finishes); half-written files go at start; and the folder is kept
 under `id-map-disk.max-gb` (5), least recently mapped first. A map is never evicted while it is being read, was mapped or read within
-`id-map-disk.idle-release` (30m) or written in the last five minutes, or belongs to a date open in VaR or exposure; a map alone over the
+`id-map-disk.idle-release` (30m) or written in the last five minutes, or belongs to a date open in risk measure or exposure; a map alone over the
 cap is kept and warned about once. `id-map-disk.idle-release` unmaps an unread map (the file stays). `id-map-disk.ttl` (off; at least
 `24h`) drops maps unused that long, never the latest and previous dates, today or an open date. Admin → Caches shows each drop's reason
 (`expired (ttl)`, `evicted (max-gb)`, `replaced (new version)`) and the counts `idMapsExpired`, `idMapsEvicted`, `idMapsReplaced`,
@@ -559,16 +559,16 @@ date with `maintain.py relayout --root data/delta/demo --domain trading --kind t
 ## Delta Lake on AWS S3
 
 The same connector with `root: s3://<bucket>/<prefix>`, each table at `s3://<bucket>/<prefix>/<domain>/<table>` exactly as on disk;
-layout, id maps, caches, VaR and exposure are unchanged.
+layout, id maps, caches, risk measure and exposure are unchanged.
 
 ```yaml
 plugin: delta
-kinds: [pnl-vector, scenario-pv, var-limit]
+kinds: [result-vector, scenario-values, measure-limit]
 settings:
   root: s3://${DRISHTI_DELTA_S3_BUCKET:drishti-lake}/${DRISHTI_DELTA_S3_PREFIX:delta}
   domain: risk
   s3.region: ${AWS_REGION:us-east-1}
-  layout.pnl-vector.vectors: PNL
+  layout.result-vector.vectors: PNL
 ```
 
 - **Credentials and IAM.** No key in the file: without `s3.access-key` the AWS default chain applies (on ECS the task role). A reader

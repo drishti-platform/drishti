@@ -16,18 +16,18 @@ rachana: 1.2
 sutra: linked-sources
 version: 1
 description: >
-  Panels that read other entities with `source`. These need the live demo packs (counterparty, netting set, desk),
+  Panels that read other entities with `source`. These need the live demo packs (counterparty, grouping, desk),
   so unlike the other examples this one is not self-contained.
 doc:
-  summary: "Panels that read other entities with `source`. These need the live demo packs (counterparty, netting set, desk), so..."
-  description: "Panels that read other entities with `source`. These need the live demo packs (counterparty, netting set, desk), so unlike the other examples this one is not self-contained. The panels are: The counterparty's netting sets (tabs); The netting set's MTM by asset (USD) (chart); The desk's MTM by book and family (USD) (pivot)."
+  summary: "Panels that read other entities with `source`. These need the live demo packs (counterparty, grouping, desk), so..."
+  description: "Panels that read other entities with `source`. These need the live demo packs (counterparty, grouping, desk), so unlike the other examples this one is not self-contained. The panels are: The counterparty's groupings (tabs); The grouping's MTM by asset (USD) (chart); The desk's MTM by book and family (USD) (pivot)."
   category: "Linked sources"
   tags: ["trade", "linked-sources", "chart", "pivot", "tabs"]
-  use-when: "You have one trade (its id, or a link from another screen) and want to read it in full: panels that read other entities with `source`. These need the live demo packs (counterparty, netting set, desk), so."
+  use-when: "You have one trade (its id, or a link from another screen) and want to read it in full: panels that read other entities with `source`. These need the live demo packs (counterparty, grouping, desk), so."
   avoid-when: "You want many records of this kind side by side: use the pack's list or the BI pivot; this page shows one."
   data:
     in-words: "One trade record (kind trade); the page reads PRODUCT_TYPE, TRADE_ID, COUNTERPARTY, NETTING_SETS, NETTING_SET, BY_ASSET, DESK, POSITIONS."
-  see-also: ["counterparty", "netting-set", "desk"]
+  see-also: ["counterparty", "grouping", "desk"]
   keywords: ["trade", "linked sources"]
   since: "2.9.11"
 match: { kind: trade }
@@ -35,7 +35,7 @@ title: { pill: "Linked sources · ${$.PRODUCT_TYPE}", id: $.TRADE_ID }
 panels:
   - id: sets
     kind: tabs
-    title: The counterparty's netting sets
+    title: The counterparty's groupings
     span: 6
     source: "link($.COUNTERPARTY, 'counterparty')"
     each: $.NETTING_SETS
@@ -46,7 +46,7 @@ panels:
         - { label: Agreement, bind: "@.AGREEMENT", link: true }
         - { label: Trades, bind: "@.TRADES" }
         - { label: Net MTM, bind: "@.NET_MTM", fmt: signed0, tone: sign }
-  - { id: assets, kind: hbar, title: "The netting set's MTM by asset (USD)", span: 6, source: "link($.NETTING_SET, 'netting-set')",
+  - { id: assets, kind: hbar, title: "The grouping's MTM by asset (USD)", span: 6, source: "link($.NETTING_SET, 'grouping')",
       rows: $.BY_ASSET, label: ASSET, value: MTM, fmt: signed0, tone: sign }
   - { id: grid, kind: pivot, title: "The desk's MTM by book and family (USD)", source: "link($.DESK, 'desk')",
       rows: $.POSITIONS, by: BOOK, across: FAMILY, value: MTM, heat: true, fmt: compact, tone: sign }

@@ -41,7 +41,7 @@ The poms of a clean clone of `1850faa2` (first built at `69adbb5d`, rebuilt at `
 - GenUI shared cases (`kernel/drishti-server/src/test/resources/genui/check_cases.json`, `ranking_cases.json`, `drishti_shapes.json`): the
   kit's files at `50b88a87` are the same as at v1.4.2 (compared), so nothing was copied; their source note names this pin.
 - Elements: the tree `tools/elements/cli.py dist` built in a fresh clone of `2405a5d` (VENDOR.md's procedure), Drishti's own libraries
-  (drishti-insight, drishti-risk) and the render folder (`render/3.6.0-dev/`) rebuilt against it; the module ranges say `>=3.6 <4`.
+  (drishti-insight, drishti-<app>) and the render folder (`render/3.6.0-dev/`) rebuilt against it; the module ranges say `>=3.6 <4`.
 
 ## Not moved by a dev pin
 

@@ -16,7 +16,7 @@
 ---
 template: aerospike
 category: template
-summary: The six banking data domains (trading, risk, market, reference, credit, collateral) read from Aerospike, one connector file per domain, replacing the former application-aerospike.yaml profile.
+summary: The six domain data domains (trading, risk, market, reference, credit, collateral) read from Aerospike, one connector file per domain, replacing the former application-aerospike.yaml profile.
 connectors:
 - aerospike
 files:
@@ -30,7 +30,7 @@ doc: plugins/drishti-plugin-aerospike/README.md
 ---
 # The aerospike connector templates
 
-Six ready-made connector files for the `aerospike` plugin: each reads one data domain of the banking packs from an Aerospike namespace
+Six ready-made connector files for the `aerospike` plugin: each reads one data domain of the domain packs from an Aerospike namespace
 that `python tools/drishti.py data load --store aerospike` (or your own loader keeping the same layout) fills. They do what the deprecated
 `application-aerospike.yaml` profile did, as connector files.
 
@@ -68,11 +68,11 @@ set trading_kinds, key "trade"                        bins kind, dates [20260917
 | File | Domain (sets) | Kinds |
 |---|---|---|
 | `trading-store.yaml` | `trading` | `trade` |
-| `risk-store.yaml` | `risk` | `var`, `stress-scenario`, `stress-result`, `frtb-sensitivity`, `pnl-explain` |
+| `risk-store.yaml` | `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
 | `market-store.yaml` | `market` | twenty market-data kinds (curves, FX, vol surfaces, equities, commodities, `rate-fixing`, `bond`, …) |
 | `reference-store.yaml` | `reference` | `counterparty`, `book`, `desk`, `trader`, `csa`, `legal-entity` and six more, effective |
-| `credit-store.yaml` | `credit` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
-| `collateral-store.yaml` | `collateral` | `collateral-balance`, `margin-call`, `simm` |
+| `credit-store.yaml` | `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
+| `collateral-store.yaml` | `collateral` | `pledge-balance`, `call-notice`, `margin-model` |
 
 Bin names are at most 15 characters (a longer promoted path is cut and suffixed with a hash); searches need the pack's promoted fields
 as bins (`layout.<kind>.columns`). The record layout and the bin rule are in the Aerospike connector document, section *The record layout*.
@@ -116,4 +116,4 @@ seconds. The trading pack routes `trade` to `trade-endur`: save `trading-store.y
 
 - [The aerospike connector README](../../../plugins/drishti-plugin-aerospike/README.md): layout, loading, TTL retention, sizing, security.
 - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade connectors' names) and [TLS](../../../docs/guides/DATA_GUIDE.md#10-tls-and-the-outbound-proxy).
-- [The demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data) (the samples loaded into every store).
+- The demo data (the samples loaded into every store).

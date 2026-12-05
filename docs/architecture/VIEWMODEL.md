@@ -94,7 +94,7 @@ have no value (the record is written with "leave out nulls").
 | Field | Type | Sent | Meaning |
 |---|---|---|---|
 | `ref` | `{kind, id}` | always | The entity this view shows. |
-| `mnemonic` | string | optional | The command-line code of the kind (`TRD`, `NSET`); left out for a kind without one. |
+| `mnemonic` | string | optional | The command-line code of the kind (`TRD`, `grouping`); left out for a kind without one. |
 | `title` | [Title](#title) | always | The title line: pill, identifier, related entity. |
 | `strip` | [Cell](#cell)`[]` | always | The header figures, in order. Live `strip` patches address them by index. |
 | `panels` | [Panel](#4-panels)`[]` | always | The panels, in layout order. Each says its column (`area`) and, with a `layout`, its place. |
@@ -182,7 +182,7 @@ shown, `with` an optional related entity as a [Cell](#cell) (`{"text": "Northbri
 
 ```json
 [{"key": "F2", "label": "Legs", "action": "panel", "panel": "legs"},
- {"key": "F7", "label": "Netting set", "action": "link", "link": {"kind": "netting-set", "id": "NS-NORTH-01", "mnemonic": "NSET"}},
+ {"key": "F7", "label": "grouping", "action": "link", "link": {"kind": "grouping", "id": "NS-NORTH-01", "mnemonic": "grouping"}},
  {"key": "F8", "label": "Impact", "action": "impact"},
  {"key": "F9", "label": "Raw JSON", "action": "raw"}]
 ```
@@ -423,7 +423,7 @@ The same record as `line`, drawn filled; usually several series and a `limit`.
 
 ```json
 {"x": ["1M", "3M"],
- "series": [{"label": "EE", "values": [800000.0, 1400000.0], "tone": "link"}, {"label": "PFE 95", "values": [1900000.0, 3100000.0], "tone": "accent"}],
+ "series": [{"label": "EE", "values": [800000.0, 1400000.0], "tone": "link"}, {"label": "exposure profile 95", "values": [1900000.0, 3100000.0], "tone": "accent"}],
  "limit": 6500000.0}
 ```
 
@@ -444,7 +444,7 @@ or `inactive` (`badge` is `not active`). `badge` is a short summary from the tar
 
 ```json
 {"links": [{"label": "Book", "text": "RATES-NY-3", "link": {"kind": "book", "id": "RATES-NY-3", "mnemonic": "BOOK"}, "badge": "", "status": "resolved"},
-           {"label": "Netting set", "text": "NS-NORTH-01", "link": {"kind": "netting-set", "id": "NS-NORTH-01", "mnemonic": "NSET"}, "badge": "EE 4.1m", "status": "resolved"}]}
+           {"label": "grouping", "text": "NS-NORTH-01", "link": {"kind": "grouping", "id": "NS-NORTH-01", "mnemonic": "grouping"}, "badge": "EE 4.1m", "status": "resolved"}]}
 ```
 
 #### `status`
@@ -507,13 +507,13 @@ order; `total: true` draws a full bar from zero. `tone`: `ok`/`bad` for rises an
 #### `histogram`
 
 `{bins: [{from, to, count, label}], markers: [{label, value, text, tone}], count, dropped, fmt?, unit?}`: equal-width bins
-computed on the server (`[from, to)`, the last closed), `label` the range formatted; `markers` are vertical lines (VaR,
+computed on the server (`[from, to)`, the last closed), `label` the range formatted; `markers` are vertical lines (risk measure,
 ES, mean); `count` numbers binned and `dropped` left out (not numbers, or beyond the maximum).
 
 ```json
 {"bins": [{"from": -1165796.0, "to": -1030570.53, "count": 5, "label": "−1.2m to −1.0m"},
           {"from": -1030570.53, "to": -895345.06, "count": 4, "label": "−1.0m to −895.3k"}],
- "markers": [{"label": "VaR 99%", "value": -1097165.0, "text": "−1.1m", "tone": "neg"}], "count": 300, "dropped": 0, "fmt": "compact"}
+ "markers": [{"label": "risk measure 99%", "value": -1097165.0, "text": "−1.1m", "tone": "neg"}], "count": 300, "dropped": 0, "fmt": "compact"}
 ```
 
 #### `scatter`

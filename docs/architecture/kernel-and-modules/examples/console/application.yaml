@@ -51,7 +51,7 @@ kernels:                                      # one or many; the order is the or
     audience: drishti-sample
     limits: { connections: 50, concurrent-calls: 100, timeout-ms: 60000 }
     breaker: { failure-rate: 50, open-seconds: 20 }
-  # - id: finance-uat                         # the same modules as finance: refused unless prefixed (/k/uat/m/banking/...)
+  # - id: finance-uat                         # the same modules as finance: refused unless prefixed (/k/uat/m/domain/...)
   #   prefix: uat
 
 security:

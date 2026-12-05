@@ -143,7 +143,7 @@ priority, expiry) are ignored.
   ```
 
 - **Without a kind**, the body is an envelope; one destination can carry several kinds, and the kinds served grow as new ones arrive:
-  `{"kind": "netting-set", "id": "NS-MERIDIAN-RE-ISDA", "doc": {"NETTING_SET_ID": "NS-MERIDIAN-RE-ISDA", "NET_MTM": 18450210.55, …}}`.
+  `{"kind": "grouping", "id": "NS-MERIDIAN-RE-master-agreement", "doc": {"NETTING_SET_ID": "NS-MERIDIAN-RE-master-agreement", "NET_MTM": 18450210.55, …}}`.
   The `id` property stands in for a missing `"id"`.
 - **Deletes:** property `deleted=true` on a message whose entity can be named; an envelope with `"doc": null` or no `doc`; an empty
   body with an `id` property on a destination with a kind. A body that is present must still be JSON. A delete removes the entity
@@ -162,8 +162,8 @@ priority, expiry) are ignored.
 # config/connectors/limits-mq.yaml
 plugin: activemq
 enabled: ${DRISHTI_LIMITS_MQ:false}
-kinds: [credit-limit, netting-set]
-description: Credit limits and netting sets from ActiveMQ
+kinds: [credit-limit, grouping]
+description: Credit limits and groupings from ActiveMQ
 settings:
   stale-after: 15m                                  # warn when nothing arrives for 15 minutes
   broker-url: ${AMQ_URL:failover:(tcp://localhost:61616)}
@@ -374,7 +374,7 @@ The connector is undated. Serve the same kind from a dated connector as well and
 ([Combining connectors](../../docs/guides/DATA_GUIDE.md#84-combining-connectors)):
 
 ```yaml
-# modules/banking/packs/counterparty-risk/pack.yaml (sketch)
+# modules/<domain>/packs/counterparties-pack/pack.yaml (sketch)
 connectors:
   credit-store:  { plugin: delta, settings: { root: "${DRISHTI_DELTA_ROOT:${drishti.data.dir}/delta/demo}", domain: credit } }
   limits-mq:     { plugin: activemq, kinds: [credit-limit], settings: { destinations: queue:limits,

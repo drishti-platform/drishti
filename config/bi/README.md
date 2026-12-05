@@ -26,7 +26,7 @@ config/bi/
   datasets/   <id>.dataset.yaml   one table each (rachana: 2, <model>-<table>.dataset.yaml): the table over a connector, its columns, row rules and masks;
                                   live-trading and live-exposure are the 2.1 live ones; desk-pnl-vs-exposure-py-result is a Python dataset (source.python)
   models/     <id>.model.yaml     data models: datasets as aliases, relationships, measures, hierarchies, rollups; a report reads one with `model: <name>@1`
-                                  (samples: trades-basic, trading-risk, trading-cashflows, counterparty-exposure, live-trading, region-economics, market-risk-var, ...)
+                                  (samples: trades-basic, trading-risk, trading-cashflows, counterparty-exposure, live-trading, region-economics, markets-pack-var, ...)
   reports/    <id>.report.yaml    pages of visuals over a model: filters, bookmarks, drill-through, theme, tooltip pages; layout: board is a wall of tiles
                                   (the boards desk-wall and python-wall are reports here)
   boards/     <id>.board.yaml     boards (no samples ship): read as reports with board pages (POST /api/v1/bi/boards/convert shows the report)

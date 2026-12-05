@@ -15,14 +15,14 @@
 -->
 # Load sensitivities, trade valuations and desk P&L every day
 
-Position sensitivities (DV01, delta, vega per risk factor), trade valuations (notional and mark to market per trade) and the desks' actual and hypothetical daily P&L (for backtesting). The FRTB, SIMM and explain engines compute their charges from them. One command converts and checks the day's CSV files kind by kind, in dependency order, and loads them into the lake: **a day that fails leaves the lake as it was** for the kind that failed, and the kinds after it are not loaded.
+Position sensitivities (DV01, delta, vega per risk factor), trade valuations (notional and mark to market per trade) and the desks' actual and hypothetical daily P&L (for backtesting). The regulatory capital, margin model and explain engines compute their charges from them. One command converts and checks the day's CSV files kind by kind, in dependency order, and loads them into the lake: **a day that fails leaves the lake as it was** for the kind that failed, and the kinds after it are not loaded.
 
 Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. Loading needs Java 21 and the server jar in `lib` (`drishti.py build jar`); converting needs neither. A date in an example is an example: use the business date of your file.
 
 | Kind | Your file (any name; `--csv`) | Child file | Table written | Load first | Key |
 |---|---|---|---|---|---|
-| `position-sensitivity` | `position-sensitivity.csv` | `SENSITIVITIES=position-sensitivity.SENSITIVITIES.csv` | `risk/position-sensitivity` | risk-factor, scenario-pv | `POSITION_ID` |
-| `trade-valuation` | `trade-valuation.csv` | - | `risk/trade-valuation` | netting-set, book, desk | `TRADE_ID` |
+| `position-input` | `position-input.csv` | `SENSITIVITIES=position-input.SENSITIVITIES.csv` | `risk/position-input` | risk-factor, scenario-values | `POSITION_ID` |
+| `trade-valuation` | `trade-valuation.csv` | - | `risk/trade-valuation` | grouping, book, desk | `TRADE_ID` |
 | `desk-pnl` | `desk-pnl.csv` | - | `risk/desk-pnl` | desk | `DESK_ID` |
 
 ## Every day
@@ -33,10 +33,10 @@ Run every command from the Drishti folder (the one that holds `tools`): `/opt/dr
 format: 1
 lake: demo
 kinds:
-  position-sensitivity: {csv: "position-sensitivity.csv", child: {SENSITIVITIES: "position-sensitivity.SENSITIVITIES.csv"}, source-system: SYNTHETIC-RISK}
+  position-input: {csv: "position-input.csv", child: {SENSITIVITIES: "position-input.SENSITIVITIES.csv"}, source-system: SYNTHETIC-RISK}
   trade-valuation:      {csv: "trade-valuation.csv"}
   desk-pnl:             {csv: "desk-pnl.csv"}
-required: [position-sensitivity]
+required: [position-input]
 ```
 
 2. **Drop the day's files** in one folder (`/data/mr/2026-11-27/`), then check and load:
@@ -50,16 +50,16 @@ Windows   cd C:\drishti
           py -3.13 tools\loaders\mrloader\mr_run.py --date 2026-11-27 --from D:\mr\2026-11-27 --day C:\site\sensitivities.yaml --load --lake demo --server http://localhost:18480
 ```
 
-`--dry-run` converts and checks and writes nothing. In place of `--load` use `--inbox` to hand the files to the running server (they are copied to `data/dataload/inbox`, files first and markers last, in dependency order, and the node that owns the data load loads them). **The business date is the `--date` you type**, never a date in a file name; a file with no rows for it, or rows with another date, is refused with the count. `FRTB`, `SIMM`, `SA-CCR`, `CVA`, `stress-result` and `pnl-explain` are **never loaded**: Drishti computes them from what you load here.
+`--dry-run` converts and checks and writes nothing. In place of `--load` use `--inbox` to hand the files to the running server (they are copied to `data/dataload/inbox`, files first and markers last, in dependency order, and the node that owns the data load loads them). **The business date is the `--date` you type**, never a date in a file name; a file with no rows for it, or rows with another date, is refused with the count. `regulatory-capital`, `margin-model`, `standardised-exposure-method`, `valuation-adjustment`, `stress-result` and `pnl-explain` are **never loaded**: Drishti computes them from what you load here.
 **One kind only:** `python3.13 tools/loaders/mrloader/csv_load.py --kind desk-pnl --csv FILE --date 2026-11-27 --load --lake demo` (`--template` prints a kind's header and an example row; `--kinds` lists every kind; `--limit N` is a trial).
-**The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `risklake` ships with the entries of the kinds this page loads (the worked example in [DATA_LAKE_GUIDE.md section 2.1](../DATA_LAKE_GUIDE.md#21-a-worked-example-configlakesrisklakeyaml) shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
+**The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `examplelake` ships with the entries of the kinds this page loads (the worked example in DATA_LAKE_GUIDE.md section 2.1 shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
 
 **What you see** (real runs of this page's author on the shipped synthetic samples, date 2026-11-20, into a scratch data folder). The dry run:
 
 ```text
 kind                   status        read  written rejected  links seconds
 --------------------------------------------------------------------------
-position-sensitivity   DONE            20       20        0      0       0
+position-input   DONE            20       20        0      0       0
 trade-valuation        DONE            24       24        0      0       0
 desk-pnl               DONE             6        6        0      0       0
 ```
@@ -67,12 +67,12 @@ desk-pnl               DONE             6        6        0      0       0
 Exit code 0. Then a real load of this page's author into the shipped `demo` lake:
 
 ```text
-2026-11-27T19:56:52-05:00 lake-build ok exit=0 run=20261127T195649.369-3616534 domain=risk kind=position-sensitivity engine=java-loader mode=overwrite-dates rows=20 rejected=0 dates=1 partitions=1 seconds=3.085
+2026-11-27T19:56:52-05:00 lake-build ok exit=0 run=20261127T195649.369-3616534 domain=risk kind=position-input engine=java-loader mode=overwrite-dates rows=20 rejected=0 dates=1 partitions=1 seconds=3.085
 2026-11-27T19:56:55-05:00 lake-build ok exit=0 run=20261127T195652.668-3616737 domain=risk kind=trade-valuation engine=java-loader mode=overwrite-dates rows=24 rejected=0 dates=1 partitions=1 seconds=3.084
 2026-11-27T19:56:59-05:00 lake-build ok exit=0 run=20261127T195655.954-3616919 domain=risk kind=desk-pnl engine=java-loader mode=overwrite-dates rows=6 rejected=0 dates=1 partitions=1 seconds=3.08
 kind                   status        read  written rejected  links seconds
 --------------------------------------------------------------------------
-position-sensitivity   DONE            20       20        0      0       0
+position-input   DONE            20       20        0      0       0
 trade-valuation        DONE            24       24        0      0       0
 desk-pnl               DONE             6        6        0      0       0
 ```
@@ -145,7 +145,7 @@ Windows   py -3.13 tools\drishti.py lake status --lake demo
 ```text
   table                      rows  files  size     partitions  dates  latest date  last build
   risk/desk-pnl              6     1      6.5 KB   1           1      2026-11-18   2026-11-28 00:55:52Z
-  risk/position-sensitivity  20    1      9.8 KB   1           1      2026-11-18   2026-11-28 00:56:00Z
+  risk/position-input  20    1      9.8 KB   1           1      2026-11-18   2026-11-28 00:56:00Z
   risk/trade-valuation       24    1      11.6 KB  1           1      2026-11-18   2026-11-28 00:55:56Z
 ```
 
@@ -153,12 +153,12 @@ Windows   py -3.13 tools\drishti.py lake status --lake demo
 
 ## Reference
 
-**What it writes.** Tables risk/position-sensitivity, risk/trade-valuation, risk/desk-pnl in the lake you name, symbolic `<domain>/<kind>`. The column-by-column format of every kind, its mapping and a sample: [CSV_FORMATS.md](../../contracts/CSV_FORMATS.md) ([`position-sensitivity`](../../contracts/CSV_FORMATS.md#position-sensitivity-position-sensitivities-from-csv), [`trade-valuation`](../../contracts/CSV_FORMATS.md#trade-valuation-trade-valuation-from-csv), [`desk-pnl`](../../contracts/CSV_FORMATS.md#desk-pnl-desk-pl-actual-and-hypothetical-daily-from-csv) are its sections; the contracts are in the packs' contract pages). The files the loader writes are `<kind>.<date>.jsonl.gz` plus a `.ready` marker naming the lake.
+**What it writes.** Tables risk/position-input, risk/trade-valuation, risk/desk-pnl in the lake you name, symbolic `<domain>/<kind>`. The column-by-column format of every kind, its mapping and a sample: [CSV_FORMATS.md](../../contracts/CSV_FORMATS.md) ([`position-input`](../../contracts/CSV_FORMATS.md#position-input-position-sensitivities-from-csv), [`trade-valuation`](../../contracts/CSV_FORMATS.md#trade-valuation-trade-valuation-from-csv), [`desk-pnl`](../../contracts/CSV_FORMATS.md#desk-pnl-desk-pl-actual-and-hypothetical-daily-from-csv) are its sections; the contracts are in the packs' contract pages). The files the loader writes are `<kind>.<date>.jsonl.gz` plus a `.ready` marker naming the lake.
 **Input and file naming.** One CSV per kind (and one per child list), any name: the day file names them. Delimiter, encoding, decimal and thousands separators, date format and null words are **declared** in the mapping's `csv:` block over `kinds/shared/csv.yaml`, never guessed. A bank's own column names go in a mapping file of your own (a copy of `kinds/<kind>.yaml` with the `from:` columns renamed), named in the day file as `mapping: /site/mappings/<kind>.yaml`; never edit the shipped ones. Export from the source system; do not round-trip a file through Excel (long ids become `2.00001E+11`, dates are rewritten to the machine's locale): import every column as text if you must.
 
 **A real example** (the shipped synthetic samples in `tools/loaders/mrloader/samples/`):
 
-`position-sensitivity.csv`:
+`position-input.csv`:
 
 ```text
 GRAIN,POSITION_ID,LEGAL_ENTITY,DIVISION,DESK,TT_BOOK,PRODUCT_GROUP,PRODUCT_TYPE,TRADE_STATUS,MATURITY_DATE,CURRENCY
@@ -188,4 +188,4 @@ FX OPTIONS-ZRH,GMO_SPOG,-44000,-757000,123000,USD,synthetic-finance,2026-11-18T2
 | *lake ...: a lake's name, lower-case letters...* | you gave a folder to `--lake` | give the name: `--lake demo` |
 | Windows: *can't open file*, a path cut at a space | an unquoted path with a space | put the path in quotes |
 
-More: [BANK_DATA_GUIDE.md section 7](../../../modules/banking/guides/BANK_DATA_GUIDE.md#7-the-daily-run-csv-extracts-to-var-and-exposure-inputs) (the daily run), [the mrloader README](../../../tools/loaders/mrloader/README.md) and the other CSV families: [organisation](load-csv-organisation.md), [counterparty](load-csv-counterparty.md), [limits and factors](load-csv-limits-and-factors.md), [sensitivities and P&L](load-csv-sensitivities-and-pnl.md).
+More: BANK_DATA_GUIDE.md section 7 (the daily run), the mrloader README and the other CSV families: [organisation](load-csv-organisation.md), [counterparty](load-csv-counterparty.md), [limits and factors](load-csv-limits-and-factors.md), [sensitivities and P&L](load-csv-sensitivities-and-pnl.md).

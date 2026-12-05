@@ -136,7 +136,7 @@ settings:
   layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
 ```
 
-Ready-made files for the six banking domains: `config/connectors.examples/mongodb/`; over TLS: `other/positions-mongo.yaml`. Load data
+Ready-made files for the six domain domains: `config/connectors.examples/mongodb/`; over TLS: `other/positions-mongo.yaml`. Load data
 with `python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti` (add `--trades N --days D`, `--keep-days N` or `--ttl-days N`).
 
 ## Troubleshooting
@@ -191,7 +191,7 @@ text. The layout's `sort-by`, `file-rows` and `row-group-rows` do not apply.
 
 ## Loading
 
-`python3.13 tools/drishti.py data load --store mongodb` loads the banking packs' samples (`tools/packgen/banking/make_data.py`), and optionally a generated book,
+`python3.13 tools/drishti.py data load --store mongodb` loads the domain packs' samples (`tools/packgen/<domain>/make_data.py`), and optionally a generated book,
 through `MongoLoader` (in the plugin):
 
 
@@ -290,7 +290,7 @@ of the newest day every `refresh-seconds` (raise it with tens of millions of ent
 ## Measured results
 
 A developer workstation, one MongoDB 7.0 node in Docker (2 GB, `--wiredTigerCacheSizeGB 0.5`), **10,000 trades a day over three
-business days** plus the banking samples, a Drishti server with `-Xmx2g`, times over HTTP after warm-up:
+business days** plus the domain samples, a Drishti server with `-Xmx2g`, times over HTTP after warm-up:
 
 | Question | Time |
 |---|---|
@@ -301,7 +301,7 @@ business days** plus the banking samples, a Drishti server with `-Xmx2g`, times 
 | a trade's document on a past date | 6 ms |
 | searches over a day's columns (21 to 689 matches of 10,000) | 8–14 ms |
 | pick list (1,000 matches) | 7 ms |
-| desk P&L / impact of a netting set (1,482 trades), first / again | 11–13 ms / 59 ms, 33 ms |
+| desk P&L / impact of a grouping (1,482 trades), first / again | 11–13 ms / 59 ms, 33 ms |
 | a search on another business day, first (cold) / again | 13–21 ms / 7 ms |
 | `--keep-days 2`: 21,787 documents deleted / TTL monitor: 10,000 documents | 386 ms / 173 ms |
 | server heap in use | 142–268 MB |
@@ -395,7 +395,7 @@ A quick start (MongoDB 8.0 does not start on some recent Linux kernels; `mongo:7
 docker run -d --name mongo -m 2g -p 27017:27017 mongo:7 --wiredTigerCacheSizeGB 0.5
 python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti                       # the samples, 10 business days
 python3.13 tools/drishti.py data load --store mongodb mongodb://localhost:27017 drishti --trades 10000        # and 10,000 trades a day for 3 days
-cp config/connectors.examples/mongodb/*.yaml config/connectors/               # the banking domains on MongoDB
+cp config/connectors.examples/mongodb/*.yaml config/connectors/               # the domain domains on MongoDB
 ```
 
 ## See also

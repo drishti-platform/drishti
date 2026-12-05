@@ -16,7 +16,7 @@
 ---
 template: postgres
 category: template
-summary: The six banking data domains read from PostgreSQL through the jdbc connector in table mode, one partitioned entities table per domain; they replace the former application-postgres.yaml profile.
+summary: The six domain data domains read from PostgreSQL through the jdbc connector in table mode, one partitioned entities table per domain; they replace the former application-postgres.yaml profile.
 connectors:
 - jdbc
 files:
@@ -30,7 +30,7 @@ doc: plugins/drishti-plugin-jdbc/README.md
 ---
 # PostgreSQL connector templates
 
-Ready-made connector files for the `jdbc` plugin in table mode: one file per banking data domain (`trading`, `reference`, `market`,
+Ready-made connector files for the `jdbc` plugin in table mode: one file per domain data domain (`trading`, `reference`, `market`,
 `risk`, `credit`, `collateral`), all reading one PostgreSQL database that `python tools/drishti.py data load --store postgres` fills.
 
 ## What it reads
@@ -63,9 +63,9 @@ The database holds, per domain, the table mode layout (see the [jdbc connector R
 | `trading` | `trade` |
 | `reference` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
 | `market` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
-| `risk` | `var`, `stress-scenario`, `stress-result`, `frtb-sensitivity`, `pnl-explain` |
-| `credit` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
-| `collateral` | `collateral-balance`, `margin-call`, `simm` |
+| `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
+| `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
+| `collateral` | `pledge-balance`, `call-notice`, `margin-model` |
 
 ## Examples
 
@@ -102,4 +102,4 @@ The server starts the copied connector within seconds. `trading-store.yaml` is a
 ## See also
 
 - [The PostgreSQL connector](../../../plugins/drishti-plugin-jdbc/README.md) and the [jdbc connector README](../../../plugins/drishti-plugin-jdbc/README.md).
-- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.

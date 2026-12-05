@@ -58,19 +58,19 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 | `NAME` | text | required |  | The counterparty's legal name. | `Aldershot Pension Trust` |  |
 | `LEI` | text | optional |  | The counterparty's Legal Entity Identifier: 20 characters, ISO 17442. | `549300H5KZ2QJHEAMB55` |  |
 | `RATING` | text | required |  | The counterparty's credit rating, S&P-style (AA-, BBB+ …). | `AA-` |  |
-| `SECTOR` | text | optional |  | The counterparty's industry sector (Pensions, Banking, Utilities …). | `Pensions` |  |
+| `SECTOR` | text | optional |  | The counterparty's industry sector (Pensions, Domain, Utilities …). | `Pensions` |  |
 | `COUNTRY` | text | required |  | The counterparty's country, ISO 3166-1 alpha-2. | `GB` |  |
 | `TYPE` | text | optional |  | The kind of counterparty (Bank, Corporate, Hedge fund, Insurer, Pension fund …). | `Pension fund` |  |
 | `COUNTRY_OF_RISK` | text | optional |  | The country of risk, ISO 3166-1 alpha-2; trades carry the same value as COUNTERPARTY_COUNTRY_OF_RISK. | `GB` |  |
 | `UEN` | text | optional |  | The counterparty's unique entity number in the bank's client master (UEN and seven digits); trades carry it as COUNTERPARTY_UEN. | `UEN0100037` |  |
 | `ECONOMY` | id | optional |  | The economy of its country: an ECONOMY_ID of the world-economy pack's economy kind (ECON- and the ISO 3166-1 alpha-3 code). | `ECON-GBR` (pattern `^ECON-`) | `economy` |
 | `NEWS_ID` | id | optional |  | Its headlines: a NEWS_ID of the news-and-markets pack's news kind (NEWS- and the name with underscores). | `NEWS-Aldershot_Pension_Trust` (pattern `^NEWS-`) | `news` |
-| `NET_MTM` | amount | derived | USD | The sum of the NET_MTM of its netting sets, in the bank's reporting currency (USD in the demo); positive when the counterparty owes the bank. *a roll-up Drishti computes from the netting sets' trade valuations; a master file does not carry it and an upstream value is ignored* | `15036789` |  |
-| `NETTING_SETS` | record list | derived |  | The counterparty's netting sets: one object per netting set. *the reverse of the netting set's COUNTERPARTY link, derived by Drishti; a master file does not carry it* |  | `netting-set` |
+| `NET_MTM` | amount | derived | USD | The sum of the NET_MTM of its groupings, in the bank's reporting currency (USD in the demo); positive when the counterparty owes the bank. *a roll-up Drishti computes from the groupings' trade valuations; a master file does not carry it and an upstream value is ignored* | `15036789` |  |
+| `NETTING_SETS` | record list | derived |  | The counterparty's groupings: one object per grouping. *the reverse of the grouping's COUNTERPARTY link, derived by Drishti; a master file does not carry it* |  | `grouping` |
 | `KYC` | record | optional |  | The counterparty's know-your-customer record: one object. |  |  |
 | `GROUP` | id | optional |  | The group it belongs to: a GROUP_ID of the core pack's counterparty-group kind (GRP-…). | `GRP-ALDERSHOT` (pattern `^GRP-`) | `counterparty-group` |
-| `CREDIT_LIMIT` | id | optional |  | Its credit limit: a LIMIT_ID of the counterparty-risk pack's credit-limit kind (LIM-…). | `LIM-ALDERSHOT` (pattern `^LIM-`) | `credit-limit` |
-| `HIERARCHY` | record | derived |  | The counterparty in its legal hierarchy, as a graph: its group over its members, and under it its agreement, CSA and netting sets. *the legal graph, derived by Drishti from the group, agreements, CSAs and netting sets* |  |  |
+| `CREDIT_LIMIT` | id | optional |  | Its credit limit: a LIMIT_ID of the counterparties-pack pack's credit-limit kind (LIM-…). | `LIM-ALDERSHOT` (pattern `^LIM-`) | `credit-limit` |
+| `HIERARCHY` | record | derived |  | The counterparty in its legal hierarchy, as a graph: its group over its members, and under it its agreement, CSA and groupings. *the legal graph, derived by Drishti from the group, agreements, CSAs and groupings* |  |  |
 | `CREDIT_CURVE` | id | optional |  | Its CDS curve, when it is also a bond issuer: a CURVE_ID of the market-data pack's credit-curve kind (CDS-…). | `CDS-CASCADIA` (pattern `^CDS-`) | `credit-curve` |
 | `LEGAL_ENTITY` | id | optional |  | The bank's legal entity that faces it: an ENTITY_ID of the core pack's legal-entity kind (LE-…). | `LE-NY` (pattern `^LE-`) | `legal-entity` |
 
@@ -78,10 +78,10 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 
 | Field | Type | Presence | Unit | Description | Example or values | Link |
 |---|---|---|---|---|---|---|
-| `ID` | id | required |  | The netting set: a NETTING_SET_ID of the counterparty-risk pack's netting-set kind (NS-…). | `NS-ALDERSHOT-FRA` |  |
-| `AGREEMENT` | id | required |  | The master agreement governing it: an AGREEMENT_ID of the counterparty-risk pack's agreement kind (AGR-…). | `AGR-ALDERSHOT-ISDA` (pattern `^AGR-`) | `agreement` |
-| `TRADES` | integer | required |  | How many trades the netting set holds. | `3` |  |
-| `NET_MTM` | amount | required | USD | The netting set's net MTM, in the bank's reporting currency (USD in the demo); positive when the counterparty owes the bank. | `-339550` |  |
+| `ID` | id | required |  | The grouping: a NETTING_SET_ID of the counterparties-pack pack's grouping kind (NS-…). | `NS-ALDERSHOT-FRA` |  |
+| `AGREEMENT` | id | required |  | The master agreement governing it: an AGREEMENT_ID of the counterparties-pack pack's agreement kind (AGR-…). | `AGR-ALDERSHOT-master-agreement` (pattern `^AGR-`) | `agreement` |
+| `TRADES` | integer | required |  | How many trades the grouping holds. | `3` |  |
+| `NET_MTM` | amount | required | USD | The grouping's net MTM, in the bank's reporting currency (USD in the demo); positive when the counterparty owes the bank. | `-339550` |  |
 
 **Nested `KYC`**
 
@@ -97,16 +97,16 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 
 | Field | Type | Presence | Unit | Description | Example or values | Link |
 |---|---|---|---|---|---|---|
-| `NODES` | record list | required |  | The graph's nodes: one object per entity (the group, its counterparties, the agreement, the CSA, the netting sets). |  |  |
+| `NODES` | record list | required |  | The graph's nodes: one object per entity (the group, its counterparties, the agreement, the CSA, the groupings). |  |  |
 | `EDGES` | record list | required |  | The graph's edges: one object per link between two nodes (parent of, signed, secured by, nets, governs). |  |  |
 
 **Nested `HIERARCHY.NODES[]`**
 
 | Field | Type | Presence | Unit | Description | Example or values | Link |
 |---|---|---|---|---|---|---|
-| `ID` | id | required |  | The node's entity id: a group (GRP-), counterparty (CP-), agreement (AGR-), CSA (CSA-) or netting set (NS-). | `GRP-ALDERSHOT` |  |
-| `LABEL` | text | required |  | The node's display name (for a netting set its id and trade count). | `Aldershot Pension Trust` |  |
-| `TYPE` | text | required |  | What the node is: Group (ultimate parent), Counterparty, Agreement, CSA or Netting set. | `Agreement`, `CSA`, `Counterparty`, `Group (ultimate parent)`, `Netting set` |  |
+| `ID` | id | required |  | The node's entity id: a group (GRP-), counterparty (CP-), agreement (AGR-), CSA (CSA-) or grouping (NS-). | `GRP-ALDERSHOT` |  |
+| `LABEL` | text | required |  | The node's display name (for a grouping its id and trade count). | `Aldershot Pension Trust` |  |
+| `TYPE` | text | required |  | What the node is: Group (ultimate parent), Counterparty, Agreement, CSA or grouping. | `Agreement`, `CSA`, `Counterparty`, `Group (ultimate parent)`, `grouping` |  |
 
 **Nested `HIERARCHY.EDGES[]`**
 
@@ -114,9 +114,9 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 |---|---|---|---|---|---|---|
 | `FROM` | id | required |  | The parent node's id (a NODES[].ID). | `GRP-ALDERSHOT` |  |
 | `TO` | id | required |  | The child node's id (a NODES[].ID). | `CP-ALDERSHOT` |  |
-| `LABEL` | text | required |  | How FROM relates to TO: parent of (group to member), signed (counterparty to ISDA), secured by (ISDA to each CSA, one per bank legal entity), nets (ISDA to netting set), governs (CSA to the netting set it margins). | `governs`, `nets`, `parent of`, `secured by`, `signed` |  |
+| `LABEL` | text | required |  | How FROM relates to TO: parent of (group to member), signed (counterparty to master agreement), secured by (master agreement to each CSA, one per bank legal entity), nets (master agreement to grouping), governs (CSA to the grouping it margins). | `governs`, `nets`, `parent of`, `secured by`, `signed` |  |
 
-**Links:** `ECONOMY` → `economy`, `NEWS_ID` → `news`, `NETTING_SETS` → `netting-set`, `GROUP` → `counterparty-group`, `CREDIT_LIMIT` → `credit-limit`, `CREDIT_CURVE` → `credit-curve`, `LEGAL_ENTITY` → `legal-entity`, `NETTING_SETS[].AGREEMENT` → `agreement`.
+**Links:** `ECONOMY` → `economy`, `NEWS_ID` → `news`, `NETTING_SETS` → `grouping`, `GROUP` → `counterparty-group`, `CREDIT_LIMIT` → `credit-limit`, `CREDIT_CURVE` → `credit-curve`, `LEGAL_ENTITY` → `legal-entity`, `NETTING_SETS[].AGREEMENT` → `agreement`.
 
 **Validation**
 
@@ -125,13 +125,13 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 - pattern: field COUNTERPARTY_ID; pattern ^CP-
 - link: field ECONOMY; kind economy
 - link: field NEWS_ID; kind news
-- link: field NETTING_SETS; kind netting-set
+- link: field NETTING_SETS; kind grouping
 - link: field GROUP; kind counterparty-group
 - link: field CREDIT_LIMIT; kind credit-limit
 - link: field CREDIT_CURVE; kind credit-curve
 - link: field LEGAL_ENTITY; kind legal-entity
 - link: field NETTING_SETS[].AGREEMENT; kind agreement
-- enum: field HIERARCHY.NODES[].TYPE; values `Agreement`, `CSA`, `Counterparty`, `Group (ultimate parent)`, `Netting set`
+- enum: field HIERARCHY.NODES[].TYPE; values `Agreement`, `CSA`, `Counterparty`, `Group (ultimate parent)`, `grouping`
 - enum: field HIERARCHY.EDGES[].LABEL; values `governs`, `nets`, `parent of`, `secured by`, `signed`
 
 **Notes**
@@ -146,7 +146,7 @@ A legal entity the bank trades with: identifiers (LEI, UEN), rating, sector, cou
 - enum values inferred from the data, not from a glossary: KYC.RISK_RATING, KYC.EMIR_CLASSIFICATION, HIERARCHY.NODES[].TYPE, HIERARCHY.EDGES[].LABEL: confirm they are closed lists.
 - number types decided by the field's name: NET_MTM amount, NETTING_SETS[].NET_MTM amount, KYC.PD_1Y rate: confirm amount, rate or integer.
 - no unit stated for the amounts NET_MTM, NETTING_SETS[].NET_MTM (docs/contracts/README.md section 7: USD unless stated): confirm the currency.
-- NET_MTM and NETTING_SETS[].NET_MTM are computed figures on a fundamental master (docs/contracts/README.md section 3): confirm they are removed when NSET's figures are computed.
+- NET_MTM and NETTING_SETS[].NET_MTM are computed figures on a fundamental master (docs/contracts/README.md section 3): confirm they are removed when grouping's figures are computed.
 
 <a id="example-core-counterparty"></a>
 **Example: `data/testdata/core/counterparty`**
@@ -170,13 +170,13 @@ A real record, the most complete of the first rows (the one with the most non-em
   "NETTING_SETS": [
     {
       "ID": "NS-CASCADIA-FRA",
-      "AGREEMENT": "AGR-CASCADIA-ISDA",
+      "AGREEMENT": "AGR-CASCADIA-master-agreement",
       "TRADES": 29,
       "NET_MTM": 12205330.366592
     },
     {
       "ID": "NS-CASCADIA-LDN",
-      "AGREEMENT": "AGR-CASCADIA-ISDA",
+      "AGREEMENT": "AGR-CASCADIA-master-agreement",
       "TRADES": 134,
       "NET_MTM": -140383398.643051
     },
@@ -213,7 +213,7 @@ A real record, the most complete of the first rows (the one with the most non-em
       },
       {
         "FROM": "CP-CASCADIA",
-        "TO": "AGR-CASCADIA-ISDA",
+        "TO": "AGR-CASCADIA-master-agreement",
         "LABEL": "signed"
       },
       "… 12 more elements of the same shape"
@@ -325,7 +325,7 @@ Issuer of bonds and reference entity for CDS.
 | `ISSUER_ID` | id | required |  | The record's id (the business key) | `ISS-BUND` (pattern `^ISS-`) |  |
 | `NAME` | text | required |  | The issuer's legal name. | `Federal Republic of Germany` |  |
 | `RATING` | text | required |  | The issuer's credit rating, S&P-style (AAA, BBB- …). | `AAA` |  |
-| `SECTOR` | text | required |  | The issuer's sector (Sovereign, Banking, Airlines …). | `Sovereign` |  |
+| `SECTOR` | text | required |  | The issuer's sector (Sovereign, Domain, Airlines …). | `Sovereign` |  |
 | `COUNTRY` | text | required |  | The issuer's country, ISO 3166-1 alpha-2. | `DE` |  |
 | `BONDS` | record list | required |  | The issuer's bonds: one object per bond. |  |  |
 | `CREDIT_CURVE` | id | required |  | The issuer's CDS curve: a CURVE_ID of the market-data pack's credit-curve kind (CDS-…). | `CDS-BUND` (pattern `^CDS-`) | `credit-curve` |
@@ -417,7 +417,7 @@ A clearing house with its default fund and margin model.
 | `NAME` | text | required |  | The central counterparty's name (CME Clearing, LCH Ltd, Eurex Clearing AG …). | `CME Clearing` |  |
 | `DEFAULT_FUND` | amount | required | USD | The CCP's default fund size, in the bank's reporting currency (USD in the demo). | `720000000.0` |  |
 | `IM_POSTED` | amount | required | USD | The initial margin the bank has posted to the CCP, in the bank's reporting currency (USD in the demo). | `43200000` |  |
-| `MARGIN_MODEL` | text | required |  | The CCP's initial-margin model (SPAN 2, Prisma, IRM 2 …). | `SPAN 2` |  |
+| `MARGIN_MODEL` | text | required |  | The CCP's initial-margin-model (SPAN 2, Prisma, IRM 2 …). | `SPAN 2` |  |
 | `ACCOUNTS` | record list | required |  | The bank's clearing accounts at the CCP: one object per account. |  |  |
 
 **Nested `ACCOUNTS[]`**
@@ -526,7 +526,7 @@ The bank's own booking entity.
 
 **Notes**
 
-- The legal entity's VaR and its books' are the VaR engine's (LE:<id>, BOOK:<id>), computed as the page opens (VAR_ENGINE); BOOKS[].VAR are not kept on the record (a stored figure, never the engine's).
+- The legal entity's risk measure and its books' are the risk measure engine's (LE:<id>, BOOK:<id>), computed as the page opens (VAR_ENGINE); BOOKS[].VAR are not kept on the record (a stored figure, never the engine's).
 - Dated by the lake's business_date partition: `drishti.py lake build` writes each test-data file's day into it; the documents carry no date field of their own.
 
 **To review (6)**
@@ -613,7 +613,7 @@ A trading book: owner desk, trades and risk.
 | `TOP_TRADES` | record list | derived |  | The book's largest trades by absolute MTM, at most ten: one object per trade, largest first. *a roll-up Drishti computes from the book's trade valuations; a master file does not carry it and an upstream value is ignored* |  |  |
 | `DESK` | id | required |  | The desk the book sits under: a DESK_ID of the core pack's desk kind (DESK-…). | `DESK-COMM` (pattern `^DESK-`) | `desk` |
 | `ACCOUNTING_TREATMENT` | text | optional |  | The accounting classification of the book's positions, e.g. Fair value (FVTPL). | `Fair value (FVTPL)` |  |
-| `REGULATORY_BOOK` | text | optional |  | Trading book or banking book, as the book is classified for regulatory capital. | `Trading book` |  |
+| `REGULATORY_BOOK` | text | optional |  | Trading book or domain book, as the book is classified for regulatory capital. | `Trading book` |  |
 | `VOLCKER` | text | optional |  | The book's Volcker-rule permitted activity (e.g. Market making). | `Market making` |  |
 
 **Nested `TOP_TRADES[]`**
@@ -765,7 +765,7 @@ A trading desk: books, limits and risk results.
 **Notes**
 
 - Dated by the lake's business_date partition: `drishti.py lake build` writes each test-data file's day into it; the documents carry no date field of their own.
-- The desk's VaR is the engine's (DESK:<id>), computed as the page opens (VAR_ENGINE); VAR_99 and VAR_RESULT are not kept on the record.
+- The desk's risk measure is the engine's (DESK:<id>), computed as the page opens (VAR_ENGINE); VAR_99 and VAR_RESULT are not kept on the record.
 
 **To review (6)**
 

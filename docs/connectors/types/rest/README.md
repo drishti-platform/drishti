@@ -152,7 +152,7 @@ Authorization: Bearer eyJ…
 HTTP/1.1 200 OK
 X-Version: 42
 
-{"COUNTERPARTY_ID": "CP-HARBOURVIEW", "NAME": "Harbourview Capital LLP", "RATING": "A", "NETTING_SETS": ["NS-HARBOURVIEW-ISDA"], …}
+{"COUNTERPARTY_ID": "CP-HARBOURVIEW", "NAME": "Harbourview Capital LLP", "RATING": "A", "NETTING_SETS": ["NS-HARBOURVIEW-master-agreement"], …}
 ```
 
 ## Examples

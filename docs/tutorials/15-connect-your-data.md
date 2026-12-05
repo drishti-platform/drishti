@@ -143,7 +143,7 @@ throwaway instance and applies the file only if it works.
 ```text
 $ python3 tools/drishti.py connector apply docs/tutorials/data/connectors/desk-quotes.yaml --test-first
 applied desk-quotes: running; changed (new connector), id-field, root, lookback-days, rescan-seconds; version 8d514db5f63a52da
-  note kinds: kind 'desk-quote' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note kinds: kind 'desk-quote' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, pledge-balance, and 60 more)
 ```
 
 You should see `applied desk-quotes: running`, which settings changed, a version (the file's ETag), and the same note about the kind. `connector get` shows what is in effect and keeps the
@@ -169,7 +169,7 @@ And `connector test` is Test connection:
 ```text
 $ python3 tools/drishti.py connector test desk-quotes
 desk-quotes (file): reachable, health UP, 2 ms
-  note: kinds: kind 'desk-quote' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note: kinds: kind 'desk-quote' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, pledge-balance, and 60 more)
   kind        business date  rows  note
   ----------  -------------  ----  ----
   desk-quote  2026-09-30     6
@@ -199,7 +199,7 @@ not have, so it can fail safely. Test first:
 ```text
 $ python3 tools/drishti.py connector apply docs/tutorials/data/connectors/desk-ledger.yaml --test-first
 desk-ledger (jdbc): PROBLEM: DOWN: Connection to 127.0.0.1:59997 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections. (reconnecting)
-  note: kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note: kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, pledge-balance, and 60 more)
 
 not applied: the test failed
 [exit 1]
@@ -211,7 +211,7 @@ it anyway, as you would a connector for a database that is down for maintenance,
 ```text
 $ python3 tools/drishti.py connector apply docs/tutorials/data/connectors/desk-ledger.yaml
 applied desk-ledger: running; changed (new connector), url, user, table, pool-size, pool-connection-timeout, tls.enabled; version 086f9413013aa740
-  note kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, pledge-balance, and 60 more)
 ```
 
 ![Test connection on desk-ledger: a problem, in words, with the reason](img/t04/07-ledger-test.jpg)
@@ -237,7 +237,7 @@ The server's side of the same story, from the command line:
 ```text
 $ python3 tools/drishti.py connector test desk-ledger
 desk-ledger (jdbc): PROBLEM: DOWN: Connection to 127.0.0.1:59997 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections. (reconnecting)
-  note: kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, collateral-balance, and 60 more)
+  note: kinds: kind 'ledger-entry' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, clearing-account, pledge-balance, and 60 more)
 [exit 1]
 ```
 
@@ -267,21 +267,21 @@ $ python3 tools/drishti.py connector list --origin file
   name              origin  plugin    kinds                                                        state     used by            problems
   ----------------  ------  --------  -----------------------------------------------------------  --------  -----------------  --------
   civic-store       file    delta     jurisdiction,party,office-holder +3                          running   world-economy
-  collateral-store  file    delta     collateral-balance,margin-call,simm                          running   counterparty-risk
-  credit-store      file    delta     netting-set,credit-limit,cva +1                            running   counterparty-risk
+  collateral-store  file    delta     pledge-balance,call-notice,margin model                          running   counterparties-pack
+  credit-store      file    delta     grouping,credit-limit,valuation adjustment +1                            running   counterparties-pack
   desk-ledger       file    jdbc      ledger-entry                                                 down
   desk-quotes       file    file      desk-quote                                                   running
   ecb-estr-feed     file    feed      rate-fixing                                                  disabled  market-data
   ecb-fx-feed       file    feed      fx-spot                                                      disabled  market-data
   fred-feed         file    feed      rate-fixing                                                  disabled  market-data
-  legal-store       file    delta     agreement,csa                                                running   counterparty-risk
+  legal-store       file    delta     agreement,csa                                                running   counterparties-pack
   macro-store       file    delta     economy,macro-indicator,economic-forecast +4                 running   world-economy
   market-store      file    delta     ir-curve,repo-curve,fx-spot +17                              running   market-data
   news              file    news      news                                                         disabled  news-and-markets
   news-store        file    delta     news-topic,listed-company                                    running   news-and-markets
   nyfed-sofr-feed   file    feed      rate-fixing                                                  disabled  market-data
   reference-store   file    delta     counterparty,counterparty-group,issuer +7                    running   core
-  risk-store        file    delta     stress-scenario,stress-result,frtb-sensitivity +6            running   market-risk
+  risk-store        file    delta     shock-scenario,stress-result,regulatory capital-sensitivity +6            running   markets-pack
   trade-calypso     file    delta     trade                                                        running   trading
   trade-endur       file    delta     trade                                                        running   trading
   trade-murex       file    delta     trade                                                        running   trading

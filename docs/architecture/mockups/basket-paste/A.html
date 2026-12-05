@@ -127,8 +127,8 @@ svg text{font-family:var(--sans)}
 </head>
 <body>
 <div class="page">
-<div class="intro"><h1>Paste a list: option A, a sheet with a column per kind <span class="rec">recommended</span></h1><p>Construct your basket gains <b>⊞ Paste a list…</b>. It opens a sheet like Excel with one column per kind of part: trade, position, portfolio, book, desk, limit letter, counterparty, plus an Op column for + or −. Paste whole columns from Excel; every cell is checked by the server as you paste (green found, red not, with the reason on hover); <b>Accept</b> puts the found ones in the tray, grouped as one chip a column, and the tray works as today: the live VaR, name, Save basket and open VaR.</p></div>
-<div class="bar"><span class="brand">DRISHTI<i>VaR</i></span><span class="cmd">VAR SCOPE BANK &lt;GO&gt;</span><div class="menus"><span class="on">VaR</span><span>Exposure</span><span>BI</span><span>Admin</span></div></div>
+<div class="intro"><h1>Paste a list: option A, a sheet with a column per kind <span class="rec">recommended</span></h1><p>Construct your basket gains <b>⊞ Paste a list…</b>. It opens a sheet like Excel with one column per kind of part: trade, position, portfolio, book, desk, limit letter, counterparty, plus an Op column for + or −. Paste whole columns from Excel; every cell is checked by the server as you paste (green found, red not, with the reason on hover); <b>Accept</b> puts the found ones in the tray, grouped as one chip a column, and the tray works as today: the live risk measure, name, Save basket and open risk-measure.</p></div>
+<div class="bar"><span class="brand">DRISHTI<i>Risk measure</i></span><span class="cmd">VAR SCOPE BANK &lt;GO&gt;</span><div class="menus"><span class="on">Risk measure</span><span>Exposure</span><span>BI</span><span>Admin</span></div></div>
 <div class="tray"><div class="head"><h2 style="font-size:14px">◫ Construct your basket</h2><span class="meta">unsaved basket · 3 parts</span>
 <span style="margin-left:auto" class="btn p">⊞ Paste a list…</span></div>
 <div style="margin-top:6px"><span class="chip on">+ PORT:PF-USD-RATES</span><span class="chip on">+ NODE:MGMT~DESK-FX</span><span class="chip minus">− TRD:MX-30000121</span>
@@ -146,11 +146,11 @@ svg text{font-family:var(--sans)}
 <div class="card"><h3>After Accept: the tray<span>a pasted list is one chip a column, not 1,240 chips</span></h3>
 <span class="chip on">+ PORT:PF-USD-RATES</span><span class="chip on">+ NODE:MGMT~DESK-FX</span><span class="chip minus">− TRD:MX-30000121</span>
 <span class="chip grp">+ 1,180 trades (pasted) ▾</span><span class="chip grp">+ 40 positions (pasted) ▾</span><span class="chip grp">+ 6 desks (pasted) ▾</span><span class="chip minus">− 14 trades (pasted) ▾</span>
-<div class="kpis" style="margin-top:8px"><div class="kpi"><div class="k">VaR 99% 1D of the selection</div><div class="v">18,442,310</div><div class="s">by the engine, as you pasted</div></div>
+<div class="kpis" style="margin-top:8px"><div class="kpi"><div class="k">Risk measure 99% 1D of the selection</div><div class="v">18,442,310</div><div class="s">by the engine, as you pasted</div></div>
 <div class="kpi"><div class="k">Sum of the parts</div><div class="v">27,901,554</div></div><div class="kpi"><div class="k">Diversification</div><div class="v posv">9,459,244</div></div>
 <div class="kpi"><div class="k">Trades</div><div class="v">3,912</div><div class="s">a trade in two parts counts once</div></div></div>
-<div class="field" style="margin-top:8px"><span class="inp" style="min-width:240px">rates-and-fx-unwind</span><span class="btn p">Save basket and open VaR</span><span class="btn">Open without saving</span></div></div>
-<footer>Option A. Pros: the user says what each id is, so nothing is guessed; a desk and a book with the same name cannot be confused; mirrors how a risk manager keeps lists in Excel. Cons: the user must paste into the right column. Scale: tested to 10,000 rows a column; the parts go to the server as lists (not one long scope text), and the basket is saved with them. All checks and the VaR are the server's; the sheet only shows them.</footer>
+<div class="field" style="margin-top:8px"><span class="inp" style="min-width:240px">rates-and-fx-unwind</span><span class="btn p">Save basket and open risk measure</span><span class="btn">Open without saving</span></div></div>
+<footer>Option A. Pros: the user says what each id is, so nothing is guessed; a desk and a book with the same name cannot be confused; mirrors how a risk manager keeps lists in Excel. Cons: the user must paste into the right column. Scale: tested to 10,000 rows a column; the parts go to the server as lists (not one long scope text), and the basket is saved with them. All checks and the risk measure are the server's; the sheet only shows them.</footer>
 </div>
 </body>
 </html>

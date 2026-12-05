@@ -45,12 +45,12 @@ Status: proposed, a write-only pass (nothing built or run on a server). Branch `
 | `capital-markets/funds` | 3 | 23 | 9 | 14 | metric 6, table 3, kv 2, hbar 2, tabs 1 |
 | `economy/world-economy` | 13 | 46 | 39 | 7 | table 6, map 1 |
 | `economy` (central-banks, gdelt, national-statistics, news-and-markets, oecd, official-news, world-development) | 14 | 59 | 39 | 20 | table 9, kv 7, hbar 2, line 1 |
-| examples/packs/retail-banking (generated) | 8 | 31 | 24 | 7 | table 4, ladder 3 |
+| examples/packs/retail (generated) | 8 | 31 | 24 | 7 | table 4, ladder 3 |
 | the finance example (hand-written tutorials) | 5 | 29 | 0 | 29 | links, kv, table, provenance, line, hbar, tabs, ladder, area, status |
 | the logistics example (hand-written tutorial) | 1 | 6 | 0 | 6 | table, ladder, kv, provenance, line, links |
 | **Total** | **226** | **1494** | **1303** | **191** | table 67, kv 43, hbar 23, ladder 11, metric 10, line 7, links 6, provenance 5, surface 5 |
 
-Out of scope (move with R2): `market-risk` 10, `counterparty-risk` 10, and the risk example packs `climate-risk` 6, `liquidity-risk` 7,
+Out of scope (move with R2): `markets-pack` 10, `counterparties-pack` 10, and the risk example packs `climate-risk` 6, `liquidity-risk` 7,
 `operational-risk` 8 (41 Sutras).
 
 ## Panel shape to fragment
@@ -82,7 +82,7 @@ Out of scope (move with R2): `market-risk` 10, `counterparty-risk` 10, and the r
 
 | Change | Sutras | Panels before | after |
 |---|---|---|---|
-| `fragments=True` for the `retail-banking` example pack (generator): hbar, line, provenance and links panels become `ranked-bars`, `series-line`, `data-provenance`, `linked-entities` uses | 8 | | |
+| `fragments=True` for the `retail` example pack (generator): hbar, line, provenance and links panels become `ranked-bars`, `series-line`, `data-provenance`, `linked-entities` uses | 8 | | |
 | Structured `doc:` fields on every non-risk Sutra (`tools/packgen/common/sutradoc.py`, called by the generators; the hand-written ones given it once) | 226 | | |
 | Full `doc:` block on the six hand-written example Sutras that had none (finance 5, logistics 1) | 6 | | |
 
@@ -97,11 +97,11 @@ and why, is in the Rachana reference (the one place for it).
 
 ## Needs building (nothing was run)
 
-1. Regenerate-check: `python tools/packgen/banking/make_sutras.py --check` (needs the kernel jar) and the retail generator.
+1. Regenerate-check: `python tools/packgen/<domain>/make_sutras.py --check` (needs the kernel jar) and the retail generator.
 2. `DocumentedSutrasTest`, `PackSutraNextEquivalence`, `SutraNextEquivalenceTest`, the Rachana parse of the new `doc:` keys (the
    parser must accept `category`, `tags`, `use-when`, `avoid-when`, `data`, `example`, `see-also`, `keywords`; the schema `doc` definition is on
    `genui/kit-lite`).
-3. The `retail-banking` example pack loaded through `DRISHTI_PACKS_EXTRA_DIRS`: open one page of it.
+3. The `retail` example pack loaded through `DRISHTI_PACKS_EXTRA_DIRS`: open one page of it.
 
 ## Status check on i8/develop (2026-11-28, increment 1)
 

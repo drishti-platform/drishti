@@ -7,7 +7,7 @@
 -->
 <svg xmlns='http://www.w3.org/2000/svg' width='900' height='380' viewBox='0 0 900 380' role='img'>
 <text x='16.0' y='24.0' fill='#8a8a86' font-size='15' font-weight='600' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>p99 latency by request type, 200,000 positions</text>
-<text x='16.0' y='42.0' fill='#8a8a86' font-size='12' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>single server, Java 21, G1; VaR and trades mix</text>
+<text x='16.0' y='42.0' fill='#8a8a86' font-size='12' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>single server, Java 21, G1; risk measure and trades mix</text>
 <rect x='64' y='53' width='10' height='10' rx='2' fill='#2a78d6'/>
 <text x='79.0' y='62.0' fill='#8a8a86' font-size='12' font-weight='400' text-anchor='start' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>50 users</text>
 <rect x='142.8' y='53' width='10' height='10' rx='2' fill='#eb6834'/>
@@ -35,14 +35,14 @@
 <rect x='278.2' y='243.7' width='22.9' height='86.3' rx='2' fill='#eb6834'><title>100 users, counterparty page: 2.06 seconds</title></rect>
 <rect x='303.1' y='113.2' width='22.9' height='216.8' rx='2' fill='#1baf7a'><title>200 users, counterparty page: 5.16 seconds</title></rect>
 <text x='290.7' y='348.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='middle' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>counterparty page</text>
-<rect x='344.0' y='300.2' width='22.9' height='29.8' rx='2' fill='#2a78d6'><title>50 users, netting set: 0.71 seconds</title></rect>
-<rect x='368.9' y='250.9' width='22.9' height='79.1' rx='2' fill='#eb6834'><title>100 users, netting set: 1.88 seconds</title></rect>
-<rect x='393.8' y='112.6' width='22.9' height='217.4' rx='2' fill='#1baf7a'><title>200 users, netting set: 5.18 seconds</title></rect>
-<text x='381.3' y='348.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='middle' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>netting set</text>
-<rect x='434.7' y='299.6' width='22.9' height='30.4' rx='2' fill='#2a78d6'><title>50 users, VaR node: 0.72 seconds</title></rect>
-<rect x='459.6' y='240.1' width='22.9' height='89.9' rx='2' fill='#eb6834'><title>100 users, VaR node: 2.14 seconds</title></rect>
-<rect x='484.4' y='103.7' width='22.9' height='226.3' rx='2' fill='#1baf7a'><title>200 users, VaR node: 5.39 seconds</title></rect>
-<text x='472.0' y='348.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='middle' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>VaR node</text>
+<rect x='344.0' y='300.2' width='22.9' height='29.8' rx='2' fill='#2a78d6'><title>50 users, grouping: 0.71 seconds</title></rect>
+<rect x='368.9' y='250.9' width='22.9' height='79.1' rx='2' fill='#eb6834'><title>100 users, grouping: 1.88 seconds</title></rect>
+<rect x='393.8' y='112.6' width='22.9' height='217.4' rx='2' fill='#1baf7a'><title>200 users, grouping: 5.18 seconds</title></rect>
+<text x='381.3' y='348.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='middle' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>grouping</text>
+<rect x='434.7' y='299.6' width='22.9' height='30.4' rx='2' fill='#2a78d6'><title>50 users, risk measure node: 0.72 seconds</title></rect>
+<rect x='459.6' y='240.1' width='22.9' height='89.9' rx='2' fill='#eb6834'><title>100 users, risk measure node: 2.14 seconds</title></rect>
+<rect x='484.4' y='103.7' width='22.9' height='226.3' rx='2' fill='#1baf7a'><title>200 users, risk measure node: 5.39 seconds</title></rect>
+<text x='472.0' y='348.0' fill='#8a8a86' font-size='11' font-weight='400' text-anchor='middle' font-family='Inter,Segoe UI,Helvetica,Arial,sans-serif'>Risk measure node</text>
 <rect x='525.3' y='291.4' width='22.9' height='38.6' rx='2' fill='#2a78d6'><title>50 users, bank − desk: 0.92 seconds</title></rect>
 <rect x='550.2' y='246.7' width='22.9' height='83.3' rx='2' fill='#eb6834'><title>100 users, bank − desk: 1.98 seconds</title></rect>
 <rect x='575.1' y='101.6' width='22.9' height='228.4' rx='2' fill='#1baf7a'><title>200 users, bank − desk: 5.44 seconds</title></rect>

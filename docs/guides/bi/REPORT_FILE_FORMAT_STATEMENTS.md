@@ -114,7 +114,7 @@ vendored chart library; everything else is plain elements. Required wells must b
 | `pie`, `donut` | `axis` field (1, required), `values` measure (1, required) | shares of the whole, the percentage in the tip |
 | `waterfall` | `axis` field (1, required), `values` measure (1, required) | each step from the running total, and a total |
 | `treemap` | `axis` fields (1 or 2, required), `values` measure (1, required) | nested rectangles |
-| `sunburst`, `icicle` | `axis` fields (1 to 5, required), `values` measure (1, required, additive: it sizes the parts), `colour` measure (1) | the hierarchy as rings or bars, sized by a measure that adds up; `colour` is read per node, so it may be a measure that does not add (VaR use of limit), asked of the server at every level (`format: { warnAt: 0.9, badAt: 1 }` set where a node turns amber or red; a node with no figure is hollow). Click to select; the side panel zooms |
+| `sunburst`, `icicle` | `axis` fields (1 to 5, required), `values` measure (1, required, additive: it sizes the parts), `colour` measure (1) | the hierarchy as rings or bars, sized by a measure that adds up; `colour` is read per node, so it may be a measure that does not add (risk measure use of limit), asked of the server at every level (`format: { warnAt: 0.9, badAt: 1 }` set where a node turns amber or red; a node with no figure is hollow). Click to select; the side panel zooms |
 | `calendar` | `axis` date field (1, required), `values` measure (1, required) | a square per day on a month grid (limit breaches, exceptions); a day with no row is left hollow |
 | `decomposition` | no wells; `format: { source, measure, splits: [...] }` | one measure split level by level through the [pivot engine](PIVOT.md): see below |
 | `heatmap` | `axis` and `legend` fields (1 each, required), `values` measure (1, required) | a grid coloured by the measure |
@@ -201,7 +201,7 @@ the table does not. The frame is the view **built for the person looking** (thei
 id, so select by **id**, not by a name that may be masked. It asks no question of its own (no *Alert me*, *Show as a table* or export), and the
 designer's canvas and an embedded report show a note instead. The sample **Counterparty risk** has the page *Counterparty lookup*.
 
-![The Counterparty lookup page: a bar of the ten largest counterparties, one selected, and its Drishti view beside it with the netting sets](../../tutorials/img/t10/32-entity-view.jpg)
+![The Counterparty lookup page: a bar of the ten largest counterparties, one selected, and its Drishti view beside it with the groupings](../../tutorials/img/t10/32-entity-view.jpg)
 
 #### 1.6 Vega-Lite visuals
 
@@ -261,7 +261,7 @@ head and opens a box to go a level down.
 ```yaml
 - id: var-tree
   type: decomposition
-  title: 99% VaR
+  title: 99% risk measure
   format:
     source: var                   # the pivot source
     measure: var()
@@ -270,8 +270,8 @@ head and opens a box to go a level down.
 ```
 
 Every box is its own figure, recomputed for that slice by the engine; nothing is added in the browser. A measure that adds up (a plain sum)
-says the parts add to the parent. For a measure that does not (VaR), each split says **Σ standalone − diversification = parent**, the server's
-figures; when the source has the Euler component (`comp_var`), each box shows **component VaR** beside its standalone figure, and the
+says the parts add to the parent. For a measure that does not (risk measure), each split says **Σ standalone − diversification = parent**, the server's
+figures; when the source has the Euler component (`comp_var`), each box shows **component risk measure** beside its standalone figure, and the
 components add up to the parent. In the designer: *Add a visual → Decomposition*, then Format.
 
 #### 1.8 Filters
@@ -414,7 +414,7 @@ reach it, and the visual says so. A link naming a field no model of the report h
 the embedded report ask each visual the same way; impact analysis counts what each visual reads. The sample *Desk P&L vs counterparty
 exposure* (`pnl-vs-exposure`) reads one model, `trading-risk@1`, which holds both facts:
 
-![The sample report with Banking chosen on the slicer: the cards and bars of the composed dataset follow it, and so does the donut, which reads the same dataset as the slicer](../../tutorials/img/t10/30-sector-chosen.jpg)
+![The sample report with Domain chosen on the slicer: the cards and bars of the composed dataset follow it, and so does the donut, which reads the same dataset as the slicer](../../tutorials/img/t10/30-sector-chosen.jpg)
 
 #### 1.14 Checking a report: DRS-9030 to DRS-9038
 

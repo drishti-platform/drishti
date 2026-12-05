@@ -160,7 +160,7 @@ settings:
   # password: ${AS_PASSWORD}
 ```
 
-Ready-made files: `config/connectors.examples/aerospike/` (a connector for each of the six banking domains; `trade-endur.yaml` points
+Ready-made files: `config/connectors.examples/aerospike/` (a connector for each of the six domain domains; `trade-endur.yaml` points
 the trading pack's `trade-endur` at Aerospike) and `config/connectors.examples/other/aerospike-tls.yaml` (mutual TLS). A connector file
 replaces the pack's template wholesale, so it names the kinds and the promoted bins it needs. The tuning keys (`refresh-seconds`,
 `scan-threads`, `columns-cache-mb`, `columns-seconds`) can stay at their defaults.
@@ -226,7 +226,7 @@ later ones read memory. A loader line looks like:
   again after `columns-seconds`, so a day being loaded is re-read. At most two scans run at a time per connector; a scan Aerospike
   refuses (error 22) never becomes an error page: a reverse lookup finds no referrers, and a search reads documents instead (and says
   `partial`).
-- **Reverse lookups** ("which trades reference netting set `NS-SUMMIT-NY`?") come from the day's promoted text bins. A kind without
+- **Reverse lookups** ("which trades reference grouping `NS-SUMMIT-NY`?") come from the day's promoted text bins. A kind without
   promoted bins is answered by a server-filtered scan of that day's documents, at most `max-load-rows`; kinds the domain does not hold
   are never scanned. `reverse-index: false` turns them off.
 - **Derived kinds and impact** (F8) work from the column set as on Delta Lake; desk P&L is computed in the background and kept,
@@ -236,7 +236,7 @@ later ones read memory. A loader line looks like:
 
 ## Loading
 
-`python3.13 tools/drishti.py data load --store aerospike` loads the packs' sample data (`tools/packgen/banking/make_data.py`), and optionally a large generated book,
+`python3.13 tools/drishti.py data load --store aerospike` loads the packs' sample data (`tools/packgen/<domain>/make_data.py`), and optionally a large generated book,
 through `AerospikeLoader` (in the plugin). It prints `aerospike: <n> rows (<s> s)` every 100,000 rows and ends with
 `aerospike: loaded 3,000,000 rows into namespace test in 147 s`.
 
@@ -352,7 +352,7 @@ settings: { hosts: "aero1:3000,aero2:3000", namespace: risk, domain: trading, "l
 # config/connectors/trading-history.yaml: every business day for seven years
 plugin: delta
 kinds: [trade]
-settings: { root: "s3a://risk-lake/banking", domain: trading, "layout.trade.columns": "TRADE_ID,SOURCE_SYSTEM,…" }
+settings: { root: "s3a://risk-lake/domain", domain: trading, "layout.trade.columns": "TRADE_ID,SOURCE_SYSTEM,…" }
 ```
 
 A read tries the routed connector first, then every other connector serving the kind, until one holds the entity on that date: recent
@@ -366,7 +366,7 @@ million entities a day.
 **Measured** at a million trades a day (one Aerospike Community Edition 8.1 node in Docker with file storage, three business days,
 3,017,910 day records, times over HTTP): load 3,000,000 trade-days 147 s; server start 8 s, the newest day's columns ready 14 s later;
 type-ahead 52 ms; open a trade 79–134 ms first, 49 ms again; a trade's document 30 ms today, 22 ms on a past day; searches over promoted
-columns 132–213 ms (2,041 to 70,649 matches of 1,000,000); a pick list 225 ms; desk P&L 29–42 ms; impact of a netting set with 143,842
+columns 132–213 ms (2,041 to 70,649 matches of 1,000,000); a pick list 225 ms; desk P&L 29–42 ms; impact of a grouping with 143,842
 trades 1.6 s; a search on another business day 7.1 s first, 68 ms again. The scaling curve from 10,000 to 50,000 trades a day and
 the other stores side by side: [BENCHMARK.md, section 9](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
 

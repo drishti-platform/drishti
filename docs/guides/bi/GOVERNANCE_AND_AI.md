@@ -297,7 +297,7 @@ tables behind it. A report you could not open is counted, not named ("2 more rep
 GET /api/v1/bi/items/file:dataset:trading-risk-trades/lineage          (captured on the demo lakes)
 {"item": {...}, "layer": true, "dataset": {"name": "trading-risk-trades", "version": "1.0.0"},
  "upstream": [{"table": "trading_risk_trades", "dataset": "trading-risk-trades", "version": "1.0.0",
-               "chain": [{"kind": "dataset", "name": "trading-risk-trades"}, {"kind": "pack-kind", "name": "trade-valuation", "pack": "market-risk", "connector": "risk-store"}]}],
+               "chain": [{"kind": "dataset", "name": "trading-risk-trades"}, {"kind": "pack-kind", "name": "trade-valuation", "pack": "markets-pack", "connector": "risk-store"}]}],
  "downstream": [{"id": "file:model:trading-risk", "kind": "model", "title": "Trading and counterparty risk", "as": "trades", "range": "", "reads": "1.0.0", ...}],
  "hidden": 0}
 ```
@@ -587,7 +587,7 @@ security:
       - { role: [admin, bi-writer, bi-steward, bi-reviewer, bi-reader, viewer], where: "True" }
 ```
 
-The dataset reads the `market-risk` pack's trade valuations (the book is the `PORTFOLIO` column) through `risk-store`, the Delta table the demo lake built.
+The dataset reads the `markets-pack` pack's trade valuations (the book is the `PORTFOLIO` column) through `risk-store`, the Delta table the demo lake built.
 
 ### Step 56 · Save twice, compare, restore
 
@@ -693,15 +693,15 @@ travel in a bundle (step 61).
 
 As ann, open the **Trades model** and scroll to **Lineage**.
 
-![Lineage of the model: the alias trade reads the dataset rates-trades, the kind trade-valuation of the pack market-risk through risk-store; read by Trades report](../../tutorials/img/t13/10-lineage.jpg)
+![Lineage of the model: the alias trade reads the dataset rates-trades, the kind trade-valuation of the pack markets-pack through risk-store; read by Trades report](../../tutorials/img/t13/10-lineage.jpg)
 
-You should see **Comes from** (`trade` · dataset `rates-trades` · kind `trade-valuation` of pack `market-risk` · connector `risk-store`) and **Read by**
+You should see **Comes from** (`trade` · dataset `rates-trades` · kind `trade-valuation` of pack `markets-pack` · connector `risk-store`) and **Read by**
 (`Trades report`, a report). The same from the command line and the API:
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/bi/lineage/trades-model@1
 {"ref":"trades-model@1","path":[{"name":"trades-model","version":"1.0.0","kind":"model"}],
- "datasets":{"trade":[{"name":"rates-trades","kind":"dataset"},{"kind":"pack-kind","name":"trade-valuation","pack":"market-risk","connector":"risk-store"}]},"problems":[]}
+ "datasets":{"trade":[{"name":"rates-trades","kind":"dataset"},{"kind":"pack-kind","name":"trade-valuation","pack":"markets-pack","connector":"risk-store"}]},"problems":[]}
 
 $ python3 tools/drishti.py bi model consumers trades-model@1
 kind    id             title
@@ -877,7 +877,7 @@ The YAML behind it is the connector's own file (`config/connectors/orders-lake.y
 
 **UI.** On a report page: *Add a visual → Decomposition*, in Format give the pivot source (`var`), the measure (`var()`) and the splits
 (`DESK`, `LEGAL_ENTITY`). Save, then in the viewer pick *Split by* on the root box and open a desk: each split says *Σ standalone −
-diversification = parent*, and each box shows component VaR beside standalone.
+diversification = parent*, and each box shows component risk measure beside standalone.
 
 **CLI.** The same numbers the box shows:
 

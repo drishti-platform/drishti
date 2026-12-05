@@ -128,7 +128,7 @@ CREATE TABLE trading.entity_dates (kind VARCHAR, business_date DATE, rows BIGINT
   each day of each kind written contiguously and sorted by id, a query naming a kind and a day skips every other day's row groups, and
   one naming an id reads one row group. An ART index on `(kind, id, business_date)` was measured to make no difference to the point
   read, while making the file larger and the load slower, so the loader builds none.
-- **One file, a schema per domain:** the six banking connectors share one instance, one memory limit and one buffer pool, and a load
+- **One file, a schema per domain:** the six domain connectors share one instance, one memory limit and one buffer pool, and a load
   replaces every domain at once, consistently.
 
 One row, for one trade on one day:
@@ -164,7 +164,7 @@ settings:
 
 The pack declares the promoted columns on the connector that stores the kind (the trading pack on `trade-endur`, exactly as for Delta
 Lake and PostgreSQL); a connector file replaces the pack's template wholesale, so it repeats that `layout`. Ready-made files for the six
-banking domains: `config/connectors.examples/duckdb/`. Every setting is also in
+domain domains: `config/connectors.examples/duckdb/`. Every setting is also in
 [CONFIGURATION.md](../../docs/admin/CONFIGURATION.md#duckdb).
 
 Load data:
@@ -172,7 +172,7 @@ Load data:
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb                              # the banking samples
+python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb                              # the domain samples
 python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb --trades 10000 --days 3      # and 10,000 generated trades a day for 3 days
 python3.13 tools/drishti.py data load --store duckdb data/duckdb/drishti.duckdb --keep-days 2557             # keep seven years
 ```
@@ -300,7 +300,7 @@ hold returns no columns and no document, so the router asks Delta Lake next. Kee
 Documents are not cached by the connector: DuckDB's buffer pool keeps the blocks read often. Size the machine for the heap plus
 `memory-limit`; for a million trades a day, about 4 GB of heap and 2–4 GB for DuckDB (estimate). Measured on the 10,000-trade book: a
 trade's document in about 15 ms over HTTP, today or a past day; type-ahead 18 ms; searches over the whole day 10–20 ms
-(`partial: false`); desk P&L 34 ms then 11 ms; impact of a netting set 60 ms; the first search on another day 59 ms, then 9 ms; a load
+(`partial: false`); desk P&L 34 ms then 11 ms; impact of a grouping 60 ms; the first search on another day 59 ms, then 9 ms; a load
 picked up within 10 s with no failed read; 141 MB of heap in use. The curve from 10,000 to 50,000 trades a day, beside the other stores,
 is in [BENCHMARK.md](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
 
@@ -331,5 +331,5 @@ Limits:
 ## See also
 
 - [The PostgreSQL connector](../drishti-plugin-jdbc/README.md) (the table mode it mirrors) and [Connector files](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors).
-- [The demo data](../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data) (data of any size) and [the data lake guide](../../docs/guides/DATA_LAKE_GUIDE.md) (load rules).
+- The demo data (data of any size) and [the data lake guide](../../docs/guides/DATA_LAKE_GUIDE.md) (load rules).
 - [The connector developer's guide](../../docs/guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the README standard).

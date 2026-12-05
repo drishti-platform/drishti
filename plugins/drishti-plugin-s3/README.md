@@ -141,7 +141,7 @@ A pack suggests the connector as a template in its `pack.yaml`, off until switch
 connectors:
   risk-docs:
     plugin: s3
-    enabled: ${DRISHTI_RISK_DOCS:false}
+    enabled: ${DRISHTI_<APP>_DOCS:false}
     kinds: [stress-result]
     settings: { bucket: '${RISK_DOCS_BUCKET:risk-docs}', prefix: eod/, region: us-east-1, lookback-days: 10 }
 routes:
@@ -162,7 +162,7 @@ aws --endpoint-url http://localhost:9000 s3 mb s3://risk-docs
 aws --endpoint-url http://localhost:9000 s3 cp STR-CLIMATE-2026Q3.json \
     s3://risk-docs/eod/2026-09-30/stress-result/STR-CLIMATE-2026Q3.json
 # connector settings: endpoint: http://localhost:9000 (credentials from the same environment variables)
-DRISHTI_RISK_DOCS=true java -jar lib/drishti-server-*-exec.jar
+DRISHTI_<APP>_DOCS=true java -jar lib/drishti-server-*-exec.jar
 ```
 
 Then `STR STR-CLIMATE-2026Q3 <GO>` in the terminal, dated by folder; the generation is the object's last-modified time.

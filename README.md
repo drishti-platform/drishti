@@ -30,16 +30,16 @@ Lake as a Delta and Iceberg library in Java or Python, Tools as shared Java util
 **Ask.** Type a question on the command line (`ask <question>`) and the answer opens as a generated board that you can keep and save as a Sutra
 through the four-eyes proposals flow. It runs only where GenUI and an AI model are switched on, and only when you press Enter.
 
-Everything specific to a field comes as a **module**: its data shapes, measures, screens and rules. Banking risk, trading systems, reference data,
+Everything specific to a field comes as a **module**: its data shapes, measures, screens and rules. Domain risk, trading systems, reference data,
 external data, news and events, and market data are modules today; a new field is a new module, not a new product. Each person lands on their role's **Home** after
 signing in: the key figures, the panels and the items that need them, from one template for eleven roles; they can pick a layout, pin, hide, reorder, snooze
 or view as another role.
 
 ## Sample uses
 
-**Banking risk.** Trades and positions arrive from the trading systems a bank already runs (Endur, Calypso, Murex and others, each
-through its own source module) into one lake. Drishti computes VaR and expected shortfall by historical simulation for any scope, from
-the whole bank down to an ad-hoc set of trades, plus exposure and a pre-deal check of a trade against its limits. Every figure opens to
+**Domain risk.** Trades and positions arrive from the trading systems a bank already runs (trading systems and others, each
+through its own source module) into one lake. Drishti computes risk measure and tail measure by historical simulation for any scope, from
+the whole bank down to an ad-hoc set of trades, plus exposure and a pre-trade check of a trade against its limits. Every figure opens to
 its contributors, its scenarios and how it was calculated, and a playground lets a user rebuild it step by step in a spreadsheet.
 Pricing and simulation engines deliver the trade-grain inputs; Drishti never prices.
 
@@ -51,18 +51,18 @@ It is built from four parts:
 |---|---|
 | **Kernel** | the server (Java 21, Spring Boot), domain-free: connectors and lakes, Rachana (screens written as short YAML Sutras in one grammar), the pivot and BI engines, Explain, the cluster, audit; it keeps every other part running ([MICROKERNEL.md](docs/architecture/MICROKERNEL.md)) |
 | **Console** | the web tier (Python, FastAPI) in front of one kernel or a cluster; it draws what the server decides |
-| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). Six ship in `lib/engines`: Drishti Risk's market-risk and CCR, and four platform engines (capacity, indicators, query, Python) |
-| **Modules** | signed `.dmod` packages that bring an industry (banking, trading systems, reference, external and news data, market data); a module declares the data it needs and never brings connectors or credentials |
+| **Engines** | computations delivered as JARs built against a JDK-only API, started, suspended and removed without touching the kernel; each has its own switch (`config/engines/<engine>.yaml`) and a memory slice of one engines pool ([MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md)). Six ship in `lib/engines`: the domain application's markets-pack and counterparty exposure, and four platform engines (capacity, indicators, query, Python) |
+| **Modules** | signed `.dmod` packages that bring an industry (domain, trading systems, reference, external and news data, market data); a module declares the data it needs and never brings connectors or credentials |
 
-One build makes several products, the **distributions**: Drishti Risk, Drishti Finance, Drishti Public Sector and Drishti All.
+One build makes several products, the **distributions**: the domain application, Drishti Finance, Drishti Public Sector and Drishti All.
 How the pieces fit, one picture per idea: [HOW_IT_FITS.md](HOW_IT_FITS.md) ([PDF](HOW_IT_FITS.pdf)).
 
 ```
-VAR BANK <GO>                                  →  VaR and ES of the bank, down the hierarchy to a trade, contributions that add up
-EXP CPTY:CP-ALDERSHOT <GO>                     →  exposure from the simulator's paths: EE, PFE, EPE, EEPE
-PREDEAL CP-ALDERSHOT LIKE 1000001 250M <GO>    →  approve, refer or decline a new trade against the limit and its buckets
-FRSA BANK <GO>                                 →  FRTB-SA capital: SBM, DRC and RRAO, by class and bucket
-SIMM <GO>                                      →  initial margin per netting set, to collect and to post
+VAR BANK <GO>                                  →  risk measure and ES of the bank, down the hierarchy to a trade, contributions that add up
+EXP CPTY:CP-ALDERSHOT <GO>                     →  exposure from the simulator's paths: EE, exposure profile, exposure profile, EEPE
+Pre-trade CP-ALDERSHOT LIKE 1000001 250M <GO>    →  approve, refer or decline a new trade against the limit and its buckets
+MEASURE BANK <GO>                                 →  standardised-capital method capital: SBM, DRC and RRAO, by class and bucket
+Margin model <GO>                                      →  initial margin per grouping, to collect and to post
 PIVOT <GO>                                     →  any table or measure as a pivot, every total computed from its own members
 WDI WDI-CAN <GO>                               →  a country's development indicators, with the world map by GDP per head
 ```
@@ -79,7 +79,7 @@ development states until they are tagged, see [I9D_DEV_PINS.md](docs/plans/I9D_D
 | Drishti Lake | 0.9.3 |
 | Drishti Tools | 1.1.0 |
 | Drishti Engine (engine API and kit) | 0.1.3 |
-| Drishti Risk (market-risk and CCR engines) | 0.2.3 |
+| The domain application (markets-pack and counterparty exposure engines) | 0.2.3 |
 | Drishti Engines (the five platform engines) | 0.1.0 |
 
 ## What is in this repository
@@ -88,7 +88,7 @@ development states until they are tagged, see [I9D_DEV_PINS.md](docs/plans/I9D_D
 |---|---|
 | `kernel/` | the server, its API, identity, registry, packs runtime and the module runtime (11 Maven modules) |
 | `compute/` | the compute libraries: Rachana, tables, BI compute, inference |
-| `modules/` | the 6 `.dmod` modules (banking, external-data, market-data, news-and-events, reference-data, trading-systems with its six source-system packs: Calypso, Endur, ICI, Murex, SwapOne, WSS) with their 22 packs |
+| `modules/` | the 6 `.dmod` modules (domain, external-data, market-data, news-and-events, reference-data, source-systems with its six source-system packs: trading systems, ICI, trading systems, WSS) with their 22 packs |
 | `plugins/` | the 13 connector plugins, `plugins/drishti-plugin-*/` (activemq, aerospike, cassandra, delta, duckdb, iceberg, iceberg-external, jdbc, kafka, mongodb, rabbitmq, redis, s3), each with its README; their jars are packed into the server jar |
 | `drishti-console/` | the web console (Python), its launchers and its tests ([README](drishti-console/README.md)) |
 | `tools/` | the one command line, `tools/drishti.py`, the launcher table and the checks |
@@ -102,7 +102,7 @@ development states until they are tagged, see [I9D_DEV_PINS.md](docs/plans/I9D_D
 
 Counts from the file system are in [By the numbers](#by-the-numbers). Drishti is built on products that live in their own repositories
 under [github.com/drishti-platform](https://github.com/drishti-platform): drishti-tools, drishti-rachana (the language), drishti-lake,
-drishti-elements (the JavaScript libraries), drishti-engine, drishti-engines and drishti-risk. The versions that go together are stated in the index repository's COMPATIBILITY.md.
+drishti-elements (the JavaScript libraries), drishti-engine, drishti-engines and drishti-<app>. The versions that go together are stated in the index repository's COMPATIBILITY.md.
 
 ## Requirements
 
@@ -126,7 +126,7 @@ drishti-elements (the JavaScript libraries), drishti-engine, drishti-engines and
    ```bash
    python3.13 tools/drishti.py lake demo --engine java     # the demo lake, about 15 minutes
    python3.13 tools/drishti.py start all --demo            # server :18480, console :17480
-   python3.13 tools/drishti.py doctor --acceptance         # signs in, asks VAR BANK: VaR 167,372,692, ES 210,131,972
+   python3.13 tools/drishti.py doctor --acceptance         # signs in, asks VAR BANK: risk measure 167,372,692, ES 210,131,972
    python3.13 tools/drishti.py stop all
    ```
 
@@ -199,13 +199,13 @@ About **719k lines of product code** and **329k lines of tests** (46% of the pro
 | What | Count |
 |---|---|
 | Maven modules | 47 in 10 subject folders: `compute/`, `drishti-sdk/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
-| Modules (`.dmod`) | 6: banking, external-data, market-data, news-and-events, reference-data, trading-systems |
-| Lenses | 11: world, markets, publicsector, cio, oversight, risk, trading, market, cro, mr-cube, ccr-cube |
-| Functions a module declares | 136 (44 banking, 37 external-data, 23 market-data, 10 news-and-events, 17 reference-data, 5 trading-systems); every other command word is the kernel's |
+| Modules (`.dmod`) | 6: domain, external-data, market-data, news-and-events, reference-data, source-systems |
+| Lenses | 11: world, markets, publicsector, cio, oversight, risk, trading, market, cro, cube, counterparty exposure-cube |
+| Functions a module declares | 136 (44 domain, 37 external-data, 23 market-data, 10 news-and-events, 17 reference-data, 5 source-systems); every other command word is the kernel's |
 | Console routes | 660 |
 | Server REST handlers | 889 |
 | Drishti's own Elements libraries (Drishti Elements itself: vendored) | 2 libraries, 19 ES modules |
-| Domain packs | 22: banking 2, external-data 7, market-data 1, news-and-events 3, reference-data 2, trading-systems 7 |
+| Domain packs | 22: domain 2, external-data 7, market-data 1, news-and-events 3, reference-data 2, source-systems 7 |
 | Sutras in the shipped packs | 270 |
 | Connectors | 13 plugins (a driver or native library each) and 9 built-in types |
 | Feeds | 15 |

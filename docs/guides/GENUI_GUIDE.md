@@ -127,7 +127,7 @@ either switch is off, or your AI policy does not allow feature `genui`, there is
 
 ```bash
 curl -s -X POST $B/genui/ask -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
-  -d '{"question":"VaR by desk for the last 10 days vs limit"}'
+  -d '{"question":"risk measure by desk for the last 10 days vs limit"}'
 ```
 
 A question is at most 400 characters; a token needs the scope `genui:use`. You have **one question in flight at a time** (on a node): a second one answers `refused` until the first ends.
@@ -139,7 +139,7 @@ per question; the third failed check stops the loop.
 **Step 3: read the answer.** The reply is `{outcome, message, rounds, checks, board?, version?, tables?, url?}`:
 
 ```json
-{"outcome":"published","message":"VaR by desk, last 10 days, with each desk's limit.","rounds":4,"checks":1,
+{"outcome":"published","message":"risk measure by desk, last 10 days, with each desk's limit.","rounds":4,"checks":1,
  "board":"b_5d1f...","version":1,"tables":["var_by_desk","limits"],"url":"https://console.example.bank/genui/boards/b_5d1f..."}
 ```
 
@@ -161,7 +161,7 @@ The board's YAML is the Sutra itself, an ordinary one, for example:
 rachana: 1.4
 sutra: var-by-desk
 version: 1
-doc: {summary: VaR by desk against limit}
+doc: {summary: risk measure by desk against limit}
 libraries: [finance@1]
 ...
 ```
@@ -202,7 +202,7 @@ Rules worth knowing:
 |---|---|---|
 | A table or fragment is "not offered" / "not in the catalogue" | It is not yours: its pack is off for you, hidden, or none of its kinds is open to your roles. It answers exactly as an unknown name | ask your administrator for the role or pack |
 | `RCH-9161`, a filter, sort or group on a masked column | A column you see masked has no value to the model and cannot steer a result | choose another column |
-| `RGK-114`, an aggregate over a risk figure | Sums and averages of VaR, exposure and similar are wrong unless a contract says additive. Only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` are allowed; every other aggregate is refused, also over a panel's own `source: {table}`. A fragment that adds up a figure itself is refused alike (its doc `aggregates:`) | show the table; use the engine's own aggregation |
+| `RGK-114`, an aggregate over a risk figure | Sums and averages of risk measure, exposure and similar are wrong unless a contract says additive. Only `count`, `count_distinct`, `distinct`, `nmiss`, `min`, `max`, `first`, `last` and `mode` are allowed; every other aggregate is refused, also over a panel's own `source: {table}`. A fragment that adds up a figure itself is refused alike (its doc `aggregates:`) | show the table; use the engine's own aggregation |
 | `RGK-110`, a data source a model may not write | Rows and records written by a model, or an address, would put model-made numbers on a screen | name a table; every figure comes from Drishti |
 | `RGK-171`, the server's own check failed at publish | Publishing compiles again as you; a check token is trusted for nothing | read `problems`, correct, publish again |
 

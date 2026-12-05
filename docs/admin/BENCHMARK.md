@@ -19,10 +19,10 @@
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
 
 This is the one home of every benchmark of Drishti: what is measured and why, the harness and the exact commands to run each
-measurement again, the machine and the data, the results by area (VaR on one server and on a cluster, exposure, the loaders, trades at
+measurement again, the machine and the data, the results by area (risk measure on one server and on a cluster, exposure, the loaders, trades at
 scale, the stores, memory and heap), the scaling fits with their extrapolations to 2.3 million and 10 million positions, and how to read
 the numbers. The server's own targets, and how to measure one installation, are in [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#16-tuning); how the engines
-work is in the [VaR guide](../../modules/banking/guides/VAR_GUIDE.md) and the [exposure guide](../../modules/banking/guides/EXPOSURE_GUIDE.md).
+work is in the risk measure guide and the exposure guide.
 
 **Measured and extrapolated are never mixed.** Every figure is one of three things, and says which:
 
@@ -35,8 +35,8 @@ work is in the [VaR guide](../../modules/banking/guides/VAR_GUIDE.md) and the [e
 1. [What is measured, and why](#1-what-is-measured-and-why)
 2. [The harness, and how to run each benchmark again](#2-the-harness-and-how-to-run-each-benchmark-again)
 3. [Machine and data](#3-machine-and-data)
-4. [The 200,000-position VaR and cluster run](#4-the-200000-position-var-and-cluster-run)
-5. [VaR: the store, a date's first open and the cost per request](#5-var-the-store-a-dates-first-open-and-the-cost-per-request)
+4. [The 200,000-position risk measure and cluster run](#4-the-200000-position-var-and-cluster-run)
+5. [risk measure: the store, a date's first open and the cost per request](#5-var-the-store-a-dates-first-open-and-the-cost-per-request)
 6. [Exposure](#6-exposure)
 7. [The loaders](#7-the-loaders)
 8. [Trades at scale](#8-trades-at-scale)
@@ -48,21 +48,21 @@ work is in the [VaR guide](../../modules/banking/guides/VAR_GUIDE.md) and the [e
 14. [Reading the numbers, and their limits](#14-reading-the-numbers-and-their-limits)
 15. [Raw results](#15-raw-results)
 16. [The pivot engine at scale](#16-the-pivot-engine-at-scale)
-17. [Many VaR scopes at once (BLAS)](#17-many-var-scopes-at-once-blas)
+17. [Many risk measure scopes at once (BLAS)](#17-many-var-scopes-at-once-blas)
 18. [The browser test lane](#18-the-browser-test-lane)
 19. [The BI scale gate](#19-the-bi-scale-gate)
 20. [Drishti Elements: the grid engine at 1,000,000 rows](#20-drishti-elements-the-grid-engine-at-1000000-rows)
 21. [Measuring one installation](#21-measuring-one-installation)
 22. [Code volume by release](#22-code-volume-by-release)
-23. [Drishti Risk's engine path against in-tree (R2, 100,000 positions)](#23-drishti-risks-engine-path-against-in-tree-r2-100000-positions)
+23. The domain application's engine path against in-tree (R2, 100,000 positions)
 
 ## 1. What is measured, and why
 
 | Area | The question | Section |
 |---|---|---|
-| VaR, one server and a cluster | how fast a VaR question is answered at 200,000 and 1,000,000 positions with 50, 100 and 200 users; what heap 1,000,000 positions need and where the time goes; what a three-node sharded cluster costs in memory and time; Java 21 against 25, G1 against ZGC | [4](#4-the-200000-position-var-and-cluster-run) |
-| VaR, the store | bytes a date, a date's first open, the sums behind every answer, the cost of each request against the scope's size | [5](#5-var-the-store-a-dates-first-open-and-the-cost-per-request) |
-| Exposure | loading a date of paths, scope answers, contributions, pre-deal, at workstation size and extrapolated to a large bank | [6](#6-exposure) |
+| Risk measure, one server and a cluster | how fast a risk measure question is answered at 200,000 and 1,000,000 positions with 50, 100 and 200 users; what heap 1,000,000 positions need and where the time goes; what a three-node sharded cluster costs in memory and time; Java 21 against 25, G1 against ZGC | [4](#4-the-200000-position-var-and-cluster-run) |
+| Risk measure, the store | bytes a date, a date's first open, the sums behind every answer, the cost of each request against the scope's size | [5](#5-var-the-store-a-dates-first-open-and-the-cost-per-request) |
+| Exposure | loading a date of paths, scope answers, contributions, pre-trade, at workstation size and extrapolated to a large bank | [6](#6-exposure) |
 | Loaders | JSON Lines into the lake: the Python path and the Java loader, per stage, and the time to load 2.3M positions | [7](#7-the-loaders) |
 | Trades at scale | a million trades a day; 8.2 and 35.7 million trades with 50 users; a day restated while serving; sizing | [8](#8-trades-at-scale) |
 | The stores | every store from 10,000 to 50,000 trades a day, linear fits, checked against a real million | [9](#9-the-stores-compared-10000-to-50000-trades-a-day) |
@@ -89,11 +89,11 @@ three opt-in Java benchmarks that are never part of the default test run. Each i
 | `scale.sh <store> <trades-a-day>`, `measure.py`, `report.py` | the store benchmark ([9](#9-the-stores-compared-10000-to-50000-trades-a-day)): one store, one size; `report.py` writes the tables, the variance, a linear fit per measure and its value at a million, labelled |
 | `trades.py`, `users.py` | trades at scale ([8](#8-trades-at-scale)): synthetic trades of the real ENDUR, CALYPSO and MUREX shapes loaded day by day; simultaneous users against a server or a console |
 | `pivot_bench.py` | the pivot engine at scale ([16](#16-the-pivot-engine-at-scale)): synthetic trades into a Delta lake of 5, 25 and 75 GB, views V1 to V5 on one node and three, cold and warm, with and without a rollup; the report with 100 GB to 3 TB extrapolated |
-| `vargen.py`, `var_bench.py`, `jfr_summary.py` | the VaR run ([4](#4-the-200000-position-var-and-cluster-run)): synthetic VaR inputs; loader timing and the single and cluster runs with profiling; what the JFR recordings say |
-| `charts.py` | the charts of this document, drawn as SVG from the VaR run's results files into `docs/admin/images/benchmark/`; rerun after every run |
+| `vargen.py`, `var_bench.py`, `jfr_summary.py` | the risk measure run ([4](#4-the-200000-position-var-and-cluster-run)): synthetic risk measure inputs; loader timing and the single and cluster runs with profiling; what the JFR recordings say |
+| `charts.py` | the charts of this document, drawn as SVG from the risk measure run's results files into `docs/admin/images/benchmark/`; rerun after every run |
 | `pinning.sh` (`pinload.py`, `mqpublish.py`, `pinned_summary.py`) | Java 21 against 25 under 200 clients, and virtual-thread pinning ([10](#10-java-21-and-25-under-200-clients)) |
 | `net_soak.py`, `soak_check.py` | the Drishti\*net soak on real processes ([OPERATIONS_GUIDE.md › section 13](../guides/CLUSTER_GUIDE.md#11-operations-and-disaster-recovery)) |
-| `VarTierBenchmark`, `VarScaleBenchmark` (`drishti-compute`) | the VaR store alone: the tiered (mapped) store and the heap tier ([5](#5-var-the-store-a-dates-first-open-and-the-cost-per-request)) |
+| `VarTierBenchmark`, `VarScaleBenchmark` (`drishti-compute`) | the risk measure store alone: the tiered (mapped) store and the heap tier ([5](#5-var-the-store-a-dates-first-open-and-the-cost-per-request)) |
 | `ExposureTierBenchmark` (`drishti-server`) | the exposure store alone ([6](#6-exposure)) |
 | `ThroughputTest` (the Java loader's module) | the parallel loader per stage ([7.2](#72-the-java-parallel-loader-per-stage)) |
 
@@ -143,7 +143,7 @@ run refuses to start, and stops between steps, when the machine has less memory 
 | `aerospike` | `aerospike/aerospike-server:8.1.2.5`, namespace `test` on a file, port 13000 | `aerospike` |
 | `iceberg` | none (path-based tables) | `iceberg`, `DRISHTI_ICEBERG_ROOT` at the scratch folder |
 
-The server runs `DRISHTI_PACKS=market-risk,counterparty-risk` (with the packs they extend), `java -Xmx2g -XX:+UseCompactObjectHeaders -jar
+The server runs `DRISHTI_PACKS=markets-pack,counterparties-pack` (with the packs they extend), `java -Xmx2g -XX:+UseCompactObjectHeaders -jar
 lib/drishti-server-*-exec.jar`, its identity database, governance and report folders in the scratch folder, the access log
 and the report scheduler off. Each result line:
 
@@ -160,7 +160,7 @@ day, on a machine sized for it, see [9.8](#98-running-it-at-a-million-trades-a-d
 ### 2.3 Trades at scale
 
 ```bash
-# a lake of synthetic trades of the real shapes: N a day per system for D business days, with counterparties and netting sets
+# a lake of synthetic trades of the real shapes: N a day per system for D business days, with counterparties and groupings
 python3 tools/bench/trades.py --lake <data dir>/delta --tmp <data dir>/tmp/bench \
     --days 7 --min 300000 --max 500000 --systems endur,calypso,murex --counterparties 10000
 # start the server and console on that data folder, then: simultaneous users against the server's API, or through the console
@@ -179,10 +179,10 @@ loads a day's tables side by side, `--order random` loads the days shuffled (dat
 resume an interrupted run. Run it while the server and console are up to watch Drishti as Delta versions move under it: each load is
 picked up within the connector's `refresh-seconds`, grouped pages rebuild after it, and Admin → Health → Activity and Pages show the
 requests and per-kind times meanwhile. `users.py` prints one JSON line: requests a second and, for single trades, counterparty pages,
-netting sets and searches, p50/p95/p99 and failures; `--var-share` mixes in the VaR questions of [4.1](#41-method). `tools/bench/test_bench_trades.py`
+groupings and searches, p50/p95/p99 and failures; `--var-share` mixes in the risk measure questions of [4.1](#41-method). `tools/bench/test_bench_trades.py`
 runs a small version with the tool tests.
 
-### 2.4 The VaR run
+### 2.4 The risk measure run
 
 ```bash
 B=/path/to/bench-scratch                      # on disk, never /tmp (tmpfs) and never the repository's data/
@@ -212,24 +212,24 @@ python3 tools/bench/charts.py $B/results.jsonl $B/results-1m.jsonl      # the SV
 A 1,000,000-position run needs about 12 GB of memory for the server (a 6 GB heap; its resident memory reached 11.2 GB at the end, the
 page cache of the mapped hot files included) and about 15 GB of disk (the JSON Lines, the lake, two hot files and the spill); the
 cluster at that size needs three such servers. Each run folder holds `jfr/` (the run's recording and one per first open), `histo/` (every heap histogram), `nmt/`, `logs/` (GC and server
-logs), `views/` (the `jfr view`s), `users/` and the VaR status. The recordings are large (about 1.6 GB for the full matrix) and are kept
+logs), `views/` (the `jfr view`s), `users/` and the risk measure status. The recordings are large (about 1.6 GB for the full matrix) and are kept
 on the measuring machine, not in git.
 
 ### 2.5 The store-only benchmarks
 
 ```bash
-# VaR, the tiered store: T trades over D dates (measured at 100,000 x 5 on a workstation)
+# Risk measure, the tiered store: T trades over D dates (measured at 100,000 x 5 on a workstation)
 ./mvnw -o test -pl :drishti-compute -Dtest=VarTierBenchmark -Ddrishti.var.tier.trades=100000 -Ddrishti.var.tier.dates=5 -DargLine=-Xmx4g
 # the full size, on a server with about 130 GB of free local disk and 16 GB of heap
 ./mvnw -o test -pl :drishti-compute -Dtest=VarTierBenchmark -Ddrishti.var.tier.trades=1000000 -Ddrishti.var.tier.dates=50 \
     -Ddrishti.var.tier.dir=/local/var-bench -DargLine=-Xmx16g
-# VaR, the heap tier: 500,000 positions and 1,000,000 trades in memory
+# Risk measure, the heap tier: 500,000 positions and 1,000,000 trades in memory
 ./mvnw -o test -pl :drishti-compute -Dtest=VarScaleBenchmark -Ddrishti.var.scale.positions=500000 -Ddrishti.var.scale.trades-per-position=2
 # exposure (a workstation run is limited to 100,000 trades in memory)
 ./mvnw -o test -pl :drishti-server -Dtest=ExposureTierBenchmark -Dsurefire.failIfNoSpecifiedTests=false \
-    -Ddrishti.ccr.bench.trades=10000 -Ddrishti.ccr.bench.paths=200 -Ddrishti.ccr.bench.grid=24 -DargLine=-Xmx4g
-# options: -Ddrishti.ccr.bench.trades-per-set=10 -Ddrishti.ccr.bench.sets-per-cpty=20 -Ddrishti.ccr.bench.big-set=1000
-#          -Ddrishti.ccr.bench.dir=/local/ccr-bench (the one hot file; deleted at the end)
+    -Ddrishti.counterparty-exposure.bench.trades=10000 -Ddrishti.counterparty-exposure.bench.paths=200 -Ddrishti.counterparty-exposure.bench.grid=24 -DargLine=-Xmx4g
+# options: -Ddrishti.counterparty-exposure.bench.trades-per-set=10 -Ddrishti.counterparty-exposure.bench.sets-per-cpty=20 -Ddrishti.counterparty-exposure.bench.big-set=1000
+#          -Ddrishti.counterparty-exposure.bench.dir=/local/counterparty-exposure-bench (the one hot file; deleted at the end)
 ```
 
 ### 2.6 Java 21 and 25, and pinning
@@ -256,14 +256,14 @@ The data of each benchmark is synthetic and made by the harness, the same every 
 
 | Benchmark | Data |
 |---|---|
-| the VaR run (section 4) | `vargen.py`: 200,000 positions (one OTC trade each), 2 business dates (2026-09-29, 2026-09-30), 509 scenarios from a 40-factor model, 4 legal entities, 5 divisions, 100 desks, 1,000 books; **1,500 portfolios**: 10 baskets of 50,000 positions, 90 small baskets, 300 rule portfolios, 100 desk and 1,000 book portfolios; limits on the bank, divisions and desks. Per date: 407 MB of float64 vectors; a hot file of 557 MB (float32 rows, aggregates of 3,424 nodes: MGMT, LEGAL and the limit-letter hierarchy, per-currency totals, columns, ids); 571 MB of P&L vectors in the lake for both dates (Java loader). **1,000,000 positions, 15,000 portfolios**: the same 2 dates and scenarios, 4 legal entities, 5 divisions, 500 desks (2,000 positions each, as at 200,000), 10,000 books, 27,024 nodes; 10 baskets of 50,000 positions, 1,490 small baskets, 3,000 rule portfolios, 500 desk and 10,000 book portfolios; 2.66 GB of gzip JSON Lines in 40 files a date; a hot file of 3.14 GB a date (aggregates 639 MB); 2.85 GB of P&L vectors in the lake for both dates. Beside each, `trades.py`: 20,000 trades a day per system (ENDUR, CALYPSO, MUREX), the same 2 dates, 2,000 counterparties: 60,000 a day, a 199 MB lake |
-| the VaR store (section 5) | `VarTierBenchmark` / `VarScaleBenchmark`: synthetic vectors (40 correlated factors, longs and shorts), 100 desks, 1,000 books |
-| exposure (section 6) | `ExposureTierBenchmark`: netting sets of 10 trades (the first 1,000), counterparties of 20 sets, half margined, five correlated asset-class factors per path |
-| the loaders (section 7) | the VaR inputs above; 10,000 positions × 510 scenarios, 53.7 MB of JSON Lines in eight gzip files (22.3 MB) |
+| the risk measure run (section 4) | `vargen.py`: 200,000 positions (one OTC trade each), 2 business dates (2026-09-29, 2026-09-30), 509 scenarios from a 40-factor model, 4 legal entities, 5 divisions, 100 desks, 1,000 books; **1,500 portfolios**: 10 baskets of 50,000 positions, 90 small baskets, 300 rule portfolios, 100 desk and 1,000 book portfolios; limits on the bank, divisions and desks. Per date: 407 MB of float64 vectors; a hot file of 557 MB (float32 rows, aggregates of 3,424 nodes: MGMT, LEGAL and the limit-letter hierarchy, per-currency totals, columns, ids); 571 MB of P&L vectors in the lake for both dates (Java loader). **1,000,000 positions, 15,000 portfolios**: the same 2 dates and scenarios, 4 legal entities, 5 divisions, 500 desks (2,000 positions each, as at 200,000), 10,000 books, 27,024 nodes; 10 baskets of 50,000 positions, 1,490 small baskets, 3,000 rule portfolios, 500 desk and 10,000 book portfolios; 2.66 GB of gzip JSON Lines in 40 files a date; a hot file of 3.14 GB a date (aggregates 639 MB); 2.85 GB of P&L vectors in the lake for both dates. Beside each, `trades.py`: 20,000 trades a day per system (ENDUR, CALYPSO, MUREX), the same 2 dates, 2,000 counterparties: 60,000 a day, a 199 MB lake |
+| the risk measure store (section 5) | `VarTierBenchmark` / `VarScaleBenchmark`: synthetic vectors (40 correlated factors, longs and shorts), 100 desks, 1,000 books |
+| exposure (section 6) | `ExposureTierBenchmark`: groupings of 10 trades (the first 1,000), counterparties of 20 sets, half margined, five correlated asset-class factors per path |
+| the loaders (section 7) | the risk measure inputs above; 10,000 positions × 510 scenarios, 53.7 MB of JSON Lines in eight gzip files (22.3 MB) |
 | trades at scale (section 8) | `trades.py`: ENDUR, CALYPSO and MUREX trades of the real shapes (9.7, 6.3 and about 14 KB of JSON each) |
 | the stores (section 9) | `tools/samplegen/bulk_trades.py`: N trades a day for three business days plus the packs' samples |
 
-## 4. The 200,000-position VaR and cluster run
+## 4. The 200,000-position risk measure and cluster run
 
 > **This section is the run's template**, with the same commands ([2.4](#24-the-var-run)) for every size. It holds two sizes side by
 > side: **200,000 positions with 1,500 portfolios** and **1,000,000 positions with 15,000 portfolios**, both measured on the machine of
@@ -277,10 +277,10 @@ The data of each benchmark is synthetic and made by the harness, the same every 
 |---|---|---|
 | data | `vargen.py`, `trades.py` | section 3: 200,000 positions × 509 scenarios on 2 dates, 1,500 portfolios; 1,000,000 positions on the same 2 dates, 15,000 portfolios (`--desks 500 --books 10000 --small-baskets 1490 --rules 3000 --parts 40`); 60,000 trades a day beside each |
 | loaders | `var_bench.py load --engine java` | each kind loaded with the Java loader, timed, with the peak resident memory of the loader's whole process tree |
-| servers | `var_bench.py run` | **single**: one server, `-Xmx8g` at 200,000 and `-Xmx6g` at 1,000,000 (`-Xmx16g` in the earlier configuration, [4.8](#48-1000000-positions-the-heap-and-what-the-formula-missed)); **cluster**: three servers on Drishti\*net with VaR sharding, `-Xmx4g` each, `replicas: 2`, `target-shard-mb: 64`, member a the coordinator and seed. Packs `trading,counterparty-risk,market-risk`; security on; the demo off; `drishti.var.currencies=USD`; official captures off; the memory flags `MaxDirectMemorySize=256m`, `TrimNativeHeapInterval`, NMT summary; ports 19480 to 19482. All three members run on the same 24 hardware threads, so the cluster adds no CPU: it shows the cost and memory of sharding, not its capacity |
+| servers | `var_bench.py run` | **single**: one server, `-Xmx8g` at 200,000 and `-Xmx6g` at 1,000,000 (`-Xmx16g` in the earlier configuration, [4.8](#48-1000000-positions-the-heap-and-what-the-formula-missed)); **cluster**: three servers on Drishti\*net with risk measure sharding, `-Xmx4g` each, `replicas: 2`, `target-shard-mb: 64`, member a the coordinator and seed. Packs `trading,counterparties-pack,markets-pack`; security on; the demo off; `drishti.var.currencies=USD`; official captures off; the memory flags `MaxDirectMemorySize=256m`, `TrimNativeHeapInterval`, NMT summary; ports 19480 to 19482. All three members run on the same 24 hardware threads, so the cluster adds no CPU: it shows the cost and memory of sharding, not its capacity |
 | Java and GC | `--java`, `--gc` | Java 21 and 25, each with G1 and generational ZGC (single); Java 21 and 25 with G1 (cluster) |
 | profile | JVM flags | `-XX:StartFlightRecording=settings=profile` for the whole run, plus a recording of each date's first open; `-Xlog:gc*` to a file; heap histograms (`GC.class_histogram`, after a full GC), `GC.heap_info` and `VM.native_memory summary` at start (no date open), with one date open, with two, after the warm-up and at the end |
-| load | `users.py --var-share 0.5` | 50% **the VaR mix**: 60% a node, 20% the bank minus a desk, 10% a stored 50,000-position basket, 10% a desk's contributions by position or a node's P&L path; 50% **the trades mix**: 80% single trades, 10% counterparty pages, 5% netting sets, 5% searches. 45 s warm-up at 50 users, then **50, 100 and 200 users for 60 s each**; in the cluster each user asks one member, round robin. A desk holds 2,000 positions at both sizes |
+| load | `users.py --var-share 0.5` | 50% **the risk measure mix**: 60% a node, 20% the bank minus a desk, 10% a stored 50,000-position basket, 10% a desk's contributions by position or a node's P&L path; 50% **the trades mix**: 80% single trades, 10% counterparty pages, 5% groupings, 5% searches. 45 s warm-up at 50 users, then **50, 100 and 200 users for 60 s each**; in the cluster each user asks one member, round robin. A desk holds 2,000 positions at both sizes |
 | references | `users.py` | one user alone for 120 s (the cost per request without contention); trades only (`--var-share 0`) |
 | logs | `var_bench.py` | the server's own log file: bytes over 120 s at rest after both dates opened, and over the load |
 | reading | `jfr_summary.py` | the JDK's `jfr view`s per recording; each first open split by stage (read, intake, sort, aggregate, write) from its CPU samples, the lake read's own threads counted as read |
@@ -300,7 +300,7 @@ Java 21, G1. Heap figures are after a full GC.
 | start to healthy | 11.1 s | 13.1 s | 13.1 s | 19.1 s (a); all three up in 44.9 s |
 | shard map | | | | 7 shards of 32,000 rows (the last 8,000), `[LEGAL_ENTITY, DESK]`, 2 replicas a shard; owners of the 14 places: a 3, b 6, c 5 |
 | first open of a date, 2026-09-30 / 2026-09-29 | **4.5 / 3.5 s** | **20.9 / 19.2 s** | 26.3 / 24.9 s | 10.8 / 16.0 s |
-| the bank's VaR, 2026-09-30 / 2026-09-29 | 12,658,051 / 12,869,199 | 38,618,435 / 36,383,526 | the same, to the dollar | the same as single, bit-equal |
+| the bank's risk measure, 2026-09-30 / 2026-09-29 | 12,658,051 / 12,869,199 | 38,618,435 / 36,383,526 | the same, to the dollar | the same as single, bit-equal |
 | heap: start | 324 MB | 769 MB | 1,106 MB | 333 / 333 / 333 MB |
 | heap: one date open | 594 MB | 1,352 MB | 4,305 MB | 657 / 512 / 333 MB |
 | **heap: two dates open** | **881 MB** | **2,213 MB** | 7,505 MB | **1,034 / 818 / 531 MB** |
@@ -319,31 +319,31 @@ shards.
 
 Requests a second (both mixes together), errors, and p50 / p95 / p99 in seconds per question. Java 21, G1.
 
-| Single, 200,000 | req/s, errors | trade | search | VaR node | bank − desk | basket 50K | contributions | P&L path |
+| Single, 200,000 | req/s, errors | trade | search | Risk measure node | bank − desk | basket 50K | contributions | P&L path |
 |---|---|---|---|---|---|---|---|---|
 | 50 users | **270**, 0 | 0.09 / 0.48 / 0.73 | 0.36 / 0.76 / 1.05 | 0.10 / 0.47 / 0.72 | 0.27 / 0.65 / 0.92 | 0.24 / 0.62 / 0.88 | 0.21 / 0.60 / 0.77 | 0.09 / 0.48 / 0.73 |
 | 100 users | 223, 0 | 0.27 / 1.31 / 2.01 | 0.50 / 1.58 / 2.07 | 0.27 / 1.35 / 2.14 | 0.42 / 1.41 / 1.98 | 0.41 / 1.43 / 2.27 | 0.43 / 1.42 / 1.86 | 0.27 / 1.24 / 1.85 |
 | 200 users | 191, 0 | 0.65 / 3.10 / 5.18 | 1.07 / 4.14 / 5.19 | 0.68 / 3.23 / 5.39 | 0.78 / 3.27 / 5.44 | 0.83 / 2.92 / 4.37 | 0.85 / 3.59 / 5.16 | 0.69 / 3.33 / 5.44 |
 
-| **Single, 1,000,000, `-Xmx6g` (current)** | req/s, errors | trade | search | VaR node | bank − desk | basket 50K | contributions | P&L path |
+| **Single, 1,000,000, `-Xmx6g` (current)** | req/s, errors | trade | search | Risk measure node | bank − desk | basket 50K | contributions | P&L path |
 |---|---|---|---|---|---|---|---|---|
 | 50 users | **183.3**, 0 | 0.17 / 0.72 / 1.13 | 0.53 / 1.10 / 1.30 | 0.16 / 0.72 / 1.08 | 0.20 / 0.80 / 1.17 | 0.42 / 0.94 / 1.34 | 0.35 / 0.97 / 1.33 | 0.18 / 0.76 / 1.04 |
 | 100 users | 137.5, 0 | 0.49 / 2.10 / 3.39 | 0.77 / 2.58 / 3.75 | 0.46 / 2.06 / 3.25 | 0.49 / 2.05 / 2.86 | 0.77 / 2.33 / 3.38 | 0.59 / 1.95 / 3.97 | 0.47 / 2.22 / 3.25 |
 | 200 users | 123.8, 0 | 1.04 / 4.70 / 6.55 | 1.48 / 5.17 / 7.04 | 1.19 / 4.77 / 7.33 | 1.22 / 4.98 / 7.19 | 1.34 / 5.29 / 8.94 | 1.31 / 5.53 / 7.53 | 1.03 / 4.40 / 5.23 |
 
-| Single, 1,000,000, `-Xmx16g` (earlier) | req/s, errors | trade | search | VaR node | bank − desk | basket 50K | contributions | P&L path |
+| Single, 1,000,000, `-Xmx16g` (earlier) | req/s, errors | trade | search | Risk measure node | bank − desk | basket 50K | contributions | P&L path |
 |---|---|---|---|---|---|---|---|---|
 | 50 users | **39.7**, 0 | 0.69 / 2.86 / 3.90 | 1.70 / 7.34 / 9.46 | 0.15 / 0.80 / 1.41 | 5.74 / 8.79 / 9.48 | 0.37 / 1.08 / 1.36 | 0.33 / 0.65 / 0.76 | 0.15 / 0.72 / 0.87 |
 | 100 users | 35.5, 23 | 2.31 / 8.68 / 10.6 | 3.43 / 8.17 / 8.44 | 0.60 / 4.41 / 5.61 | 6.59 / 10.7 / 11.4 | 0.86 / 3.57 / 5.72 | 0.63 / 2.13 / 3.68 | 0.44 / 3.51 / 3.76 |
 | 200 users | 28.9, 77 | 6.23 / 16.7 / 24.4 | 9.53 / 17.6 / 22.4 | 1.42 / 22.6 / 26.0 | 9.16 / 26.0 / 30.7 | 1.75 / 22.6 / 26.5 | 2.09 / 18.1 / 25.4 | 1.53 / 23.3 / 26.0 |
 
-| Cluster, 200,000 (three members) | req/s, errors | trade | search | VaR node | bank − desk | basket 50K | contributions | P&L path |
+| Cluster, 200,000 (three members) | req/s, errors | trade | search | Risk measure node | bank − desk | basket 50K | contributions | P&L path |
 |---|---|---|---|---|---|---|---|---|
 | 50 users | 123, 17 | 0.07 / 0.26 / 0.48 | 0.84 / 1.52 / 1.73 | 0.06 / 0.27 / 0.46 | 0.36 / 0.72 / 1.11 | 0.40 / 0.82 / 60.0 | 0.35 / 10.4 / 14.6 | 0.06 / 0.76 / 1.55 |
 | 100 users | 161, 0 | 0.26 / 1.43 / 2.22 | 1.20 / 2.24 / 2.93 | 0.24 / 1.34 / 1.96 | 0.62 / 1.66 / 2.32 | 0.70 / 1.64 / 2.52 | 0.85 / 15.8 / 19.0 | 0.31 / 2.24 / 3.25 |
 | 200 users | 148, 0 | 0.79 / 3.27 / 5.04 | 1.56 / 3.71 / 4.50 | 0.78 / 3.51 / 5.08 | 1.02 / 3.89 / 5.15 | 1.23 / 3.98 / 5.36 | 2.16 / 13.9 / 15.5 | 0.87 / 3.56 / 4.94 |
 
-| **Cluster, 200,000, contribution reads fetched ahead** (three members) | req/s, errors | trade | search | VaR node | bank − desk | basket 50K | contributions | P&L path |
+| **Cluster, 200,000, contribution reads fetched ahead** (three members) | req/s, errors | trade | search | Risk measure node | bank − desk | basket 50K | contributions | P&L path |
 |---|---|---|---|---|---|---|---|---|
 | 50 users | **226**, 0 | 0.11 / 0.50 / 0.86 | 0.93 / 1.76 / 2.18 | 0.10 / 0.52 / 0.91 | 0.13 / 0.61 / 1.04 | 0.48 / 0.94 / 1.21 | 0.40 / **0.88** / 1.29 | 0.09 / 0.45 / 0.68 |
 | 100 users | 249, 0 | 0.23 / 1.16 / 1.78 | 0.79 / 1.62 / 2.02 | 0.22 / 1.11 / 1.79 | 0.25 / 1.05 / 1.65 | 0.47 / 1.37 / 1.94 | 0.49 / **1.35** / 1.95 | 0.24 / 1.11 / 1.41 |
@@ -352,7 +352,7 @@ Requests a second (both mixes together), errors, and p50 / p95 / p99 in seconds 
 The second cluster table is the same run (Java 21, G1, `-Xmx4g` each, the same lake and mix) with the contribution tables' and the
 standalone sums' remote reads fetched ahead, one `/partials` call per remote shard ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built));
 the 50-user window ran its 60 s, the warm-up had no error either, and the run recorded no pinned virtual thread on any member. First
-opens 10.9 / 17.9 s; the bank's VaR the same to the dollar; heap after GC at the end 1,546 / 1,686 / 1,632 MB, RSS 5.2 / 5.8 / 5.5 GB.
+opens 10.9 / 17.9 s; the bank's risk measure the same to the dollar; heap after GC at the end 1,546 / 1,686 / 1,632 MB, RSS 5.2 / 5.8 / 5.5 GB.
 
 The cluster at 1,000,000 positions: *to be measured*.
 
@@ -375,19 +375,19 @@ together with the users; in the earlier 1,000,000-position run the bank minus a 
 - At 200,000 positions one server answers the mix at 270 requests a second with 50 users and keeps every p99 under 1 s; at 200 users the
   p99 of every kind is about 5 s, all of it queueing on the 24 hardware threads, with no error.
 - At 1,000,000 positions (current, `-Xmx6g`) one server answers **183 requests a second with 50 users, 138 with 100 and 124 with 200,
-  with no failure**; every p99 stays under 1.4 s at 50 users and the bank minus a desk costs 0.20 s at p50, as a VaR node does. The
+  with no failure**; every p99 stays under 1.4 s at 50 users and the bank minus a desk costs 0.20 s at p50, as a risk measure node does. The
   scope's parts are summed by runs of positions (VAR_GUIDE section 27a), so the bank minus a desk no longer holds the CPU the trade reads
   need.
 - In the earlier configuration (`-Xmx16g`) **the bank minus a desk cost about 5.7 s at p50 with 50 users**, walking the scope position
   by position (89% of the CPU, [4.9](#49-where-the-time-goes)): requests a second fell to 40, 36 and 29, and at 100 and 200 users trade
-  reads timed out (`DRS-1004`, the 23 and 77 errors, every one a trade, a counterparty page or a netting set).
+  reads timed out (`DRS-1004`, the 23 and 77 errors, every one a trade, a counterparty page or a grouping).
 - **The cluster** (200,000), first table: contributions by position had a p95 of 10 to 16 s (0.6 to 3.6 s on the single server), the
   coordinator asking the owners for each position's vector in turn; in the first seconds of the 50-user window 17 requests (9 bank − desk,
   8 baskets) hit the client's 60 s timeout: thread dumps of a re-run show the vector-sum pool's threads all waiting on owners, asked
   position by position for the scopes' standalone sums. **With the reads fetched ahead** (second table): contributions p95 **0.88 / 1.35 / 2.53 s** at 50 / 100 / 200 users,
   **no error** in any window, and 226 / 249 / 231 requests a second (one server: 270 / 223 / 191), the members' work now side by side.
 
-**Trades only** (`--var-share 0`), single server, the same 60,000 trades a day: the reference for what the VaR share adds.
+**Trades only** (`--var-share 0`), single server, the same 60,000 trades a day: the reference for what the risk measure share adds.
 
 | | 50 users | 100 | 200 |
 |---|---|---|---|
@@ -407,7 +407,7 @@ G1 only: [4.2](#42-one-server-and-the-three-node-cluster)).
 | RSS: two dates / end | 3.6 / 5.0 GB | 3.4 / 4.9 GB | 8.3 / 10.0 GB | 7.7 / 9.8 GB | 17.2 / 21.2 GB | 17.2 / 21.2 GB |
 | requests a second at 50 / 100 / 200 users | 270 / 223 / 191 | 269 / 235 / 185 | 204 / 188 / 167 | 284 / 210 / 186 | 39.7 / 35.5 / 28.9 | 30.9 / 24.9 / 26.8 |
 | errors at 200 users | 0 | 0 | 0 | 0 | 77 | 37 |
-| p99 at 200 users: VaR node / basket / trade (s) | 5.4 / 4.4 / 5.2 | 5.4 / 5.1 / 5.4 | 5.8 / 5.5 / 5.8 | 5.6 / 5.1 / 5.5 | 26.0 / 26.5 / 24.4 | 20.1 / 17.5 / 13.7 |
+| p99 at 200 users: risk measure node / basket / trade (s) | 5.4 / 4.4 / 5.2 | 5.4 / 5.1 / 5.4 | 5.8 / 5.5 / 5.8 | 5.6 / 5.1 / 5.5 | 26.0 / 26.5 / 24.4 | 20.1 / 17.5 / 13.7 |
 | collections; longest pause | 2,004; 93 ms | 1,922; 89 ms | 1,360; 0.31 ms | 1,020; 0.09 ms | 506; 314 ms | 428; 311 ms |
 | total pause; GC CPU over the run | 16.7 s; 4 min 12 s | 14.8 s; 3 min 38 s | 0.11 s; *not reported* | 0.07 s; *not reported* | 21.5 s; 5 min 55 s | 18.6 s; 5 min 1 s |
 | ZGC allocation stalls | | | 624 | 402 | | |
@@ -441,7 +441,7 @@ One user for 120 s, single server, Java 21, G1; p50 / p95 / p99 in seconds.
 | a trade | 0.005 / 0.009 / 0.014 | 0.006 / 0.011 / 0.016 |
 | a search | 0.13 / 0.17 / 0.19 | 0.16 / 0.24 / 0.27 |
 | a node's P&L path (509 rows) | 0.002 / 0.003 / 0.004 | 0.003 / 0.004 / 0.004 |
-| a VaR node (its headline) | 0.003 / 0.005 / 0.008 | 0.004 / 0.008 / 0.010 |
+| a risk measure node (its headline) | 0.003 / 0.005 / 0.008 | 0.004 / 0.008 / 0.010 |
 | the bank minus a desk | 0.068 / 0.100 / 0.125 | **1.46 / 2.33 / 2.41** |
 | a stored 50,000-position basket | 0.064 / 0.092 / 0.095 | 0.083 / 0.122 / 0.122 |
 | a desk's contributions by position | 0.074 / 0.098 / 0.108 | 0.073 / 0.103 / 0.103 |
@@ -505,12 +505,12 @@ at `-Xmx6g` with the default settings:
 | heap after GC at the end, share of `-Xmx` | 48% | 39% |
 | resident memory (RSS): two dates / end | 17.2 / 21.2 GB | 6.9 / 11.2 GB |
 | a date's first open, 09-30 / 09-29 | 26.3 / 24.9 s | 20.9 / 19.2 s |
-| the bank's VaR, 09-30 / 09-29 (USD) | 38,618,435 / 36,383,526 | identical, to the dollar |
+| the bank's risk measure, 09-30 / 09-29 (USD) | 38,618,435 / 36,383,526 | identical, to the dollar |
 | requests a second (failures) at 50 / 100 / 200 users | 39.7 (0) / 35.5 (23) / 28.9 (77) | **183.3 (0) / 137.5 (0) / 123.8 (0)** |
 | the bank minus a desk, p50 at 50 users | 5.7 s | 0.20 s |
 | the lake load, five kinds (Java loader) | 27.6 s | 28.4 s (a 2.8 GB lake for two dates; 20,000 trades a day per system, 2,000 counterparties, beside it) |
 
-What sets the current heap, as designed ([VAR_GUIDE.md sections 26.8, 27.1 and 27a](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date)): each
+What sets the current heap, as designed (VAR_GUIDE.md sections 26.8, 27.1 and 27a): each
 node's members are runs of positions, not a bit set as long as the date; the aggregates are mapped from the hot file, not copied to the
 heap; a scope's parts are summed run by run, not position by position (the walk that took 89% of the CPU in the earlier run, 4.9); the
 Parquet footer cache is weighed in bytes (`-Dlake.parquet.footer-cache-mb`, 64); and the byte safety net leaves a date read in the
@@ -518,7 +518,7 @@ last 120 seconds open (`-Ddrishti.open-dates.net-grace-seconds`). At 6 GB the au
 date: the dates in use stay open over it, so two dates asked in turn by 200 users never close and reload each other, and idle dates still
 leave. The mapped tier's rows are bounded by the disk, not by `memory-budget-mb`, so the date's float32 rows (2,036 MB) need no heap.
 
-**The per-book formula is confirmed.** [VAR_GUIDE.md section 27.1](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date) predicted about **0.77 GB a
+**The per-book formula is confirmed.** VAR_GUIDE.md section 27.1 predicted about **0.77 GB a
 book** at these dimensions (T = P = 1,000,000, 27,024 nodes, 130,000 books and cells, 509 scenarios, USD); the run measured 0.58 and
 0.86 GB for its two dates, **0.72 GB on average**, within 7% and on the safe side. The resident memory is larger than the heap: at the
 end 11.2 GB of RSS against 6.7 GB committed by the JVM, the difference being the page cache of the two mapped hot files (3.14 GB each),
@@ -535,7 +535,7 @@ last served the users:
 
 | `-Xmx` | Var budget (`drishti.var.memory-budget-mb`) | What happened |
 |---|---|---|
-| 6 GB | 1,536 MB (the default, a quarter of the heap) | each first open answered `503 DRS-5204`: the date's float32 copy needed 1,000,000 × 509 × 4 bytes = 2,036 MB of budget; every VaR question then failed after about 10 s |
+| 6 GB | 1,536 MB (the default, a quarter of the heap) | each first open answered `503 DRS-5204`: the date's float32 copy needed 1,000,000 × 509 × 4 bytes = 2,036 MB of budget; every risk measure question then failed after about 10 s |
 | 6 GB | 2,200 MB | the first open failed after 35 s with `DRS-1003 … OutOfMemoryError: Java heap space` |
 | 12 GB | 3,072 MB (default) | the first date opened in 22.9 s (heap after GC 4.3 GB); the second failed with `OutOfMemoryError` |
 | **16 GB** | 4,096 MB (default) | **held**: both dates open, heap after GC 7.5 GB, 7.7 GB at the end, 48% of the heap |
@@ -624,10 +624,10 @@ DuckDB as an optional reader of the first open; the Vector API for `VarMath` beh
 today's bandwidth-bound sums. The roadmap for native libraries and Java 25 features is a separate document
 ([HIGH_PERFORMANCE_NATIVE.md](../plans/HIGH_PERFORMANCE_NATIVE.md), the roadmap).
 
-## 5. VaR: the store, a date's first open and the cost per request
+## 5. Risk measure: the store, a date's first open and the cost per request
 
-How a date is kept in memory and on disk is [VAR_GUIDE.md sections 25 and 26](../../modules/banking/guides/VAR_GUIDE.md#26-the-tiered-memory-and-the-hot-file);
-the model of bytes a date is [section 27](../../modules/banking/guides/VAR_GUIDE.md#27-sizes-performance-and-the-benchmark).
+How a date is kept in memory and on disk is VAR_GUIDE.md sections 25 and 26;
+the model of bytes a date is section 27.
 
 ### 5.1 Bytes and times a date, measured and extrapolated
 
@@ -640,7 +640,7 @@ The mapped tier (the default): no vector on the heap; a hot file of float32 rows
 | the heap of an open date (columns, ids, links, aggregates) | about 80 MB | about 0.8 GB for the store alone; the server measured 0.72 GB a date at 1,000,000 positions with 27,024 nodes (3.2 GB in the earlier configuration, [4.8](#48-1000000-positions-the-heap-and-what-the-formula-missed)) |
 | the first load (spill, sort, aggregates, the file), after the lake read | 0.8 to 1.2 s | about 10 to 12 s |
 | reopening a date from its file | 23 ms | about 0.25 s |
-| a node (VaR, ES) | 0.48 ms | the same |
+| a node (risk measure, ES) | 0.48 ms | the same |
 | the bank minus a desk | 1.1 ms | a few ms |
 | the whole bank summed from its float32 rows (resident) | 3.4 ms, about 60 GB/s | about 34 ms |
 | a basket of 50,000 scattered positions | 2.6 ms | about the same (it reads only its rows) |
@@ -658,7 +658,7 @@ T synthetic trades over D dates, each date built through its spill into a float3
 | hot file per date | 237.7 MB (203.6 MB of float32 position rows; the rest aggregates of 2,100 books and nodes, columns, ids) | about 2.25 GB; **about 113 GB for 50 dates** | linear in trades; aggregates fixed |
 | first load of a date (spill, sort, aggregates, hot file) | 0.8 to 1.2 s | about 9 to 12 s a date after reading the lake; about 8 to 10 min for 50 dates; the spill takes 4.07 GB of local disk while a date loads | linear, the sort slightly more |
 | reopening a history date | 23 ms; the bank's first answer then 1.45 ms | about 0.25 s | linear in trades |
-| a node's VaR and ES (its float64 aggregate) | 0.48 ms | 0.5 ms | independent of the bank |
+| a node's risk measure and ES (its float64 aggregate) | 0.48 ms | 0.5 ms | independent of the bank |
 | the bank minus one desk | 1.1 ms | about 2 ms | the desk's aggregate, not its rows |
 | the whole bank from its rows | 3.4 ms (203.6 MB at about 60 GB/s on 24 threads) | about 35 ms resident; about 0.7 s the first time from NVMe (2.04 GB at 3 GB/s) | memory or disk bandwidth |
 | an ad-hoc basket of 50,000 scattered positions | 2.6 ms (resolving the 50,000 ids: about 45 ms more) | about 3 ms + the ids | the basket's rows |
@@ -676,7 +676,7 @@ the demo data for click to painted. Targets are p95, warm.
 
 | Operation | Target | Measured | Extrapolated |
 |---|---|---|---|
-| VaR, ES and headline of a node | 100 ms | under 1 ms from the node's aggregate | independent of the bank's size |
+| Risk measure, ES and headline of a node | 100 ms | under 1 ms from the node's aggregate | independent of the bank's size |
 | the bank minus one desk; a scope of nodes plus or minus up to 1,000 positions | 500 ms | 2.6 ms | |
 | the whole bank summed from its trades (a filter across every node) | | 58 ms for 1M trades (about 70 GB/s on 24 threads) | 2M: about 0.12 s on one server, 0.03 s on four; 5M: about 0.29 s on one, 0.07 s on four |
 | P&L path (509 rows) of a node; explorer, click to painted (a desk) | 100 ms; 300 ms | 9 to 14 ms with answers fetched ahead, 30 to 35 ms without | |
@@ -687,7 +687,7 @@ the demo data for click to painted. Targets are p95, warm.
 
 ### 5.4 A date's first open
 
-The read decodes Parquet on several threads while the load takes the rows in order ([VAR_GUIDE.md section 27a.6](../../modules/banking/guides/VAR_GUIDE.md#27a6-a-dates-first-open)).
+The read decodes Parquet on several threads while the load takes the rows in order (VAR_GUIDE.md section 27a.6).
 Measured at 50,000 positions (one workstation, 24 hardware threads, two data files of 25 row groups, `-Xmx4g`):
 
 | `drishti.var.read.threads` | First open | Of which the lake read |
@@ -704,7 +704,7 @@ intake's id lookups and the per-node ordinal sets grow faster than the rows.
 
 P is the scope's positions, S the scenarios (509). Measured: one user's medians of 15 requests, 50,000 positions, Java 21, `-Xmx4g`, warm.
 The 2.3M column is **extrapolated**, linear in the scope's positions. The work behind each answer is
-[VAR_GUIDE.md section 27a.7](../../modules/banking/guides/VAR_GUIDE.md#27a7-cost-per-request).
+VAR_GUIDE.md section 27a.7.
 
 | Answer | Measured, 50,000 positions | 2.3M positions (extrapolated) |
 |---|---|---|
@@ -719,13 +719,13 @@ per book and lens: 8 bytes a position (1.6 MB at 200,000, 18 MB at 2.3M).
 
 ## 6. Exposure
 
-`ExposureTierBenchmark` (modelled on `VarTierBenchmark`): T synthetic trades in netting sets of 10 (the first set 1,000 trades),
+`ExposureTierBenchmark` (modelled on `VarTierBenchmark`): T synthetic trades in groupings of 10 (the first set 1,000 trades),
 counterparties of 20 sets, half the sets under a margined CSA (thresholds 5m, MTA 0.5m, rounding 0.1m, 10-day look-back), the others
 unmargined; P paths and G grid dates (G/2 primary from 1 week to 10 years, each with its look-back point). The trades' paths are held in
 memory as float32, then one business date is loaded as the server loads it (every row added into its set's value matrix in float64, then
 each set's collateral, E and N, the hot file written and mapped). Scopes, contributions and what-ifs are the engine's own code; the trade
 paths a drill needs are read both as the wanted rows only and as the server reads the lake (the date streamed once). Best of five warm
-runs, hot file in the page cache, JDK 25. The Python engine's exact `paths` method was timed on its own (one netting set and its
+runs, hot file in the page cache, JDK 25. The Python engine's exact `paths` method was timed on its own (one grouping and its
 candidates, best of three). The exact method is now the Java engine's (`ExposureWhatIfMath`, the same `ExposureMath` arithmetic as
 every row below); its row is measured again at the next benchmark run.
 
@@ -741,27 +741,27 @@ every row below); its row is measured again at the next benchmark run.
 | heap of the open date (matrices mapped) | 18 MB | 18 / 18 MB | 18 MB | 172 MB |
 | scope `BANK` (every set's E, N and max(V, 0) summed, statistics) | 8.1 ms (901 sets) | 5.9 / 15.4 ms | 12.6 ms | 61 ms (9,901 sets) |
 | scope `CPTY:` of 20 sets | 0.30 ms | 0.20 / 0.81 ms | 0.40 ms | 0.22 ms |
-| scope `NSET:` (one set) | 0.16 ms | 0.05 / 0.20 ms | 0.19 ms | 0.06 ms |
+| scope `grouping:` (one set) | 0.16 ms | 0.05 / 0.20 ms | 0.19 ms | 0.06 ms |
 | the counterparty uncollateralised / at 99% | 1.31 / 0.18 ms | 1.65 / 0.12 ms; 1.44 / 0.38 ms | 0.67 / 0.26 ms | 0.73 / 0.14 ms |
-| contributions by netting set of the counterparty (20 parts, PFE with incrementals) | 2.2 ms | 2.1 / 3.6 ms | 2.4 ms | 1.3 ms |
-| contributions by netting set of the bank: EE / PFE with incrementals | 7.9 / 32 ms | 2.9 / 12 ms; 6.9 / 106 ms | 6.1 / 78 ms | 37 / 168 ms (9,901 parts) |
-| contributions by trade of a set of 1,000 trades: the shares and PFE (EE) | 44 (11) ms | 18 (7) / 82 (17) ms | 60 (16) ms | 28 (14) ms |
+| contributions by grouping of the counterparty (20 parts, exposure profile with incrementals) | 2.2 ms | 2.1 / 3.6 ms | 2.4 ms | 1.3 ms |
+| contributions by grouping of the bank: EE / exposure profile with incrementals | 7.9 / 32 ms | 2.9 / 12 ms; 6.9 / 106 ms | 6.1 / 78 ms | 37 / 168 ms (9,901 parts) |
+| contributions by trade of a set of 1,000 trades: the shares and exposure profile (EE) | 44 (11) ms | 18 (7) / 82 (17) ms | 60 (16) ms | 28 (14) ms |
 | the same: its trades' paths read, wanted rows only / the date streamed once | 8 / 17 ms | 5 / 12 ms; 6 / 19 ms | 13 / 24 ms | 2 / 63 ms |
-| pre-deal exact, Java arithmetic (one candidate into the 1,000-trade set) | 0.15 ms | 0.07 / 0.25 ms | 0.19 ms | 0.11 ms |
-| pre-deal exact, the Python engine (one candidate; five candidates) | 3.1 ms; 9.0 ms | P = 500: 7.6 ms | 6.1 ms | P = 2,000, G = 50: 69 ms |
-| pre-deal proxy (`addon`, ten candidates), scope's answer cached / computed | 0.011 / 0.23 ms | 0.010 / 0.21 ms; 0.007 / 0.33 ms | 0.012 / 0.35 ms | 0.007 / 0.16 ms |
+| pre-trade exact, Java arithmetic (one candidate into the 1,000-trade set) | 0.15 ms | 0.07 / 0.25 ms | 0.19 ms | 0.11 ms |
+| pre-trade exact, the Python engine (one candidate; five candidates) | 3.1 ms; 9.0 ms | P = 500: 7.6 ms | 6.1 ms | P = 2,000, G = 50: 69 ms |
+| pre-trade proxy (`addon`, ten candidates), scope's answer cached / computed | 0.011 / 0.23 ms | 0.010 / 0.21 ms; 0.007 / 0.33 ms | 0.012 / 0.35 ms | 0.007 / 0.16 ms |
 
 What the runs show: the load is linear in the values (T × G × P; about 4 ns a value at 100,000 trades, about 9 ns at 10,000 where fixed
 costs weigh more); reopening and the open date's heap are linear in the trades, independent of P and G; a counterparty's or a set's answer
 depends only on its own sets × G × P, not on the bank's size; the bank scope is linear in the sets × G × P (about 2.6 ns a value at 9,901
-sets); PFE with incrementals grows a little faster than P (a sort of each date's P paths per part); the Python engine is about 0.65 µs a
+sets); exposure profile with incrementals grows a little faster than P (a sort of each date's P paths per part); the Python engine is about 0.65 µs a
 value of the set's G × P, about 1,000 times the Java arithmetic.
 
-**Extrapolated** to a large bank: 1,000,000 trades in 100,000 netting sets of 10, a counterparty of 20 sets, a set of 1,000 trades. Each
+**Extrapolated** to a large bank: 1,000,000 trades in 100,000 groupings of 10, a counterparty of 20 sets, a set of 1,000 trades. Each
 figure is scaled from the measured run nearest in shape by the dimension it is linear in (values for the load; trades for reopening and
 heap; a scope's own sets × G × P; the bank's sets × G × P from the 9,901-set run), one node with the pages resident; the factor from P =
 200, G = 24 is 20.8 to P = 2,000, G = 50 and 104 to P = 5,000, G = 100. Disk and memory follow the formulas of
-[EXPOSURE_GUIDE.md section 27.2](../../modules/banking/guides/EXPOSURE_GUIDE.md#272-sizes), checked against the measured files.
+EXPOSURE_GUIDE.md section 27.2, checked against the measured files.
 
 | Measure | P = 2,000, G = 50 | P = 5,000, G = 100 | Target |
 |---|---|---|---|
@@ -770,36 +770,36 @@ heap; a scope's own sets × G × P; the bank's sets × G × P from the 9,901-set
 | load a date, compute only | about 7 min on one node; about 1 min a node on 8 | about 35 min on one node; about 4.5 min a node on 8 | 30 min on 8 nodes, with the lake read (0.4 / 2 TB of paths: about 25 s / 2 min a node from NVMe at 2 GB/s) |
 | reopen a date from its hot file | about 1.6 s | the same | |
 | heap of an open date | about 1.7 GB | the same | |
-| scope `BANK` (100,000 sets) | about 13 s, reading 60 GB of mapped matrices | about 65 s, 300 GB | a batch job; over `max-scope-netting-sets` (20,000) an interactive answer is refused, `DRS-5443` |
-| a netting set | about 3 ms | about 17 ms | 10 ms (computed when asked, then cached) |
+| scope `BANK` (100,000 sets) | about 13 s, reading 60 GB of mapped matrices | about 65 s, 300 GB | a batch job; over `max-scope-groupings` (20,000) an interactive answer is refused, `DRS-5443` |
+| a grouping | about 3 ms | about 17 ms | 10 ms (computed when asked, then cached) |
 | a counterparty of 20 sets | about 6 ms | about 30 ms | 10 ms; cached after the first answer |
 | a group of 20 counterparties (about 200 sets) | about 60 ms | about 0.3 s | 150 ms |
-| contributions by netting set of a counterparty | about 50 ms | about 0.25 s | 100 ms |
+| contributions by grouping of a counterparty | about 50 ms | about 0.25 s | 100 ms |
 | contributions by trade of a set of 1,000 trades: compute | about 0.9 s | about 4.5 s | 5 s with the lake read |
-| the same: the lake read | the date's `exposure-path` streamed: 0.4 TB, minutes; pruned by `NETTING_SET`: the set's 0.4 GB, about 0.2 s | 2 TB, many minutes; pruned: 2 GB, about 1 s | |
-| pre-deal exact, one candidate on a set of 1,000 trades: Java / Python | about 3 ms / 69 ms (measured) | about 16 ms / about 0.35 s, plus the inputs sent as Arrow (about 8 MB) | 1 s |
-| pre-deal proxy | under 1 ms with the scope's answer cached, else the scope's time | the same | 50 ms |
+| the same: the lake read | the date's `profile-path` streamed: 0.4 TB, minutes; pruned by `NETTING_SET`: the set's 0.4 GB, about 0.2 s | 2 TB, many minutes; pruned: 2 GB, about 1 s | |
+| pre-trade exact, one candidate on a set of 1,000 trades: Java / Python | about 3 ms / 69 ms (measured) | about 16 ms / about 0.35 s, plus the inputs sent as Arrow (about 8 MB) | 1 s |
+| pre-trade proxy | under 1 ms with the scope's answer cached, else the scope's time | the same | 50 ms |
 
 **Reading it.** At P = 2,000, G = 50 the targets are met for a set, a counterparty, a group, contributions by set and both what-ifs, once a
 date is sharded. At P = 5,000, G = 100 a set and a counterparty are over 10 ms on their first answer (then cached), a group and
 contributions by set are about twice their targets, and contributions by trade meet 5 s only with the pruned lake read. What limits a
 large bank is the load (every set's V on one heap) and the trade-path read (the whole date streamed): both are open items
-([EXPOSURE_GUIDE.md section 28](../../modules/banking/guides/EXPOSURE_GUIDE.md#28-open-items)). **To be measured on a server:** the full size, the lake
-read of a real `exposure-path` table, and a cold first touch of a hot file.
+(EXPOSURE_GUIDE.md section 28). **To be measured on a server:** the full size, the lake
+read of a real `profile-path` table, and a cold first touch of a hot file.
 
 ## 7. The loaders
 
-### 7.1 The 200,000-position VaR inputs: the Python path and the Java loader
+### 7.1 The 200,000-position risk measure inputs: the Python path and the Java loader
 
 The same files: 20 gzip files a date at 200,000 positions (400,000 P&L rows for the two dates), 40 at 1,000,000 (2,000,000 rows). Java
 21. Peak resident memory of the loader's whole process tree. The Python path was not run at 1,000,000 positions.
 
 | Kind | Python path, 200,000 (`--engine drishti`) | Java loader, 200,000 (`--engine java`) | Java loader, 1,000,000 |
 |---|---|---|---|
-| `pnl-vector`, rows × 509 | **68.4 s**, peak 2.7 GB (with `DRISHTI_LAKE_HEAP=4g`) | **7.2 s**, peak 4.0 GB | **20.0 s**, peak 4.6 GB (100,000 rows a second) |
+| `result-vector`, rows × 509 | **68.4 s**, peak 2.7 GB (with `DRISHTI_LAKE_HEAP=4g`) | **7.2 s**, peak 4.0 GB | **20.0 s**, peak 4.6 GB (100,000 rows a second) |
 | table size, both dates | 831 MB | 571 MB (285 MB a date) | 2,854 MB (1,427 MB a date) |
 | `portfolio` (two dates) | 2.6 s, 0.76 GB (3,000 rows) | 1.8 s, 1.3 GB (3,000 rows) | 2.4 s, 1.5 GB (30,000 rows) |
-| `scenario-set`, `var-limit` | 1.3 to 1.7 s each | 1.6 s each (JVM start) | 1.6 to 1.8 s each |
+| `scenario-set`, `measure-limit` | 1.3 to 1.7 s each | 1.6 s each (JVM start) | 1.6 to 1.8 s each |
 | all five kinds | | **13.9 s** | **27.6 s** |
 
 The Java loader is 9 times faster than the Python path on the vectors and writes a 31% smaller table; from 200,000 to 1,000,000 positions
@@ -866,7 +866,7 @@ Measured 2026-10-01 (server heap 15.6 GB), the trading pack's lake laid out as d
 | pick list `TRD END-1100` | 41 ms |
 | a search on another business date, the first time (its columns are read) / after | 6.6 s / 306 ms |
 | desk P&L of every desk from 1,000,000 trades / another desk | 327 ms / 48 ms |
-| impact (F8) of a netting set with 143,982 trades | 716–881 ms |
+| impact (F8) of a grouping with 143,982 trades | 716–881 ms |
 | server heap in use | 2–3.5 GB |
 
 Seven years of history (1,800 business days, 7,200 files, a 7.2 MB log with a checkpoint): the connector lists the files in 84 ms (every
@@ -875,14 +875,14 @@ Seven years of history (1,800 business days, 7,200 files, a 7.2 MB log with a ch
 ### 8.2 Millions of trades a day and many users
 
 Measured 2026-10-18 on 8.2 million synthetic trades of the real ENDUR, CALYPSO and MUREX shapes (313,000 to 492,000 a day each for 7
-business days, 1.16 million on the latest), 10,000 counterparties and 30,000 netting sets, an 8 GB heap, made and driven by `trades.py` and
+business days, 1.16 million on the latest), 10,000 counterparties and 30,000 groupings, an 8 GB heap, made and driven by `trades.py` and
 `users.py`. The design behind it: [CLUSTER_GUIDE.md › Appendix D](../guides/CLUSTER_GUIDE.md#14-scale-strategy-for-one-server).
 
 | What | Measured |
 |---|---|
 | single trade over the API at 10 users | p50 15–31 ms, p95 under 50 ms |
 | first read of a past date (id map memory-mapped from disk) / after a restart | 0.03–0.06 s / 3 ms per table date for its id map |
-| server API, 50 users (80% single trades, grouped pages, netting sets, searches) | about 140–150 requests/s, 0 failures |
+| server API, 50 users (80% single trades, grouped pages, groupings, searches) | about 140–150 requests/s, 0 failures |
 | console pages, 50 users, 4 worker processes | about 70 pages/s, 0 failures |
 | grouped pages (`trade-pages`, `store: disk`) for 1.16 million trades | built in 45–81 s in the background, 631 MB; a 20,000-trade portfolio page 0.4 s (486 KB) |
 | server heap after collection | 1.2–1.8 GB |
@@ -892,13 +892,13 @@ business days, 1.16 million on the latest), 10,000 counterparties and 30,000 net
 ### 8.3 Thirty days, and a day restated while serving
 
 **30 days** (2026-10-18). 35.7 million trades (ENDUR 11.5M, CALYPSO 12.5M, MUREX 11.7M over 30 dates; about 5% amended each day),
-25,000 counterparties and 75,000 netting sets, loaded with `trades.py --parallel --order random` while the stack served. Grouped pages for
+25,000 counterparties and 75,000 groupings, loaded with `trades.py --parallel --order random` while the stack served. Grouped pages for
 the latest date (1.3 million trades) built in 113 s, 704 MB on disk. 50 users for 60 s over the dates the calendar serves; heap 3.7 GB of
 8 GB after the run:
 
 | Target | Requests/s | Failures | p50 / p95 / p99 |
 |---|---|---|---|
-| server API | 179 | 0 | trade 0.16 / 0.73 / 1.15 s; grouped page 0.17 / 0.73 / 1.10 s; netting set 0.18 / 0.72 / 1.07 s; search 0.85 / 1.47 / 1.68 s |
+| server API | 179 | 0 | trade 0.16 / 0.73 / 1.15 s; grouped page 0.17 / 0.73 / 1.10 s; grouping 0.18 / 0.72 / 1.07 s; search 0.85 / 1.47 / 1.68 s |
 | console pages | 182 | 0 | trade 0.18 / 0.78 / 1.28 s; form search 0.21 / 0.85 / 1.58 s |
 
 **A day restated while serving.** ENDUR's latest day (400,000 trades) re-dumped with 10% of trades amended, 0.5% cancelled and 2,000 new,
@@ -950,7 +950,7 @@ own number range (`MX-30000000 …`, `CLY-4000000 …`, `END-1100000 …`). The 
 | three searches | `TRD where mtm < -50m order by mtm`; `TRD where currency = 'USD' and notional > 500m order by notional desc limit 20`; `TRD book=BOOK-RATES-3` | a condition over every trade of the day, from the day's promoted columns |
 | pick list | `TRD END-1100` | an id-prefix list (1,000 rows) |
 | desk P&L | `GET /api/v1/entities/desk-pnl/DESK-RATES/raw` | a derived kind: a sum over the desk's trades |
-| impact | `GET /api/v1/impact/netting-set/NS-SUMMIT-NY` | F8: every trade linked to a netting set, grouped |
+| impact | `GET /api/v1/impact/grouping/NS-SUMMIT-NY` | F8: every trade linked to a grouping, grouped |
 | a search on another business day, first / again | the `mtm` search with `asOf=2026-09-28` | the first time loads that day's columns (cold); again is cached |
 
 Every timed measure is asked **25 times one after another** (median and 95th percentile), then from **8 concurrent clients for 5 seconds**
@@ -964,7 +964,7 @@ the `used` of `GC.heap_info`, after all questions), **resident memory** (`VmRSS`
 
 | | |
 |---|---|
-| Date | 2026-10-01; JDK 25, `-Xmx2g -XX:+UseCompactObjectHeaders`, G1; packs `market-risk,counterparty-risk` |
+| Date | 2026-10-01; JDK 25, `-Xmx2g -XX:+UseCompactObjectHeaders`, G1; packs `markets-pack,counterparties-pack` |
 | Shared with | other work on the workstation (a Drishti server, seven Docker containers, a build running browser tests); memory available stayed between 38 and 46 GB |
 | Containers | each capped at 2 GB: PostgreSQL 18 (default settings, `shared_buffers` 128 MB), MongoDB 7 (WiredTiger cache 0.5 GB), Redis 8.2 (`maxmemory` 1.5 GB, no persistence), Aerospike CE 8.1.2.5 (namespace on a file) |
 | Scratch | the lakes, the DuckDB file and the JSON-lines files on a memory-backed `/tmp`; the containers' volumes on NVMe. Every store's data fits in the page cache, so all figures are warm-cache figures |
@@ -1250,7 +1250,7 @@ Extrapolated / measured, milliseconds unless marked (Redis's run held two days):
 - **Store sizes extrapolate well** (within about 25% where both exist): bytes grow linearly with the book.
 - **Searches over a day's columns extrapolate to the right order of magnitude**, mostly within a factor of two in both directions: at
   50,000 trades they take a few milliseconds, so fixed costs and noise weigh more than at a million.
-- **Impact does not extrapolate.** Its cost grows with the netting set's trades and links (143,842 trades in `NS-SUMMIT-NY` at a
+- **Impact does not extrapolate.** Its cost grows with the grouping's trades and links (143,842 trades in `NS-SUMMIT-NY` at a
   million); Delta's measured figure is ten times the line. Treat the impact figures as a floor.
 - **Live heap after a full GC (0.7–0.9 GB extrapolated) is not the heap to give the server.** At a million the heap in use is 2–3.5 GB,
   with garbage between collections and the columns of every day opened; size the heap from [9.8](#98-running-it-at-a-million-trades-a-day).
@@ -1308,7 +1308,7 @@ to the disk: on a memory-backed scratch folder it is a warm-cache figure; on a c
 ## 10. Java 21 and 25 under 200 clients
 
 `pinning.sh` ([2.6](#26-java-21-and-25-and-pinning)) starts the exec jar on a scratch port with 10,000 trades a day for 3 days plus the
-samples of `market-risk` and `counterparty-risk`, a RabbitMQ container as a message source (2,000 entities, 20 updates a second while the
+samples of `markets-pack` and `counterparties-pack`, a RabbitMQ container as a message source (2,000 entities, 20 updates a second while the
 load runs) and the public ECB feed on. `pinload.py` drives **200 concurrent clients** for 150 s after a 20 s warm-up over trade views (4),
 raw trade documents (3), searches (2), the desk P&L (1), impact (1) and the message entities (2). The Java 21 server runs with
 `-Djdk.tracePinnedThreads=full`, its log grouped by `pinned_summary.py`; Java 25 with `-XX:+UseCompactObjectHeaders`. Differences of up to
@@ -1327,26 +1327,26 @@ about 10% between two runs of the same configuration are noise. 0 errors in ever
 
 Java 21 and 25 serve this load within noise of each other: the 200 clients are the bottleneck, not the JVM (p50 around 55 ms; the slow
 requests are the heavy ones, views and F8). What Java 25 adds is memory: compact object headers save about 10% of heap on many small
-objects (5% on the VaR heap of section 4.4, which is mostly arrays), so on Java 21 give the server a little more `-Xmx`. The rules the code
+objects (5% on the risk measure heap of section 4.4, which is mostly arrays), so on Java 21 give the server a little more `-Xmx`. The rules the code
 follows on Java 21 (no blocking inside `synchronized`) are in [CLUSTER_GUIDE.md › Java 21 and virtual-thread pinning](../architecture/ARCHITECTURE.md#14-concurrency-and-performance).
 
 ## 11. Memory and heap
 
 | Workload | Heap (after collection unless said) | Resident / other | Section |
 |---|---|---|---|
-| VaR, 200,000 positions, one server: start / one date / two dates | 324 MB / 594 MB / **881 MB** of `-Xmx8g` | RSS 3.6 GB, NMT 3.6 GB with two dates | [4.2](#42-one-server-and-the-three-node-cluster) |
-| VaR, 1,000,000 positions and 15,000 portfolios, one server: start / one date / two dates | current: 769 MB / 1,352 MB / **2,213 MB** of `-Xmx6g` (0.6 to 0.9 GB a date); earlier: 1,106 / 4,305 / 7,505 MB of `-Xmx16g` ([4.8](#48-1000000-positions-the-heap-and-what-the-formula-missed)) | RSS 6.9 GB, NMT 6.7 GB with two dates (earlier 17.2 / 17.1 GB) | [4.2](#42-one-server-and-the-three-node-cluster) |
-| VaR, 200,000 positions, three-member cluster, two dates | 1,034 / 818 / 531 MB of `-Xmx4g` each | RSS 4.0 / 3.4 / 2.3 GB | [4.2](#42-one-server-and-the-three-node-cluster) |
-| VaR under 50 to 200 users, end of the run: 200,000 single / cluster; 1,000,000 single, current / earlier | 1,078 MB; 1,767 / 1,938 / 1,855 MB; 2,355 / 7,686 MB | RSS 5.0 GB; 4.9 / 5.6 / 5.4 GB; 11.2 / 21.2 GB (the current RSS includes the mapped hot files' page cache) | [4.2](#42-one-server-and-the-three-node-cluster) |
-| VaR, 200,000, Java 25 (compact headers) / ZGC on 21 / ZGC on 25, two dates; 1,000,000 on Java 25 | 838 / 1,011 / 932 MB; 7,335 MB | RSS 3.4 / 8.3 / 7.7 GB; 17.2 GB | [4.4](#44-java-21-and-25-g1-and-zgc) |
-| VaR store alone, 200,000 positions, two dates | 214 MB + 8.6 MB of aggregates (492 B a position) | | [4.6](#46-what-the-heap-holds) |
-| VaR store alone, 100,000 trades, `hot-dates` 2 | 161 MB | hot files 237.7 MB a date, on disk, mapped | [5.2](#52-the-tiered-store-vartierbenchmark) |
+| Risk measure, 200,000 positions, one server: start / one date / two dates | 324 MB / 594 MB / **881 MB** of `-Xmx8g` | RSS 3.6 GB, NMT 3.6 GB with two dates | [4.2](#42-one-server-and-the-three-node-cluster) |
+| Risk measure, 1,000,000 positions and 15,000 portfolios, one server: start / one date / two dates | current: 769 MB / 1,352 MB / **2,213 MB** of `-Xmx6g` (0.6 to 0.9 GB a date); earlier: 1,106 / 4,305 / 7,505 MB of `-Xmx16g` ([4.8](#48-1000000-positions-the-heap-and-what-the-formula-missed)) | RSS 6.9 GB, NMT 6.7 GB with two dates (earlier 17.2 / 17.1 GB) | [4.2](#42-one-server-and-the-three-node-cluster) |
+| Risk measure, 200,000 positions, three-member cluster, two dates | 1,034 / 818 / 531 MB of `-Xmx4g` each | RSS 4.0 / 3.4 / 2.3 GB | [4.2](#42-one-server-and-the-three-node-cluster) |
+| Risk measure under 50 to 200 users, end of the run: 200,000 single / cluster; 1,000,000 single, current / earlier | 1,078 MB; 1,767 / 1,938 / 1,855 MB; 2,355 / 7,686 MB | RSS 5.0 GB; 4.9 / 5.6 / 5.4 GB; 11.2 / 21.2 GB (the current RSS includes the mapped hot files' page cache) | [4.2](#42-one-server-and-the-three-node-cluster) |
+| Risk measure, 200,000, Java 25 (compact headers) / ZGC on 21 / ZGC on 25, two dates; 1,000,000 on Java 25 | 838 / 1,011 / 932 MB; 7,335 MB | RSS 3.4 / 8.3 / 7.7 GB; 17.2 GB | [4.4](#44-java-21-and-25-g1-and-zgc) |
+| Risk measure store alone, 200,000 positions, two dates | 214 MB + 8.6 MB of aggregates (492 B a position) | | [4.6](#46-what-the-heap-holds) |
+| Risk measure store alone, 100,000 trades, `hot-dates` 2 | 161 MB | hot files 237.7 MB a date, on disk, mapped | [5.2](#52-the-tiered-store-vartierbenchmark) |
 | Exposure, 100,000 trades, an open date / while loading | 172 MB / 380 MB | hot file 410.8 MB | [6](#6-exposure) |
 | Trades, 8.2 million over 7 dates, 50 users | 1.2–1.8 GB of `-Xmx8g` | caches capped at half the heap | [8.2](#82-millions-of-trades-a-day-and-many-users) |
 | Trades, 35.7 million over 30 dates, 50 users | 3.7 GB of 8 GB after the run | | [8.3](#83-thirty-days-and-a-day-restated-while-serving) |
 | Trades, a million a day on Delta | 2–3.5 GB in use of 15.6 GB | | [8.1](#81-a-million-trades-a-day-on-delta) |
 | The stores at 50,000 trades a day | 114–174 MB live of `-Xmx2g` | RSS 1.2–2.4 GB (DuckDB about 1 GB more: its own memory) | [9.4](#94-across-stores-at-50000-trades-a-day) |
-| The VaR loaders, 400,000 rows × 509; 2,000,000 rows × 509 | Python path: peak 2.7 GB (`DRISHTI_LAKE_HEAP=4g`); Java loader: peak 4.0 GB; Java loader: peak 4.6 GB | | [7.1](#71-the-200000-position-var-inputs-the-python-path-and-the-java-loader) |
+| The risk measure loaders, 400,000 rows × 509; 2,000,000 rows × 509 | Python path: peak 2.7 GB (`DRISHTI_LAKE_HEAP=4g`); Java loader: peak 4.0 GB; Java loader: peak 4.6 GB | | [7.1](#71-the-200000-position-var-inputs-the-python-path-and-the-java-loader) |
 
 **Resident memory follows the heap limit**, the direct and mapped buffers and the native libraries, not the data; it is listed, not
 fitted. The heap a server needs is its heap after collection with the dates it serves open, plus its working set, divided by about 0.61
@@ -1360,7 +1360,7 @@ loads, use the planner workbook ([CLUSTER_GUIDE.md section 9.7](../guides/CLUSTE
 its coefficients are these measurements, calibrated to the 1,000,000-position run. A workstation does not run 2.3M or
 10M positions (one heavy job at a time); the full sizes run on a server.
 
-### 12.1 VaR, from the 200,000-position run
+### 12.1 risk measure, from the 200,000-position run
 
 Let P be the positions and N the hierarchy's nodes (3,424 at 200,000 and 27,024 at 1,000,000, measured; 5,000 assumed at 2.3M and 10M,
 the reference bank of 12.2). The heap rows scale the current 1,000,000-position run (`-Xmx6g`, 4.8) with P: with node members as
@@ -1379,7 +1379,7 @@ run's slope. The other rows are fitted on the two measured sizes. The 2.3M and 1
 | the Java loader, P&L vectors of two dates | 4 s + 8 µs a row (2 × P rows) | 7.2 s | 20.0 s | about 41 s | about 2.7 min |
 | standalone values kept, per book and lens | 8 B × P | 1.6 MB | 8 MB | 18 MB | 80 MB |
 | a scope's ordinal set | P ÷ 8 bytes (one trade a position) | 25 KB | 125 KB | 290 KB | 1.25 MB |
-| a VaR node; a stored basket summed by the store | constant; the basket's rows | 2.9 ms (basket) | | about 3 ms | about 3 ms |
+| a risk measure node; a stored basket summed by the store | constant; the basket's rows | 2.9 ms (basket) | | about 3 ms | about 3 ms |
 | the bank minus a desk | summed by runs (earlier: linear in the scope's positions) | 68 ms alone | 0.20 s p50 at 50 users (earlier 1.46 s alone, 5.7 s at 50 users) | *to be measured* | *to be measured* |
 | a date's first open | 21 µs × P (in proportion to the current run; the earlier line through 4.5 and 26.3 s was 27 µs × P − 1 s) | 4.5 s | 20.9 s (26.3 s earlier) | about 48 s | about 3.5 min |
 
@@ -1388,12 +1388,12 @@ The 509 values, USD only, of this run set these figures; the design's 36 GB `-Xm
 earlier configuration's fit (H = H₀ + 2 × (b × P + a × N + P × N ÷ 16), 4.8) gave 8.8 GB and an `-Xmx` of about 15 to 19 GB at 2.3M,
 and about 37 GB and 61 GB at 10M; its P × N term made a bank with many nodes pay in heap before its vectors. Each further date kept open
 adds h × P to the heap after GC (0.72 GB at 1,000,000, 1.66 GB at 2.3M), about 1.2 GB and 2.7 GB of `-Xmx` (÷ 0.61); each currency book or
-stress book built ahead adds about one book more ([VAR_GUIDE.md section 27.1](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date), whose per-book
+stress book built ahead adds about one book more (VAR_GUIDE.md section 27.1, whose per-book
 formula the 1,000,000-position run confirms: 0.77 GB predicted, 0.72 GB measured). At 10M the skeleton (ids and columns, most of h) sets
 `-Xmx`; mapping it (D1, [CLUSTER_GUIDE.md section 5.1](../architecture/ARCHITECTURE.md#3212-bounded-resources-inside-one-server)) is the
 designed lever.
 
-### 12.2 VaR, the reference bank
+### 12.2 risk measure, the reference bank
 
 The design's reference bank: 2,000,000 positions (trades) a day, 509 scenarios, 5,000 hierarchy nodes (bank, 20 legal entities, divisions,
 400 desks, 4,500 books), 300 concurrent interactive users, 60 business days of vectors hot. Storage a day: 2,000,000 × 509 × 8 bytes =
@@ -1427,10 +1427,10 @@ core), the same pass is 10 to 40 seconds on one server at 2M: an overnight cost,
 about 40 ms on one server (10–15 ms sharded), quantiles, ES and components 5–10 ms, answering about 5 ms: about 100 ms against a target of
 250 ms at p95 warm. The engine measures 52 ms on the heap tier and 2.6 ms plus about 45 ms of ids on the mapped tier (5.2, 5.3).
 
-The design's other targets, to be measured: a filter scope over the whole bank (2 million positions) 3 s on a three-node cluster; VaR and
+The design's other targets, to be measured: a filter scope over the whole bank (2 million positions) 3 s on a three-node cluster; risk measure and
 ES history of a precomputed node (250 days) 300 ms; the history of an ad-hoc scope of up to 10,000 positions 60 s as a visible job, then
-cached; position-level component VaR for the whole bank 30 s as a job; a what-if of one vanilla trade over 509 scenarios 3 s, of 100
-trades 60 s with progress; an applied write-back reflected in the shared VaR on every watcher's screen 2 s after the change applies.
+cached; position-level component risk measure for the whole bank 30 s as a job; a what-if of one vanilla trade over 509 scenarios 3 s, of 100
+trades 60 s with progress; an applied write-back reflected in the shared risk measure on every watcher's screen 2 s after the change applies.
 
 ### 12.3 Trades, the loaders and exposure
 
@@ -1459,13 +1459,13 @@ the Drishti\*net soak on real processes is [OPERATIONS_GUIDE.md › section 13](
   would tell variance from a real difference.
 - **One workstation.** Every measured figure comes from one 24-thread machine. A cluster on it shares those threads, so it shows the cost
   and memory of sharding, not its capacity; capacity is measured on separate machines.
-- **Warm unless said.** Store and VaR store figures are with the files in the page cache. A cold disk makes first reads (another
+- **Warm unless said.** Store and risk measure store figures are with the files in the page cache. A cold disk makes first reads (another
   business day, a history date's hot file, a date's first open) several times slower.
 - **Small numbers are mostly fixed costs.** At 50,000 trades most questions take a few milliseconds, and HTTP, JSON and the view pipeline
   are a large share; differences between stores there are mostly smaller than the run-to-run variance (7–48%). Compare stores at a
   million, not at 50,000.
 - **What grows with the book** is what reads every trade of a day (searches, pick lists, the first search on another day, a past day's
-  id map) and the bytes. Type-ahead, opening a trade and the desk P&L stay flat. For VaR, a node and a stored basket do not grow with the
+  id map) and the bytes. Type-ahead, opening a trade and the desk P&L stay flat. For risk measure, a node and a stored basket do not grow with the
   date; a scope's totals grow with the scope's positions.
 - **Requests a second** come from Python clients on the same machine as the server and stores: they show how a measure changes, not the
   server's capacity.
@@ -1489,8 +1489,8 @@ the Drishti\*net soak on real processes is [OPERATIONS_GUIDE.md › section 13](
 | [`tools/bench/results/2.9.10a-200k-cluster.jsonl`](../../tools/bench/results/2.9.10a-200k-cluster.jsonl) | section 4.3's second cluster table: the three-member cluster at 200,000 positions on Java 21, G1, `-Xmx4g`, with the remote reads fetched ahead (`cluster-21-g1`) |
 | [`tools/bench/results/2.9.10-1m.jsonl`](../../tools/bench/results/2.9.10-1m.jsonl) | section 4 at 1,000,000 positions, the current run: the Java loader (`r1`) and the single server on Java 21, G1, `-Xmx6g` (`single-21-g1-6g`), with the heap histograms |
 
-`python3 tools/bench/report.py <results.jsonl …>` turns the store lines into the tables of section 9; lines without a `store` (the VaR
-run's) are counted and skipped. `python3 tools/bench/charts.py <results.jsonl …>` draws the charts of sections 4 and 7 from the VaR run's lines.
+`python3 tools/bench/report.py <results.jsonl …>` turns the store lines into the tables of section 9; lines without a `store` (the risk measure
+run's) are counted and skipped. `python3 tools/bench/charts.py <results.jsonl …>` draws the charts of sections 4 and 7 from the risk measure run's lines.
 
 ## 16. The pivot engine at scale
 
@@ -1583,7 +1583,7 @@ Read the extrapolations as section 14 says: straight lines through three points,
 memory hold, other effects (spill, object-store bandwidth, more files than the disk cache) bend the line; the decision on a distributed
 SQL backend (ARCHITECTURE.md section 26) waits for measured common views over 5 minutes on three nodes, not for an extrapolation.
 
-## 17. Many VaR scopes at once (BLAS)
+## 17. Many risk measure scopes at once (BLAS)
 
 **Measured 2026-11-03** on the developer machine (24 cores, 61 GB; a release drill running beside it, so absolute times are pessimistic
 and the ratios are the result). `ManyScopeBenchmark` (drishti-benchmarks): P positions x 509 scenarios of float32 rows in a memory-mapped
@@ -1623,14 +1623,14 @@ of the rows to float64 costs more than it saves: dense K = 10 was 3x slower on `
 The `dgemm` thresholds were **tuned on this one machine** and are settings (`drishti.native.blas.gemm-min-sets`, 32;
 `drishti.native.blas.gemm-min-density`, 0.25): measure again on the bank's hardware before changing them.
 
-**The VaR regression check of a release** runs the release twice against the previous release's figures on the same inputs:
+**The risk measure regression check of a release** runs the release twice against the previous release's figures on the same inputs:
 
 | Run | Must hold |
 |---|---|
-| `drishti.native.blas.mode=java` | **bit-exact** against the previous release: every VaR, ES, component and vector figure equal to the bit (the Java path keeps the sums' fixed order, and near ties are ordered as before) |
-| `drishti.native.blas.mode=auto` (OpenBLAS loaded) | every figure within a **relative 1e-12** of the Java run, and the **same VaR scenario date** for every scope (the near-tie rule) |
+| `drishti.native.blas.mode=java` | **bit-exact** against the previous release: every risk measure, ES, component and vector figure equal to the bit (the Java path keeps the sums' fixed order, and near ties are ordered as before) |
+| `drishti.native.blas.mode=auto` (OpenBLAS loaded) | every figure within a **relative 1e-12** of the Java run, and the **same risk measure scenario date** for every scope (the near-tie rule) |
 
-Measured and **not kept** (slower than the Java loops, so they stay on Java): the FRTB bucket sum as `dgemv` (1,000 factors 1.9 ms loop
+Measured and **not kept** (slower than the Java loops, so they stay on Java): the regulatory capital bucket sum as `dgemv` (1,000 factors 1.9 ms loop
 against 8.2 ms; 3,000 factors 20.6 ms against 48.0 ms) and exposure's means and set additions (200 dates x 10,000 paths: means 1.2 ms
 loop against 1.3 ms; ten sets added 6.5 ms loop against 48.7 ms with `daxpy`, the native call copying its arrays).
 
@@ -1659,7 +1659,7 @@ The lanes as last measured on the release machine, and what the changes to the d
 | Tools | about 1,180 s each | same | |
 | **Full drill** | **about 80 minutes** (older releases 82 to 115) | **about 50 to 55 minutes** | the Java 21 lane becomes the longest job |
 
-"Before" is the last full run on record, on a machine shared with other work. Measured for the new pieces: `VarGoldenMatrixTest`, 12 cases with all hierarchies and baskets, about 3 s in the test JVM; a VaR browser file's set-up with the demo lake built, 589 s, and reusing the cached lake, 93 s; `tools/drill.sh --affected` on a two-file diff (one module's tests, one console file), 25 s.
+"Before" is the last full run on record, on a machine shared with other work. Measured for the new pieces: `VarGoldenMatrixTest`, 12 cases with all hierarchies and baskets, about 3 s in the test JVM; a risk measure browser file's set-up with the demo lake built, 589 s, and reusing the cached lake, 93 s; `tools/drill.sh --affected` on a two-file diff (one module's tests, one console file), 25 s.
 
 #### Faster drills: the slow lanes measured alone (2026-11-14)
 
@@ -1669,7 +1669,7 @@ sessions' tests running beside it, no recorded durations in the fresh checkout).
 | Lane | Before (recorded drill) | After (measured alone) | What did it |
 |---|---:|---:|---|
 | Browser | about 88 min | 74 min (the main run 53 min, its re-runs 20 min; 127 failures from the machine's memory running out, nearly all passed on re-run) | shared read-only servers with a write guard, the snapshots split, "drawn" signals instead of sleeps |
-| Containers (Docker smoke test) | about 95 min | 10 min | the images built and booted once, health, the VaR golden through the API and four console pages; the Testcontainers tests only when the diff needs them |
+| Containers (Docker smoke test) | about 95 min | 10 min | the images built and booted once, health, the risk measure golden through the API and four console pages; the Testcontainers tests only when the diff needs them |
 | Java 21 | about 43 min | 29 min | Docker hidden from the copy's tests, the copy built once |
 | Tools b / tools a / Java 25 | about 30 / 20 / 12 min | not re-measured (nothing in this work changes them) | |
 | Gate | 3.3 min | 3.3 min (196 to 221 s) | |
@@ -1708,7 +1708,7 @@ Measured 2026-11-17: 3,202 page loads of 383 pages; the 25 slowest by p95 (slow 
 | `/elements.html` (slow) | 1 | 6.04 s | 6.04 s |
 | `/v/trade/MX-20000001` (slow) | 17 | 5.98 s | 2.28 s |
 | `/v/economy/ECON-AUS` (slow) | 1 | 5.62 s | 5.62 s |
-| `/v/netting-set/NS-NORTH-01` (slow) | 10 | 5.55 s | 1.08 s |
+| `/v/grouping/NS-NORTH-01` (slow) | 10 | 5.55 s | 1.08 s |
 | `/v/jurisdiction/JUR-AUS` (slow) | 2 | 5.46 s | 3.95 s |
 | `/bi/r/file:report:python-desk-risk/vega` (slow) | 1 | 5.45 s | 5.45 s |
 | `/admin/data-out` (slow) | 6 | 4.84 s | 0.90 s |
@@ -1942,7 +1942,7 @@ warm up and 2,000 times while timing (fetch, match, cached layout, link fan-out 
 | Regression against the last release | p99s not more than 10% worse; per-view bytes not more than 15% worse | release run |
 
 **Where memory goes, and the targets:** live topics ≤ 4 KB a topic plus its latest document; view streams ≤ 50 KB an open view; console ≤
-200 KB an open tab; native memory RSS ≤ heap max + 1.5 GB at capacity; VaR and exposure open dates about 0.72 KB of heap a position a date
+200 KB an open tab; native memory RSS ≤ heap max + 1.5 GB at capacity; risk measure and exposure open dates about 0.72 KB of heap a position a date
 (4.8); grouped pages with `store: disk` only each group's totals. A memory budget is then `heap ≈ base + views × per-view + topics ×
 per-topic + caches`.
 
@@ -2054,7 +2054,7 @@ without servers by `tools/bench/test_net_soak.py`.
 ### 21.6 Bounded resources of one server
 
 **Concurrency on 8.2 million trades** (`-Xmx8g`, 24 cores, each user looping 60 s over 80% single trades, 10% counterparty-trades pages, 5%
-netting sets, 5% searches over 1.16M; three rounds, each fix found by profiling the round before):
+groupings, 5% searches over 1.16M; three rounds, each fix found by profiling the round before):
 
 | Round | Users | Requests/s | Trade p50 / p95 | Counterparty trades p50 / p95 | Search p50 | Failed |
 |---|---|---|---|---|---|---|
@@ -2063,7 +2063,7 @@ netting sets, 5% searches over 1.16M; three rounds, each fix found by profiling 
 | 3 (+ Parquet footers cached) | 10 / 50 / 100 | **133 / 141 / 122** | **0.03 / 0.08** · 0.18 / 1.0 · 0.53 / 2.4 s | **0.10 / 0.16** · 0.26 / 1.0 · 0.52 / 2.3 s | 0.57 · 0.79 · 0.98 s | **0** |
 
 The same lake: loading one system's day with `lake build` 47–69 s (ENDUR, CALYPSO) and 90–161 s (MUREX); server start 9 s; a counterparty page
-13 ms, a netting-set page 71–91 ms, a counterparty's trades page (~116 trades) 0.15 s; a purge and rebuild of the grouped pages 46 s while the
+13 ms, a grouping page 71–91 ms, a counterparty's trades page (~116 trades) 0.15 s; a purge and rebuild of the grouped pages 46 s while the
 old ones served. With the earlier grouped pages (each trade read one at a time) 15,000 trades took 16.6 s against 1.9 s in one pass, and
 whole documents kept in memory ran out of memory at 300,000 trades in 4 GB. Id maps memory-mapped from disk: after a restart 3 ms instead of
 729 ms a table date; the first read of a past date 0.03–0.06 s instead of 0.24–0.34 s. The RocksDB document cache: −17% CPU a read for trades
@@ -2098,7 +2098,7 @@ the documents' JSON in UTF-8; bytes):
 |---|---:|---:|---:|---:|---:|---:|---:|
 | news (headlines) | 71 | 573,768 | 229,843 | 138,078 | 327,680 | 4.2x | 1.7x |
 | quote (with a year of history) | 20 | 717,516 | 224,022 | 137,048 | 327,680 | 5.2x | 1.6x |
-| trades (Calypso) | 10,000 | 66,918,873 | 7,553,647 | 2,038,223 | 2,228,224 | 32.8x | 3.7x |
+| trades (trading system) | 10,000 | 66,918,873 | 7,553,647 | 2,038,223 | 2,228,224 | 32.8x | 3.7x |
 | counterparty | 1,440 | 3,461,706 | 317,821 | 82,159 | 262,144 | 42.1x | 3.9x |
 | desk P&L | 2,600 | 696,007 | 140,575 | 77,063 | 262,144 | 9.0x | 1.8x |
 
@@ -2123,9 +2123,9 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 | current | 2026-11-09 | 436,337 | 167,731 | 46,788 | 122,291 |
 <!-- code-volume:end -->
 
-## 23. Drishti Risk's engine path against in-tree (R2, 100,000 positions)
+## 23. The domain application's engine path against in-tree (R2, 100,000 positions)
 
-The R2 speed check: the same VaR answers asked of the in-tree VaR service and of Drishti Risk's `market-risk` engine through the host, on
+The R2 speed check: the same risk measure answers asked of the in-tree risk measure service and of the domain application's `markets-pack` engine through the host, on
 one packaged server, their figures compared, and the risk page families timed on the engine path. Measured 2026-11-28 on the workstation
 of section 3 while other lanes' builds and tests ran on it (wall times are an upper bound for a quiet machine).
 
@@ -2136,7 +2136,7 @@ of section 3 while other lanes' builds and tests ran on it (wall times are an up
 second viewer). The bank's headline first in-tree, then on the engine; every inner node of the management hierarchy warm on both paths
 (p50, p99), the first 50 leaf nodes (books, their parts positions), the tree three times; the second viewer's first ask and twenty asks of
 the two viewers in turn; then the page families on the engine path: bank, desk and book headlines, the tree, a book's positions,
-position pages, the role Homes (p95, p99, max). VaR, ES and trades of every node asked and every tree row compared between the paths;
+position pages, the role Homes (p95, p99, max). Risk measure, ES and trades of every node asked and every tree row compared between the paths;
 the desk-limited viewer's bank compared with in-tree's desk node (the same rows: the engine limits a viewer by its access rule).
 
 ```bash

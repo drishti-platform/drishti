@@ -1,9 +1,9 @@
 {
-  "_comment": "EXAMPLE (a sample file, not shipped). Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The plan the deployment API returns for banking 3.0.0 -> 3.0.1 (docs/architecture/KERNEL_AND_MODULES.md section 7.6); written by `drishti.py module deploy --plan` and shown by Admin -> Modules -> Deploy, byte-equal for the same input. From release 2.9.11.i4 consoles are placement nodes (role console, section 10.5) and appear in the plan like any node. --apply executes this plan only and is refused (DRS-1029) when the cluster no longer matches basedOn.",
+  "_comment": "EXAMPLE (a sample file, not shipped). Copyright (c) 2026 Ashutosh Sinha. All rights reserved. PROPRIETARY AND CONFIDENTIAL. The plan the deployment API returns for domain 3.0.0 -> 3.0.1 (docs/architecture/KERNEL_AND_MODULES.md section 7.6); written by `drishti.py module deploy --plan` and shown by Admin -> Modules -> Deploy, byte-equal for the same input. From release 2.9.11.i4 consoles are placement nodes (role console, section 10.5) and appear in the plan like any node. --apply executes this plan only and is refused (DRS-1029) when the cluster no longer matches basedOn.",
   "format": 1,
   "id": "dpl-2026-1108-0012",
   "kind": "upgrade",
-  "module": { "id": "banking", "from": "3.0.0", "to": "3.0.1", "dmodSha256": "8d2e41c07a9b5f36e1d0c4b2a7f98e6d5c3b1a0f9e8d7c6b5a4f3e2d1c0b9a87", "publisher": "drishti", "signature": "ok", "licence": "ok", "kernelRange": ">=1.0 <2.0" },
+  "module": { "id": "domain", "from": "3.0.0", "to": "3.0.1", "dmodSha256": "8d2e41c07a9b5f36e1d0c4b2a7f98e6d5c3b1a0f9e8d7c6b5a4f3e2d1c0b9a87", "publisher": "drishti", "signature": "ok", "licence": "ok", "kernelRange": ">=1.0 <2.0" },
   "basedOn": { "clusterFingerprint": "9b1e7c42", "configVersion": 318, "placementSha256": "c4f1a9e2", "nodes": ["drishti-main", "drishti-b", "drishti-c", "console-1", "console-2", "console-research"] },
   "placement": {
     "api":      { "class": "light",     "nodes": ["drishti-main", "drishti-b"] },
@@ -13,16 +13,16 @@
     "console":  { "class": "light",     "roles": ["console"], "nodes": ["console-1", "console-2", "console-research"] }
   },
   "nodes": {
-    "drishti-main": { "copy": true,  "before": { "banking": "3.0.0", "parts": ["api", "jobs"] }, "after": { "banking": "3.0.1", "parts": ["api", "jobs"] },
+    "drishti-main": { "copy": true,  "before": { "domain": "3.0.0", "parts": ["api", "jobs"] }, "after": { "domain": "3.0.1", "parts": ["api", "jobs"] },
                       "memory": { "neededMb": 512, "freeMb": 9100, "ok": true }, "restart": true },
-    "drishti-b":    { "copy": true,  "before": { "banking": "3.0.0", "parts": ["api", "compute", "exposure"] }, "after": { "banking": "3.0.1", "parts": ["api", "compute", "exposure"] },
+    "drishti-b":    { "copy": true,  "before": { "domain": "3.0.0", "parts": ["api", "compute", "exposure"] }, "after": { "domain": "3.0.1", "parts": ["api", "compute", "exposure"] },
                       "memory": { "neededMb": 10240, "freeMb": 22528, "ok": true }, "restart": true },
-    "drishti-c":    { "copy": false, "before": { "banking": null }, "after": { "banking": null }, "state": "NOT_PLACED" },
-    "console-1":        { "role": "console", "copy": "console part only", "before": { "banking": "3.0.0", "parts": ["console"] }, "after": { "banking": "3.0.1", "parts": ["console"] }, "restart": false },
-    "console-2":        { "role": "console", "copy": "console part only", "before": { "banking": "3.0.0", "parts": ["console"] }, "after": { "banking": "3.0.1", "parts": ["console"] }, "restart": false },
-    "console-research": { "role": "console", "copy": "console part only", "before": { "banking": "3.0.0", "parts": ["console"] }, "after": { "banking": "3.0.1", "parts": ["console"] }, "restart": false }
+    "drishti-c":    { "copy": false, "before": { "domain": null }, "after": { "domain": null }, "state": "NOT_PLACED" },
+    "console-1":        { "role": "console", "copy": "console part only", "before": { "domain": "3.0.0", "parts": ["console"] }, "after": { "domain": "3.0.1", "parts": ["console"] }, "restart": false },
+    "console-2":        { "role": "console", "copy": "console part only", "before": { "domain": "3.0.0", "parts": ["console"] }, "after": { "domain": "3.0.1", "parts": ["console"] }, "restart": false },
+    "console-research": { "role": "console", "copy": "console part only", "before": { "domain": "3.0.0", "parts": ["console"] }, "after": { "domain": "3.0.1", "parts": ["console"] }, "restart": false }
   },
-  "replaces": [ { "module": "banking", "version": "3.0.0", "nodes": ["drishti-main", "drishti-b"], "kept": "until module prune" } ],
+  "replaces": [ { "module": "domain", "version": "3.0.0", "nodes": ["drishti-main", "drishti-b"], "kept": "until module prune" } ],
   "removes": [],
   "rolling": { "windowMinutes": 30, "sessionPinning": true, "restartOrder": ["drishti-b", "drishti-main"] },
   "consoleBundle": { "version": "3.0.1", "consoles": ["console-1", "console-2", "console-research"], "declarative": true, "hot": true },

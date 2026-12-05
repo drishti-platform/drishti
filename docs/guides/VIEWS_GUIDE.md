@@ -37,7 +37,7 @@ is the view it always was. Write `rachana: 1.4` to use anything in this guide; b
 ## 2. A page, end to end
 
 This Sutra is a review page for a government-bond trade. It takes an argument, asks the host for a title, a breadcrumb, a banner and a head tool, declares a drawer, and
-shows a table with a second line in a cell, a button on the panel and a button on each row, a card per netting set and a short document. It is saved like any Sutra (as
+shows a table with a second line in a cell, a button on the panel and a button on each row, a card per grouping and a short document. It is saved like any Sutra (as
 `trade-review.v1.sutra.yaml` in a pack's `sutras/` folder or in `drishti.rachana.dirs`) and matches a trade whose `PRODUCT_TYPE` is `GOVT_BOND`.
 
 ```yaml
@@ -47,10 +47,10 @@ version: 1
 description: A review page for a government-bond trade, written at level 1.4.
 doc:
   summary: "A review page for one government-bond trade: its books, a note and a row action."
-  description: "Shows the books the trade sits in with a second line and row actions, a card per netting set, and a short note."
+  description: "Shows the books the trade sits in with a second line and row actions, a card per grouping, and a short note."
   category: Review
   tags: ["trade", "review", "level 1.4"]
-  use-when: "A reviewer reads one bond trade and wants its books and netting sets side by side."
+  use-when: "A reviewer reads one bond trade and wants its books and groupings side by side."
   avoid-when: "The trade's full terms are needed: use the trade's standard page."
   data:
     in-words: "One trade record (kind trade, PRODUCT_TYPE = GOVT_BOND)."
@@ -120,7 +120,7 @@ jq -n --rawfile y trade-review.sutra.yaml --slurpfile d docs/guides/examples/all
 You should see `{"args":[{"id":"focus","value":"netting","given":true,"reads":["strip"]}],"page":"Review of DEMO-BOND-1","overlays":["about-book"]}`. In the console the
 same Sutra opens in the Build workbench ([BUILD_GUIDE.md](BUILD_GUIDE.md#25-the-build-workbench)); the page below is that preview.
 
-![The review page: the table with a second line in each Book cell, a card per netting set, and the document](img/views/v01-review-page.jpg)
+![The review page: the table with a second line in each Book cell, a card per grouping, and the document](img/views/v01-review-page.jpg)
 
 Pressing **Open notes** (a panel action) writes the trade's id into state and opens the drawer, which reads that state; a row action does the same for the row's own book. A page that has
 an overlay is bound again with `overlay=about-book` to fill the drawer ([section 3](#3-what-a-request-asks-of-a-page)).

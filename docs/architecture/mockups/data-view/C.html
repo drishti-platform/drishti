@@ -120,7 +120,7 @@ svg text{font-family:var(--sans)}
 FROM trade-valuation  -- 2026-09-30
 WHERE DESK = 'DESK-COMM' AND PRODUCT_TYPE IN ('ComSwap', 'ComFut') AND MTM &gt; 1000000</div>
 <div class="note" style="margin-top:6px">For reference only; it cannot be edited or run. Pushed down to Delta as a predicate (the connector filters); a connector that cannot filter streams and filters on the way.</div></div></div>
-<div style="display:flex;flex-direction:column;gap:12px"><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h3 style="margin:0;font-size:16px">trade-valuation <span>market-risk pack · trade valuations, one row per trade per date</span></h3>
+<div style="display:flex;flex-direction:column;gap:12px"><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h3 style="margin:0;font-size:16px">trade-valuation <span>markets-pack pack · trade valuations, one row per trade per date</span></h3>
 <span><a>data contract</a> · <a>Knowledge</a> · <a>DATAMAP</a></span></div>
 <table style="margin-top:8px"><tr><td class="l muted">Source</td><td class="l">connector demo-lake (delta) · table market_risk.trade_valuation</td><td class="l muted">Format</td><td class="l">Delta</td></tr>
 <tr><td class="l muted">Dates held</td><td class="l">2026-07-08 to 2026-09-30 · 60 business dates</td><td class="l muted">Columns</td><td class="l">21</td></tr></table></div><div class="card" style="border-color:var(--amber)"><h3>Download</h3>

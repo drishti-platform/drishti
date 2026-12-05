@@ -53,9 +53,9 @@ body.solo .top,body.solo .intro,body.solo .frame:not(.show){display:none}body.so
 </style></head><body>
 <div class="top"><b>Pack designer · a source for an existing kind · 2 mock-ups of the mapping step</b><a href="#a">A Mapping grid</a><a href="#b">B Confidence board</a><span class="sp"></span><button class="btn" id="th">Light / dark</button></div>
 <div class="intro"><p>The same Pack designer (Build &rsaquo; New pack), a second mode after the analysis: <b>this file is a source for an existing kind</b>.
-Every record of the SwapOne file was read on the server; the proposal maps each native field to the canonical <code>trade</code> field by name, type, value
-patterns and enums, each with a confidence. The result is a source module <code>modules/trading-systems/packs/swapone/</code> (manifest, connector, <code>mappings/swapone-trade.yaml</code>,
-inbox rule, README, a SwapOne section on the trade page). Both mock-ups are built only from Drishti Elements (Grid, Select, chips, Switch). Recommended: <b>A</b>.</p></div>
+Every record of the trading system file was read on the server; the proposal maps each native field to the canonical <code>trade</code> field by name, type, value
+patterns and enums, each with a confidence. The result is a source module <code>modules/<domain>/packs/swapone/</code> (manifest, connector, <code>mappings/swapone-trade.yaml</code>,
+inbox rule, README, a trading system section on the trade page). Both mock-ups are built only from Drishti Elements (Grid, Select, chips, Switch). Recommended: <b>A</b>.</p></div>
 
 <!-- ============================================================ A: the mapping grid ============================================================ -->
 <section class="frame" id="a"><div class="fl">A · Mapping grid · step 2 of 5: Map</div><div class="app">
@@ -72,7 +72,7 @@ inbox rule, README, a SwapOne section on the trade page). Both mock-ups are buil
 <div class="mc on"><b>A source for an existing kind</b><small>a source module feeding one canonical kind: suggested <span class="m">trade</span> (34 of 41 fields overlap)</small></div></div>
 <div class="row"><span class="lab">Kind</span><span class="sel">trade</span><span class="lab">System</span><span class="sel">SWAPONE</span><span class="lab">Show</span><span class="b i">all 41</span><span class="b warn">to check 6</span><span class="b bad">required missing 1</span><span class="sp" style="flex:1"></span>
 <div class="kpi"><div><b>31</b>mapped</div><div><b>6</b>to check</div><div><b>4</b>unmapped native</div><div><b>1</b>required missing</div></div></div>
-<div class="split"><div class="card"><div class="ch">Canonical trade ← SwapOne <small>every record read · edit a row's native field, value map or drop it</small></div>
+<div class="split"><div class="card"><div class="ch">Canonical trade ← trading system <small>every record read · edit a row's native field, value map or drop it</small></div>
 <table><thead><tr><th>Canonical field</th><th>Req.</th><th>Native field</th><th>Confidence</th><th>Why</th><th>Values</th></tr></thead><tbody>
 <tr><td class="m">TRADE_ID</td><td>yes</td><td class="m">dealRef</td><td><span class="cf hi"><span class="bar"><i style="width:96%"></i></span>96%</span></td><td>id pattern SW-\d{7}, unique in 12,480</td><td></td></tr>
 <tr><td class="m">TRADE_DATE</td><td>yes</td><td class="m">tradeDt</td><td><span class="cf hi"><span class="bar"><i style="width:94%"></i></span>94%</span></td><td>name, ISO date in every row</td><td></td></tr>

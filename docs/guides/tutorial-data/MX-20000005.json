@@ -1,6 +1,6 @@
 {
   "tradeId": "MX-20000005",
-  "sourceSystem": "Murex",
+  "sourceSystem": "trading system",
   "sourceTradeId": "20000005",
   "productType": "IRS_FIXFLOAT",
   "productName": "Interest rate swap (fixed/float)",
@@ -1517,7 +1517,7 @@
         "by": "stp.gateway"
       }
     ],
-    "sourceSystem": "Endur",
+    "sourceSystem": "trading system",
     "createdAt": "2026-06-26T10:20:00Z",
     "lastModifiedAt": "2026-06-26T10:20:00Z",
     "lastModifiedBy": "stp.gateway",
@@ -1526,7 +1526,7 @@
         "date": "2026-06-26",
         "event": "Booked",
         "status": "Done",
-        "description": "Captured in Murex by TRDR-ASHAH: pay fixed Interest rate swap (fixed/float)"
+        "description": "Captured in trading system by TRDR-ASHAH: pay fixed Interest rate swap (fixed/float)"
       },
       {
         "date": "2026-06-26",

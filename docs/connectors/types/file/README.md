@@ -128,7 +128,7 @@ A line is one JSON object, in either form (a file may mix them):
   itself breaks a limit serves searches from its columns and fails to open with the limit named.)
 - **Promoted fields** are declared by the pack on the connector that stores the kind (`layout.<kind>.columns`, chosen as for every store:
   [BUILD_GUIDE.md, Large kinds](../../../guides/BUILD_GUIDE.md#51-large-kinds-the-lake-layout)); the files in `config/connectors.examples/files/` switch the
-  banking packs' store connectors to this plugin and keep their settings. The trades are read per source system (`trade-endur`,
+  domain packs' store connectors to this plugin and keep their settings. The trades are read per source system (`trade-endur`,
   `trade-calypso`, `trade-murex`), which those files do not rename: point files at the trades with connector files of those names.
 
 ## Examples
@@ -143,7 +143,7 @@ settings:
   layout.trade.columns: TRADE_ID,SOURCE_SYSTEM,PRODUCT_TYPE,CURRENCY,QUANTITY,COUNTERPARTY,PORTFOLIO
 ```
 
-Ready-made files for the six banking domains: `config/connectors.examples/files/`. Load the samples with `python tools/drishti.py data load --store files` (add
+Ready-made files for the six domain domains: `config/connectors.examples/files/`. Load the samples with `python tools/drishti.py data load --store files` (add
 `--trades 10000` for a generated book). Writing files yourself needs no loader: write `<kind>.jsonl.tmp` and rename it into place.
 
 ## Troubleshooting
@@ -227,7 +227,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 python tools/drishti.py data load --store files                              # the samples: 1,791 documents x 10 business days, into data/files
 python tools/drishti.py data load --store files --trades 10000               # and a book of 10,000 trades a day for 3 days
 python tools/drishti.py data load --store files /tmp/files --trades 50000    # somewhere else, a larger book
-DRISHTI_CONNECTORS_DIR=config/connectors.examples/files DRISHTI_PACKS=market-risk,counterparty-risk java -jar lib/drishti-server-*-exec.jar
+DRISHTI_CONNECTORS_DIR=config/connectors.examples/files DRISHTI_PACKS=markets-pack,counterparties-pack java -jar lib/drishti-server-*-exec.jar
 ```
 
 `JsonlLoader` (in the plugin; `JsonlLoader FILE|- <root> [--future-days N] [--zone Z]`, run by `python tools/drishti.py data load --store files [root] [--trades N]
@@ -267,7 +267,7 @@ with the book:
 | a range search with `order by` (ms) | 1.1 | 2.1 | 4.0 | about 70 ms |
 | a two-field filter (ms) | 1.6 | 3.9 | 7.8 | about 154 ms |
 | one portfolio's trades (ms) | 1.8 | 4.3 | 7.7 | about 131 ms |
-| impact of a netting set (ms) | 16.8 | 19.0 | 17.1 | flat, about 18 ms |
+| impact of a grouping (ms) | 16.8 | 19.0 | 17.1 | flat, about 18 ms |
 | a search on another day, first / again (ms) | 192 / 1.1 | 213 / 2.3 | 353 / 4.8 | about 2.9 s (weak fit) / 88 ms |
 | load, the whole script (s) | 9.2 | 11.2 | 15.4 | about 164 s |
 | store size (MB) | 310 | 688 | 1,322 | about 25 GB |
@@ -310,7 +310,7 @@ settings:
   lookback-days: '5'               # a picked date may fall back at most 5 days to an older date folder
 ```
 
-No route is needed: the counterparty-risk pack routes `credit-limit` to its lake, which does not hold `LIM-HARBOURVIEW`, so the read
+No route is needed: the counterparties-pack pack routes `credit-limit` to its lake, which does not hold `LIM-HARBOURVIEW`, so the read
 passes on to `limits-drop` (add `routes: { credit-limit: limits-drop }` to ask the folder first). A read for a date takes the newest
 dated folder on or before it (within `lookback-days`) that has the file, else the undated one, whose document has no business date (the
 view says *No data held for …: the current data of limits-drop, a source that keeps no dates*). Live takes the newest dated folder that
@@ -325,6 +325,6 @@ CSV is not read: `drishti.py convert fixing/X.csv --rows-document --out fixing.j
 
 - [CONFIGURATION.md, the `file` connector](../../../admin/CONFIGURATION.md#file--json-or-csv-files-on-disk) and
   [Connector files](../../../guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors); ready-made files in `config/connectors.examples/files/`.
-- [Demo data](../../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data) (the rows the loaders write) and
+- Demo data (the rows the loaders write) and
   [the data lake guide](../../../guides/DATA_LAKE_GUIDE.md) (the load rules).
 - [The connector developer's guide](../../../guides/DEVELOPER_GUIDE.md#10-connectors-choosing-combining-and-writing-one) (the README standard).

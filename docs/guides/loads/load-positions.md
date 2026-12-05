@@ -15,13 +15,13 @@
 -->
 # Load positions every day
 
-**Drishti has no position table of its own to fill.** A position reaches Drishti one of three ways, and the daily job for all three is the same command: the [scenario PV load](load-scenario-pv.md).
+**Drishti has no position table of its own to fill.** A position reaches Drishti one of three ways, and the daily job for all three is the same command: the scenario PV load.
 
 | Your positions are | They arrive as | You load |
 |---|---|---|
-| the PVF extract's `pos_YYYYMMDD.csv` (one row per position: portfolio, currency, trade, amount) | joined into the position's scenario-PV record (`risk/scenario-pv`, grain `POSITION`) | the PVF day, below |
-| position-level PVs from another system, already `risk/scenario-pv` rows | the rows themselves (`GRAIN: POSITION`, a `POSITION_ID`, placed by its book) | the inbox, as [load-scenario-pv](load-scenario-pv.md) |
-| positions you want derived from trades | derived by the VaR engine when a date loads (the `position` kind, `POS`), never stored | [trades](load-trade.md) |
+| the PVF extract's `pos_YYYYMMDD.csv` (one row per position: portfolio, currency, trade, amount) | joined into the position's scenario-value record (`risk/scenario-values`, grain `POSITION`) | the PVF day, below |
+| position-level PVs from another system, already `risk/scenario-values` rows | the rows themselves (`GRAIN: POSITION`, a `POSITION_ID`, placed by its book) | the inbox, as load-scenario-values |
+| positions you want derived from trades | derived by the risk measure engine when a date loads (the `position` kind, `POS`), never stored | [trades](load-trade.md) |
 
 Position **sensitivities** (delta, vega per risk factor) are a separate CSV kind: [sensitivities, valuations and desk P&L](load-csv-sensitivities-and-pnl.md).
 
@@ -29,7 +29,7 @@ Run every command from the Drishti folder (the one that holds `tools`): `/opt/dr
 
 ## Every day
 
-The positions file goes in with the PVs, the portfolio file and the date. The one command (check, then load; see [scenario PVs](load-scenario-pv.md) for the full run and its output):
+The positions file goes in with the PVs, the portfolio file and the date. The one command (check, then load; see scenario PVs for the full run and its output):
 
 ```text
 Linux     cd /opt/drishti
@@ -45,7 +45,7 @@ Windows   cd C:\drishti
 ```text
 INFO read 300 positions and 20 portfolio rows valid on 2026-11-27 (0.0s)
 INFO summary: 300 positions in, 284 written, 16 excluded {'MISSING_BASE_PV': 16}; fills (forward): 77 positions, path 0 from BASE_PV in 46, 9,999 paths (14.03% of all); 0.1s, peak memory 154.1 MB
-2026-11-27T19:44:59-05:00 lake-build ok exit=0 run=20261127T194455.508-3597168 domain=risk kind=scenario-pv engine=java-loader mode=overwrite-dates rows=284 rejected=0 dates=1 partitions=1 seconds=3.965
+2026-11-27T19:44:59-05:00 lake-build ok exit=0 run=20261127T194455.508-3597168 domain=risk kind=scenario-values engine=java-loader mode=overwrite-dates rows=284 rejected=0 dates=1 partitions=1 seconds=3.965
 INFO pvf run of 2026-11-27: 300 positions in, 16 excluded by the join, 0 by the mapping, 284 records written
 ```
 
@@ -59,13 +59,13 @@ POSITION_ID,REASON,DETAIL
 
 ## Schedule it
 
-The same job as the scenario PVs: one scheduled `pvf_run.py` after the extract lands. The cron line and the Windows Task Scheduler recipe are on [the scenario PV page](load-scenario-pv.md#schedule-it); nothing about positions changes them (the positions file is one of the three `--pv`, `--portfolio`, `--positions` arguments, named with the date).
+The same job as the scenario PVs: one scheduled `pvf_run.py` after the extract lands. The cron line and the Windows Task Scheduler recipe are on the scenario PV page; nothing about positions changes them (the positions file is one of the three `--pv`, `--portfolio`, `--positions` arguments, named with the date).
 
 ## When a day fails or is late
 
-- A day that failed, was late or has to be restated: run the same command again for that `--date`; the date's records are replaced **whole**. Several days: oldest first, with the loop on [the scenario PV page](load-scenario-pv.md#when-a-day-fails-or-is-late).
+- A day that failed, was late or has to be restated: run the same command again for that `--date`; the date's records are replaced **whole**. Several days: oldest first, with the loop on the scenario PV page.
 - **A position is missing from the lake:** open the audit file above. `MISSING_BASE_PV` (no path -1 for it) and `MISSING_PORTFOLIO` (its portfolio is not in PORTFOLIO_D2 on that date) are the reasons; the source must send it again, then run the day again.
-- **A position that should have been removed** is not removed by omission: send the day without it and the date is replaced whole, or delete the date (`lake delete --lake demo --kind scenario-pv --date D`).
+- **A position that should have been removed** is not removed by omission: send the day without it and the date is replaced whole, or delete the date (`lake delete --lake demo --kind scenario-values --date D`).
 - A scheduler reads the exit code: **0** done, **1** refused or failed (one line says why), **2** loaded with rejected rows, **3** another load holds the lake's lock (wait and repeat).
 
 ## Check it loaded
@@ -75,11 +75,11 @@ Linux     python3.13 tools/drishti.py lake status --lake demo
 Windows   py -3.13 tools\drishti.py lake status --lake demo
 ```
 
-The `risk/scenario-pv` row count is the number of positions written (284 above, from 300 read). With a server: `python3.13 tools/drishti.py dataload status` and the position's page, `POS` in the console (derived positions) or `SPV` for the record with its vector.
+The `risk/scenario-values` row count is the number of positions written (284 above, from 300 read). With a server: `python3.13 tools/drishti.py dataload status` and the position's page, `POS` in the console (derived positions) or `SPV` for the record with its vector.
 
 ## Reference
 
-**What it writes.** The positions are part of `risk/scenario-pv` records (grain `POSITION`; fields `POSITION_ID`, `TRADE_IDS`, `QUANTITY`, `BASE_PV`, `SCENARIO_PV`, the book and the desk) and are never a table of their own. The derived `position` kind is described in its contract ([position](../../../modules/banking/packs/market-risk/contracts/position.contract.yaml): `class: drishti-owned`, derived when a date loads, id `POS-<TT_BOOK>~<security>` or `POS-<TT_BOOK>~<trade>`).
+**What it writes.** The positions are part of `risk/scenario-values` records (grain `POSITION`; fields `POSITION_ID`, `TRADE_IDS`, `QUANTITY`, `BASE_PV`, `SCENARIO_PV`, the book and the desk) and are never a table of their own. The derived `position` kind is described in its contract (position: `class: drishti-owned`, derived when a date loads, id `POS-<TT_BOOK>~<security>` or `POS-<TT_BOOK>~<trade>`).
 **Input and date rules.** `pos_YYYYMMDD.csv`: `position_id, src_position_id, portfolio_id, currency_cd, portfolio_nm, transit_cd, position_amt, trade_id, tv_product_type, mf1_pnl_type`. The date is the `--date` you type; the file name's digits are a convention. `position_amt` has no sign in the extract (the engine reads the PVs, not the sign).
 
 **A real example** (synthetic, from `pvf_gen.py`):
@@ -100,4 +100,4 @@ position_id,src_position_id,portfolio_id,currency_cd,portfolio_nm,transit_cd,pos
 | *has no usable path rows of DATE* | `--date` differs from the `valid_dt` in the file | use the file's date |
 | a position appears twice | the same `position_id` in two extracts of one date | send one file per date |
 
-More: [scenario PVs](load-scenario-pv.md), [BANK_DATA_GUIDE.md](../../../modules/banking/guides/BANK_DATA_GUIDE.md) (section 1, what each file is) and [VAR_GUIDE.md](../../../modules/banking/guides/VAR_GUIDE.md) (positions in the VaR).
+More: scenario PVs, BANK_DATA_GUIDE.md (section 1, what each file is) and VAR_GUIDE.md (positions in the risk measure).

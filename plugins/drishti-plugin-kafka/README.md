@@ -108,7 +108,7 @@ number of changes, and a restart replays one message per entity.
   in poll order. In state mode a second consumer, the **reader** (`drishti-<source-name>-reader`, `max.poll.records` 1), reads a
   single record back by offset when a document is not cached.
 - **Ordering** is per partition: the latest message for a key wins provided every message of an entity goes to the same partition
-  (the producer's default partitioner does that for a fixed key). An entity written under two keys (`NS-1` and `netting-set/NS-1`)
+  (the producer's default partitioner does that for a fixed key). An entity written under two keys (`NS-1` and `grouping/NS-1`)
   in two partitions has no defined winner.
 - **Generation and time:** the generation is the message offset, `fetchedAt` the message timestamp. The newest applied timestamp is
   `lastUpdate` in Admin → Health, compared with `stale-after` (the trading pack sets `15m` on `trading-stream`).
@@ -191,8 +191,8 @@ to JSON: Avro and JSON Schema; Protobuf is not supported yet and its messages ar
 - **Envelope** (no kind for the topic): one topic carries many kinds. Key it `<kind>/<id>` so compaction and tombstones work.
 
   ```text
-  topic: risk.envelopes              key: netting-set/NS-ALDERSHOT-FRA
-  value: {"kind": "netting-set", "id": "NS-ALDERSHOT-FRA", "doc": {"NETTING_SET_ID": "NS-ALDERSHOT-FRA", "NET_MTM": -339550, …}}
+  topic: risk.envelopes              key: grouping/NS-ALDERSHOT-FRA
+  value: {"kind": "grouping", "id": "NS-ALDERSHOT-FRA", "doc": {"NETTING_SET_ID": "NS-ALDERSHOT-FRA", "NET_MTM": -339550, …}}
   ```
 
 - **Deletes:** a null value (a tombstone) on a mapped key or an envelope key `<kind>/<id>`, or an envelope with `"doc": null`, removes
@@ -235,7 +235,7 @@ PEM) and `kafka-confluent-cloud.yaml` (Confluent Cloud with Schema Registry). `t
 trading samples for a try-out. A connector file is applied within seconds without a restart, and edited in any editor, in
 **Admin → Connectors** or with `drishti.py connector apply` ([../../docs/guides/DATA_GUIDE.md section 9](../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors)).
 
-The trading pack suggests `trading-stream` in `modules/trading-systems/packs/trading/pack.yaml`, off until `DRISHTI_STREAM_TRADING=true`; the
+The trading pack suggests `trading-stream` in `modules/<domain>/packs/trading/pack.yaml`, off until `DRISHTI_STREAM_TRADING=true`; the
 server writes it to `config/connectors/trading-stream.yaml` at the first start, and the file is then the site's:
 
 ```yaml
@@ -261,7 +261,7 @@ Envelopes and a mapped topic on a secured cluster (`config/connectors/risk-strea
 
 ```yaml
 plugin: kafka
-kinds: [netting-set, credit-limit]                    # without it an envelope connector serves every kind
+kinds: [grouping, credit-limit]                    # without it an envelope connector serves every kind
 settings:
   bootstrap-servers: kafka1.bank.example:9093,kafka2.bank.example:9093
   topics: risk.envelopes,risk.limits
@@ -286,7 +286,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 ```bash
 docker compose -f deploy/docker/compose.data.yaml up -d kafka            # apache/kafka 3.9.1, single-node KRaft, compacted
 python3.13 tools/samplegen/stream.py \
-    --bootstrap localhost:9092 --topic drishti.trading.trades --samples modules/trading-systems/packs/trading/samples --rate 5 --seconds 0
+    --bootstrap localhost:9092 --topic drishti.trading.trades --samples modules/<domain>/packs/trading/samples --rate 5 --seconds 0
 DRISHTI_PACKS=trading DRISHTI_STREAM_TRADING=true DRISHTI_DEMO_ENABLED=false \
   java -jar lib/drishti-server-*-exec.jar
 ```
@@ -305,9 +305,9 @@ docker compose -f deploy/docker/compose.data.yaml exec kafka /opt/kafka/bin/kafk
     --bootstrap-server localhost:9092 --create --if-not-exists --topic risk.envelopes --config cleanup.policy=compact
 docker compose -f deploy/docker/compose.data.yaml exec -T kafka /opt/kafka/bin/kafka-console-producer.sh \
     --bootstrap-server localhost:9092 --topic risk.envelopes --property parse.key=true --property key.separator='|' <<'EOF'
-netting-set/NS-ALDERSHOT-FRA|{"kind":"netting-set","id":"NS-ALDERSHOT-FRA","doc":{"NETTING_SET_ID":"NS-ALDERSHOT-FRA","TRADE_COUNT":3,"NET_MTM":-339550}}
+grouping/NS-ALDERSHOT-FRA|{"kind":"grouping","id":"NS-ALDERSHOT-FRA","doc":{"NETTING_SET_ID":"NS-ALDERSHOT-FRA","TRADE_COUNT":3,"NET_MTM":-339550}}
 EOF
-curl -s localhost:18480/api/v1/entities/netting-set/NS-ALDERSHOT-FRA/raw | jq -c .provenance   # "source":"risk-stream","live":true,"generation":0
+curl -s localhost:18480/api/v1/entities/grouping/NS-ALDERSHOT-FRA/raw | jq -c .provenance   # "source":"risk-stream","live":true,"generation":0
 ```
 
 ## Modes: state and ticks
@@ -529,15 +529,15 @@ The shared rules are in [DATA_GUIDE.md section 10, proxy](../../docs/guides/DATA
 **not** proxied. The one HTTP part, the **Schema Registry**, goes through the proxy when one applies (plain forwarding, or `CONNECT` for
 an `https://` registry with `schema-registry.tls.*` kept); a refused proxy login surfaces as a message that names the proxy.
 
-## The VaR PV topic (var-pv-stream)
+## The risk measure PV topic (var-pv-stream)
 
-The market-risk pack's connector `pv-updates` (plugin `var-pv-stream`, off by default: `DRISHTI_VAR_PV_STREAM=true`) reads a pricing
+The markets-pack pack's connector `pv-updates` (plugin `var-pv-stream`, off by default: `DRISHTI_VAR_PV_STREAM=true`) reads a pricing
 system's **PV topic** the same way (every partition from the beginning, no consumer group, the same `bootstrap-servers`, security and
 `client.*` settings) and turns it into **intraday batches of the risk lake**
-([VAR_GUIDE.md, What-if pricing and intraday recomputes](../../modules/banking/guides/VAR_GUIDE.md#84-what-if-pricing-and-intraday-recomputes)).
+(VAR_GUIDE.md, What-if pricing and intraday recomputes).
 
-- **The topic:** a message's value is JSONL text, one row a line of the `scenario-pv` or `pnl-vector` contract with `COMPUTED_AT`
-  ([market-risk contracts](../../docs/contracts/packs/market-risk.md)); the key is not read. A cancel is a line with `TRADE_STATUS:
+- **The topic:** a message's value is JSONL text, one row a line of the `scenario-values` or `result-vector` contract with `COMPUTED_AT`
+  (markets-pack contracts); the key is not read. A cancel is a line with `TRADE_STATUS:
   CANCELLED` and a null vector; a tombstone is ignored; a malformed line is rejected (`DRS-5201`, with partition, offset and line) and
   the message's other lines applied.
 - **The window:** records collect for `drishti.var.intraday.kafka.window` (`5m`), the latest per trade (by `COMPUTED_AT`, then
@@ -546,14 +546,14 @@ system's **PV topic** the same way (every partition from the beginning, no consu
   `BATCH_ID: K-<date>-<time>-<n>`) written by Drishti's lake writer and announced as a data load.
 - **The guards:** another business date, a record computed before the morning run or not later than what the day holds (a redelivery,
   a replay) is ignored; another scenario set (`DRS-5203`), a failed scenario (`DRS-5206`) or a non-contract object (`DRS-5201`) is
-  rejected, never filled with zero, and listed in `GET /api/v1/var/intraday/streams` and the VaR page's provenance.
+  rejected, never filled with zero, and listed in `GET /api/v1/var/intraday/streams` and the risk measure page's provenance.
 - **Sizing:** a record is 4–8 KB; 10,000 updates a day are 40–80 MB on the topic.
-- **Settings:** `broker` (`default`: the `[broker.default]` section of the settings file, a Kafka at localhost:9092 when none), `topic` (`${DRISHTI_VAR_PV_TOPIC:drishti.risk.pv-updates}`),
-  `lake` (`${DRISHTI_DELTA_ROOT:./data/delta/demo}`, tables `<lake>/risk/scenario-pv` and `<lake>/risk/pnl-vector`), `poll-ms` (`200`).
+- **Settings:** `broker` (`default`: the `[broker.default]` section of the settings file, a Kafka at localhost:9092 when none), `topic` (`${DRISHTI_VAR_PV_TOPIC:drishti.<app>.pv-updates}`),
+  `lake` (`${DRISHTI_DELTA_ROOT:./data/delta/demo}`, tables `<lake>/risk/scenario-values` and `<lake>/risk/result-vector`), `poll-ms` (`200`).
 - **The publisher:** `python3.13 tools/pvgen/publish_kafka.py` (`tools/pvgen/publish_kafka.py` with the console's Python on any system) sends amended, new and cancelled trades of
   the demo's date (`--per-message`, `--rate`, `--seconds`, `--seed`, `--pv-systems`, `--pnl-systems`, `--all-vectors`, `--dry-run`);
   `--save` writes the rows for `python3.13 tools/pvgen/check.py`, which recomputes the answer and compares it with the server's
-  ([VAR_GUIDE.md, Producing P&L vectors](../../modules/banking/guides/VAR_GUIDE.md#1512-producing-pl-vectors-and-scenario-pvs)).
+  (VAR_GUIDE.md, Producing P&L vectors).
 
 ```bash
 DRISHTI_VAR_PV_STREAM=true BROKER_DEFAULT_BOOTSTRAP_SERVERS=localhost:9092 python3.13 tools/drishti.py start server

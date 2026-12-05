@@ -23,7 +23,7 @@ About 30 minutes.
 
 ## Before you start
 
-- The quick-start environment ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)): the demo lakes, the server and the console with sign-in on, and the **demo ticker on** (`DRISHTI_DEMO_ENABLED=true`): the live view of step 5 ticks only with it. The host shows two **trade valuations** of the market-risk pack, `TVAL-1000008` and `TVAL-1000002` (a valuation's MTM and one-day P&L move with the demo; a trade itself does not tick: it changes when its source books a new version).
+- The quick-start environment ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)): the demo lakes, the server and the console with sign-in on, and the **demo ticker on** (`DRISHTI_DEMO_ENABLED=true`): the live view of step 5 ticks only with it. The host shows two **trade valuations** of the markets-pack pack, `TVAL-1000008` and `TVAL-1000002` (a valuation's MTM and one-day P&L move with the demo; a trade itself does not tick: it changes when its source books a new version).
 - Embedding is **off by default**; step 1 turns it on. You need a third port for the host application (the sample host uses 17968 by default; the commands below use 17944), and the two demo users `viewer` and `author` in Drishti (step 2).
 - The sample host is [tools/elements-demo](../../tools/elements-demo/README.md): a small Python program with its own sign-in and backend. It signs with a **demo key** that ships in the repository: never use it for anything real.
 
@@ -69,7 +69,7 @@ Fill it in:
 | Origins | `http://127.0.0.1:17944` | the **exact** origin of the host's pages (scheme, host, port, no path). A page on any other origin is refused (`DRS-8002`); `null` and wildcards are refused |
 | How it signs in | **Both** | a **client secret** (shown once) and a **public key** (a JWK set): the host's backend authenticates with the secret and signs a short assertion about its user with its private key. For the sample host paste the JWK set made from `tools/elements-demo/demo-host-key.json` (its public half: `n`, `e`, `kid`) |
 | Scopes | `embed:view`, `embed:about` | what the host may ask a token for: views and the About text |
-| Kinds | `trade, trade-valuation` | an allow-list: **the kinds `trade` and [`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation))** and **two reports**: the live desk report (step 6) and a report on a model (step 6, last part). Every report is `report:*`; empty means everything the user's roles open |
+| Kinds | `trade, trade-valuation` | an allow-list: **the kinds `trade` and `trade-valuation` (contract)** and **two reports**: the live desk report (step 6) and a report on a model (step 6, last part). Every report is `report:*`; empty means everything the user's roles open |
 | Calls per minute, per user per minute | `6000`, `600` | the defaults (600 and 60) are for a quiet page; a live view asks again at every tick |
 | Token life | `300` seconds | the lifetime of a token; never more than the server's `drishti.embed.token-max-seconds` |
 

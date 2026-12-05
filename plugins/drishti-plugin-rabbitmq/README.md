@@ -137,13 +137,13 @@ header) and header `deleted` (`true` deletes). Routing key, exchange, content ty
   `message_id`, else the body's field `id-field.<queue>` (else `id-field`, default `id`).
 
   ```text
-  queue: drishti.margin-calls     (kind.drishti.margin-calls: margin-call, id-field.drishti.margin-calls: CALL_ID)
+  queue: drishti.margin-calls     (kind.drishti.margin-calls: call-notice, id-field.drishti.margin-calls: CALL_ID)
   headers {"id": "MC-CORAL-FRA-2"}   (optional)
   body: {"CALL_ID": "MC-CORAL-FRA-2", "MARGIN_TYPE": "Variation", "AMOUNT": 128000.0, "STATUS": "Settled",
          "EVENTS": [{"AT": "2026-09-28 09:05", "EVENT": "Call issued", "BY": "collateral-system"}, …], "CURRENCY": "USD"}
   ```
 
-- **A queue without a kind:** an envelope `{"kind": "netting-set", "id": "NS-CORAL-FRA", "doc": {…}}`; the envelope's `id` wins over
+- **A queue without a kind:** an envelope `{"kind": "grouping", "id": "NS-CORAL-FRA", "doc": {…}}`; the envelope's `id` wins over
   the header. One queue can carry any number of kinds.
 - **Deletes:** header `deleted: true`; an envelope with `"doc": null` or no `doc`; an empty body with an `id` header on a queue with a
   kind. Pushed to open views (greyed, with when it was deleted).
@@ -170,12 +170,12 @@ it. Every message, rejected or not, counts in `received` and moves `lastUpdate` 
 # config/connectors/margin-mq.yaml
 plugin: rabbitmq
 enabled: ${DRISHTI_MARGIN_MQ:false}
-kinds: [margin-call]
+kinds: [call-notice]
 settings:
   uri: ${RABBIT_URI}                      # amqps:// for TLS
   queues: [drishti.margin-calls]
   bind.drishti.margin-calls: collateral:margin.#
-  kind.drishti.margin-calls: margin-call
+  kind.drishti.margin-calls: call-notice
   id-field.drishti.margin-calls: CALL_ID
   state.max-gb: '20'
   stale-after: 30m
@@ -192,12 +192,12 @@ Queues owned by the platform team, one queue of envelopes, the store on a dedica
 ```yaml
 # config/connectors/margin-mq.yaml
 plugin: rabbitmq
-kinds: [margin-call]
+kinds: [call-notice]
 settings:
   uri: ${RABBIT_URI}                         # amqps://drishti:…@rabbit.bank.example:5671/collateral
   queues: drishti.margin-calls,drishti.collateral-events
   declare: false                             # the queues exist; bind.* is ignored
-  kind.drishti.margin-calls: margin-call
+  kind.drishti.margin-calls: call-notice
   id-field.drishti.margin-calls: CALL_ID
   # drishti.collateral-events has no kind: its messages are envelopes {kind, id, doc}
   cache-mb: '256'
@@ -325,7 +325,7 @@ The connector does not declare `pushes(ref)`: it ticks only entities it holds it
 | a picked date | `collateral-store` (dated first) → … → `margin-mq` | the lake, for that date |
 | a date the lake does not hold | as above | `margin-mq`'s current document, with the banner *No data held for <date>: the current data of margin-mq, a source that keeps no dates* |
 
-The counterparty-risk pack routes `margin-call` to `collateral-store` (Delta Lake); adding `margin-mq` needs no route change. Each
+The counterparties-pack pack routes `call-notice` to `collateral-store` (Delta Lake); adding `margin-mq` needs no route change. Each
 evening's lake load carries the day's final state; the queue carries the day's changes, and `state.reset-at` can clear it each morning.
 
 ## Failure and recovery

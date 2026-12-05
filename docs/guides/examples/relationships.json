@@ -8,13 +8,13 @@
   "NETTING_SETS": [
     {
       "ID": "NS-NB-RATES",
-      "AGREEMENT": "ISDA-NB-2002",
+      "AGREEMENT": "master agreement-NB-2002",
       "TRADES": 14,
       "NET_MTM": 2150000
     },
     {
       "ID": "NS-NB-FX",
-      "AGREEMENT": "ISDA-NB-2002",
+      "AGREEMENT": "master agreement-NB-2002",
       "TRADES": 6,
       "NET_MTM": -480000
     }
@@ -32,8 +32,8 @@
         "TYPE": "counterparty"
       },
       {
-        "ID": "ISDA-NB-2002",
-        "LABEL": "ISDA 2002 Master",
+        "ID": "master agreement-NB-2002",
+        "LABEL": "master agreement 2002 Master",
         "TYPE": "agreement"
       },
       {
@@ -43,13 +43,13 @@
       },
       {
         "ID": "NS-NB-RATES",
-        "LABEL": "Rates netting set",
-        "TYPE": "netting-set"
+        "LABEL": "Rates grouping",
+        "TYPE": "grouping"
       },
       {
         "ID": "NS-NB-FX",
-        "LABEL": "FX netting set",
-        "TYPE": "netting-set"
+        "LABEL": "FX grouping",
+        "TYPE": "grouping"
       }
     ],
     "EDGES": [
@@ -60,27 +60,27 @@
       },
       {
         "FROM": "CP-NORTHBRIDGE",
-        "TO": "ISDA-NB-2002",
+        "TO": "master agreement-NB-2002",
         "LABEL": "signed"
       },
       {
-        "FROM": "ISDA-NB-2002",
+        "FROM": "master agreement-NB-2002",
         "TO": "CSA-NB-1",
         "LABEL": "supported by"
       },
       {
-        "FROM": "ISDA-NB-2002",
+        "FROM": "master agreement-NB-2002",
         "TO": "NS-NB-RATES",
         "LABEL": "nets"
       },
       {
-        "FROM": "ISDA-NB-2002",
+        "FROM": "master agreement-NB-2002",
         "TO": "NS-NB-FX",
         "LABEL": "nets"
       }
     ]
   },
-  "AGREEMENT": "ISDA-NB-2002",
+  "AGREEMENT": "master agreement-NB-2002",
   "NETTING_SET": "NS-NB-RATES",
   "DESK": "DESK-RATES"
 }

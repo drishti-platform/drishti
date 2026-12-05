@@ -49,7 +49,7 @@ The compute-demo pack is **synthetic** (a seeded random walk): nothing in it is 
 **On the server.** Start it with the pack added and compute on (both are off as shipped):
 
 ```bash
-DRISHTI_PACKS=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,compute-demo \
+DRISHTI_PACKS=core,market-data,trading,counterparties-pack,markets-pack,world-economy,news-and-markets,compute-demo \
 DRISHTI_COMPUTE_ENABLED=true DRISHTI_PYTHON=$(command -v python3) \
   java -jar lib/drishti-server-*-exec.jar
 ```

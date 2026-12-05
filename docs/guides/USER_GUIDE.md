@@ -21,7 +21,7 @@ the feature is for, then walks through an example: the exact text to type and wh
 If Drishti is not running yet, start with [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (ten minutes) or
 [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine) (every step explained).
 
-The examples use the seven default packs (`core`, `market-data`, `trading`, `counterparty-risk`, `market-risk`, `world-economy`, `news-and-markets`)
+The examples use the seven default packs (`core`, `market-data`, `trading`, `counterparties-pack`, `markets-pack`, `world-economy`, `news-and-markets`)
 on the demo lakes of the quick start (`drishti.py lake demo`, business date 2026-10-16; [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)), so ids such as
 `MX-20000001`, `1000001` and `NS-SUMMIT-NY` exist and the counts are those of 15,000 trades from ENDUR, CALYPSO and MUREX. If your administrator loaded other packs, the
 **Examples** list on the terminal page shows ids that work for you, and every pack's guide (*Help → Help
@@ -111,11 +111,11 @@ the risk controller's **Checklist** and **Wall**); your choice is kept on the se
 
 | Role | What leads the page |
 |---|---|
-| Risk manager | exceptions, what changed and why, VaR by desk and counterparty exposure against their limits, the backtest |
-| Risk officer (CRO) | the firm on one screen: VaR, ES, exposure and limit use with their change, desks and counterparties near their limit, the backtest, books |
+| Risk manager | exceptions, what changed and why, risk measure by desk and counterparty exposure against their limits, the backtest |
+| Risk officer (CRO) | the firm on one screen: risk measure, ES, exposure and limit use with their change, desks and counterparties near their limit, the backtest, books |
 | Credit officer | the counterparties by use of their limit, worst first, how many are near or at it, what moved and why, margin calls |
-| Trader | your books against their limits and their P&L, the largest positions by VaR contribution, today's blotter, the overnight movers |
-| Desk head | the desk by trader and by book, P&L and VaR against limit, what moved overnight, today's new and amended trades |
+| Trader | your books against their limits and their P&L, the largest positions by risk measure contribution, today's blotter, the overnight movers |
+| Desk head | the desk by trader and by book, P&L and risk measure against limit, what moved overnight, today's new and amended trades |
 | Risk controller | the sign-off checks in the order the data travels (sources, feeds, loads, tables, engines, alerts, approvals), health by source, the 14-day load state by table |
 | Quant | the model figures by desk with their history, the backtest, the days the data holds |
 | Market data | the biggest moves in standard deviations, by asset class, the USD curve, the data checks, freshness by table |
@@ -133,13 +133,13 @@ An administrator is offered every Home whose modules are on (the **Home** picker
 - **Needs you:** what waits for you and nobody else, worst first (at most eight): the alerts raised for you that are not resolved or snoozed, and
   the approvals in your inbox that you may decide (four eyes: never your own request). Each row names what it is and opens the page that owns it
   (**ALERTS**, **APPROVALS**). Another person's alerts and approvals never appear here. **Snooze for 4 hours** puts the panel to sleep.
-- **Pinned:** the entities you pinned with **Pin** on a view (up to 20), as kind and id, in the order you pinned them; when your Home follows a measure for that kind (a desk's VaR, a counterparty's exposure) the row also shows its figure and its change. Empty until you pin one.
-- **Your role's working panels,** best first for the role. A risk manager sees firm VaR, expected shortfall, the backtest light, limit utilisation by
+- **Pinned:** the entities you pinned with **Pin** on a view (up to 20), as kind and id, in the order you pinned them; when your Home follows a measure for that kind (a desk's risk measure, a counterparty's exposure) the row also shows its figure and its change. Empty until you pin one.
+- **Your role's working panels,** best first for the role. A risk manager sees firm risk measure, tail measure, the backtest light, limit utilisation by
   desk and exposure against limits; a trader their positions and P&L; a credit officer exposure against limits; an economist the indicators, the
   release calendar and headlines (the external-data module supplies them). Every Home also has **Quick mnemonics**, **Data loads** and
   **Since you were here**.
 - **Since you were here:** what the server recorded since you were last on your Home (data loads, limit moves, measures that moved, such as
-  a desk's VaR). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
+  a desk's risk measure). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
   A refresh or a click on the page does not move that time; only coming back after more than half an hour does.
 - **A market-data Home** (for the market-data roles): the desk tiles (USD OIS 10Y, the 2s10s slope, the EUR/USD one-month at-the-money vol, the
   CDS median) with their day change, the USD OIS curve, the biggest moves of the last weeks, the data checks (what is stale, has gaps or is broken)
@@ -184,19 +184,19 @@ surprising fact about your data on the business date you are on, worked out from
 - **Another fact**: the next fact that holds today (it wraps round).
 
 Every figure is computed from the server's answers as you, so you see only facts about data you may see, and only for packs you have
-switched on. Nothing is written into a fact: a fact is shown only on a date its condition holds (a book over its VaR limit inside a
-desk within its own; collateral that more than doubles a netting set's expected exposure; a counterparty whose peak PFE is over five
-times its trades' VaR; the largest US funds owning a tenth or more of the company they hold most of; two funds of different managers
-tracking one index and 80% or more the same; a fund whose holdings weigh over 120% of its net assets; a desk that adds VaR on paper but
+switched on. Nothing is written into a fact: a fact is shown only on a date its condition holds (a book over its risk measure limit inside a
+desk within its own; collateral that more than doubles a grouping's expected exposure; a counterparty whose peak exposure profile is over five
+times its trades' risk measure; the largest US funds owning a tenth or more of the company they hold most of; two funds of different managers
+tracking one index and 80% or more the same; a fund whose holdings weigh over 120% of its net assets; a desk that adds risk measure on paper but
 whose removal would raise the bank's). The first fact changes with the business date; everyone on the same date sees the same one first.
 On the demo data of 2026-10-27 the facts read:
 
 | Domain | The fact | Opens |
 |---|---|---|
-| Market risk | BOOK-COMM-1 is at **259%** of its VaR limit, while its desk, Commodities, is within its own | `VAR NODE MGMT~BOOK-COMM-1` |
-| Market risk | Take the **Commodities** desk out and the bank's VaR would rise by 10.7m, though the desk adds 3.0m to it on paper | `VAR DESK DESK-COMM` |
+| Market risk | BOOK-COMM-1 is at **259%** of its risk measure limit, while its desk, Commodities, is within its own | `VAR NODE MGMT~BOOK-COMM-1` |
+| Market risk | Take the **Commodities** desk out and the bank's risk measure would rise by 10.7m, though the desk adds 3.0m to it on paper | `VAR DESK DESK-COMM` |
 | Counterparty credit | Collateral made **NS-NORTHPLAINS-NY** more risky: EE at 2M is 129.7m with it and 55.6m without (+133%) | `EXP NS-NORTHPLAINS-NY` |
-| Counterparty credit | Northern Plains Energy Canada's trades have a VaR of 37.4m but a peak PFE of **508.1m** (13.6× as large) | `EXP CP-NORTHPLAINS` |
+| Counterparty credit | Northern Plains Energy Canada's trades have a risk measure of 37.4m but a peak exposure profile of **508.1m** (13.6× as large) | `EXP CP-NORTHPLAINS` |
 | Funds and companies | 87 of the largest US funds hold Nvidia and own **21.19%** of its shares | `HELD NVDA` |
 | Funds and companies | VOO and IVV, run by two different managers, are **99.3%** the same portfolio | `FUND VOO` |
 | Funds and companies | PIMCO Income Fund (PONAX) holds investments weighing **150.01%** of its net assets | `FUND PONAX` |
@@ -211,7 +211,7 @@ with `ui.facts.enabled: false` (`DRISHTI_HOME_FACTS=false`) and sets the cards u
 ### Home: the house
 
 Below the headline and its animation, **One kernel. Modules plug in.** draws the product you are running as a house: the kernel in
-the middle, and around it one room for each module this distribution has loaded and switched on (Drishti Risk: banking and market
+the middle, and around it one room for each module this distribution has loaded and switched on (the domain application: domain and market
 data; Drishti All: every module the server loaded), with empty `.dmod` sockets where another module could plug in. A room's colour
 stays the same in every distribution of the site. The sentence beside it names the product and its modules, the caption gives the
 product's name and tagline (both from the distribution's `brand`), and **How it fits together** opens
@@ -237,7 +237,7 @@ free space, and the [business date](#business-dates-live-or-a-day-in-the-past) b
 The round **search button** after the command line (or `Alt+K` anywhere) opens [the global search](#search-everything-altk).
 Below 1100 pixels wide they move to a line of their own.
 
-**Then the menus**: **Views** and **Help** for everyone, **Domains** (the subjects of the modules your site runs, risk included, each a column; with one domain active it is named after it: **Risk** in Drishti Risk, and it is not there when no domain module is active), **Create** (every designer and the BI tools in one menu: BI where you hold the `bi` power) and **Admin** only for administrators. Each menu is drawn from the modules' manifests and the distribution, so a distribution without a domain shows no Domains menu, and each entry follows your role. Each opens a panel
+**Then the menus**: **Views** and **Help** for everyone, **Domains** (the subjects of the modules your site runs, risk included, each a column; with one domain active it is named after it: **Risk** in the domain application, and it is not there when no domain module is active), **Create** (every designer and the BI tools in one menu: BI where you hold the `bi` power) and **Admin** only for administrators. Each menu is drawn from the modules' manifests and the distribution, so a distribution without a domain shows no Domains menu, and each entry follows your role. Each opens a panel
 (a *mega menu*) in which every entry has an icon and one line saying what it does. The menu holding the page
 you are on is highlighted.
 
@@ -245,13 +245,13 @@ you are on is highlighted.
 |---|---|---|
 | **Views** | Look up | *Terminal* (`/t`), *Search & pick lists* (`/s`), *Forms* (`/forms`: the [forms home](#the-forms-home), query by form), *Functions* (`/func`, also `FUNC <GO>`: every command you can use, what it does and an example; administrators switch commands on or off there, [ADMIN_GUIDE.md (Functions)](ADMIN_GUIDE.md#20-functions-func-every-command-and-turning-one-on-or-off)), *Data map* (`/datamap`, also `DATAMAP <GO>`: every kind of data, how it joins and how much there is, [The data map](CLI_REFERENCE.md#205-the-data-map)), *Data* (`/data`, also `EXPORT <GO>`: every dataset and its dates, a simple selection, a day downloaded as `.jsonl.gz`, [Export data](CLI_REFERENCE.md#206-export-data)), *Reports* (`/reports`: every scheduled report and subscription, with a box to find one, and links to your alerts and the BI reports) |
 | | Watch | *Workspaces* (`/w`), *Monitors* (`/m`), *Alerts* (`/alerts`), *Approvals* (`/approvals`: [the one queue](#approvals), with the number waiting) |
-| **Domains** (named after its one domain when only one is active: **Risk**) | a column per menu a module brings (Blotter, Positions, Risk, Counterparties, Markets, Companies, Economies ...); Risk's columns are one per engine running, its command word in the head | **VaR** `VAR`: *VaR explorer* `VAR BANK`, *Why it moved* `VAR BANK EXPLAIN`, *VaR Playground* `PLAY VAR`, *Scenario matrix* `SMAT`, *Regulatory reports*, *Backtesting* `VAR BANK BACKTEST`, *Stress window* `SWIN BANK`, *VaR results* `VRES`, *Official records* `VOFF`, *Hierarchy limits* `VLIM` · **Exposure** `EXP`: *Exposure explorer* `EXP`, *A counterparty* `EXP CPTY …`, *A netting set* `EXP NSET …` (the pre-deal check `PREDEAL` is under **Counterparties**) · **FRTB-SA** `FRSA`: *FRTB-SA capital* `FRSA BANK`, *FRTB-SA Playground* `PLAY FRTB EXAMPLE` · **SIMM** `SIMM`: *Netting sets* `SIMM`, *SIMM Playground* `PLAY SIMM EXAMPLE`; administrators also see *Admin → Engines* and, at the foot, the engines not running on any server (greyed, never links) |
+| **Domains** (named after its one domain when only one is active: **Risk**) | a column per menu a module brings (Blotter, Positions, Risk, Counterparties, Markets, Companies, Economies ...); Risk's columns are one per engine running, its command word in the head | **risk measure** `VAR`: *risk measure explorer* `VAR BANK`, *Why it moved* `VAR BANK EXPLAIN`, *risk measure Playground* `PLAY VAR`, *Scenario matrix* `matrix`, *Regulatory reports*, *Backtesting* `VAR BANK BACKTEST`, *Stress window* `MEASURE BANK`, *risk measure results* `MEASURE`, *Official records* `VOFF`, *Hierarchy limits* `MEASURE` · **Exposure** `EXP`: *Exposure explorer* `EXP`, *A counterparty* `EXP CPTY …`, *A grouping* `EXP grouping …` (the pre-trade check `pre-trade` is under **Counterparties**) · **standardised-capital method** `MEASURE`: *standardised-capital method capital* `MEASURE BANK`, *standardised-capital method Playground* `PLAY regulatory-capital EXAMPLE` · **margin model** `margin-model`: *groupings* `margin-model`, *margin model Playground* `PLAY margin-model EXAMPLE`; administrators also see *Admin → Engines* and, at the foot, the engines not running on any server (greyed, never links) |
 | **Create** (BI: people with the `bi` power) | Business intelligence | *Catalogue* (`/bi/catalogue`), *My workspace* (`/bi/w/me`), *My runs*, *Workspaces* |
 | | Analyse | *Models*, *Datasets*, *Report designer* (`/bi/designer`), *Promotion (test to live)* (`/bi/environments`), *Notebook*, *Data prep* (`/bi/transform`) |
 | | Administer | *BI settings* (administrators with `bi-admin`, [README.md](bi/README.md)) |
 | | Create | *Build home* (`/build`: [the Build home](#the-build-home-everything-you-build-in-one-place)), *New screen* (`/build/new`), *New pack* (`/build/pack/designer`: schema files and/or JSON Lines in, a pack to download or deploy out; [Schema to pack](BUILD_GUIDE.md#8-the-pack-designer-create--new-pack)), *Tables & models* (`/build/tables`), *Examples* |
 | | Learn | *Tutorials*, *Schema to pack*, *Screen designer guide*, *Screen developer guide*, *Panel kinds*, *Screen language reference*, *Packs and screens guide* |
-| **Admin** (admins only) | People & access | *Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log*, *Saved VaR baskets* |
+| **Admin** (admins only) | People & access | *Users*, *Roles*, *API tokens*, *Who looked at what*, *Audit log*, *Saved risk measure baskets* |
 | | Data | *Packs*, *Connectors*, *Data loads*, *Lakes*, *Record edits*, *Data out*, *Installed items* |
 | | Platform | *Configuration* ([the configuration editor](OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)), *Engines*, *Python workers*, *Cluster* (Drishti\*net: [OPERATIONS_GUIDE.md](CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet)), *AI*, *Collaboration*, *Embedded views*, *Health*, *Caches*, *Capacity* |
 | **Help** | Learn | *Help centre* (`/help`, also `F1`), *Knowledge* (`WHAT <GO>`), *Install and run*, *What's new*, *About* |
@@ -263,11 +263,11 @@ the *Pivot*, the *Build home*) without a second copy. What you see follows your 
 menus), worked out on each page for you alone. An administrator adds, moves or renames an entry there (the file is read again when
 it changes); a test holds every page of the console to an entry or to the page it opens from.
 
-**The engines' pages live under Risk.** VaR, Why it moved, the VaR Playground, the scenario matrix, regulatory reports, backtesting, the stress window, VaR results and official records; the Exposure explorer, a counterparty or a netting set; FRTB-SA and SIMM with their playgrounds: each is an item of the **Risk** menu (a column per subject: VaR, Exposure, Capital and margin), its command on the right, and the Pivot stays under **Views**. Risk shows only the pages of engines running on a server of the cluster (an engine an administrator turns off in *Admin → Engines* leaves it, with its pages and help) and only those your role opens: a market-risk role sees VaR, FRTB-SA and SIMM, a credit-risk role Exposure and SIMM, an administrator every engine. The same rule holds on the command line: an engine's command words (`VAR`, `SMAT`, `SWIN`, `PLAY VAR`; `EXP`, `PLAY EXP`; `FRSA`, `PLAY FRTB`; `SIMM`, `PLAY SIMM`) are not offered in the type-ahead to a role that does not open the engine, and typing one says *VaR is not opened for your role; ask an administrator.* instead of running it. Help is not gated: every running engine's guide and tutorial stay open to everyone. Who opens which engine is its catalogue entry's `opens:` (`drishti-console/plugins/banking/engines.yaml`); the engines' switches and status are *Admin → Engines* only.
+**The engines' pages live under Risk.** risk measure, Why it moved, the risk measure Playground, the scenario matrix, regulatory reports, backtesting, the stress window, risk measure results and official records; the Exposure explorer, a counterparty or a grouping; standardised-capital method and margin model with their playgrounds: each is an item of the **Risk** menu (a column per subject: risk measure, Exposure, Capital and margin), its command on the right, and the Pivot stays under **Views**. Risk shows only the pages of engines running on a server of the cluster (an engine an administrator turns off in *Admin → Engines* leaves it, with its pages and help) and only those your role opens: a markets-pack role sees risk measure, standardised-capital method and margin model, a credit-risk role Exposure and margin model, an administrator every engine. The same rule holds on the command line: an engine's command words (`VAR`, `matrix`, `MEASURE`, `PLAY VAR`; `EXP`, `PLAY EXP`; `MEASURE`, `PLAY regulatory-capital`; `margin-model`, `PLAY margin-model`) are not offered in the type-ahead to a role that does not open the engine, and typing one says *risk measure is not opened for your role; ask an administrator.* instead of running it. Help is not gated: every running engine's guide and tutorial stay open to everyone. Who opens which engine is its catalogue entry's `opens:` (`drishti-console/plugins/<domain>/engines.yaml`); the engines' switches and status are *Admin → Engines* only.
 
-**In a distribution or a lens, the same five menus.** Every distribution draws **Views · Domains · Create · Admin · Help**; what differs is the columns of **Domains**, which come from the modules the distribution holds. Drishti Risk's Domains is named **Risk** (its one domain) with a column per engine running; Drishti Finance's Domains holds Blotter, Positions, Risk, Counterparties, Markets, Companies and Economies as columns. A lens or an edition only puts the columns it names first, in its order; it never takes a menu out of the bar. **Create** holds every designer and the BI tools, **Admin** is for administrators, and **Help** for everyone.
+**In a distribution or a lens, the same five menus.** Every distribution draws **Views · Domains · Create · Admin · Help**; what differs is the columns of **Domains**, which come from the modules the distribution holds. The domain application's Domains is named **Risk** (its one domain) with a column per engine running; Drishti Finance's Domains holds Blotter, Positions, Risk, Counterparties, Markets, Companies and Economies as columns. A lens or an edition only puts the columns it names first, in its order; it never takes a menu out of the bar. **Create** holds every designer and the BI tools, **Admin** is for administrators, and **Help** for everyone.
 
-Each entry shows its command beside its name and runs it as if you had typed it, so a menu never holds anything the command line does not; an entry ending in `…` (*A counterparty*, *A country*) puts its words in the command line for you to type the id. An entry shows only when the edition keeps its command, and the VaR Playground and Backtesting entries only once those screens are on the server. Administrators set the menus in the edition's file ([LENSES.md](ADMIN_GUIDE.md#12-what-a-lens-is)).
+Each entry shows its command beside its name and runs it as if you had typed it, so a menu never holds anything the command line does not; an entry ending in `…` (*A counterparty*, *A country*) puts its words in the command line for you to type the id. An entry shows only when the edition keeps its command, and the risk measure Playground and Backtesting entries only once those screens are on the server. Administrators set the menus in the edition's file ([LENSES.md](ADMIN_GUIDE.md#12-what-a-lens-is)).
 
 **On a phone** the same five menus stay in the bar as finger-sized buttons; **Domains** opens as a list with a heading per column, each entry with its command beside it ([On a phone](#on-a-phone)).
 
@@ -312,7 +312,7 @@ how many you may see:
 |---|---|
 | **Data** | *Connectors* and *Lakes* (administrators), *Tables & models* and *Python tables* (the `bi` power) |
 | **Screens** | *Sutras* (screens), *Packs*, *UI kit* |
-| **Analysis** | *Reports & boards* (the `bi` power), *Pivot views*, *Functions*, *VaR baskets* (where VaR is on) |
+| **Analysis** | *Reports & boards* (the `bi` power), *Pivot views*, *Functions*, *risk measure baskets* (where risk measure is on) |
 | **Work** | *My drafts* (the first list: your screen designs with *Rename*, *Duplicate* and *Delete*, then your other drafts), *Waiting for review*, *Recently changed* (the last two weeks) |
 
 **For you** (with the `bi` power), at the top of the home: *Recent* (the BI items you opened lately), *Favourites* (those you
@@ -322,7 +322,7 @@ starred: the star beside any item adds or removes it), *Certified for you* and *
 Choose a kind and the middle lists it: name, kind, status with its version, what each item **uses** and what **uses it** (a table
 uses a connector; a report uses a model; a model is used by six reports), and when it last changed and by whom. A name opens its
 editor. **+ New** starts any kind (a screen, a pack, a table or model, a Python table, a report, a connector, a function, a basket).
-The search box (or `/`) looks through every kind at once: `risk` finds the model *risk-by-desk*, the report *VaR by desk* and the
+The search box (or `/`) looks through every kind at once: `risk` finds the model *risk-by-desk*, the report *risk measure by desk* and the
 table that feeds them.
 
 On your first visit four task tiles sit above the list: *Bring data in*, *Shape it*, *Show it* and *Package it*, each with how many
@@ -685,7 +685,7 @@ page never scrolls sideways.
 Some screens offer **controls**: a dropdown, a list of boxes to tick, a pair of dates, a search box. They are the Sutra's own (its author put
 them where they help), and they are different from the funnels of [Filter a table like Excel](#filter-a-table-like-excel): a funnel filters
 what a table already holds; a control changes what the *panel shows*, and it can change a title, a total, a chart and the rows together. Two
-screens that ship with them: an interest-rate swap (`TRD MX-20000001 <GO>`: its **Events** by leg and by date range) and a netting set
+screens that ship with them: an interest-rate swap (`TRD MX-20000001 <GO>`: its **Events** by leg and by date range) and a grouping
 (`NS-MERIDIAN-RE-NY`: its **Member trades** by asset class, product and how many to show).
 
 ![The events of a swap with the controls Legs (open: a filter box, Select all, Clear, a box per leg) and Between (two dates and a presets list) in the panel's header](img/controls/01-header.jpg)
@@ -713,11 +713,11 @@ the same panels with the same controls. A control you have not touched is not in
 the author marked *remember* (Legs on the swap) also comes back as you last left it **in this browser** the next time you open the screen
 with no address values; another browser, or another person, starts from the defaults.
 
-**Click a row or a bar to choose.** On the netting set, *Net MTM by asset class* is a chart you can click: a click (or `Enter` on the focused bar)
+**Click a row or a bar to choose.** On the grouping, *Net MTM by asset class* is a chart you can click: a click (or `Enter` on the focused bar)
 sets **Asset class** and the *Member trades* table follows; the chosen bar is marked, and a second click on it clears the choice. The same
 works on rows of a table where the author set it up. Everything a click does, the control does too.
 
-![The netting set with Rates chosen by clicking its bar: the member trades are Rates only, with their title, and the chosen bar is marked](img/controls/03-cross-filter.jpg)
+![The grouping with Rates chosen by clicking its bar: the member trades are Rates only, with their title, and the chosen bar is marked](img/controls/03-cross-filter.jpg)
 
 **Live screens keep your choice.** When the screen ticks, every update is built with your controls, so a filtered table stays filtered.
 
@@ -838,7 +838,7 @@ Panel kinds you will meet:
 | Kind | Looks like | Example |
 |---|---|---|
 | `kv` | label and value pairs | *Deal ticket* in `TRD MX-20000001` |
-| `table` | rows and columns, totals for money | member trades in `NSET NS-SUMMIT-NY` |
+| `table` | rows and columns, totals for money | member trades in `grouping NS-SUMMIT-NY` |
 | `tabs` | one tab (or column) per element of a list | *Legs* in `TRD MX-20000001` |
 | `ladder` | dated rows, the next one highlighted | a ladder of dated flows (the panels catalogue) |
 | `line` / `area` | a chart over tenors or dates | the curve in `CRV CRV-USD-OIS` |
@@ -1068,13 +1068,13 @@ reads **Publish** and the new version is live at once.
 A side panel and the main area of a screen are divided by a thin line, and so are the columns of a table, a tree or a grid: drag
 the line to make one wider. The line shows when you point at it or move the focus to it.
 
-- **Side panels**: the VaR explorer's Scopes, the exposure explorer's Scope, Help's contents list, the Build workbench's Data and
+- **Side panels**: the risk measure explorer's Scopes, the exposure explorer's Scope, Help's contents list, the Build workbench's Data and
   Details, the pivot's Fields, the BI report designer's Filters, Visualizations and Fields panes, the BI model designer's Datasets
   and Inspector, and the Context column of a view. A panel stays between the least and the most width its screen allows.
-- **Columns**: the VaR tree, the data tables of every view, BI grids and matrices, and the pivot grid. Drag the line at the right
+- **Columns**: the risk measure tree, the data tables of every view, BI grids and matrices, and the pivot grid. Drag the line at the right
   of a column's heading; the rows follow. A column is never narrower than about 40 pixels, so it cannot vanish. Columns made wider
   than the panel scroll sideways.
-- **Kept for you**: the widths are kept in this browser for you alone, per screen and per mode. The VaR explorer keeps one set of
+- **Kept for you**: the widths are kept in this browser for you alone, per screen and per mode. The risk measure explorer keeps one set of
   widths with Parametric on and another with it off. Nobody else sees your widths.
 - **Reset**: double-click a line, or focus it and press `Home`, to go back to the screen's own width.
 - **The keyboard**: `Tab` to a line, then `←` and `→` move it by a small step and `Shift`+`←` or `→` by a larger one. A screen
@@ -1182,7 +1182,7 @@ the provenance of every cell and its rows, a chart of a selection, Excel with ou
 and Arrow.
 
 **One analysis path: the Pivot, then a report.** The Pivot is the one grid for slicing: the risk cubes are its **presets** (the MR cube,
-`MCUBE`, and the CCR cube, `CCUBE`; [PIVOT_SCALE_AND_CUBES.md section 28](bi/PIVOT_SCALE_AND_CUBES.md#6-presets-the-risk-cubes)), and a figure for other people is a
+`cube`, and the counterparty exposure cube, `CCUBE`; [PIVOT_SCALE_AND_CUBES.md section 28](bi/PIVOT_SCALE_AND_CUBES.md#6-presets-the-risk-cubes)), and a figure for other people is a
 BI report. Code over a model is the [Notebook](#the-notebook).
 
 | What | How |
@@ -1218,7 +1218,7 @@ arranged by it:
 The phone downloads only what it shows, so a heavy page opens quickly over a mobile network. A live page keeps ticking: a compact panel
 stays compact as its values change, and a panel under *More* starts ticking once you open it.
 
-![The netting set NS-ALDERSHOT-NY on a phone, dark theme: its member trades at a glance, the first five rows with Show all](img/phone/01-glance-dark.png)
+![The grouping NS-ALDERSHOT-NY on a phone, dark theme: its member trades at a glance, the first five rows with Show all](img/phone/01-glance-dark.png)
 
 ![The end of the same page in the light theme: the linked entities at a glance, More on this page, Show everything and Why these panels](img/phone/02-more-light.png)
 
@@ -1232,14 +1232,14 @@ stays compact as its values change, and a panel under *More* starts ticking once
   page*.
 - **Turning the phone** sideways redraws the page for the new width once. A desktop is never changed.
 
-**The VaR and exposure pages and Home.** The same tiers apply. On the VaR page the headline tiles and the method line come first, then
+**The risk measure and exposure pages and Home.** The same tiers apply. On the risk measure page the headline tiles and the method line come first, then
 the distribution of scenario P&L; the worst scenarios, the path, the history, contributions, captures, other currencies and the scope tree
 wait under *More on this page* (a tap opens that tab); a tap on a tile opens its Explain as a sheet from the bottom; *What-if* and
 *Construct your basket* are for the desktop. On the exposure page the tiles come first, then the profile; the tabs and the scope tree wait
 under *More*. An
 Home stacks its panels in your order, one column wide; tables show a few rows with *Show all*.
 
-![The VaR page on a phone: More on this page lists each tab and panel; What-if and the basket are on the desktop](img/phone/05-var-page-dark.png)
+![The risk measure page on a phone: More on this page lists each tab and panel; What-if and the basket are on the desktop](img/phone/05-var-page-dark.png)
 
 **The Domains menu on a phone** opens as a list with a heading per column (Blotter, Risk, Markets ...); each entry runs its command as on a desktop (44 px rows, the command on the right), and an entry ending in `…` puts its words in the command line for you to finish.
 
@@ -1277,7 +1277,7 @@ editor: typing `?` or `n` there types it (the few exceptions are named in the ta
 | `F1` | Help for the page you are on. On a view it opens [About this page](#about-this-page); `F1` again goes to the guide |
 | `F2`–`F6` | Jump to the panel that shows that key in its header |
 | `Alt`+`Shift`+`1`…`9`, `0` | The same as `F1`…`F9`, `F10` on a view. On Windows a laptop's F-keys are media keys unless `Fn` is held (or Fn Lock is on, often `Fn`+`Esc`), and Edge keeps `F9` for its Immersive Reader: these always work |
-| `F7` | Open the main linked entity (for a trade: its netting set) |
+| `F7` | Open the main linked entity (for a trade: its grouping) |
 | `F8` | Impact: what depends on this entity |
 | `F9` | Raw JSON of the entity, with its source and generation |
 | `Alt+←` | Back |
@@ -1338,15 +1338,15 @@ and typing it finds nothing. Fields under a masked one are masked too (with a co
 ### Alt+C · Calc: Python on a view
 
 Press `Alt+C` on `VAR VAR-RATES`. A panel slides in from the right, like F9's, with a Python editor. The first time
-in a tab, Python starts (*Python ready*, about a second). Pick **VaR and expected shortfall from the scenario P&L**
-in **Snippets ▾** and press `Ctrl+Enter`: a table shows the VaR recomputed from the 500 scenario P&Ls
-(**94,397,741**, the fifth-worst of the 500, the same as the strip's *VaR 99% 1D* `94.4m`), the expected shortfall, and a histogram. `view` is the screen (`view.doc` its
+in a tab, Python starts (*Python ready*, about a second). Pick **risk measure and tail measure from the scenario P&L**
+in **Snippets ▾** and press `Ctrl+Enter`: a table shows the risk measure recomputed from the 500 scenario P&Ls
+(**94,397,741**, the fifth-worst of the 500, the same as the strip's *risk measure 99% 1D* `94.4m`), the tail measure, and a histogram. `view` is the screen (`view.doc` its
 document, `view.tables` its tables as pandas DataFrames); `drishti.search("TRD where …")`, `drishti.get(kind, id)`,
 `show()` and `chart()` are ready.
 
 The code runs in your browser, never on a server, and reads only what you could open by clicking. The key is offered
-where a pack switches Calc on (trading, counterparty-risk and market-risk do, through roles with `calc: true`: `trader`, `credit-risk`,
-`market-risk`) and needs a role with the `calc` power; without
+where a pack switches Calc on (trading, counterparties-pack and markets-pack do, through roles with `calc: true`: `trader`, `credit-risk`,
+`markets-pack`) and needs a role with the `calc` power; without
 one it is shown greyed, with the reason. Everything about it, from the `drishti` module to the limits, is in
 [Calc: Python on any view](bi/CALC.md).
 
@@ -1355,7 +1355,7 @@ one it is shown greyed, with the reason. Everything about it, from the `drishti`
 Impact answers "what depends on this, and how much is at stake?". Open `TRD MX-20000001` and press `F8`.
 You should see *Impact of MX-20000001*:
 
-- **Depends on it directly:** *Desk · 1*: `DESK-RATES`; *Netting set · 1*: `NS-MERIDIAN-RE-NY` with its net MTM (`+99,704,064`);
+- **Depends on it directly:** *Desk · 1*: `DESK-RATES`; *grouping · 1*: `NS-MERIDIAN-RE-NY` with its net MTM (`+99,704,064`);
   *Trade valuation · 1*: `TVAL-MX-20000001` with its MTM (`+1,876,068`).
 - **Rolls up into:** *Credit limit · 1*: `LIM-MERIDIAN-RE` via `CREDIT_LIMIT`, with the limit amount (`7.4bn`).
 
@@ -1394,7 +1394,7 @@ One engine shows any set of records **live**: a snapshot read from the durable s
 arrives. Blotters, FORM search results, bare mnemonics (`POS`, `TRD`, `NEWS`), monitors, drill-through and previews all run on it; a SQL or
 BI table is the static case of the same grid. A blotter is a **declaration**, a YAML file; a new blotter (trades, positions, exposure,
 inventory) is a configuration job, not a project. Drishti analyses and shows; it never acts on a source system: a blotter sends no orders. The engine is part of the platform, so FORM search, mnemonics
-and blotters work in every distribution; the trade blotter and the source systems are the [trading module's](../../modules/banking/guides/BANK_DATA_GUIDE.md#8-the-trading-module).
+and blotters work in every distribution; the trade blotter and the source systems are the trading module's.
 
 ### One engine, and what uses it
 
@@ -1411,7 +1411,7 @@ RabbitMQ, ActiveMQ), merged **by key and version**, plus an optional edit path a
 | A monitor, drill-through, a preview | the same table, opened from another page |
 | A SQL or BI table | the static grid: the same component without the live channel |
 
-The trading module's trade blotter is the first declaration ([the trading module](../../modules/banking/guides/BANK_DATA_GUIDE.md#8-the-trading-module)).
+The trading module's trade blotter is the first declaration (the trading module).
 
 ### The page
 
@@ -1446,7 +1446,7 @@ Open a blotter from its module's menu (the trading module's is **Trading › Tra
    If the trade moved meanwhile the panel says **Changed since you opened it**, and the server refuses an edit made on the old version, naming
    who changed it; **Reload** opens it again as it is now. *History*: every change with who, when, why and where it stands. *Raw JSON*: the whole
    stored record, including the fields the grid has no column for, collapsible, with **Copy**, the version and sequence; a field masked for your
-   role shows as masked and is copied as the mask. The links (Explain, VaR, Limits) are the declaration's `links:`.
+   role shows as masked and is copied as the mask. The links (Explain, risk measure, Limits) are the declaration's `links:`.
 4. **My changes.** The tray lists your changes still open; click a trade to open it.
 5. **Pivot ›.** Opens the Pivot on the same kind with the grid's filters, the grouping as rows and the numbers as sums, live when the trades are.
 
@@ -1508,12 +1508,12 @@ drishti:
         edit: true
         rows:
           trade: "SOURCE_SYSTEM = 'ENDUR'"
-        edit-systems: [ENDUR]           # write-back only to Endur's records
+        edit-systems: [ENDUR]           # write-back only to trading system's records
 ```
 
 A person sees a record when any of their roles that opens the kind passes it; a role without a rule for the kind opens every record of it; an
 administrator sees all. `edit-systems` limits write-back to the listed source systems. Row rules restrict record views (live sets, search,
-FORM, Raw JSON); aggregates such as VaR keep their own scope model. The rule is part of the viewer's audience, so two people with different
+FORM, Raw JSON); aggregates such as risk measure keep their own scope model. The rule is part of the viewer's audience, so two people with different
 rules never share a filled set. Full text: [ACCESS_MODEL.md](../architecture/KERNEL_AND_MODULES.md) section 10. The rest of the isolation (masks, the
 node answering, the embedding app) is in [The engine: snapshot, deltas, scale, retention](#the-engine-snapshot-deltas-scale-retention).
 
@@ -1522,7 +1522,7 @@ node answering, the embedding app) is in [The engine: snapshot, deltas, scale, r
 `blotters/<name>.live.yaml` in a module, or `config/blotters/` for a site's own: a Rachana live-table declaration
 ([LIVE_TABLES.md](https://github.com/drishti-platform/drishti-rachana/blob/main/docs/guides/LIVE_TABLES.md) section 2) with Drishti's profile
 keys (`kind`, `links`, the edit's `roles`, `save` and `editable-by`). The trading module's
-[`trade.live.yaml`](../../modules/trading-systems/blotters/trade.live.yaml) in short:
+`trade.live.yaml` in short:
 
 ```yaml
 rachana: 1
@@ -1539,7 +1539,7 @@ changed-at: SOURCE_UPDATE_TIME
 columns: [{name: TRADE_ID, label: Trade}, {name: PRICE, type: number, fmt: price4}, ...]   # type: string, integer, number, decimal, date, timestamp, list
 subtotals: [QUANTITY]              # summed per group
 sort: {col: SOURCE_UPDATE_TIME, dir: desc}
-links: [{label: VaR, href: "/var?scope=book:{PORTFOLIO}"}]   # paths of the console, {FIELD} filled from the row
+links: [{label: risk measure, href: "/var?scope=book:{PORTFOLIO}"}]   # paths of the console, {FIELD} filled from the row
 retention: {ttl: 1d, on: SOURCE_UPDATE_TIME, max-rows: 100000}   # the live side's age limit and row cap
 tray: true                         # the person's pending changes, served as trade.changes
 edit:                              # a Rachana form with save: (RACHANA_REFERENCE.md, forms): fields, checks, roles, where it goes
@@ -1917,19 +1917,19 @@ or one that cannot hold (`FROM` after `TO`).
 
 ## Explain: one for every number
 
-Every computed number has one **Explain**, the same on every screen: the VaR and ES tiles and the parametric figures of the VaR page, the
+Every computed number has one **Explain**, the same on every screen: the risk measure and ES tiles and the parametric figures of the risk measure page, the
 exposure page's tiles, a cell of the MR cube. Numbers that can be explained are underlined with dots.
 
 - **Preview.** Hover the number (or focus it and press **?**): a small card with the answer in one line (*the 6th worst of 509 scenario
   P&Ls (2026-07-16)*), a few facts and links to the four parts.
-- **The drawer.** Click the number (or focus it and press **E**; on the VaR and exposure pages **E** and **Explain ›** open the page's
+- **The drawer.** Click the number (or focus it and press **E**; on the risk measure and exposure pages **E** and **Explain ›** open the page's
   main figure): a drawer on the right, the page still visible, with four tabs:
   - **Formula**: the formula with the actual values (*k = ceil(509 × (1 − 0.99)) = 6*, the k-th worst scenario and its P&L), and the
     number as the Pivot, BI and Sutras name it (`var()`);
   - **Inputs & lineage**: what it was computed from: the scope as resolved, the positions and trades, those outside your view (counted,
     never named), the method, the engine, and the lineage: every input table's data version on the date, the batches, the scenario set;
   - **Why it moved**: since the previous business date (or the dates you choose), steps that add up exactly to the change, each with
-    who drove it, in views (Waterfall, Matrix, Sentences for VaR);
+    who drove it, in views (Waterfall, Matrix, Sentences for risk measure);
   - **Workbook**: the live-formula Excel (the explanation's workbook, the playground's export) where one exists.
   Under the tabs, the **checks** (inputs complete; a check not built yet is marked *Under construction*). **Esc** or **✕** closes it and
   the focus goes back to the number. On a phone the drawer is a sheet from the bottom.
@@ -1938,8 +1938,8 @@ exposure page's tiles, a cell of the MR cube. Numbers that can be explained are 
 
 Everything is computed and explained by the server for you, with your entitlements: an explanation never shows a row or an input you may
 not see (a restricted person is told how many trades are outside the view, never which). A stored figure says it is stored. A part that is
-not built yet for a kind of number says so (*Under construction*, and the release that builds it). The kinds explained today are VaR, ES,
-parametric VaR and ES, the fat-tail gap (kind `var`), the exposure figures (peak PFE, CE, EPE, EEPE, peak EE, EAD: kind `exposure`) and a
+not built yet for a kind of number says so (*Under construction*, and the release that builds it). The kinds explained today are risk measure, ES,
+parametric risk measure and ES, the fat-tail gap (kind `var`), the exposure figures (peak exposure profile, CE, exposure profile, EEPE, peak EE, EAD: kind `exposure`) and a
 pivot cell's move (kind `pivot`); `GET /api/v1/explain/kinds` lists them on your server
 ([API_REFERENCE.md, "Explain"](API_REFERENCE.md#18-explain-any-number)).
 
@@ -1966,7 +1966,7 @@ a viewer: a tree you fold and unfold, with the field you clicked highlighted and
 
 Worked example: open `TVAL TVAL-MX-20000001`, click the MTM in the strip. You see *MTM (USD) · TVAL-MX-20000001 over time*, a line
 over 30 business days, and below it the values, newest first, each with *Data for* and *Source* (`risk-store`, the demo lake of the
-market-risk pack; `+1,876,068` on 2026-10-16, `+1,908,960` on 2026-10-07).
+markets-pack pack; `+1,876,068` on 2026-10-16, `+1,908,960` on 2026-10-07).
 A *Data for* date in amber is earlier than the day it is listed under: the source carried its last value forward
 (no data that day). An entity no dated source holds shows today's value with a note, since no history is kept.
 
@@ -2057,7 +2057,7 @@ open it, or walk the table with the keyboard ([Tables](#tables-sorting-filtering
 
 | Part | Rules | Example |
 |---|---|---|
-| Mnemonic | Any mnemonic, or a kind name | `TRD`, `NSET`, [`trade-valuation`](../contracts/packs/market-risk.md#example-market-risk-trade-valuation) ([contract](../contracts/packs/market-risk.md#tval-trade-valuation-trade-valuation)) |
+| Mnemonic | Any mnemonic, or a kind name | `TRD`, `grouping`, `trade-valuation` (contract) |
 | Field | As named in the document, in any case; dots for nested fields, brackets for list items. A name no entity of the kind has is an error with the closest names | `MTM`, `mtm`, `KYC.PD_1Y`, `LEGS[0].NOTIONAL` |
 | Compare | `=`  `!=`  `<`  `<=`  `>`  `>=`; text compared with `=` and `!=` ignores case | `PRODUCT_GROUP = 'Rates'` (also matches `rates`) |
 | Text | `contains` and `startswith`, case-insensitive; `contains` also looks inside lists | `COUNTERPARTY contains 'MERIDIAN'` |
@@ -2078,7 +2078,7 @@ change it).
 | `TRD where COUNTERPARTY contains 'MERIDIAN'` | 1291 of 15000 trades |
 | `TVAL where MTM < -1m order by MTM` | 3154 of 15000 trade valuations, most negative first |
 | `TRD where PRODUCT_GROUP = rates` | 1832 of 15000 trades (case ignored, no quotes needed) |
-| `NSET where NET_MTM < -100m order by NET_MTM` | 10 of 76 netting sets, most negative first |
+| `grouping where NET_MTM < -100m order by NET_MTM` | 10 of 76 groupings, most negative first |
 | `LIM where STATUS = 'Early warning'` | 2 of 24 credit limits |
 | `ECON where GDP_USD_BN > 1000 order by GDP_USD_BN desc` | 21 of 213 economies |
 
@@ -2274,11 +2274,11 @@ sources down; [OPERATIONS_GUIDE.md section 13.6](OPERATIONS_GUIDE.md)) in the sa
 
 Worked example, a rule on one entity:
 
-1. Open `NSET NS-SUMMIT-NY` and click **Alert** in the title line. The *Alerts* page opens with
-   **Kind** [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) and **Id** `NS-SUMMIT-NY` filled in under *New rule on one entity*.
+1. Open `grouping NS-SUMMIT-NY` and click **Alert** in the title line. The *Alerts* page opens with
+   **Kind** `grouping` (contract) and **Id** `NS-SUMMIT-NY` filled in under *New rule on one entity*.
 2. Fill in **Name** `Summit size`, **When** `$.TRADE_COUNT > 100`, **Severity** `warn`, and **Message** `Summit is big` (the alert's title).
 3. Click **Save rule**. It is an alert rule like any other (a field source whose field is your condition, the condition *holds*), looked
-   at after each load of `netting-set`. The set already holds 1,274 trades on the demo lakes, so an alert is raised at once: a toast,
+   at after each load of `grouping`. The set already holds 1,274 trades on the demo lakes, so an alert is raised at once: a toast,
    the bell showing `1`, and a line under *Raised for you*.
 4. Click **Acknowledge**, then **Resolve** with a note. *Your alert rules* lists the rule; **Edit and history** changes it (choose
    *when it changes* to watch it live, if its source pushes changes), **Delete** removes it.
@@ -2289,7 +2289,7 @@ A condition is a Rachana-EL expression over the entity's document. `$` is the do
 reads a field.
 
 ```text
-$.COLLATERAL < 0                               a netting set the bank has posted collateral to
+$.COLLATERAL < 0                               a grouping the bank has posted collateral to
 $.MTM < -450000                                a trade valuation's MTM below −450k
 $.NET_MTM < -1500000 && $.COLLATERAL < 0       both at once
 $.STATUS == 'Early warning'                    a credit limit's status
@@ -2300,7 +2300,7 @@ In a rule (unlike a search) write `==` for equality, `&&` for and, `||` for or, 
 **Field** source with the condition **holds**.
 
 A pack may suggest rules for its kinds (`alerts:` in its `pack.yaml`; none of the shipped packs does, the retired example pack
-`finance` suggests *PFE near limit* and *MTM below −450k*); they appear on the Alerts page and fill the form when clicked.
+`finance` suggests *exposure profile near limit* and *MTM below −450k*); they appear on the Alerts page and fill the form when clicked.
 
 > **Tip:** a condition that cannot be evaluated (a misspelled field, say) is skipped, not raised; the rule's history says why.
 > Check a field's exact name with `F9` first.
@@ -2335,9 +2335,9 @@ starters, *Starters* says so.
 
 Worked example (on the demo lakes, from a blank workspace):
 
-1. Open `/w`, type `Credit desk` under **New workspace** and press **Create**. In the first pane type `NSET NS-NORTHPLAINS-NY` (the
-   netting set), in the second `TRD 1000001`, and set the second pane to follow the first.
-2. In the netting-set pane, click another member trade. Pane 2 follows pane 1, so it opens that trade.
+1. Open `/w`, type `Credit desk` under **New workspace** and press **Create**. In the first pane type `grouping NS-NORTHPLAINS-NY` (the
+   grouping), in the second `TRD 1000001`, and set the second pane to follow the first.
+2. In the grouping pane, click another member trade. Pane 2 follows pane 1, so it opens that trade.
 3. Change **Layout** to *Two by two*, click **Pane** to add a fourth pane, and type `TRD MX-20000001` (a MUREX swap) in its
    **Entity for this pane** box.
 4. Set its **follows** to `—` so it stays put.
@@ -2365,10 +2365,10 @@ to `drishti-console/config/workspaces.yaml`; it appears after the console restar
 ```yaml
 templates:
   Counterparty credit:
-    description: A netting set, the trade you pick in it, and the discount curve.
+    description: A grouping, the trade you pick in it, and the discount curve.
     layout: "1+2"
     panes:
-      - { ref: { kind: netting-set, id: NS-SUMMIT-NY }, title: Netting set }
+      - { ref: { kind: grouping, id: NS-SUMMIT-NY }, title: grouping }
       - { ref: { kind: trade, id: MX-20000001 }, follows: 0, title: Selected trade }
       - { ref: { kind: ir-curve, id: CRV-USD-OIS }, title: Discount curve }
 ```
@@ -2410,7 +2410,7 @@ On a phone the drawer is a sheet from the bottom edge.
   then reads "Retracted by the author". Nothing is deleted.
 - **Resolve, follow, mute.** Anyone in the thread can **Resolve** and **Reopen** it. You follow threads you write in; **Follow**
   and **Mute** control whether you are told of replies. A reply on a thread you follow shows on your bell and a line is
-  announced in the drawer ("1 new comment on VaR contribution").
+  announced in the drawer ("1 new comment on risk measure contribution").
 - **Quoted values.** A quote (`{` then pick a field) shows the value as the page shows that field: `1,875,863`, not the stored `1875863`; a reader
   who may not see the field sees `•••`. If the page now shows newer data than the comment saw, the field's format is applied to the value the comment saw.
 - **Moderation.** Administrators see **Hide** (with a reason; readers see "Hidden by a moderator: <reason>") and **Lock**
@@ -2548,7 +2548,7 @@ What changes when a pack is off for you:
 
 - its mnemonics leave the suggestions, and its examples leave `/t`, the help centre and the search page;
 - opening one of its entities is refused with `DRS-5002 … may not open … entities`;
-- a pack's parents stay usable through it: with *Counterparty credit risk* on, a netting set still links to
+- a pack's parents stay usable through it: with *Counterparty credit risk* on, a grouping still links to
   its trades and counterparties (see [BUILD_GUIDE.md](BUILD_GUIDE.md#314-who-sees-which-pack)).
 
 **Apply** needs at least one ticked pack; with none ticked it does nothing. The choice is saved to your
@@ -2714,7 +2714,7 @@ problem first* while one is wrong). A cell hidden from you says *Hidden for you*
 
 **New trade** (or the screen's own label) opens the drawer; the page stays visible behind it, dimmed. **Next** checks the step's fields
 first (*Counterparty is required*); a finished step is ticked; **Back** returns; the last step, **Check**, shows what you entered and
-every message. A hint is worked out as you type: *PFE limit after this trade: 102,400,000 of 120,000,000 (85%)*; a value it reads that is
+every message. A hint is worked out as you type: *exposure profile limit after this trade: 102,400,000 of 120,000,000 (85%)*; a value it reads that is
 hidden from you makes it say *Hidden for you*. **Save as draft** keeps the record from any step, checked up to that step.
 
 ### Drafts
@@ -2756,7 +2756,7 @@ The sheet follows each change, and a toast says it too when the sheet is closed:
 
 A conflicted or refused change keeps your draft, and the drafts bar says so, so you can edit it again. People watching the record see the
 new value at once on its page (masked for them), with *Changed by … just now*; the name shows only to those who may see the edit
-history. When the change triggers a recompute (a computed panel, such as a book's VaR), you see its progress and the stamp when it is
+history. When the change triggers a recompute (a computed panel, such as a book's risk measure), you see its progress and the stamp when it is
 done; viewers of the result see the new number. A recompute that fails does not undo the change: the result is marked stale and catches
 up on the next trigger or read.
 
@@ -2844,7 +2844,7 @@ approvals tool (the badge beside the bell).
 | Correction | Data | an approver of changes (the policy may ask for several) | a form's Submit, `drishti.py change propose` ([Submitting a change](#submitting-a-change)) |
 | BI item | Data | a bi-steward, or a member of the workspace with the approve power | *Propose for review* on a dataset, model, report or board ([TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)) |
 | Pivot function | Data | an approver (a Java plug-in: an administrator); with a sharing scope | `pivot functions submit` |
-| Stress window | Risk | someone who sees every node, never the proposer | *Freeze and propose* on `SWIN` |
+| Stress window | Risk | someone who sees every node, never the proposer | *Freeze and propose* on `MEASURE` |
 | Report sign-off | Risk | the next step of the chain (maker, checker, approver); one person signs one step | `VAR REPORT <report> <period>`, *Generate* |
 | Compute package | Access | an administrator (and the roles `compute.approval.roles` names) | a connector or pool that needs packages |
 
@@ -2860,7 +2860,7 @@ Click one:
 
 - **What changes**: a diff, with the maker's reason (for a correction, each field from → to).
 - **Effect if approved**: what changes downstream: the records and views that read a corrected record, the published reports a BI change
-  breaks, a node's stressed VaR under each window, the files a signed run releases.
+  breaks, a node's stressed risk measure under each window, the files a signed run releases.
 - **Rules**: why you may decide (and what you may not).
 - *More facts*: checks, evidence, history.
 
@@ -2919,7 +2919,7 @@ connectors, artifacts and health are in [The Admin pages at a glance](ADMIN_GUID
 ## Help
 
 - *Help → Help centre* in the top bar opens the help centre (`/help`). Its front door is a search box over all of Help
-  (`/help/search?q=`), a row of the most used pages (*User guide*, *VaR guide*, *Tutorials*, *What's new*) and a tile per section:
+  (`/help/search?q=`), a row of the most used pages (*User guide*, *risk measure guide*, *Tutorials*, *What's new*) and a tile per section:
   **Get started**, **Risk measures**, **Analytics and BI**, **Data**, **Build**, **Operate**, **Reference** and **Knowledge**, with
   **Internal** for administrators. Each tile says in one line what its section holds and how many pages you can open in it, and opens
   the section's own page (`/help/section/<id>`): its pages in groups, every guide on one row with its tutorial beside it, and a search
@@ -2940,7 +2940,7 @@ screen, use *Share → Add to Home Screen* (iPhone) or *⋮ → Add to Home scre
 full-screen at the terminal.
 
 - **Function keys** become a swipeable row of buttons at the bottom of every view: tap **F9 Raw JSON**,
-  **F7 Netting set**, **← Back**.
+  **F7 grouping**, **← Back**.
 - **Command line:** type a command and tap a suggestion.
 - **Layout:** panels stack in one column, the strip shows two figures per row, and wide tables scroll
   sideways inside their panel. Workspace panes stack too. No page scrolls sideways on a screen 360 px wide or

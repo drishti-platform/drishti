@@ -16,7 +16,7 @@
 ---
 template: redis
 category: template
-summary: The six banking data domains read from Redis (single instance or Cluster) through the redis connector, one key prefix per domain; they replace the former application-redis.yaml profile.
+summary: The six domain data domains read from Redis (single instance or Cluster) through the redis connector, one key prefix per domain; they replace the former application-redis.yaml profile.
 connectors:
 - redis
 files:
@@ -30,7 +30,7 @@ doc: plugins/drishti-plugin-redis/README.md
 ---
 # Redis connector templates
 
-Ready-made connector files for the `redis` plugin: one file per banking data domain (`trading`, `reference`, `market`, `risk`,
+Ready-made connector files for the `redis` plugin: one file per domain data domain (`trading`, `reference`, `market`, `risk`,
 `credit`, `collateral`), all reading one Redis that `python tools/drishti.py data load --store redis` fills.
 
 ## What it reads
@@ -62,9 +62,9 @@ column hash `{<domain>:<kind>:<yyyyMMdd>}:cols:<g>`, the zstd dictionaries `<dom
 | `trading:` | `trade` |
 | `reference:` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
 | `market:` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
-| `risk:` | `var`, `stress-scenario`, `stress-result`, `frtb-sensitivity`, `pnl-explain` |
-| `credit:` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
-| `collateral:` | `collateral-balance`, `margin-call`, `simm` |
+| `risk:` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
+| `credit:` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
+| `collateral:` | `pledge-balance`, `call-notice`, `margin-model` |
 
 ## Examples
 
@@ -100,4 +100,4 @@ other two off. Over TLS, see `config/connectors.examples/other/redis-tls.yaml`.
 ## See also
 
 - [The Redis connector](../../../plugins/drishti-plugin-redis/README.md) and the [redis connector README](../../../plugins/drishti-plugin-redis/README.md).
-- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+- [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.

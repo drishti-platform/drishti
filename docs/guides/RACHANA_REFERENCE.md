@@ -97,7 +97,7 @@ arithmetic. A Sutra written for a retired level (`rachana: 1.0` or `1.1`) is ref
 rachana: 1.2
 sutra: irs-vanilla
 version: 3
-description: Murex fixed/float interest rate swaps, with the legs one key away.
+description: trading system fixed/float interest rate swaps, with the legs one key away.
 match: { kind: trade, where: "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT'", priority: 20 }
 panels:
   - id: legs
@@ -216,7 +216,7 @@ mistakes while you type; the parser remains the authority (it also compiles ever
 
 ## A complete example, annotated
 
-The Sutra below lays out a vanilla fixed/float interest rate swap from the trading pack (`TRD MX-20000001`, booked in Murex). It uses
+The Sutra below lays out a vanilla fixed/float interest rate swap from the trading pack (`TRD MX-20000001`, booked in trading system). It uses
 most of the grammar: matching, the title, the strip, a dozen panels of different kinds, expressions, templates, links and function
 keys. Every line is commented. The test suite (`RachanaReferenceExampleTest`) previews this exact block against `MX-20000001` and
 fails if it stops parsing or leaves a panel empty, so it always works as written.
@@ -229,7 +229,7 @@ How to read the notation:
 - `${…}` inside text (titles, pills) embeds an expression in a template.
 - `#` starts a YAML comment, which the engine ignores.
 
-The trade is in the common schema every source system writes (47 upper-snake attributes, the same for Endur, Calypso and Murex;
+The trade is in the common schema every source system writes (47 upper-snake attributes, the same for trading systems;
 [BUILD_GUIDE.md](BUILD_GUIDE.md#trading-one-schema-three-source-systems)). The fragment of the document that the Sutra reads looks like this (abridged; the full document is
 `GET /api/v1/entities/trade/MX-20000001/raw`):
 
@@ -378,7 +378,7 @@ panels:
     title: Reading this view
     text: |
       Amounts are in ${$.CURRENCY}. A cash event is signed from the bank's side: negative is paid, positive received.
-      The trade's value is the risk engine's (market-risk's trade valuation, TVAL ${$.TRADE_ID}).
+      The trade's value is the risk engine's (markets-pack's trade valuation, TVAL ${$.TRADE_ID}).
 
   # provenance: how the view was built (Sutra and version, source, generation, business date).
   - { id: built, kind: provenance, title: How this view was built }
@@ -520,7 +520,7 @@ the title and strip only.
   and `{'name': 'counterparty', … 'domain': 'counterparty-and-legal', 'kind': 'counterparty', 'where': None, 'priority': 10}`.
 - `GET /api/v1/sutras/{name}/{version}/source` returns the file's YAML (`text/yaml`), comments included, exactly as loaded (a
   product Sutra's `use:` entries as written; `sutra lint` and a preview see them expanded).
-- The **domain** defaults to the name of the folder holding the file (`modules/trading-systems/packs/murex/sutras/…` → `murex`). It is a label
+- The **domain** defaults to the name of the folder holding the file (`modules/<domain>/packs/murex/sutras/…` → `murex`). It is a label
   only (the catalog groups by it; the workbench saves back there): it never decides what the Sutra matches
   ([Folders mean nothing](#folders-mean-nothing)).
 
@@ -682,7 +682,7 @@ Recommended priorities, as the shipped packs use them:
 | 10 | the normal Sutras of a pack: one per kind, or for trades one per source system and product type (`where: "$.SOURCE_SYSTEM == 'MUREX' && $.PRODUCT_TYPE == 'IRS_FIXFLOAT'"`) |
 | 20–50 | special cases that must beat the normal Sutra (a desk's own variant, a matured-trade layout) |
 
-Example: a layout for matured Murex swaps.
+Example: a layout for matured trading system swaps.
 
 ```yaml
 # irs-matured.v1.sutra.yaml                    # tried first (priority 20)
@@ -766,8 +766,8 @@ wins:
 2. the **pack taxonomy**: `labels:` in the semantics file of an enabled pack (`modules/<module>/packs/<pack>/config/semantics.yaml`), e.g.
    `labels: { NET_MTM: Net MTM (USD) }`; a more specific pack wins over a general one;
 3. the **global taxonomy**: `labels:` in the core semantics (or the site's replacement, `drishti.inference.semantics-file`);
-4. the field name in words, spelled with the packs' and the core's `acronyms:` (the `core` pack lists MTM, PV, DV01, PFE, EE, CVA, VaR,
-   KYC, EMIR, LEI, UEN, FX, OIS…): `PEAK_PFE` → *Peak PFE*, `PD_1Y` → *PD 1y*, a camel-case `dv01ByTenor` → *DV01 by tenor*.
+4. the field name in words, spelled with the packs' and the core's `acronyms:` (the `core` pack lists MTM, PV, DV01, exposure profile, EE, valuation adjustment, risk measure,
+   KYC, EMIR, LEI, UEN, FX, OIS…): `PEAK_exposure-profile` → *Peak exposure profile*, `PD_1Y` → *PD 1y*, a camel-case `dv01ByTenor` → *DV01 by tenor*.
 
 An expression that reads no field (`"'Fixed'"`) gets the expression text itself as its label, so give such columns a label. Inference
 labels the fields it lays out the same way.
@@ -816,7 +816,7 @@ Every other key of a panel is a **kind option**. Each kind accepts a fixed set (
 columns:
   - { label: Amount, bind: "@.AMOUNT", fmt: signed2, tone: sign, total: true }
   - { label: Trade, bind: "@.TRADE_ID" }
-  - { label: Netting set, bind: "@.ID", link: true }
+  - { label: grouping, bind: "@.ID", link: true }
 ```
 
 | Key | Required | Meaning |
@@ -1017,7 +1017,7 @@ Every option of `table` and what it means is in [Rachana, Panel kinds, `table`](
       - { label: MTM, bind: "@.MTM", fmt: signed0, tone: sign, total: true }
 ```
 
-This is the counterparty-risk pack's *Member trades* table with a limit and a net row added. You should see, for netting set
+This is the counterparties-pack pack's *Member trades* table with a limit and a net row added. You should see, for grouping
 `NS-MERIDIAN-RE-NY` (343 trades), four rows starting `MX-30003114 · Overnight index swap · 832.8m · 2034-06-26 · −286,788,885`, the
 trade ids as links, a `Net` row of `+99,704,064` (all 343, not the four shown), and `339 more trades`. The data is
 `{"columns": [...], "numeric": [false, false, true, false, true], "rows": [{"cells": [...], "highlight": false, "path": "$.TRADES[0]"}], "total": {...}, "more": "…"}`.
@@ -1078,12 +1078,12 @@ The pivot reads **every row** of the panel (up to `drishti.pivot.max-records`, 5
 short), not only the first `limit` the table shows. It sees what the table sees: the same document, business date and Sutra; a field masked
 for the reader is not read at all.
 
-The shipped [`netting-set`](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set) ([contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)) Sutra (counterparty-risk pack) offers this pivot on its *Member trades* (the `pivot:` above without `heat`
+The shipped `grouping` (contract) Sutra (counterparties-pack pack) offers this pivot on its *Member trades* (the `pivot:` above without `heat`
 and `chart`). You should see, for `NS-MERIDIAN-RE-NY`, a **Pivot** button under the table; it opens the pivot screen with notional by product
 down the side and the maturity buckets across, with row and column totals, over all 343 trades. In the view JSON the table's data
 carries the offer: `"pivot": {"fields": [{"name": "PRODUCT", "label": "Product", "numeric": false, "fmt": null}, …],
 "rows": ["PRODUCT"], "columns": ["MATURITY_BUCKET"], "values": [{"field": "NOTIONAL", "agg": "sum"}], "filters": [...], "heat": false,
-"chart": null, "totals": true, "maxRows": 50000, "source": "panel/netting-set/trades/NS-MERIDIAN-RE-NY"}`.
+"chart": null, "totals": true, "maxRows": 50000, "source": "panel/grouping/trades/NS-MERIDIAN-RE-NY"}`.
 
 Mistakes are `DRS-2031` with the reason (*pivot rows name 'DESK', which is not one of its fields (ID, TRADES)*, *pivot value 'agg' must
 be one of sum, count, avg, min, max, distinct, not 'median'*, *a pivot has at most 4 row fields and 4 column fields*); `pivot` on any
@@ -1112,7 +1112,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 ```yaml
   - id: sets
     kind: tabs
-    title: "10 · tabs: netting sets, one tab each"
+    title: "10 · tabs: groupings, one tab each"
     span: 6
     each: $.NETTING_SETS
     tabTitle: "@.ID"
@@ -1380,7 +1380,7 @@ You should see, for `MX-20000001`, twelve points from `1M` (3.5837) to `30Y` (4.
 
 #### area
 
-Several bands over one axis against a limit: an exposure profile (EE, PFE 95) under the credit limit, which is drawn dashed.
+Several bands over one axis against a limit: an exposure profile (EE, exposure profile 95) under the credit limit, which is drawn dashed.
 
 ![A area panel](img/panels/kind-area.jpg)
 
@@ -1397,7 +1397,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 ```yaml
   - { id: exposure, kind: area, title: "12 · area: exposure profile (USD)", span: 6,
       rows: $.PROFILE, x: TENOR, limit: $.LIMIT,
-      series: [ { label: EE, value: EE, tone: link }, { label: PFE 95, value: PFE, tone: accent } ] }
+      series: [ { label: EE, value: EE, tone: link }, { label: exposure profile 95, value: exposure profile, tone: accent } ] }
 ```
 
 **The keys of `area`.**
@@ -1415,11 +1415,11 @@ Every option of `area` and what it means is in [Rachana, Panel kinds, `area`](ht
     limit: $.LIMIT
     series:
       - { label: Expected exposure, value: EE, tone: link }
-      - { label: PFE 95, value: PFE, tone: accent }
+      - { label: exposure profile 95, value: exposure profile, tone: accent }
 ```
 
-This is the shipped `netting-set` Sutra's. You should see, for `NS-MERIDIAN-RE-NY`, two filled series over ten tenors from `0`, the
-expected exposure peaking at 483.3m and the PFE at 1.1bn, and a dashed line at the limit, 1,696,000,000. The data is
+This is the shipped `grouping` Sutra's. You should see, for `NS-MERIDIAN-RE-NY`, two filled series over ten tenors from `0`, the
+expected exposure peaking at 483.3m and the exposure profile at 1.1bn, and a dashed line at the limit, 1,696,000,000. The data is
 `{"x": ["0", "1M", …], "series": [{"label": "Expected exposure", "values": [...], "tone": "link"}, …], "limit": 1696000000.0}`.
 
 #### hbar
@@ -1460,7 +1460,7 @@ Every option of `hbar` and what it means is in [Rachana, Panel kinds, `hbar`](ht
 ```
 
 This is the trading pack's *counterparty trades* page (`/v/counterparty-trades/CP-NORTHPLAINS`). You should see a ring with
-`288.4bn` in the middle: the counterparty's 1,352 trades are all Endur `ComSwap`. A page of a counterparty with several product types
+`288.4bn` in the middle: the counterparty's 1,352 trades are all trading system `ComSwap`. A page of a counterparty with several product types
 shows one slice each. The bars form, `rows: "group($.EVENTS[?nonblank(@.AMOUNT)], 'EVENT_DATE', 'AMOUNT', 'year')"` with
 `fmt: signed0` and `tone: sign`, gives the payments of a trade by year (`2025 −3,713,969` first, on `MX-20000001`).
 
@@ -1800,13 +1800,13 @@ Every option of `waterfall` and what it means is in [Rachana, Panel kinds, `wate
     unit: USD
 ```
 
-You should see (market-risk pack, `PNL PNL-COMM-1`) ten bars from *Carry −621,562* and *Roll-down −266,384* through the risk factors to
+You should see (markets-pack pack, `PNL PNL-COMM-1`) ten bars from *Carry −621,562* and *Roll-down −266,384* through the risk factors to
 the closing *Actual*, `−4,309,239` (the strip's *Actual*). The data is `{"steps": [{"label": "Carry", "value": -621562, "from": 0,
 "to": -621562, "text": "−621,562", "tone": "bad", "total": false}, …], "unit": "USD"}`.
 
 #### histogram
 
-The distribution of many numbers, binned on the server, with optional marker lines (VaR, ES, mean) read from the document.
+The distribution of many numbers, binned on the server, with optional marker lines (risk measure, ES, mean) read from the document.
 
 ![A histogram panel](img/panels/kind-histogram.jpg)
 
@@ -1822,7 +1822,7 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
   - { id: scenarios, kind: histogram, title: "15 · histogram: scenario P&L (USD)", span: 6, height: 9, rows: $.SCENARIO_PNL, fmt: compact,
-      markers: [ { label: VaR 99%, value: "-$.VAR99", tone: neg } ] }
+      markers: [ { label: risk measure 99%, value: "-$.VAR99", tone: neg } ] }
 ```
 
 **The keys of `histogram`.**
@@ -1839,13 +1839,13 @@ Every option of `histogram` and what it means is in [Rachana, Panel kinds, `hist
     fmt: compact
     unit: USD
     markers:
-      - { label: VaR 99%, value: "-$.VAR_ENGINE.VAR", tone: neg }
+      - { label: risk measure 99%, value: "-$.VAR_ENGINE.VAR", tone: neg }
       - { label: ES 97.5%, value: "-$.VAR_ENGINE.ES", tone: bad }
 ```
 
-You should see (market-risk pack, `PORT PF-RATES-DESK`: the engine's figures, added to the page as it opens) 22 bins over 509 values
-and dashed lines at the portfolio's −VaR and −ES. The data is `{"bins": [{"from": …, "to": …, "count": 3, "label": "…"}, …],
-"markers": [{"label": "VaR 99%", "value": …, "text": "…", "tone": "neg"}, …], "count": 509, "dropped": 0}`.
+You should see (markets-pack pack, `PORT PF-RATES-DESK`: the engine's figures, added to the page as it opens) 22 bins over 509 values
+and dashed lines at the portfolio's −risk measure and −ES. The data is `{"bins": [{"from": …, "to": …, "count": 3, "label": "…"}, …],
+"markers": [{"label": "risk measure 99%", "value": …, "text": "…", "tone": "neg"}, …], "count": 509, "dropped": 0}`.
 
 #### scatter
 
@@ -1877,14 +1877,14 @@ Every option of `scatter` and what it means is in [Rachana, Panel kinds, `scatte
 | `label` | | | Field that labels the point; an id a pack recognises (or a `link(…)`) makes the point open that entity. |
 
 ```yaml
-  - { id: riskReturn, kind: scatter, title: "Risk and return (books: VaR against today's P&L, USD)", code: RR, key: F3,
+  - { id: riskReturn, kind: scatter, title: "Risk and return (books: risk measure against today's P&L, USD)", code: RR, key: F3,
       rows: $.VAR_ENGINE.BOOKS, x: VAR, y: PNL, label: BOOK, fmt: signed0, size: TRADES, group: DESK, xFmt: compact,
-      xLabel: VaR 99% 1D (USD), yLabel: "P&L 1D (USD)" }
+      xLabel: risk measure 99% 1D (USD), yLabel: "P&L 1D (USD)" }
 ```
 
 You should see (core pack, `LE LE-NY`, demo lake of 2026-10-26) fifteen points in five colours (the desks); each opens its book, the
-first `BOOK-RATES-1` at VaR `28.6m`, P&L `−86,448,745`. The rows are the VaR engine's (`VAR_ENGINE.BOOKS`: each book's VaR computed as
-the page opens, beside the record's P&L, MTM and trades); the legal-entity record stores no VaR.
+first `BOOK-RATES-1` at risk measure `28.6m`, P&L `−86,448,745`. The rows are the risk measure engine's (`VAR_ENGINE.BOOKS`: each book's risk measure computed as
+the page opens, beside the record's P&L, MTM and trades); the legal-entity record stores no risk measure.
 
 #### candlestick
 
@@ -1950,7 +1950,7 @@ node whose id is the viewed entity is ringed. Nodes and edges read `id`, `kind`,
 ```yaml
   - id: hierarchy
     kind: graph
-    title: Group hierarchy (agreements and netting sets)
+    title: Group hierarchy (agreements and groupings)
     code: HIER
     key: F3
     nodes: $.HIERARCHY.NODES
@@ -1960,8 +1960,8 @@ node whose id is the viewed entity is ringed. Nodes and edges read `id`, `kind`,
     layout: tree
 ```
 
-You should see (core pack, `CPTY CP-MERIDIAN-RE`) the group `GRP-MERIDIAN` over its two counterparties, then the ISDA, its CSA and four
-netting sets, each a link.
+You should see (core pack, `CPTY CP-MERIDIAN-RE`) the group `GRP-MERIDIAN` over its two counterparties, then the master agreement, its CSA and four
+groupings, each a link.
 
 #### timeline
 
@@ -2203,7 +2203,7 @@ panels:
     kind: kv
     area: right
     waits: Pick a trade to see its counterparty's limit
-    source: { pack: counterparty-risk, kind: credit-limit, where: "@.COUNTERPARTY == @trades.open.ref", limit: 1 }
+    source: { pack: counterparties-pack, kind: credit-limit, where: "@.COUNTERPARTY == @trades.open.ref", limit: 1 }
     columns: [ { label: Utilisation, bind: "$src[0].UTILISATION", fmt: pct0 } ]
 ```
 
@@ -2216,7 +2216,7 @@ reads the stored value, for the same reader, by an opaque token. `?sutra=<name>`
 ## Controls
 
 A Sutra may declare **controls**: dropdowns, date ranges, a slider, a search box. The reader sets them on the screen; panels read their
-values in expressions as `ctl.<id>`, so the same Sutra shows a swap's events for one leg and one quarter, or a netting set's trades for one
+values in expressions as `ctl.<id>`, so the same Sutra shows a swap's events for one leg and one quarter, or a grouping's trades for one
 asset class. Controls only choose: they never write. The model is the one of
 [ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8.1](../architecture/ARCHITECTURE.md#289-reports-boards-and-controls), built once for the
 terminal.
@@ -2267,7 +2267,7 @@ the sources list (at most 500, and only when the reader may open the kind). More
 The eleven kinds and what `ctl.<id>` holds for each: [Rachana, SPEC 2.10](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md#210-function-keys-control-kinds-and-format-files-reference-tables) and
 [Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose). The slider and the relative dates are read in Drishti on the **business date of the request**
 (today, or the date picked in the top bar) and the server's business calendar (`drishti.business-date.calendar`; not a calendar per pack). Keys on a slider handle in the console: `←` `↓` and `→` `↑` move one step, `PageDown` and `PageUp` ten, `Home` and `End` to the ends (for two handles, to the other handle); a press or drag on the track or a handle moves the nearest one (a drag follows the pointer and settles on release). Each handle is `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` and a label (*Notional at least*, or *… from* and *… to*); the handles are 44 px on a touch screen.
-The shipped `netting-set` Sutra of the counterparty-risk pack uses a slider as a notional threshold on its member trades:
+The shipped `grouping` Sutra of the counterparties-pack pack uses a slider as a notional threshold on its member trades:
 
 ```yaml
 controls:
@@ -2281,7 +2281,7 @@ panels:
 
 ### Reading a control
 
-A control is read as `ctl.<id>` in a panel's `rows`, `where`, `limit` and `title`, in a column or strip `bind` and in a control's own `options`, `min` and `max`; the panel options `where`, `limit` and `on-select` exist for controls ([Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose); a reference to a control the Sutra does not declare is `DRS-2036`). For a dropdown with an *(all)* entry write `(ctl.asset == '' || @.ASSET_CLASS == ctl.asset)`, as the shipped `netting-set` Sutra does:
+A control is read as `ctl.<id>` in a panel's `rows`, `where`, `limit` and `title`, in a column or strip `bind` and in a control's own `options`, `min` and `max`; the panel options `where`, `limit` and `on-select` exist for controls ([Rachana, Writing Sutras, 10. Controls](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md#10-controls-letting-the-reader-choose); a reference to a control the Sutra does not declare is `DRS-2036`). For a dropdown with an *(all)* entry write `(ctl.asset == '' || @.ASSET_CLASS == ctl.asset)`, as the shipped `grouping` Sutra does:
 
 ```yaml
 controls:
@@ -2368,7 +2368,7 @@ form:
     type: id
     group: Identity
     order: 1
-    help: 'One or many: paste a list. MX-2* is any id starting MX-2; Endur ids are numbers.'
+    help: 'One or many: paste a list. MX-2* is any id starting MX-2; trading system ids are numbers.'
   - path: SOURCE_SYSTEM
     label: Source system
     type: enum
@@ -2444,12 +2444,12 @@ A Sutra makes something navigable in three ways:
 | How | Where | Example |
 |---|---|---|
 | `link(id, kind?, label?)` | any expression: title `with`, strip, columns, status fields, `keys`, a panel's `source` | `bind: "link($.PORTFOLIO, 'book')"` |
-| `link: true` on a column | a column whose value is an identifier | `{ label: Netting set, bind: "@.ID", link: true }` |
+| `link: true` on a column | a column whose value is an identifier | `{ label: grouping, bind: "@.ID", link: true }` |
 | automatic | a column bound to a plain path whose last field ends in `_ID` or `_REF` (or, camel case, `Id`, `Ref`, `_id`) | `{ label: Trade, bind: "@.TRADE_ID" }` |
 
 How the target kind is found: `link(id, 'book')` names it. `link(id)` without a kind, `link: true` and the automatic case ask the
 reference catalogue, which matches the id against the enabled packs' `graph.id-patterns` (for example `^CP-` → `counterparty`, `^NS-` →
-`netting-set`). When no pattern matches, the value is shown as plain text.
+`grouping`). When no pattern matches, the value is shown as plain text.
 
 The automatic rule (`Binder.namesAnId`) applies when the `bind` is a plain path (`@.x.y`, `$.x[0].y`; no operators, no functions) whose
 last field name is longer than three characters and ends in `_ID` or `_REF` (`@.TRADE_ID`, `$.TRADER_ID`, `$.BOOK_REF`), or longer than
@@ -2476,7 +2476,7 @@ The Core format names, their definitions and what each prints: [formats.yaml](ht
 
 | Name | Definition | Example | Packs |
 |---|---|---|---|
-| `pct4` | × 100, 4 decimals, `%` | `0.040829` → `4.0829%` | core, market-data, trading, counterparty-risk, market-risk |
+| `pct4` | × 100, 4 decimals, `%` | `0.040829` → `4.0829%` | core, market-data, trading, counterparties-pack, markets-pack |
 | `price4` | 4 decimals | `0.040829` → `0.0408` (a price per unit, not scaled) | same |
 | `rate5` | 5 decimals, no grouping | `1.08345` → `1.08345` | same |
 | `pips1` | 1 decimal, `+` on positives | `12.34` → `+12.3` | same |
@@ -2865,7 +2865,7 @@ Business days come from the platform's own calendars, the ones the business date
 | `shift_date(d, n, unit?, calendar?)` | 2–4 | `d` moved by `n` units: `business-day` (the default, on the calendar; `business_day`, as `intck` writes it, is the same), `day`, `week`, `month`, `quarter`, `year` (a month's 31st into a shorter month is its last day); a calendar moves only business days, at most 100,000 of them; `shift_date(asof(), -1)` is the business day before the view's |
 | `eomonth(d, n?)` | 1–2 | the last day of the month `n` months after `d`'s (0 by default) |
 | `edate(d, n)` | 2 | the same day `n` months later (earlier for negative `n`); a day the month lacks becomes its last day (`edate('2024-01-31', 1)` is `2024-02-29`) |
-| `yearfrac(a, b, basis)` | 3 | the fraction of a year between two dates (either order, never negative), a decimal of 16 significant digits, on a day-count basis: `'ACT/360'` and `'ACT/365F'` (actual days over 360 or 365), `'30/360'` (US, as Excel's `YEARFRAC` basis 0, February's last day counting as the 30th), `'30E/360'` (European, basis 4), `'ACT/ACT'` (ISDA: each calendar year's days over that year's length). Excel's basis 1 is an average-year rule that differs from ISDA's across a year end; inside one year they agree |
+| `yearfrac(a, b, basis)` | 3 | the fraction of a year between two dates (either order, never negative), a decimal of 16 significant digits, on a day-count basis: `'ACT/360'` and `'ACT/365F'` (actual days over 360 or 365), `'30/360'` (US, as Excel's `YEARFRAC` basis 0, February's last day counting as the 30th), `'30E/360'` (European, basis 4), `'ACT/ACT'` (master agreement: each calendar year's days over that year's length). Excel's basis 1 is an average-year rule that differs from master agreement's across a year end; inside one year they agree |
 | `intck(interval, a, b, calendar?)` | 3–4 | how many interval boundaries lie between `a` and `b`, as SAS's `INTCK`: `'day'`, `'week'` (weeks start on Sunday), `'month'`, `'quarter'`, `'year'`, or `'business_day'` (the business days after `a` up to and including `b`, on the calendar; only this interval takes one); negative when `b` is earlier |
 | `is_business_day(d, calendar?)` | 1–2 | true when `d` is neither a weekend day nor a holiday of the calendar |
 
@@ -2919,7 +2919,7 @@ The Core families (math, information and choice, text, dates, MATLAB's list func
 `irr`, `xirr` and `rate` find their root by Newton's method from the guess, then by a scan for a change of sign, to 1e-12; when no rate
 makes the value 0 they say so (`DRS-2102 irr: the flows never change sign …`), never a figure that is not a root. A list of flows with an
 empty element gives an empty figure (a missing flow is never skipped); MATLAB's running and moving forms leave a missing place empty and
-carry on. Pricing a trade from market data is QLRisk's, and VaR and its kin come only through `measure(...)`.
+carry on. Pricing a trade from market data is QLRisk's, and risk measure and its kin come only through `measure(...)`.
 
 #### Examples
 
@@ -3092,7 +3092,7 @@ family (`DRS-2040` to `DRS-2047`), shared blocks (`DRS-2048`), docstrings (`DRS-
 | `DRS-2040` | `unknown key 'titel' in kind 'var' (expected title, about, guide, glossary or panels)`, `the file must start with 'about: 1' (the schema version)`, `the file is not valid YAML: …` | a pack's `config/about.yaml` ([About text](#about-this-page-the-design-of-context-help)) has an unknown key, a wrong or missing version, a wrongly shaped entry, a duplicate key or broken YAML | fix the line named; only that entry is left out, the view is never affected |
 | `DRS-2041` | `kind 'stranger' belongs to neither this pack nor a pack it extends` | an about file writes about a kind its pack (or a pack it extends) does not own | name a kind from the pack's `kinds:` or a parent's, or move the entry to the pack that owns the kind |
 | `DRS-2042` | `the template does not compile: …` | an `about` template (a kind's or a panel's) has a `${...}` expression that does not compile | fix the expression; the line and column are those of the text in the file |
-| `DRS-2043` | `use: nope names no vocabulary entry visible to pack market-risk (its own or an extended pack's)` | a glossary entry's `use` names no `vocabulary` entry in the pack's file or its parents' | add the vocabulary entry or fix the name |
+| `DRS-2043` | `use: nope names no vocabulary entry visible to pack markets-pack (its own or an extended pack's)` | a glossary entry's `use` names no `vocabulary` entry in the pack's file or its parents' | add the vocabulary entry or fix the name |
 | `DRS-2044` | `text is 700 characters; the limit is 600 (drishti.about.max-text)` | one text of an about entry (term, means, unit, sign, note, formula, a value's meaning, title) is longer than the cap | shorten it |
 | `DRS-2045` | `F1 is bound in keys: it opens About this page on a view, and this binding wins on this view (the drawer stays on '?'); bind another key to keep F1 for help` | a lint warning (`sutra lint`), not a load error: a Sutra binds `F1` | bind a key from `F2` to `F12`, or accept that `F1` runs your binding on this view |
 | `DRS-2046` | `about text for panel 'ghost' of kind 'widget' matches no panel of any Sutra for the kind` | a lint warning: `panels.<id>` in `about.yaml` names no panel | correct the id or delete the entry |
@@ -3241,14 +3241,14 @@ wrote, comments included; then it reloads. A `name@version` already defined by a
 
 | File | Open it with | Shows |
 |---|---|---|
-| `modules/trading-systems/packs/murex/sutras/irs-fixfloat.v1.sutra.yaml` | `TRD MX-20000001` | a product Sutra made of shared blocks, two controls on its events table |
-| `modules/trading-systems/packs/endur/sutras/endur-comswap.v1.sutra.yaml` | `TRD 1000001`, `TRD 1000003` | sub types as `when:` panels (`fixed-float`, `basis`) |
-| `modules/trading-systems/packs/trading/sutras/common/*.v1.block.yaml` | (used by every trade Sutra) | blocks with parameters; tabs holding panels; a tree of cash flows and resets; timeline; payment ladder |
-| `modules/trading-systems/packs/trading/sutras/pages/counterparty-trades.v1.sutra.yaml` | `/v/counterparty-trades/CP-NORTHPLAINS` | metric tiles, a donut, ladders over many trades |
+| `modules/<domain>/packs/murex/sutras/irs-fixfloat.v1.sutra.yaml` | `TRD MX-20000001` | a product Sutra made of shared blocks, two controls on its events table |
+| `modules/<domain>/packs/endur/sutras/endur-comswap.v1.sutra.yaml` | `TRD 1000001`, `TRD 1000003` | sub types as `when:` panels (`fixed-float`, `basis`) |
+| `modules/<domain>/packs/trading/sutras/common/*.v1.block.yaml` | (used by every trade Sutra) | blocks with parameters; tabs holding panels; a tree of cash flows and resets; timeline; payment ladder |
+| `modules/<domain>/packs/trading/sutras/pages/counterparty-trades.v1.sutra.yaml` | `/v/counterparty-trades/CP-NORTHPLAINS` | metric tiles, a donut, ladders over many trades |
 | `modules/reference-data/packs/core/sutras/counterparty-and-legal/counterparty.v1.sutra.yaml` | `CPTY CP-MERIDIAN-RE` | table with totals, kv, graph |
-| `modules/banking/packs/counterparty-risk/sutras/exposure-and-capital/netting-set.v1.sutra.yaml` | `NSET NS-MERIDIAN-RE-NY` | area with a limit, four controls, `on-select`, Pivot, automatic id links |
+| `modules/<domain>/packs/counterparties-pack/sutras/exposure-and-capital/grouping.v1.sutra.yaml` | `grouping NS-MERIDIAN-RE-NY` | area with a limit, four controls, `on-select`, Pivot, automatic id links |
 | `modules/market-data/packs/market-data/sutras/market-data/equity-vol-surface.v1.sutra.yaml` | `EQV EQV-CSCA` | surface, table, line |
-| `modules/banking/packs/market-risk/sutras/market-risk/system-basket.v1.sutra.yaml` | `PORT PF-RATES-DESK` | the engine's figures on a page, a P&L distribution, ranked bars, Pivot |
+| `modules/<domain>/packs/markets-pack/sutras/markets-pack/system-basket.v1.sutra.yaml` | `PORT PF-RATES-DESK` | the engine's figures on a page, a P&L distribution, ranked bars, Pivot |
 | `modules/external-data/packs/world-economy/sutras/economics/economy.v1.sutra.yaml` | `ECON ECON-AUS` | map with a shade and a link |
 | `docs/guides/examples/*.sutra.yaml` | Help → Examples | twelve self-contained examples with their own small documents, every kind |
 
@@ -3299,7 +3299,7 @@ Each kind below says what is special to it. These hold for all of them. Empty pa
 | `pivot: yes`, or `pivot:` on a `kv` | `DRS-2031`, `DRS-2023` | `pivot: true` on a `table` or `ladder` |
 | `label: "@.bucket"` on an `hbar` | bars without labels (no error) | `label: bucket`: `line`, `area` and `hbar` fields are bare names |
 | a waterfall whose total rows have no flag | the opening amount is drawn as a move from zero | mark the level rows `total: true` |
-| a histogram marker `value: $.var99` when VaR is stored positive | the line falls in the right tail | `value: "-$.var99"` |
+| a histogram marker `value: $.var99` when risk measure is stored positive | the line falls in the right tail | `value: "-$.var99"` |
 | a title such as `MTM by book and currency` with a key | the key bar reads *F3 MTM by* | put the subject first: `MTM grid (by book and currency)` |
 
 Every code is listed with its message in the [reference](#problem-codes); the workbench's Problems tab shows them as you type.
@@ -4066,7 +4066,7 @@ placeholder), `landing.html` (the statistic and the tooltip that lists the kinds
 | browser: palette, add, seeding, inspector, rendering | `drishti-console/tests/test_workbench_metric_browser.py` | the kind can be added from the palette and edited in the inspector, and the tile draws |
 | docs: anchors, images, YAML | `drishti-console/tests/test_panel_kinds.py`, `test_guide_images.py` | the catalogue |
 
-Use a pack that exists in this repository in a server test (`drishti.packs.enabled=trading,counterparty-risk`, and
+Use a pack that exists in this repository in a server test (`drishti.packs.enabled=trading,counterparties-pack`, and
 `drishti.sources.plugins.demo.settings.ticking=false` so the data does not move under you): there is no `finance` pack.
 Always write the Sutra with `rachana: 1.2` first (`DRS-2009` otherwise) and a lower-case kebab name.
 
@@ -4131,7 +4131,7 @@ been replaced by this guide). Each line is a trap and where it shows.
 | `PanelChooser` and `AutoDesigner` untouched | the field-drop menu never offers the kind; the draft never contains it | `AutoDesignerTest` once you assert it |
 | the macro without a name or `data-path` | a screen reader hears fragments; notes and history miss the cell | `test_metric.py` |
 | CSV in three places, one found | no ↓ in the heading, or the download is empty, or a metric is exported as a gauge | `test_metric.py`; order of the `panel_rows` branches |
-| a server test with `drishti.packs.enabled=finance` | context fails to start: there is no `finance` pack | use `trading,counterparty-risk` |
+| a server test with `drishti.packs.enabled=finance` | context fails to start: there is no `finance` pack | use `trading,counterparties-pack` |
 | a masked or no-access test with the 2-argument `preview` | no redactor, nothing to mask | use `preview(sutra, doc, redact, mayOpen)` |
 | the showcase gains a panel | five unrelated tests fail with "21 != 22" | [14.1](#141-examples), [14.3](#143-the-counts) |
 | a new scalar choice in `PanelChooser` | `suggestReturnsTheExpectedFirstChoicePerRole` fails (`gauge` became `metric`) | decide on purpose, update with a comment |
@@ -4208,7 +4208,7 @@ browser can show "v1".
 | `event-timeline` | timeline | dated events with a label, a detail line and a status |
 | `key-figure` | metric | one headline number with its label and a caption |
 | `linked-entities` | links | what the record refers to and what refers to it |
-| `risk-links` | kv | a trade's P&L vector, VaR and exposure as links, or why each does not apply (every deal Sutra) |
+| `risk-links` | kv | a trade's P&L vector, risk measure and exposure as links, or why each does not apply (every deal Sutra) |
 | `data-provenance` | provenance | how the view was built: source, freshness, layout, masks |
 | `explainer-note` | markdown | a short note telling the reader how to read the figures |
 | `measure-table` | table | a name column and two measures, the first totalled |
@@ -4247,7 +4247,7 @@ the fragments come from the Drishti UI kit, which loads whatever packs are enabl
 **Migration progress (the generators emit fragments; open question 4).** The pack generators now write the Sutra Next form
 themselves: each panel a kit fragment draws exactly becomes its use (`series-line`, `ranked-bars`, which gained an optional
 `tone`, `field-list`, `curve-table` or `curve-overview`, `data-provenance`, `linked-entities`, `source-footer`), the rest stays
-written in place, and every Sutra gets a generated `doc:` (`tools/packgen/banking/kit_sutras.py`; PACK_DEVELOPER_GUIDE, Generated
+written in place, and every Sutra gets a generated `doc:` (`tools/packgen/<domain>/kit_sutras.py`; PACK_DEVELOPER_GUIDE, Generated
 Sutras are fragment Sutras). ir-curve is generated again (its docstring kept by hand in `DOCS`, `HAND_WRITTEN` is empty). Each
 pack is proved by `PackSutraNextEquivalence` (one subclass per pack): every migrated screen drawn on the pack's committed samples
 with the old layout (test data, version 2) and the new, for a full and a masked reader, identical but for the layout's version.
@@ -4256,8 +4256,8 @@ with the old layout (test data, version 2) and the new, for a full and a masked 
 |---|---|---|---|---|
 | market-data | 20 of 20 | generated (`make_sutras.py`) | 655 → 520 (19) + ir-curve | `MarketDataSutraNextEquivalenceTest`, `SutraNextEquivalenceTest` |
 | world-economy | 13 of 13 (7 economics by hand, 6 politics generated) | `packbuild.py` (`fragments=True`) | 238 → 144 (politics) | `WorldEconomySutraNextEquivalenceTest`, `EconomicsSutraNextEquivalenceTest` |
-| counterparty-risk | 10 of 10 | generated | 328 → 295 | `CounterpartyRiskSutraNextEquivalenceTest` |
-| market-risk | 6 of 6 | generated | 194 → 157 | `MarketRiskSutraNextEquivalenceTest` |
+| counterparties-pack | 10 of 10 | generated | 328 → 295 | `CounterpartyRiskSutraNextEquivalenceTest` |
+| markets-pack | 6 of 6 | generated | 194 → 157 | `MarketRiskSutraNextEquivalenceTest` |
 | core | 10 of 10 (docs and footer; tables and lists stay in place) | generated | 330 → 330 | `CoreSutraNextEquivalenceTest` |
 | news-and-markets | 4 of 4 (news-topic, listed-company; quote and news on the kit and the pack's own fragments) | by hand | 232 → 163 | `NewsAndMarketsSutraNextEquivalenceTest` (quote and news on a synthetic set) |
 | trading | 134 of 134 (130 deal screens, 4 derived pages) | generated (`trades/sutras.py`): the blocks are pack fragments `trading/<name>@1` with docs, the footer the kit's; the derived pages `trading/payments-metrics@1`, `trading/trade-table@1` (its columns a parameter) and the kit's `data-provenance` | 4,055 → 4,078 (the deal footer is two uses) | `TradingSutraNextEquivalenceTest` (the derived pages on a synthetic page each) |
@@ -4408,7 +4408,7 @@ panels:
     source: { kind: ir-curve, id: "'CRV-USD-OIS'" }                       # market-data pack
   - use: ranked-bars@1
     with: { id: desk-dv01, title: DV01 by book, rows: $src.BY_BOOK, label: BOOK, value: DV01 }
-    source: { kind: desk-risk, id: "$.DESK", as-of: ctl.asof }            # market-risk pack
+    source: { kind: desk-risk, id: "$.DESK", as-of: ctl.asof }            # markets-pack pack
 ```
 
 - `source:` takes `kind`, `id` (an expression), optional `as-of` (history queries, DATA_ARCHITECTURE.md) and `pack` (only when two
@@ -4575,10 +4575,10 @@ panels:
   keys move between them). Below 700 px a pane opens as a full-width sheet with a Back button. Theme tokens only, so every theme
   draws them.
 
-**The worked screen: the book desk** (`modules/trading-systems/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`, opened as
+**The worked screen: the book desk** (`modules/<domain>/packs/trading/sutras/pages/book-desk.v1.sutra.yaml`, opened as
 `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`): the book's trades (`row-picker@1`, `open` with the trade id and the
 counterparty); a click opens the trade's cash flows under the row (`cashflow-ladder@1` over the `trade` kind, trading pack) and fills
-the right column: the counterparty (core pack, by id) and its credit limit with utilisation by tenor (`ranked-bars@1`, counterparty-risk
+the right column: the counterparty (core pack, by id) and its credit limit with utilisation by tenor (`ranked-bars@1`, counterparties-pack
 pack, by `where`). For a reader with `COUNTERPARTY` masked the payload's counterparty is `•••`, and the counterparty, limit and
 utilisation panels, which follow it, show nothing but *Hidden for you* (section 15).
 `SutraNextEventsTest` (server) and `test_sutra_wire_browser.py` (console) exercise it.
@@ -4596,7 +4596,7 @@ panels:
     refresh: 10                                      # a use: every panel it brings
   - id: limits
     kind: kv
-    source: { pack: counterparty-risk, kind: credit-limit, id: "@trades.open.ref" }
+    source: { pack: counterparties-pack, kind: credit-limit, id: "@trades.open.ref" }
     refresh: { every: 30, user-can-pause: false }    # the reader may slow it down, not pause it
 ```
 
@@ -4657,14 +4657,14 @@ panels:
           type: lookup
           required: true
           step: who
-          options: { source: { pack: counterparty-risk, kind: credit-limit, where: "nonblank(@.COUNTERPARTY)" },
+          options: { source: { pack: counterparties-pack, kind: credit-limit, where: "nonblank(@.COUNTERPARTY)" },
                      value: COUNTERPARTY, label: COUNTERPARTY_NAME, carry: [LIMIT, USED] }
         - { id: notional, bind: NOTIONAL, type: number, min: 0, required: true, step: what }
         - { id: trade_status, bind: TRADE_STATUS, type: enum, options: [PENDING, VALIDATED], editable-by: [middle-office] }
       rules:
         - { rule: "notional <= 30000000", severity: warn, fields: [notional], message: "Above the desk limit of 30,000,000: a second approver is needed." }
       hints:
-        - { label: "PFE limit after this trade", value: "counterparty.USED + notional", of: "counterparty.LIMIT", step: what }
+        - { label: "exposure profile limit after this trade", value: "counterparty.USED + notional", of: "counterparty.LIMIT", step: what }
 ```
 
 - **Field types**: `text`, `number`, `money`, `date`, `datetime`, `entity`, `enum` (`options:` values or `{value, label}`), `bool`, `textarea`, `lookup` (choices read
@@ -5196,7 +5196,7 @@ The `waterfall`'s `sum` names the step that is the total; the `hbar` panel draws
 
 #### Relationships, graph, tabs and links: [relationships](examples/README.md#relationships)
 
-![A group graph, tabs per netting set and linked entities](img/designer/37-family-relationships.jpg)
+![A group graph, tabs per grouping and linked entities](img/designer/37-family-relationships.jpg)
 
 `tabs` makes one tab per element of `each`; its body, and the `panels:` it may hold (a table of each leg's cashflows, say), are panels of their own (edit them in the YAML tab: a panel inside a tab is not a canvas target). Exercise: change `tabTitle` to another expression.
 
@@ -5496,7 +5496,7 @@ It is switched on by an administrator: `ui.designer: true` in the console's `app
    - **a linked record**, found from the row's own fields the way the packs link entities (their `graph.fields`: `COUNTERPARTY` is a
      counterparty, `PORTFOLIO` a book, `TRADE_ID` a trade), across packs, each in plain words with the pack that serves it. On a
      book's trades: *the trade itself (trading)*, *its events* and *its legs* (lists inside the trade), *its counterparty (core)*,
-     *its counterparty's netting sets*, *its counterparty's credit limits* (records of another pack that point at the counterparty),
+     *its counterparty's groupings*, *its counterparty's credit limits* (records of another pack that point at the counterparty),
      *its portfolio's trades*;
    - **an existing panel on this page** (*the panel "Notional by product type" (moved here)*): the panel leaves the page and opens
      under the table on a click. Another sentence for the table, or **Stop**, puts it back where it was.
@@ -5563,7 +5563,7 @@ A key figure added and set (*Which number? NOTIONAL*, *Label* Notional) is writt
 the design keeps it your page. The server draws it with `?design=<id>` (only for you, only for its kind). Pages kept by name before
 this (2.7 previews) become flags the first time you open Drishti.
 
-![When I click a trade, show its counterparty's credit limits (counterparty-risk pack)](img/designer/customize-linked.jpg)
+![When I click a trade, show its counterparty's credit limits (counterparties-pack pack)](img/designer/customize-linked.jpg)
 
 A linked record writes a child with a `source:` that reads the clicked row (the row's field is added to what the click sends):
 
@@ -5578,7 +5578,7 @@ A linked record writes a child with a `source:` that reads the clicked row (the 
     children:
       - place: detail-right
         waits: Pick a row of Trades to see it here
-        source: { pack: counterparty-risk, kind: credit-limit, where: "@.COUNTERPARTY == @parent.open.COUNTERPARTY", limit: 20 }
+        source: { pack: counterparties-pack, kind: credit-limit, where: "@.COUNTERPARTY == @parent.open.COUNTERPARTY", limit: 20 }
         panels:
           - id: trades-credit-limit
             kind: table
@@ -5736,7 +5736,7 @@ panels:
     title: Counterparty limits
     area: right
     waits: Pick a trade to see its counterparty's limits
-    source: { pack: counterparty-risk, kind: credit-limit, where: "@.COUNTERPARTY == @trades.open.ref", limit: 1 }
+    source: { pack: counterparties-pack, kind: credit-limit, where: "@.COUNTERPARTY == @trades.open.ref", limit: 1 }
     columns: [ ... ]
   - { use: data-provenance@1 }
 ```
@@ -6289,7 +6289,7 @@ How this view was built
 Two things to notice:
 
 - **Linked entities** goes right after the first panel of the right column. Any identifier in the document that
-  matches a known pattern (for example `CP-…` with the banking packs) appears there as a link.
+  matches a known pattern (for example `CP-…` with the domain packs) appears there as a link.
 - **How this view was built** always closes the main column. For this view it says **Layout: inference only**.
 
 #### 4.4 What would change the result
@@ -6521,7 +6521,7 @@ A vanilla swap has 39 top-level fields, five arrays and ten nested objects, so i
 curl -s "http://localhost:18480/api/v1/studio/inferred/trade/MX-20000001?name=swap-draft"
 ```
 
-What happens to each part of the document (with the banking packs enabled, which add no roles for trade fields):
+What happens to each part of the document (with the domain packs enabled, which add no roles for trade fields):
 
 | Path | Candidates (score) | Kept? | Why |
 |---|---|---|---|
@@ -6749,12 +6749,12 @@ The same file sets:
 
 | Pack | Adds |
 |---|---|
-| `finance` (example, `examples/packs`) | roles for `mtm`, `pv`, `dv01` (signed money), `notional`, `exposure`, `pfe` (money), rates, prices, pips, discount factors; contract-month tenors; `tradeId` as an identifier; finance acronyms |
+| `finance` (example, `examples/packs`) | roles for `mtm`, `pv`, `dv01` (signed money), `notional`, `exposure`, `exposure-profile` (money), rates, prices, pips, discount factors; contract-month tenors; `tradeId` as an identifier; finance acronyms |
 | `logistics` (example) | roles for delays (hours), weights, temperatures, speed in knots, TEU capacity, ETAs; `shipmentId`, `containerId`, `vesselId`, `portId` as identifiers |
-| `core` (and every banking pack through it) | acronyms (`MTM`, `DV01`, `CVA`, `ISDA`, `LEI`, …) and explicit labels (`mtm` → **MTM (USD)**); no roles |
+| `core` (and every domain pack through it) | acronyms (`MTM`, `DV01`, `valuation-adjustment`, `master-agreement`, `LEI`, …) and explicit labels (`mtm` → **MTM (USD)**); no roles |
 
-So with the banking packs but not `finance`, a field named `mtm` is a plain *number* to inference. That is
-fine in practice, because every banking kind ships with a Sutra; it matters only for new kinds.
+So with the domain packs but not `finance`, a field named `mtm` is a plain *number* to inference. That is
+fine in practice, because every domain kind ships with a Sutra; it matters only for new kinds.
 
 #### Adding hints for your pack
 
@@ -7609,14 +7609,14 @@ The drawer is shared with Discussion ([ARCHITECTURE.md §31](../architecture/ARC
 always open (or switch to) *About*; `Alt+N` opens *Discussion*. `F1` again is the guide only when *About* is the tab showing.
 
 ```
-┌ VAR VAR-COMM · Market risk · VaR / expected shortfall ────────────┬ About this page ─────────────── ✕ ┐
-│ VaR 99% 1D 10.96M  ES 97.5% 12.38M  Stressed VaR 20.82M  Limit …  │ ▾ What you are looking at          │
-│ ┌ Hypothetical P&L, last 60 days ──── F2 ? ┐ ┌ VaR contribution ? ┐ │  VAR-COMM is a 1-day 99% historical│
-│ │  (line chart)                             │ │ (bars)             │ │  VaR for Commodities: 10.96M USD, │
+┌ VAR VAR-COMM · Market risk · risk measure / tail measure ────────────┬ About this page ─────────────── ✕ ┐
+│ risk measure 99% 1D 10.96M  ES 97.5% 12.38M  Stressed risk measure 20.82M  Limit …  │ ▾ What you are looking at          │
+│ ┌ Hypothetical P&L, last 60 days ──── F2 ? ┐ ┌ risk measure contribution ? ┐ │  VAR-COMM is a 1-day 99% historical│
+│ │  (line chart)                             │ │ (bars)             │ │  risk measure for Commodities: 10.96M USD, │
 │ └───────────────────────────────────────────┘ └────────────────────┘ │  58% of its 18.94M limit, with 1  │
 │ ┌ Scenario P&L distribution ── DIST F3 ? ┐                           │  exception in 250 days.           │
 │ │  (histogram)                             │                         │ ▾ What each number means  (5)     │
-│ └──────────────────────────────────────────┘                         │  VaR 99% 1D  the loss not exceeded│
+│ └──────────────────────────────────────────┘                         │  risk measure 99% 1D  the loss not exceeded│
 │                                                                      │   on 99 of 100 days … USD, loss>0 │
 │                                                                      │  ES 97.5%   average loss beyond … │
 │                                                                      │ ▾ Where the data came from        │
@@ -7639,7 +7639,7 @@ Each layer is a `<details>` section; the first two open by default, the rest rem
 | 4 | **Why the page looks like this** | the chosen Sutra and version, its match trace or "inferred", inferred panels and their reasons, panels with no data or errors, masked fields, no-access panels | never (a layout always has a reason) |
 | 5 | **Where next** | the view's `keys` (links, `F8`), the pack guide section for the kind, `PANEL_KINDS.md#<kind>` per panel kind on the page, *Edit in the Build workbench* (authors) | never |
 
-Layer 4 example lines: "Layout: Sutra **var v1** (pack market-risk), chosen because the kind is `var` and it has the
+Layer 4 example lines: "Layout: Sutra **var v1** (pack markets-pack), chosen because the kind is `var` and it has the
 highest priority (10); 1 other candidate (`var-desk v2`, `where: $.scope == 'desk'` was false)." · "2 panels added by
 inference: *Exceptions* (rule table-of-objects, score 0.82)." · "*Contributions* shows no data: `$.contributions` is
 missing in this document." · "1 field hidden for your role: *Trader*." · "*Curve* is not shown: your roles do not open
@@ -7697,18 +7697,18 @@ optional and omitted when empty (`@JsonInclude(NON_EMPTY)`), which is what makes
 {
   "ref": {"kind": "var", "id": "VAR-COMM"}, "mnemonic": "VAR", "locale": "en", "generation": 14,
   "about": {
-    "pack": {"name": "market-risk", "title": "Market risk"},
+    "pack": {"name": "markets-pack", "title": "Market risk"},
     "kindTitle": "Value-at-risk result",
-    "text": "VAR-COMM is a 1-day 99% historical VaR for Commodities: 10.96M USD, 58% of its 18.94M limit, with 1 exception in 250 days.",
-    "sutraDescription": "Historical VaR and ES for a desk or portfolio, with backtesting.",
+    "text": "VAR-COMM is a 1-day 99% historical risk measure for Commodities: 10.96M USD, 58% of its 18.94M limit, with 1 exception in 250 days.",
+    "sutraDescription": "Historical risk measure and ES for a desk or portfolio, with backtesting.",
     "panels": [{"id": "scenarios", "title": "Scenario P&L distribution, 500 days (USD)",
-                "description": "Each bar counts the days whose revalued P&L fell in that range; the markers are VaR and ES."}]
+                "description": "Each bar counts the days whose revalued P&L fell in that range; the markers are risk measure and ES."}]
   },
   "glossary": [
-    {"key": "var99", "label": "VaR 99% 1D", "shownIn": ["strip", "scenarios"],
-     "term": "Value at risk, 99%, 1 day", "means": "The loss that the portfolio is expected not to exceed on 99 of 100 days.",
+    {"key": "var99", "label": "risk measure 99% 1D", "shownIn": ["strip", "scenarios"],
+     "term": "risk measure, 99%, 1 day", "means": "The loss that the portfolio is expected not to exceed on 99 of 100 days.",
      "unit": "USD", "sign": "A loss, written as a positive number.", "formula": null,
-     "origin": "market-risk:vocabulary.var99", "masked": false},
+     "origin": "markets-pack:vocabulary.var99", "masked": false},
     {"key": "trader", "label": "Trader", "shownIn": ["terms"], "term": "Trader", "means": "The person who booked the trade.",
      "masked": true}
   ],
@@ -7720,11 +7720,11 @@ optional and omitted when empty (`@JsonInclude(NON_EMPTY)`), which is what makes
   },
   "layout": {
     "label": "Sutra var v1 + inference", "fingerprint": "a91f…",
-    "sutra": {"name": "var", "version": 1, "pack": "market-risk", "priority": 10, "where": null},
+    "sutra": {"name": "var", "version": 1, "pack": "markets-pack", "priority": 10, "where": null},
     "inferred": false,
     "candidates": [{"name": "var-desk", "version": 2, "priority": 20, "where": "$.scope == 'desk'", "result": "false"}],
     "inferredPanels": [{"id": "exceptions", "title": "Exceptions", "reason": "table-of-objects, score 0.82"}],
-    "noData": [{"id": "contrib", "title": "VaR contribution by book", "why": "missing", "path": "$.contributions"}],
+    "noData": [{"id": "contrib", "title": "risk measure contribution by book", "why": "missing", "path": "$.contributions"}],
     "errors": [],
     "masked": [{"key": "trader", "label": "Trader", "panels": ["terms"]}],
     "noAccess": [{"id": "curve", "title": "Curve", "kind": "curve"}]
@@ -7732,10 +7732,10 @@ optional and omitted when empty (`@JsonInclude(NON_EMPTY)`), which is what makes
   "next": {
     "keys": [{"key": "F7", "label": "Desk", "link": {"kind": "desk", "id": "COMM", "mnemonic": "DESK"}},
              {"key": "F8", "label": "Impact", "action": "impact"}],
-    "guide": {"slug": "market-risk", "anchor": "var", "title": "Market risk pack › VaR"},
+    "guide": {"slug": "markets-pack", "anchor": "var", "title": "Market risk pack › risk measure"},
     "panelKinds": ["line", "hbar", "histogram", "provenance", "links"],
     "edit": {"href": "/build/new?sutra=var@1"},
-    "calc": [{"title": "VaR and ES from scenarios", "snippet": "var_es"}]
+    "calc": [{"title": "risk measure and ES from scenarios", "snippet": "var_es"}]
   },
   "ask": {"enabled": false},
   "timings": {"view": 3.9, "explain": 0.8}
@@ -7826,45 +7826,45 @@ about: config/about.yaml
 `PackLoader.properties()` adds it to an indexed list `drishti.about.pack-files` in **specific-first** order (as
 `semantics` at `PackLoader.java:249`), so a child pack's entry wins over its parents'.
 
-#### `modules/banking/packs/market-risk/config/about.yaml`
+#### `modules/<domain>/packs/markets-pack/config/about.yaml`
 
 ```yaml
 about: 1                                  # schema version (required)
 vocabulary:                               # shared terms: any kind in this pack or a pack that extends it
   var99:
-    term: Value at risk, 99%, 1 day
+    term: risk measure, 99%, 1 day
     means: The loss the portfolio is expected not to exceed on 99 of 100 trading days, from historical simulation.
     unit: USD
     sign: A loss, written as a positive number.
   es975:
-    term: Expected shortfall, 97.5%
-    means: The average loss on the worst 2.5% of scenario days; the FRTB capital measure.
+    term: tail measure, 97.5%
+    means: The average loss on the worst 2.5% of scenario days; the regulatory capital capital measure.
     unit: USD
     sign: A loss, written as a positive number.
-  svar: { term: Stressed VaR, means: VaR computed over the bank's chosen 12-month stress period., unit: USD }
+  stressed risk measure: { term: Stressed risk measure, means: risk measure computed over the bank's chosen 12-month stress period., unit: USD }
 kinds:
   var:
     title: Value-at-risk result
     about: >-
-      ${$.resultId} is a 1-day 99% historical VaR for ${coalesce($.deskName, $.desk, 'this portfolio')}:
+      ${$.resultId} is a 1-day 99% historical risk measure for ${coalesce($.deskName, $.desk, 'this portfolio')}:
       ${fmt($.var99, 'compact')} USD, ${fmt($.var99 / $.limit, 'pct0')} of its ${fmt($.limit, 'compact')} limit,
       with ${$.exceptions} exception(s) in 250 days.
-    guide: market-risk#value-at-risk          # help slug#anchor in the pack's guide
+    guide: markets-pack#value-at-risk          # help slug#anchor in the pack's guide
     glossary:
       var99: { use: var99 }                   # from vocabulary (also the default when the key matches)
       exceptions:
         term: Backtesting exceptions
-        means: Days in the last 250 whose actual loss was larger than the VaR of the day before.
+        means: Days in the last 250 whose actual loss was larger than the risk measure of the day before.
         unit: days
-        note: 0–4 is the Basel green zone; 5–9 amber; 10 or more red.
-      limit: { term: VaR limit, means: The desk's approved VaR limit., unit: USD }
+        note: 0–4 is the regulatory green zone; 5–9 amber; 10 or more red.
+      limit: { term: risk measure limit, means: The desk's approved risk measure limit., unit: USD }
       scenarioPnl: { term: Scenario P&L, means: The portfolio revalued under each of 500 historical days., unit: USD, sign: Positive is a gain. }
       contributions.var:
-        term: Contribution to VaR
-        means: Euler allocation of the total VaR to each book; contributions add up to the total.
-        formula: "var_book = w_book · ∂VaR/∂w_book"
+        term: Contribution to risk measure
+        means: Euler allocation of the total risk measure to each book; contributions add up to the total.
+        formula: "var_book = w_book · ∂risk-measure/∂w_book"
     panels:
-      scenarios: { about: "The markers are -VaR (${fmt($.var99, 'compact')}) and -ES; days left of them are tail losses." }
+      scenarios: { about: "The markers are -risk-measure (${fmt($.var99, 'compact')}) and -ES; days left of them are tail losses." }
 ```
 
 #### Keys and rules
@@ -7886,8 +7886,8 @@ kinds:
 Unknown keys are errors (`DRS-2040`), as in Sutras (`DRS-2011`): strict parsing catches typos.
 
 **Resolution of a field's entry**, first hit wins: the kind's `glossary` in the most specific pack → a `vocabulary` entry
-with the field's last name, most specific pack first (so `trading` can define `mtm` once for `market-risk`,
-`counterparty-risk` and `finance`) → for a derived kind, the generated entry from `DerivedKind.Field` ("Sum of `mtm` over
+with the field's last name, most specific pack first (so `trading` can define `mtm` once for `markets-pack`,
+`counterparties-pack` and `finance`) → for a derived kind, the generated entry from `DerivedKind.Field` ("Sum of `mtm` over
 the trades of the desk") → nothing (the field shows no underline).
 
 **Inheritance.** Through `extends` only, using the pack lineage already computed by `PackLineage` (child first, then
@@ -7919,7 +7919,7 @@ step 5. Recommendation: yes; no translation work until a customer asks.
 
 **Generated packs.** The shipped packs are generated (`tools/packgen/*/make*.py`, "edit the generator, not this
 file"). `about.yaml` is written by the same generators from a hand-maintained source in each generator folder
-(`tools/packgen/banking/about/*.yaml`), copied through `packbuild.py`, so
+(`tools/packgen/<domain>/about/*.yaml`), copied through `packbuild.py`, so
 `--check` in the drill keeps them in step.
 
 ### Masking and security
@@ -8104,7 +8104,7 @@ GET /api/v1/views/trade/MX-20000001/explain
                         "where":"$.productType == 'IRS_FIXFLOAT'", "description":"…"},
               "candidates": [ {"name":"abs","priority":10,"where":"$.productType == 'ABS'","result":"false"}, … ] },
   "next":   { "keys": [ {"key":"F2","label":"Terms","action":"panel","panel":"terms"}, …,
-                        {"key":"F7","label":"Netting set","action":"link","link":{"kind":"netting-set","id":"NS-MERIDIAN-RE-NY"}}, … ],
+                        {"key":"F7","label":"grouping","action":"link","link":{"kind":"grouping","id":"NS-MERIDIAN-RE-NY"}}, … ],
               "panelKinds": ["kv","tabs","ladder","waterfall","timeline","provenance","line","hbar","links"] },
   "timings": {"view": 30.19, "explain": 1.5} }
 ```
@@ -8117,12 +8117,12 @@ block because nothing on it is empty, hidden or denied. (`layout.inferred` is tr
 completes the Sutra, as `layout` in 3.6 says: "Sutra irs-fixfloat v1 + inference".)
 
 **The pack's words (steps 8 and 9), and `extends`.** The `about` and `glossary` blocks above are the `trading` pack's: writing
-them is one file in the lowest pack that owns the kind, and it reaches `market-risk` and `counterparty-risk` through
-`extends`. This is the real file, shortened (it is generated, from `tools/packgen/banking/about/trading.yaml`; the
+them is one file in the lowest pack that owns the kind, and it reaches `markets-pack` and `counterparties-pack` through
+`extends`. This is the real file, shortened (it is generated, from `tools/packgen/<domain>/about/trading.yaml`; the
 vocabulary has about 190 terms, one per product field, and the `trade` entry the page-specific ones):
 
 ```yaml
-# modules/trading-systems/packs/trading/config/about.yaml
+# modules/<domain>/packs/trading/config/about.yaml
 about: 1
 vocabulary:                        # a word defined once, reused by every kind and every pack that extends trading
   fixedRate:
@@ -8165,10 +8165,10 @@ broken entry is left out and listed with the Sutra problems (`GET /api/v1/sutras
 never fails the view. **Redaction comes first.** The template is rendered over the document your redactor produced, so
 for a viewer whose role may not see `mtm` (if it were named in `drishti.security.redact`) the sentence above would read
 "…It is marked at ••• USD…", and the glossary never sees a value at all. That is the one rule of the whole feature: *the explanation is derived from your view, never from
-the stored document.* The text that ships today is the VaR page (`modules/banking/packs/market-risk/config/about.yaml`, kind `var`):
+the stored document.* The text that ships today is the risk measure page (`modules/<domain>/packs/markets-pack/config/about.yaml`, kind `var`):
 
 ```
-VAR-EQD is a 1-day 99% historical VaR for DESK-EQD: 14.7m USD, 70% of its 20.9m limit, with 0 exception(s) in 250 days.
+VAR-EQD is a 1-day 99% historical risk measure for DESK-EQD: 14.7m USD, 70% of its 20.9m limit, with 0 exception(s) in 250 days.
 ```
 
 and, with `limit` masked for the asker, "…14.7m USD, ••• of its ••• limit…". (`limit` is masked only in the screenshot

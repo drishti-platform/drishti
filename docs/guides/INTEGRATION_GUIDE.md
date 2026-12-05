@@ -23,7 +23,7 @@ parts, one for each way in, and each part stands on its own.
 | You want | Use | Part |
 |---|---|---|
 | a live view, panel, grid or chart in **your own web page** (no iframe) | Drishti Elements, Drishti Render | [1. Embed Drishti in your pages](#1-embed-drishti-in-your-pages) |
-| Drishti's tables, BI models and VaR vectors in **a notebook, a JDBC or ODBC tool, Excel or a service**, as the person they belong to | Arrow Flight and Flight SQL | [2. Data out](#2-data-out-drishtis-data-to-any-client-with-arrow-flight) |
+| Drishti's tables, BI models and risk measure vectors in **a notebook, a JDBC or ODBC tool, Excel or a service**, as the person they belong to | Arrow Flight and Flight SQL | [2. Data out](#2-data-out-drishtis-data-to-any-client-with-arrow-flight) |
 | to **call the server** from a script, check a deployment or see what the console does | the REST API | [3. The API](#3-the-api-calling-the-server-from-scripts-notebooks-and-excel) |
 
 Every endpoint with a `curl` command and an abbreviated real answer is in [API_REFERENCE.md](API_REFERENCE.md); the hands-on walks are
@@ -792,7 +792,7 @@ back.
 **One panel in a card.** `<drishti-panel kind="trade" entity="MX-20000001" panel="legs">`: the header is off unless you ask for
 `header="strip"`.
 
-**A view built with control values.** `<drishti-view kind="netting-set" entity="NS-NORTH-01" controls="legs=2">`: the element draws the
+**A view built with control values.** `<drishti-view kind="grouping" entity="NS-NORTH-01" controls="legs=2">`: the element draws the
 Sutra's controls inside itself; a reader's change asks the console for only the panels that read it, fires `drishti:controls` and
 updates the `controls` property, and never touches your page's address.
 
@@ -904,13 +904,13 @@ Events with a colon are bound with `addEventListener` in all three (Vue and Angu
 **Arrow Flight** is a protocol for moving columnar data (Apache Arrow record batches) between programs over gRPC. Drishti answers it on
 its own port so that any Arrow Flight client (a Python notebook, a Java service, a JDBC tool, or a program in any language with a
 Flight library) reads Drishti's data, as the person it
-belongs to, without a JSON step and without copying the lake: the kinds of every pack, BI model queries, pivot views, VaR's scenario P&L
+belongs to, without a JSON step and without copying the lake: the kinds of every pack, BI model queries, pivot views, risk measure's scenario P&L
 vectors and the in-memory lake, each with the same entitlements, masks, busy protection and audit as the screens.
 
 The exact form of every request, its schema and its errors are in the [reference](#2-data-out-drishtis-data-to-any-client-with-arrow-flight); a hands-on walk from a token to a
 pandas DataFrame is [tutorial 17](../tutorials/17-data-out-with-arrow-flight.md); the clients have their own sections
 in the reference ([Python](#21471-python), [Java](#21472-java), [JDBC](#21473-jdbc-dbeaver-datagrip-any-jdbc-program), [ODBC](#21474-odbc-excel-power-bi-tableau)).
-Working examples to start from, every one read only (Python notebooks from a token to VaR scenario P&L, a live stream, DuckDB and the
+Working examples to start from, every one read only (Python notebooks from a token to risk measure scenario P&L, a live stream, DuckDB and the
 in-memory lake; Java; Excel through Python) are in [examples/clients](../../examples/clients/README.md). Later: C#/.NET, R and Go client sections (the service already answers any Flight client). How the service is built and why: [DATA_ARCHITECTURE.md section 11](../architecture/DATA_ARCHITECTURE.md#11-arrow-flight-drishtis-data-to-any-client).
 
 ### 2.1 When to use Flight
@@ -920,7 +920,7 @@ in-memory lake; Java; Excel through Python) are in [examples/clients](../../exam
 | a figure, a document, a search, from a script, a few rows at a time | the REST API ([API_REFERENCE.md](API_REFERENCE.md)) with the same token |
 | a table in a browser page (Drishti's own screens, an embedded view) | Arrow over HTTP: the page asks with `Accept: application/vnd.apache.arrow.stream` ([DATA_GUIDE.md](DATA_GUIDE.md)) |
 | a whole table, a model's answer, a scope's P&L vectors into pandas, polars, Spark, a Java or .NET service, a JDBC tool | **Flight** |
-| live updates in a program (each intraday VaR batch, each append to an in-memory table) | **Flight**, a stream ([section 2.7](#27-live-streams-and-resuming)) |
+| live updates in a program (each intraday risk measure batch, each append to an in-memory table) | **Flight**, a stream ([section 2.7](#27-live-streams-and-resuming)) |
 | the lake's files themselves (you already hold lake access) | the lake directly; Flight is the governed way for everyone else |
 
 Flight is **read only**: nothing a client sends changes Drishti's data.
@@ -957,7 +957,7 @@ service running. Without a readable certificate and key the port stays closed an
 Flight takes **API tokens only** (never a browser session). A token reads as its owner, never more.
 
 1. Open **My account → API tokens** and make a token with the scope **`data:read`** (every domain you may read) or
-   `data:read:<domain>` (one domain: a pack such as `trading`, `bi` for BI models, `var` for VaR's vectors, a lake's name). Like every
+   `data:read:<domain>` (one domain: a pack such as `trading`, `bi` for BI models, `var` for risk measure's vectors, a lake's name). Like every
    scope beyond `read`, it must expire within 90 days.
 2. Copy the token (`drk_…`); it is shown once.
 3. Give it to the client: in Python `Flight(url, token=…)`; every other client sends it at the handshake as
@@ -983,13 +983,13 @@ measure call). Full detail per form: [part 2](#2-data-out-drishtis-data-to-any-c
 | `kind` | `{"kind": "trade", "paths": ["TRADE_ID", "PRODUCT_TYPE"], "where": ["PRODUCT_TYPE = IRS"], "date": "2026-09-30"}` | Export data's reader (as a download) | the kind's rows on the day, the chosen paths |
 | `model` | `{"model": "trades-basic", "query": {"select": {"fields": [...], "measures": [...]}, "where": [...], "sort": [...], "limit": 50}}` | MQ, BI's model queries | the query's answer |
 | `pivot` | the view, as `POST /api/v1/pivot/query` takes it | the pivot engine | one per cell and measure |
-| `measure` | `measure('var.scenarios', 'DESK:RATES', date: 2026-09-30)` or `{"measure": "var.parts", "scope": "DESK:RATES", "by": "position"}` | the VaR engine, computed when asked | one per scenario; one per part with its vector |
+| `measure` | `measure('var.scenarios', 'DESK:RATES', date: 2026-09-30)` or `{"measure": "var.parts", "scope": "DESK:RATES", "by": "position"}` | the risk measure engine, computed when asked | one per scenario; one per part with its vector |
 | `lake` | `{"lake": "feeds", "kind": "news.headlines", "cursor": "SEQ"}` | the lake configuration ([DATA_LAKE_GUIDE.md section 2](DATA_LAKE_GUIDE.md#2-the-lake-file-every-key)), then the kind's reader | the table's rows; appends live |
 
-**VaR's numbers are the engine's.** A scope's vector is float64, as the engine sums; a position's or trade's row is float32, as the hot
-file keeps it ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md), section 26), and the schema's metadata says which (`drishti.pnl.precision`). The vectors are
-computed when asked and never stored ([VAR_GUIDE.md](../../modules/banking/guides/VAR_GUIDE.md), section 2). A client that sums the position rows gets the scope's
-vector within the parity rule; it is never a substitute for the scope's own VaR, which is a quantile, not a sum.
+**risk measure's numbers are the engine's.** A scope's vector is float64, as the engine sums; a position's or trade's row is float32, as the hot
+file keeps it (VAR_GUIDE.md, section 26), and the schema's metadata says which (`drishti.pnl.precision`). The vectors are
+computed when asked and never stored (VAR_GUIDE.md, section 2). A client that sums the position rows gets the scope's
+vector within the parity rule; it is never a substitute for the scope's own risk measure, which is a quantile, not a sum.
 
 Python, the shortest way:
 
@@ -1032,7 +1032,7 @@ pnl = f.measure("var.scenarios", "DESK:RATES").to_pandas()
  │            kind ─▶ Export data reader      (entitlements, masks)          │
  │            model ─▶ MQ                    (row rules, masks)            │
  │            pivot ─▶ the pivot engine      (viewer, edition)             │
- │            measure ─▶ the VaR engine      (the person's view)           │
+ │            measure ─▶ the risk measure engine      (the person's view)           │
  │            lake ─▶ lake configuration ─▶ the kind's reader              │
  │          ─▶ Arrow record batches (official Arrow Java), limits counted  │
  │  audit: who, for whom, what, rows, bytes, node · Admin → Data out       │
@@ -1062,7 +1062,7 @@ that answers with a refusal is not retried elsewhere. Every node answers Flight 
 
 ### 2.7 Live streams and resuming
 
-A request with `"stream": true` keeps sending batches as they come: VaR's scenario vector after each intraday batch is applied
+A request with `"stream": true` keeps sending batches as they come: risk measure's scenario vector after each intraday batch is applied
 (`measure('var.scenarios', …)`), or the rows appended to an in-memory table (`form: lake` with a `cursor`, a whole-number column that grows
 with each append). Each batch carries its **sequence number** as app metadata (8 bytes, little-endian): the date's intraday stamp, or the
 largest cursor value of the batch. Keep the last one; after a break, ask again with `"resume": <sequence>` (to this node or another) and
@@ -1216,7 +1216,7 @@ stream with resume, Stop); the server's `FlightServerTest` runs it inside the se
 `FlightSqlServiceTest` runs Flight SQL in process (statements, the model by comment and header, the catalog, prepared statements,
 an update refused); the console's `test_flight_client.py` runs the Python client against a stand-in service over TLS. On one node, every read form, the
 stream across an intraday batch, Stop and resume are run against a real server ([tutorial 17](../tutorials/17-data-out-with-arrow-flight.md)).
-The end to end on a three-node cluster (endpoints on every node, a node stopped mid-read, a VaR stream through an intraday batch) is
+The end to end on a three-node cluster (endpoints on every node, a node stopped mid-read, a risk measure stream through an intraday batch) is
 **not measured yet**; it is listed in [UNDER_CONSTRUCTION.md](../admin/UNDER_CONSTRUCTION.md).
 
 ### 2.14 Arrow Flight reference
@@ -1439,7 +1439,7 @@ python3 clients/python/drishti_flight.py --out pnl.parquet measure var.scenarios
 ```
 
 **Examples.** Nine notebooks, each cell explained: connect and the catalogue, a kind into pandas and polars, a BI model, a pivot view over
-trade legs, a desk's VaR scenario P&L with the VaR scenario and ES tail marked, a live stream with resume, a join in DuckDB, an
+trade legs, a desk's risk measure scenario P&L with the risk measure scenario and ES tail marked, a live stream with resume, a join in DuckDB, an
 in-memory lake table, and a direct lake read for users who already hold lake access
 ([examples/clients/python](../../examples/clients/README.md#python-notebooks-python)). Excel from Python, no add-in:
 [examples/clients/excel](../../examples/clients/README.md).
@@ -1494,7 +1494,7 @@ A part on another node needs a client for that node's location (`e.getLocations(
 **Stream.** Add `"stream": true` to the request and read the ticket with `getStream`; each batch's sequence is
 `s.getLatestMetadata().getLong(0)`. Ask again with `"resume": <sequence>` after a break.
 
-**Example.** `ReadKindAndVarPnl.java`, one file run with the source launcher (a kind, then a desk's VaR scenario P&L with the engine's VaR
+**Example.** `ReadKindAndVarPnl.java`, one file run with the source launcher (a kind, then a desk's risk measure scenario P&L with the engine's risk measure
 and ES, each part from the first node that answers): [examples/clients/java](../../examples/clients/README.md).
 
 **Errors.** A refusal is a `FlightRuntimeException`; `e.getMessage()` starts with the code (`DRS-5604: …`) and
@@ -1610,7 +1610,7 @@ B=http://localhost:18480/api/v1
 ```
 
 All examples below use `$B`. They were captured against a development server with security off and the
-banking packs installed; your ids, numbers and times will differ.
+domain packs installed; your ids, numbers and times will differ.
 
 ### 3.2 Your first five calls
 
@@ -1710,7 +1710,7 @@ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "https://drishti.bank.example:
 ```
 
 You should see the trade's quantity: on the demo lakes `242000000` (the MUREX interest-rate swap's notional; the trades carry no MTM,
-that is in the market-risk pack's trade valuations, `TVAL`).
+that is in the markets-pack pack's trade valuations, `TVAL`).
 
 Keep tokens like passwords: in an environment variable or a secrets store, never in a shared file. If one leaks,
 revoke it: it stops at once. A token also stops when its owner is disabled, and when it expires. Administrators see
@@ -2036,7 +2036,7 @@ Three catch-alls are worth knowing: a bad argument anywhere (`IllegalArgumentExc
 `400 DRS-5001` (`the request body is not valid JSON`, …); and a request with no caller attached becomes `401 DRS-5010`. Server errors (`5xx`) are also
 logged on the server with the stack trace. The full list is in the [error code table](API_REFERENCE.md#error-code-table).
 
-**When the server is busy.** New heavy work (a sign-in, opening a VaR or exposure date that is not open yet, an Export data download, a BI
+**When the server is busy.** New heavy work (a sign-in, opening a risk measure or exposure date that is not open yet, an Export data download, a BI
 run, a bulk load) may be asked to wait: `503` with `Retry-After` and a code `DRS-9501` to `DRS-9505`, `DRS-9506` (an Arrow Flight read) or `DRS-9507` (a large pivot). The body adds `busy: true`, `title`
 and `because` (the same words the console and `drishti.py` show) and `retryAfterSeconds`. A script waits that many seconds and asks
 again, a few times at most; reads of what is already open are never asked to wait. Busy protection is described in
@@ -2051,7 +2051,7 @@ custom metadata as JSON (`drishti.answer`), with `drishti.table` saying where th
 a list of lists named by `columns`; `{"shape": "records", "at": "rows", "absent": [...]}` for a list of objects, `absent` naming the keys
 some objects leave out). Text that repeats (desks, books, currencies, dates) is a dictionary column; integers are 64-bit, numbers
 doubles, flags booleans. A table Arrow is not written with here (an object or a list in a cell, a column mixing text and numbers) comes
-as JSON with `200`, as does every call without that `Accept`: read the `Content-Type`. The console's `/m/banking/api/var/...` and `/bi/api/...`
+as JSON with `200`, as does every call without that `Accept`: read the `Content-Type`. The console's `/m/domain/api/var/...` and `/bi/api/...`
 pass the header on and answer the same way. Why these two and not others, with the measurements: [DATA_GUIDE.md › Data formats: JSON Lines is the standard, section 2.6](DATA_GUIDE.md#26-arrow-to-the-browser-where-it-pays).
 
 ```bash

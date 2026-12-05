@@ -13,9 +13,9 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
-# Load counterparties, agreements, netting sets, collateral and credit limits every day
+# Load counterparties, agreements, groupings, collateral and credit limits every day
 
-The counterparty-risk inputs the bank sends: counterparty groups and counterparties, master agreements, CSAs (with their eligible collateral), netting sets, collateral balances (with their positions) and credit limits (with their buckets). The exposure and counterparty engines read them. One command converts and checks the day's CSV files kind by kind, in dependency order, and loads them into the lake: **a day that fails leaves the lake as it was** for the kind that failed, and the kinds after it are not loaded.
+The counterparties-pack inputs the bank sends: counterparty groups and counterparties, master agreements, CSAs (with their eligible collateral), groupings, collateral balances (with their positions) and credit limits (with their buckets). The exposure and counterparty engines read them. One command converts and checks the day's CSV files kind by kind, in dependency order, and loads them into the lake: **a day that fails leaves the lake as it was** for the kind that failed, and the kinds after it are not loaded.
 
 Run every command from the Drishti folder (the one that holds `tools`): `/opt/drishti` on Linux and `C:\drishti` on Windows in the examples. Nothing is installed for you and there is no virtual environment: use the Python you run Drishti with. Loading needs Java 21 and the server jar in `lib` (`drishti.py build jar`); converting needs neither. A date in an example is an example: use the business date of your file.
 
@@ -25,8 +25,8 @@ Run every command from the Drishti folder (the one that holds `tools`): `/opt/dr
 | `counterparty` | `counterparty.csv` | - | `reference/counterparty` | legal-entity, counterparty-group | `COUNTERPARTY_ID` |
 | `agreement` | `agreement.csv` | - | `legal/agreement` | counterparty | `AGREEMENT_ID` |
 | `csa` | `csa.csv` | `ELIGIBLE=csa.ELIGIBLE.csv` | `legal/csa` | agreement | `CSA_ID` |
-| `netting-set` | `netting-set.csv` | - | `credit/netting-set` | csa, counterparty, legal-entity | `NETTING_SET_ID` |
-| `collateral-balance` | `collateral-balance.csv` | `POSITIONS=collateral-balance.POSITIONS.csv` | `(see `lake status`)` | netting-set | `BALANCE_ID` |
+| `grouping` | `grouping.csv` | - | `credit/grouping` | csa, counterparty, legal-entity | `NETTING_SET_ID` |
+| `pledge-balance` | `pledge-balance.csv` | `POSITIONS=pledge-balance.POSITIONS.csv` | `(see `lake status`)` | grouping | `BALANCE_ID` |
 | `credit-limit` | `credit-limit.csv` | `BUCKETS=credit-limit.BUCKETS.csv` | `credit/credit-limit` | counterparty | `LIMIT_ID` |
 
 ## Every day
@@ -41,8 +41,8 @@ kinds:
   counterparty:       {csv: "counterparty.csv"}
   agreement:          {csv: "agreement.csv"}
   csa:                {csv: "csa.csv", child: {ELIGIBLE: "csa.ELIGIBLE.csv"}}
-  netting-set:        {csv: "netting-set.csv"}
-  collateral-balance: {csv: "collateral-balance.csv", child: {POSITIONS: "collateral-balance.POSITIONS.csv"}}
+  grouping:        {csv: "grouping.csv"}
+  pledge-balance: {csv: "pledge-balance.csv", child: {POSITIONS: "pledge-balance.POSITIONS.csv"}}
   credit-limit:       {csv: "credit-limit.csv", child: {BUCKETS: "credit-limit.BUCKETS.csv"}}
 required: [counterparty]
 ```
@@ -60,7 +60,7 @@ Windows   cd C:\drishti
 
 `--dry-run` converts and checks and writes nothing. In place of `--load` use `--inbox` to hand the files to the running server (they are copied to `data/dataload/inbox`, files first and markers last, in dependency order, and the node that owns the data load loads them). **The business date is the `--date` you type**, never a date in a file name; a file with no rows for it, or rows with another date, is refused with the count. `--keep-going` delivers the kinds that do not depend on a refused one.
 **One kind only:** `python3.13 tools/loaders/mrloader/csv_load.py --kind credit-limit --csv FILE --child BUCKETS=credit-limit.BUCKETS.csv --date 2026-11-27 --load --lake demo` (`--template` prints a kind's header and an example row; `--kinds` lists every kind; `--limit N` is a trial).
-**The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `risklake` ships with the entries of the kinds this page loads (the worked example in [DATA_LAKE_GUIDE.md section 2.1](../DATA_LAKE_GUIDE.md#21-a-worked-example-configlakesrisklakeyaml) shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
+**The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `examplelake` ships with the entries of the kinds this page loads (the worked example in DATA_LAKE_GUIDE.md section 2.1 shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
 
 **What you see** (real runs of this page's author on the shipped synthetic samples, date 2026-11-20, into a scratch data folder). The dry run:
 
@@ -71,8 +71,8 @@ counterparty-group     DONE             4        4        0      0       0
 counterparty           DONE             8        8        0      0       0
 agreement              DONE             8        8        0      0       0
 csa                    DONE             6        6        0      0       0
-netting-set            DONE             8        8        0      0       0
-collateral-balance     DONE             6        6        0      0       0
+grouping            DONE             8        8        0      0       0
+pledge-balance     DONE             6        6        0      0       0
 credit-limit           DONE             8        8        0      0       0
 ```
 
@@ -89,8 +89,8 @@ counterparty-group     DONE             4        4        0      0       0
 counterparty           DONE             8        8        0      0       0
 agreement              DONE             8        8        0      0       0
 csa                    DONE             6        6        0      0       0
-netting-set            DONE             8        8        0      0       0
-collateral-balance     DONE             6        6        0      0       0
+grouping            DONE             8        8        0      0       0
+pledge-balance     DONE             6        6        0      0       0
 credit-limit           DONE             8        8        0      0       0
 ```
 
@@ -171,7 +171,7 @@ Windows   py -3.13 tools\drishti.py lake status --lake demo
 
 ## Reference
 
-**What it writes.** Tables reference/counterparty-group, reference/counterparty, legal/agreement, legal/csa, credit/netting-set, credit/credit-limit in the lake you name, symbolic `<domain>/<kind>`. The column-by-column format of every kind, its mapping and a sample: [CSV_FORMATS.md](../../contracts/CSV_FORMATS.md) ([`counterparty-group`](../../contracts/CSV_FORMATS.md#counterparty-group-counterparty-group-from-csv), [`counterparty`](../../contracts/CSV_FORMATS.md#counterparty-counterparty-from-csv), [`agreement`](../../contracts/CSV_FORMATS.md#agreement-master-agreement-from-csv), [`csa`](../../contracts/CSV_FORMATS.md#csa-credit-support-annex-from-csv), [`netting-set`](../../contracts/CSV_FORMATS.md#netting-set-netting-set-from-csv), [`collateral-balance`](../../contracts/CSV_FORMATS.md#collateral-balance-collateral-balance-from-csv), [`credit-limit`](../../contracts/CSV_FORMATS.md#credit-limit-credit-limit-from-csv) are its sections; the contracts are in the packs' contract pages). The files the loader writes are `<kind>.<date>.jsonl.gz` plus a `.ready` marker naming the lake.
+**What it writes.** Tables reference/counterparty-group, reference/counterparty, legal/agreement, legal/csa, credit/grouping, credit/credit-limit in the lake you name, symbolic `<domain>/<kind>`. The column-by-column format of every kind, its mapping and a sample: [CSV_FORMATS.md](../../contracts/CSV_FORMATS.md) ([`counterparty-group`](../../contracts/CSV_FORMATS.md#counterparty-group-counterparty-group-from-csv), [`counterparty`](../../contracts/CSV_FORMATS.md#counterparty-counterparty-from-csv), [`agreement`](../../contracts/CSV_FORMATS.md#agreement-master-agreement-from-csv), [`csa`](../../contracts/CSV_FORMATS.md#csa-credit-support-annex-from-csv), [`grouping`](../../contracts/CSV_FORMATS.md#grouping-grouping-from-csv), [`pledge-balance`](../../contracts/CSV_FORMATS.md#pledge-balance-pledge-balance-from-csv), [`credit-limit`](../../contracts/CSV_FORMATS.md#credit-limit-credit-limit-from-csv) are its sections; the contracts are in the packs' contract pages). The files the loader writes are `<kind>.<date>.jsonl.gz` plus a `.ready` marker naming the lake.
 **Input and file naming.** One CSV per kind (and one per child list), any name: the day file names them. Delimiter, encoding, decimal and thousands separators, date format and null words are **declared** in the mapping's `csv:` block over `kinds/shared/csv.yaml`, never guessed. A bank's own column names go in a mapping file of your own (a copy of `kinds/<kind>.yaml` with the `from:` columns renamed), named in the day file as `mapping: /site/mappings/<kind>.yaml`; never edit the shipped ones. Export from the source system; do not round-trip a file through Excel (long ids become `2.00001E+11`, dates are rewritten to the machine's locale): import every column as text if you must.
 
 **A real example** (the shipped synthetic samples in `tools/loaders/mrloader/samples/`):
@@ -184,12 +184,12 @@ CP-ALDERSHOT-FUND,Aldershot Pension Fund,54934B9136D3D0B07F46,AA-,Pensions,GB,Pe
 CP-ALDERSHOT-TRUST,Aldershot Pension Trust,5493A195A4236E865B56,A+,Pensions,GB,Pension fund,GRP-ALDERSHOT,LIM-ALDERSHOT-TRUST,LE-CDADMM-H4705,Approved,Standard,2026-03-14,FC,0.0007
 ```
 
-`netting-set.csv`:
+`grouping.csv`:
 
 ```text
 NETTING_SET_ID,COUNTERPARTY,AGREEMENT,CSA,CREDIT_LIMIT,COLLATERAL_BALANCE,LEGAL_ENTITY,NETTING_ENFORCEABLE
-NS-ALDERSHOT-FUND,CP-ALDERSHOT-FUND,AGR-ALDERSHOT-FUND-ISDA,CSA-ALDERSHOT-FUND,LIM-ALDERSHOT-FUND,COLL-ALDERSHOT-FUND,LE-GMO-SPOG,Y
-NS-ALDERSHOT-TRUST,CP-ALDERSHOT-TRUST,AGR-ALDERSHOT-TRUST-ISDA,CSA-ALDERSHOT-TRUST,LIM-ALDERSHOT-TRUST,COLL-ALDERSHOT-TRUST,LE-CDADMM-H4705,Y
+NS-ALDERSHOT-FUND,CP-ALDERSHOT-FUND,AGR-ALDERSHOT-FUND-master-agreement,CSA-ALDERSHOT-FUND,LIM-ALDERSHOT-FUND,COLL-ALDERSHOT-FUND,LE-GMO-SPOG,Y
+NS-ALDERSHOT-TRUST,CP-ALDERSHOT-TRUST,AGR-ALDERSHOT-TRUST-master-agreement,CSA-ALDERSHOT-TRUST,LIM-ALDERSHOT-TRUST,COLL-ALDERSHOT-TRUST,LE-CDADMM-H4705,Y
 ```
 
 **Source and licence.** Your own extracts; the samples are synthetic and fictitious (`mr_gen.py`, seeded), and real extracts are never committed.
@@ -198,11 +198,11 @@ NS-ALDERSHOT-TRUST,CP-ALDERSHOT-TRUST,AGR-ALDERSHOT-TRUST-ISDA,CSA-ALDERSHOT-TRU
 
 | You see | It means | Do this |
 |---|---|---|
-| *lake demo has no table for DOMAIN.TABLE* | the lake file has no entry for the table the load writes (the shipped `demo` lake has the entries of the standard kinds, `credit.netting-set` and `credit.credit-limit` among them) | add the entry the message names to `config/lakes/<lake>.yaml`, keep the file with your site's settings, run the day again |
+| *lake demo has no table for DOMAIN.TABLE* | the lake file has no entry for the table the load writes (the shipped `demo` lake has the entries of the standard kinds, `credit.grouping` and `credit.credit-limit` among them) | add the entry the message names to `config/lakes/<lake>.yaml`, keep the file with your site's settings, run the day again |
 | reject `BAD_DATE` / `BAD_NUMBER` | a locale date, a currency symbol, a decimal comma | export ISO dates and plain numbers, or declare `csv: {dates: DD/MM/YYYY}` / `decimal: ","` in your mapping |
 | reject `MISSING_REQUIRED`, `EXCEL_NUMBER_ID` | an empty required cell, an id turned into a number | fix the source and send again |
 | *no server jar in .../lib* | the tools read the packs from the jar | `python3.13 tools/drishti.py build jar` |
 | *lake ...: a lake's name, lower-case letters...* | you gave a folder to `--lake` | give the name: `--lake demo` |
 | Windows: *can't open file*, a path cut at a space | an unquoted path with a space | put the path in quotes |
 
-More: [BANK_DATA_GUIDE.md section 7](../../../modules/banking/guides/BANK_DATA_GUIDE.md#7-the-daily-run-csv-extracts-to-var-and-exposure-inputs) (the daily run), [the mrloader README](../../../tools/loaders/mrloader/README.md) and the other CSV families: [organisation](load-csv-organisation.md), [counterparty](load-csv-counterparty.md), [limits and factors](load-csv-limits-and-factors.md), [sensitivities and P&L](load-csv-sensitivities-and-pnl.md).
+More: BANK_DATA_GUIDE.md section 7 (the daily run), the mrloader README and the other CSV families: [organisation](load-csv-organisation.md), [counterparty](load-csv-counterparty.md), [limits and factors](load-csv-limits-and-factors.md), [sensitivities and P&L](load-csv-sensitivities-and-pnl.md).

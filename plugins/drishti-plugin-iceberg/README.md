@@ -120,9 +120,9 @@ reads position and equality deletes and answers *known at* from older snapshots.
 | `doc-disk-cache.zone` | string | `America/New_York` | Zone of the daily clearing |
 | `id-map-disk.enabled` | bool | `true` | Each business date's id map written once per date's files and memory-mapped: no heap per id, kept across restarts and commits of other dates |
 | `id-map-disk.dir` | path | `<data dir>/cache/<connector>/idmaps` | each date's id map written once and memory-mapped, kept across restarts |
-| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in VaR or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
-| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in VaR or exposure (OPERATIONS_GUIDE.md section 12.3) |
-| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in VaR or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.max-gb` | number | `5` | The most disk the id map files take; the least recently used beyond it are unmapped, then deleted, never a map in use (mapped, read or written in the last five minutes, a date open in risk measure or exposure); a map alone over it is kept and warned about (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.ttl` | duration |  | Off when empty or 0; at least 24h. Drops a map not used (mapped or read) for that long, give or take 10%; never the latest and previous dates, today, a date open in risk measure or exposure (OPERATIONS_GUIDE.md section 12.3) |
+| `id-map-disk.idle-release` | duration | `30m` | A map not read for that long is unmapped (the file stays; the next read maps it again), never while a read is inside it nor for a date open in risk measure or exposure: the cap then trims its file when the folder is over max-gb. At least 5m (OPERATIONS_GUIDE.md section 12.3) |
 | `id-map-mb` | int | `1024` | Id maps kept in the heap (MB) |
 | `doc-cache-mb` | int | `256` | Documents kept in the heap (MB) |
 | `columns-cache-mb` | int | `1024` | Promoted columns kept in the heap (MB) |
@@ -138,7 +138,7 @@ reads position and equality deletes and answers *known at* from older snapshots.
 | `root` | path |  | `hadoop` (path-based catalog): the lake, a folder or `s3://…` (the product reads local disk and S3-compatible storage) |
 | `uri` | string |  | `rest`: the catalog's URI |
 | `catalog` | string | `hadoop` | `hadoop` (path-based tables), `rest`, or `s3tables` (AWS S3 Tables: its Iceberg REST endpoint, the settings from `table-bucket-arn`) |
-| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`pnl-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
+| `table-bucket-arn` | string |  | `s3tables`: the table bucket, `arn:aws:s3tables:<region>:<account>:bucket/<name>`; the endpoint, SigV4 signing (`s3tables`), region, warehouse and REST prefix follow from it, the domain is the namespace and a kind is read from its table with underscores (`result-vector` is `pnl_vector`). Blank: the connector stays idle. Native engine only |
 | `namespace` | string |  | `rest`: the namespace (dots separate levels) |
 | `domain` | string |  | Domain |
 | `kinds` | list |  | Comma list of kinds to serve |
@@ -278,17 +278,17 @@ compacts and expires them itself. One setting names the bucket; the rest follows
 
 ```yaml
 plugin: iceberg
-kinds: [pnl-vector, scenario-pv, var-limit]
+kinds: [result-vector, scenario-values, measure-limit]
 settings:
   catalog: s3tables
   table-bucket-arn: ${DRISHTI_S3TABLES_ARN:}      # arn:aws:s3tables:<region>:<account>:bucket/<name>
   domain: risk                                     # the namespace
-  layout.pnl-vector.vectors: PNL
+  layout.result-vector.vectors: PNL
 ```
 
 The ARN gives `uri` (`amazonaws.com.cn` in China; a given value wins, for a VPC endpoint), `warehouse` (the ARN), `prefix` (the ARN,
 URL-encoded), SigV4 as `s3tables` in the ARN's region, `s3.region`, `vended-credentials: false` (the connector's own principal reads the
-data) and the namespace (`risk-results` is `risk_results`). Names allow lower-case letters, digits and underscores: the kind `pnl-vector`
+data) and the namespace (`risk-results` is `risk_results`). Names allow lower-case letters, digits and underscores: the kind `result-vector`
 is the table `pnl_vector`, and a name that still breaks the rule is refused, naming it; list the kinds in the file. With `table-bucket-arn` blank the connector stays idle. Lake maintenance is not run: AWS does it.
 
 **IAM**: a reader needs `s3tables:GetTableBucket`, `ListNamespaces`, `GetNamespace`, `ListTables`, `GetTable`,
@@ -426,14 +426,14 @@ The connector answers what the Delta connector answers on the same rows (`Iceber
   `holdsNone`, and `refreshVersions()` for the data-load signal.
 - **Disk caches**, keyed by each date's fingerprint, so never stale: memory-mapped id maps under `<data>/cache/<connector>/idmaps`
   (`id-map-disk.*`) and documents in RocksDB under `<data>/cache/<connector>/docs` (`doc-disk-cache.*`). The id-map folder's
-  safeguards (idle release, the `max-gb` cap, `ttl`, never a map in use or a date open in VaR or exposure) are the Delta connector's;
+  safeguards (idle release, the `max-gb` cap, `ttl`, never a map in use or a date open in risk measure or exposure) are the Delta connector's;
   Admin → Caches shows `idMapsMappedFromDisk`, `idMapsReadFromLake`, `docsOnDiskMB` and the drops by reason. Sizing:
   [OPERATIONS_GUIDE.md section 12.3](../../docs/guides/OPERATIONS_GUIDE.md#145-disk-caches-per-connector).
-- **VaR and exposure on an Iceberg risk lake** (`lake demo-all --store risk=iceberg`) give VaR, ES, contributions, limit letters,
-  EE, PFE and EPE equal to the cent to Delta; intraday batches and the Kafka PV stream are Iceberg appends.
-- **Official results in Iceberg**: `drishti.var.official.format: iceberg` (and `drishti.ccr.exposure.official.format`) write append-only
+- **risk measure and exposure on an Iceberg risk lake** (`lake demo-all --store risk=iceberg`) give risk measure, ES, contributions, limit letters,
+  EE, exposure profile and exposure profile equal to the cent to Delta; intraday batches and the Kafka PV stream are Iceberg appends.
+- **Official results in Iceberg**: `drishti.var.official.format: iceberg` (and `drishti.counterparty-exposure.exposure.official.format`) write append-only
   official tables kept seven years, read back through this connector over `domain: risk-results`
-  ([VAR_GUIDE.md section 19](../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results)).
+  (VAR_GUIDE.md section 19).
 
 ## Scale and memory
 
@@ -451,7 +451,7 @@ PostgreSQL) for the same kind behind it; a day the first store lacks falls throu
 | ids and references of small days | | `cache-mb` (512) |
 
 Give the server at least 8 GB of heap per million entities a day (estimate). Measured with 10,000 trades a day: a trade's view 24–38 ms
-first and 11 ms again, searches 7–29 ms, impact of a netting set 130 ms first, 1,000 different trades at 396 reads/s. The scaling
+first and 11 ms again, searches 7–29 ms, impact of a grouping 130 ms first, 1,000 different trades at 396 reads/s. The scaling
 curve from 10,000 to 50,000 trades a day and the other stores side by side are in
 [BENCHMARK.md section 9](../../docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day).
 

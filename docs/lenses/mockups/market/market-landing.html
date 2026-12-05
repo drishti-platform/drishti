@@ -84,8 +84,8 @@ footer{font-size:12px;color:var(--muted);line-height:1.5}
 
 <section class="intro">
 <h1>Drishti Market: three landing pages to choose from</h1>
-<p>The <code>market</code> edition: the bank's own market data, the curves, surfaces and fixings that feed VaR, valuations and exposure, with a violet accent. Commands are the market-data pack's (CRV, FXF, FXV, IRV, CDS, FIX, BND, EQ, CMDC, CORR…). Curve names and shapes are from the demo data; other figures are illustrative.</p>
-<p>The data-quality checks (stale, jumps, arbitrage, source disagreement, impact on VaR) are new computed measures<span class="badge">PROPOSED</span>; landings A and B work on today's data without them.</p>
+<p>The <code>market</code> edition: the bank's own market data, the curves, surfaces and fixings that feed risk measure, valuations and exposure, with a violet accent. Commands are the market-data pack's (CRV, FXF, FXV, IRV, CDS, FIX, BND, EQ, CMDC, CORR…). Curve names and shapes are from the demo data; other figures are illustrative.</p>
+<p>The data-quality checks (stale, jumps, arbitrage, source disagreement, impact on risk measure) are new computed measures<span class="badge">PROPOSED</span>; landings A and B work on today's data without them.</p>
 </section>
 
 <!-- ============ OPTION A ============ -->
@@ -150,7 +150,7 @@ footer{font-size:12px;color:var(--muted);line-height:1.5}
 
 <!-- ============ OPTION C ============ -->
 <section class="option" aria-label="Option C">
-<div class="opthead"><b>C · Quality</b><span>control first: exceptions by severity, what is stale, and what each bad point would do to VaR and valuations</span><span class="badge">PROPOSED</span></div>
+<div class="opthead"><b>C · Quality</b><span>control first: exceptions by severity, what is stale, and what each bad point would do to risk measure and valuations</span><span class="badge">PROPOSED</span></div>
 <div class="bar"><span class="brand">DRISHTI<small>Market</small></span><div class="cmd">&gt; <i>CRV CRV-CAD-GOVT</i></div><span class="menu">Views · Curves · Volatility · FX · Credit · BI · Help</span></div>
 <div class="body">
 <div class="meta">Checks on <b>2026-09-30</b>: stale (no update in 2 business days), jumps (over 3σ), gaps (missing tenors), arbitrage (negative forwards, calendar spreads), two sources disagreeing</div>
@@ -158,7 +158,7 @@ footer{font-size:12px;color:var(--muted);line-height:1.5}
 <div class="tile bad"><span class="k">Critical</span><span class="v">1</span><span class="s">arbitrage on FXV USDTRY</span></div>
 <div class="tile warn"><span class="k">Warnings</span><span class="v">4</span><span class="s">2 stale · 2 jumps</span></div>
 <div class="tile"><span class="k">Clean</span><span class="v">96%</span><span class="s">of 260 items checked</span></div>
-<div class="tile"><span class="k">VaR at stake</span><span class="v">0.4m</span><span class="s">if the flagged points are wrong</span></div>
+<div class="tile"><span class="k">Risk measure at stake</span><span class="v">0.4m</span><span class="s">if the flagged points are wrong</span></div>
 </div>
 <div class="cols">
 <div class="card"><h3>Exceptions<span>worst first</span></h3>
@@ -170,8 +170,8 @@ footer{font-size:12px;color:var(--muted);line-height:1.5}
 <tr><td><a href="#">CRV-AUD-PROJ</a></td><td>gap: 15Y missing</td><td>today</td><td><span class="pill w">warn</span></td></tr>
 </tbody></table></div>
 <div class="card"><h3>Impact<span>who uses the flagged data</span></h3>
-<table><thead><tr><th>Flagged item</th><th>Used by</th><th class="n">VaR at stake</th></tr></thead><tbody>
-<tr><td>CRV-CAD-GOVT</td><td>VaR scenarios · TVAL of 412 trades</td><td class="n">0.31m</td></tr>
+<table><thead><tr><th>Flagged item</th><th>Used by</th><th class="n">Risk measure at stake</th></tr></thead><tbody>
+<tr><td>CRV-CAD-GOVT</td><td>Risk measure scenarios · TVAL of 412 trades</td><td class="n">0.31m</td></tr>
 <tr><td>FXV USDTRY</td><td>valuations of 6 options</td><td class="n">0.06m</td></tr>
 <tr><td>INFC GBRPI</td><td>3 inflation swaps</td><td class="n">0.02m</td></tr>
 </tbody></table></div>
@@ -179,7 +179,7 @@ footer{font-size:12px;color:var(--muted);line-height:1.5}
 </div>
 </section>
 
-<footer>Pick one or combine (for example A as the default with B and C behind links, as for Drishti Risk and Drishti World). A and B work on today's market data; C needs the proposed quality checks, so it could follow later or show only the checks that are built.</footer>
+<footer>Pick one or combine (for example A as the default with B and C behind links, as for the domain application and Drishti World). A and B work on today's market data; C needs the proposed quality checks, so it could follow later or show only the checks that are built.</footer>
 </div>
 </body>
 </html>

@@ -7,7 +7,7 @@
 <text x="24" y="38" font-size="20" font-weight="700" fill="#12324f" text-anchor="start">What is inside a module</text>
 <text x="24" y="60" font-size="13" font-weight="400" fill="#5c6a80" text-anchor="start">A .dmod is a zip with a hash list; the kernel verifies it before anything runs.</text>
 <rect x="24" y="84" width="330" height="470" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="36" y="106" font-size="14" font-weight="700" fill="#1f5fbf" text-anchor="start">banking-1.0.0.dmod</text>
+<text x="36" y="106" font-size="14" font-weight="700" fill="#1f5fbf" text-anchor="start">domain-1.0.0.dmod</text>
 <text x="36" y="125" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">module.yaml       the manifest</text>
 <text x="36" y="143" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">META-INF/DMOD.MF  SHA-256 of every file</text>
 <text x="36" y="161" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace">java/             the module&#x27;s own jars</text>

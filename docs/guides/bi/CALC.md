@@ -23,7 +23,7 @@ Business intelligence: [Index](README.md) · [Pivot](PIVOT.md) · [Pivot at scal
 
 
 Calc puts a Python prompt beside every view, the way BQuant sits beside a Bloomberg screen. Press `Alt+C` on a
-trade, a netting set, a VaR result or a curve: a panel slides in with an editor, and the code you write there can
+trade, a grouping, a risk measure result or a curve: a panel slides in with an editor, and the code you write there can
 read the screen you are on, search Drishti, and draw tables and charts in the terminal's own style.
 
 **Calc is a Labs feature: a scratch pad, off as shipped.** An administrator switches it on with the Labs switch
@@ -42,7 +42,7 @@ strip, the tables, searches and columns alike.
 
 | You want to… | Use |
 |---|---|
-| Re-price a trade under a rate move, recompute a VaR, interpolate a curve, pivot a desk's P&L your own way, once | **Calc** |
+| Re-price a trade under a rate move, recompute a risk measure, interpolate a curve, pivot a desk's P&L your own way, once | **Calc** |
 | Try an idea on what is on the screen before asking for a panel | **Calc** |
 | A figure everyone sees on a view, every time | a panel in the kind's Sutra ([Sutra developer guide](../BUILD_GUIDE.md#11-what-a-sutra-is-and-when-one-applies)): computed on the server, cached, live |
 | Find entities by value (`TRD where mtm > 1m`) | [search](../USER_GUIDE.md#search-by-value), on the command line |
@@ -68,8 +68,8 @@ workspace panes).
 A view offers Calc when both hold:
 
 1. **The pack that owns the view's kind switches Calc on** (`python: { enabled: true }` in its `pack.yaml`, see
-   [section 8](#8-packs-switching-calc-on-and-starter-snippets)). Of the shipped packs, core, market-data, trading, counterparty-risk and
-   market-risk do (the retired example pack `finance` too).
+   [section 8](#8-packs-switching-calc-on-and-starter-snippets)). Of the shipped packs, core, market-data, trading, counterparties-pack and
+   markets-pack do (the retired example pack `finance` too).
 2. **One of your roles has the `calc` power** (see [section 9](#9-roles-who-may-use-calc)).
 
 Without the role, the key is still shown, greyed, with the reason: *You do not have access: Calc needs a role with
@@ -87,7 +87,7 @@ panes have no Calc; open the view on its own.
 | Output | History                                                                                       |
 | 2 rows                          [Filter rows] « ‹ 1–2 of 2 › » ▲ ▼ [25 rows]                           |
 | measure       USD                                                                                     |
-| VaR 99%     7,102                                                                                     |
+| Risk measure 99%     7,102                                                                                     |
 | …                                                                                                     |
 ```
 
@@ -116,10 +116,10 @@ run, how long it took, split into **packages** (loading libraries the code impor
   is highlighted in the editor.
 - **Your draft is kept** per kind in this browser: open Calc on another trade and the code you were writing is there.
 
-## 4. A first session: VaR from the scenarios
+## 4. A first session: risk measure from the scenarios
 
 1. Open a trade's P&L vector, `PNLV PNL-MX-20000274-HS-509 <GO>` (a short warrant position's trade: its P&L under the 509 scenario
-   days the VaR engine uses), and press `Alt+C`. Wait for *Python ready*.
+   days the risk measure engine uses), and press `Alt+C`. Wait for *Python ready*.
 2. Type in the editor:
 
    ```python
@@ -132,16 +132,16 @@ run, how long it took, split into **packages** (loading libraries the code impor
    k = int(np.ceil(n * 0.01))                     # the engine's rank: the 6th worst of 509
    var99 = -worst[k - 1]
    es975 = -worst[: int(np.ceil(n * 0.025))].mean()   # the mean of the 13 worst
-   show(pd.DataFrame({"measure": ["VaR 99%", "ES 97.5%"], "USD": [var99, es975]}))
+   show(pd.DataFrame({"measure": ["risk measure 99%", "ES 97.5%"], "USD": [var99, es975]}))
    chart(pd.DataFrame({"pnl": pnl}), kind="hist", y="pnl", bins=40, title="Scenario P&L")
    ```
 
-3. Press `Ctrl+Enter`. The first run loads numpy and pandas (about 2 s); you should see **VaR 99% 7,102** and **ES 97.5% 7,094** (the
+3. Press `Ctrl+Enter`. The first run loads numpy and pandas (about 2 s); you should see **risk measure 99% 7,102** and **ES 97.5% 7,094** (the
    same rule as the engine's, so `VAR TRD MX-20000274 <GO>` shows the same figures) and a histogram of the 509 scenarios.
-4. Change `0.01` to `0.025` and run again: the 97.5% VaR, in a few milliseconds this time.
+4. Change `0.01` to `0.025` and run again: the 97.5% risk measure, in a few milliseconds this time.
 
-The VaR of a position, a portfolio, a desk or any set of trades is the engine's ([VAR_GUIDE.md section 3](../../../modules/banking/guides/VAR_GUIDE.md#3-the-explorer-screen-by-screen)); the stored desk
-VaR records (`VAR VAR-RATES`) are not stored: those ids open the VaR explorer.
+The risk measure of a position, a portfolio, a desk or any set of trades is the engine's (VAR_GUIDE.md section 3); the stored desk
+Risk measure records (`VAR VAR-RATES`) are not stored: those ids open the risk measure explorer.
 
 ## 5. The `drishti` module
 
@@ -149,13 +149,13 @@ Every run starts with these names defined (no import needed): `view`, `drishti`,
 modules or functions, `import drishti` works too, and `from drishti import view, show, chart`.
 
 The pricing and risk maths the snippets share (Black-Scholes, Black-76, Garman-Kohlhagen, Bachelier, curves, bonds,
-VaR, CVA, FRTB aggregation, …) is a submodule: `from drishti import quant as q` ([section 17](#17-the-drishtiquant-module)).
+Risk measure, valuation adjustment, regulatory capital aggregation, …) is a submodule: `from drishti import quant as q` ([section 17](#17-the-drishtiquant-module)).
 
 ### 5.1 `view`: the screen you ran from
 
 | Attribute | Type | What it is |
 |---|---|---|
-| `view.kind`, `view.id` | str | The entity: `'pnl-vector'`, `'PNL-MX-20000274-HS-509'` |
+| `view.kind`, `view.id` | str | The entity: `'result-vector'`, `'PNL-MX-20000274-HS-509'` |
 | `view.title` | str | The title the view shows |
 | `view.business_date` | str or None | The business date of the data (`'2026-09-30'`), or None for undated data |
 | `view.provenance` | dict | Source, generation, business date, last update (as in the footer of the view) |
@@ -188,7 +188,7 @@ Tables hold what the screen shows, so their numbers are **as formatted**: `"−1
 `drishti.number(text)` does the same to any text. For exact values, read `view.doc`.
 
 ```python
-trades = view.table("trades")      # NSET NS-NORTHPLAINS-NY (demo lakes): the panel titled "Member trades (698 of 698)", by its id
+trades = view.table("trades")      # grouping NS-NORTHPLAINS-NY (demo lakes): the panel titled "Member trades (698 of 698)", by its id
 trades.groupby("Product")["MTM (USD)"].sum()
 ```
 
@@ -204,8 +204,8 @@ An entity's document (as `F9` shows it to you). `as_of` is a business date (`'20
 the date the screen shows.
 
 ```python
-nset = drishti.get("netting-set", view.doc["nettingSet"])
-nset["netMtm"], nset["utilisation"]
+grouping = drishti.get("grouping", view.doc["nettingSet"])
+grouping["netMtm"], grouping["utilisation"]
 ```
 
 **`drishti.search(query, as_of=None) -> DataFrame`**
@@ -322,7 +322,7 @@ with comment lines naming it; what comes after them is the code (the copyright h
 ```python
 # title: Stress results: scenarios by desk, limits and the worst case
 # description: Every stress result in one search, pivoted scenario by desk with totals; …
-# kinds: stress-result, stress-scenario
+# kinds: stress-result, shock-scenario
 
 import numpy as np
 ...
@@ -340,15 +340,15 @@ Rules:
 
 ### 8.1 The shipped packs' snippets
 
-Five of the eight shipped packs ship **63 snippets** (core 9, counterparty-risk 12, market-data 27, market-risk 6, trading 9; world-economy,
+Five of the eight shipped packs ship **63 snippets** (core 9, counterparties-pack 12, market-data 27, markets-pack 6, trading 9; world-economy,
 news-and-markets and us-equities none), and the retired example pack `finance` **10** (two inline in its `pack.yaml`, eight files): curves,
-FX, vol surfaces, options, bonds, credit, stress, FRTB, exposure, CVA, collateral, SA-CCR,
+FX, vol surfaces, options, bonds, credit, stress, regulatory capital, exposure, valuation adjustment, collateral, standardised exposure method,
 desks, books and counterparties, each written the way a trader or a quant would use it on that screen. The
 [Snippet catalogue](#18-snippet-catalogue) lists every one, with the sample entity it was checked on and what it
 computes.
 
-The shipped ones are written by `tools/packgen/banking/make_packs.py` (the generator kept its name from the banking packs it began with) from their sources,
-`tools/packgen/banking/snippets/<pack>/<name>.py` (read by `calc_snippets.py`; never edit the generated
+The shipped ones are written by `tools/packgen/<domain>/make_packs.py` (the generator kept its name from the domain packs it began with) from their sources,
+`tools/packgen/<domain>/snippets/<pack>/<name>.py` (read by `calc_snippets.py`; never edit the generated
 `modules/<module>/packs/<pack>/python/` files: change the source and run the generator, see
 [BUILD_GUIDE.md](../BUILD_GUIDE.md#301-how-the-shipped-packs-are-generated)). A source starts, after its copyright header, with
 
@@ -374,7 +374,7 @@ How they are written, so that each runs anywhere:
   `creditCurve`, …), then one search for book-wide work. No snippet needs a lake (`drishti.columns()`), so each runs
   on the samples as shipped.
 - **Simplifications are said** in the description and a comment: single-curve swaps, flat cap vols, European pricing
-  of American options, first-order stress, the FRTB and SIMM aggregation formulas without their full parameter sets.
+  of American options, first-order stress, the regulatory capital and margin model aggregation formulas without their full parameter sets.
 - **The samples are synthetic**: some booked strikes sit far from spot, and some booked figures (MTM, DV01, Z-spread)
   do not follow from the market data. The option snippets then price at the money and say so; the others show their
   figure beside the booked one rather than hide the gap.
@@ -391,7 +391,7 @@ Who has it out of the box:
 |---|---|---|
 | `admin`, `author`, `approver` | configuration (`drishti.security.roles`) | yes |
 | `viewer` | configuration | **no** |
-| `trader` (`trading`), `market-risk` (`market-risk`), `credit-risk` (`counterparty-risk`) | the shipped packs | yes |
+| `trader` (`trading`), `markets-pack` (`markets-pack`), `credit-risk` (`counterparties-pack`) | the shipped packs | yes |
 | `trader`, `risk` (`finance`) | the retired example pack `finance`, when loaded from `examples/packs` | yes |
 | roles of packs that do not enable Calc (`climate-analyst`, `economist`, `scientist`, `treasury`, `oprisk`, `retail`, `analyst` of world-economy, `ops` and `shipment` of logistics, `market-analyst` and [`listed-company`](../../contracts/packs/news-and-markets.md#example-news-and-markets-listed-company) ([contract](../../contracts/packs/news-and-markets.md#co-listed-company-listed-company)) of news-and-markets, `news-analyst` and [`news-topic`](../../contracts/packs/news-and-markets.md#example-news-and-markets-news-topic) ([contract](../../contracts/packs/news-and-markets.md#topic-news-topic-news-topic)) of news-and-markets) | those packs | no (their kinds offer no Calc) |
 | roles you define in Admin → Roles | the identity database | as you tick it |
@@ -482,7 +482,7 @@ python tools/drishti.py calc install** (Run is disabled); `/healthz` and About s
 ## 13. Sizes and performance, measured
 
 Measured on 2026-10-01 with headless Chrome 154 on the development machine (24 cores), console and server on
-localhost, the banking packs' sample data and a scratch lake of 10,000 trades a day (`python tools/drishti.py data load --store delta --trades
+localhost, the domain packs' sample data and a scratch lake of 10,000 trades a day (`python tools/drishti.py data load --store delta --trades
 10000`). Each figure is a fresh browser (an empty cache) unless it says *warm*.
 
 | What | Measured |
@@ -493,7 +493,7 @@ localhost, the banking packs' sample data and a scratch lake of 10,000 trades a 
 | First run that uses data (numpy and pandas loaded and imported) | **1.9–2.0 s** (loading 0.37 s, first `import pandas` and the run 1.5–1.6 s) |
 | First run with scipy and matplotlib (the curve snippet) | **5.0 s** (loading 1.3 s, imports and run 3.7 s) |
 | First run with statsmodels | **5.5 s** (loading 1.3 s, imports and run 4.2 s) |
-| The same runs again (warm) | VaR **7 ms**, rate shift **7 ms**, concentration 35–49 ms (one search), desk pivot **87 ms** (one search), curve with a figure **99 ms** |
+| The same runs again (warm) | Risk measure **7 ms**, rate shift **7 ms**, concentration 35–49 ms (one search), desk pivot **87 ms** (one search), curve with a figure **99 ms** |
 | `drishti.columns()` of 10,000 trades × 5 fields | one read of 646 KB; the whole cell (read, two groupbys, a 50-bin histogram) **92 ms** warm |
 | Memory Python holds (WebAssembly heap) | 31 MB started, **79 MB** with pandas, **163 MB** with scipy, matplotlib or statsmodels |
 | Requests leaving the console's origin | **none**, in every run (page and worker requests recorded) |
@@ -564,7 +564,7 @@ DRS-5002`), and the runtime under `/pyodide/<version>/`.
 | *Python could not start: Failed to fetch* | The runtime was upgraded while the page was open | Reload the page |
 | *No module named 'sklearn' (Calc has numpy, pandas, …)* | Only the packages of [section 7](#7-packages) exist | Use what is there, or a script with a token |
 | *drishti.get() needs JavaScript Promise Integration … write `await drishti.get_async('trade', 'MX-20000001')` instead* | No JavaScript Promise Integration (Safari, or a browser with it switched off) | Write the call as the message says: `await drishti.get_async(...)` (and `search_async`, `columns_async`, `history_async`) |
-| `DrishtiError: DRS-5002: tina may not open pnl-vector entities` | Your roles do not open that kind | As on the screen: ask for a role that opens it |
+| `DrishtiError: DRS-5002: tina may not open result-vector entities` | Your roles do not open that kind | As on the screen: ask for a role that opens it |
 | `DrishtiError: DRS-5001: no source of trade keeps its fields as columns here` | `drishti.columns()` needs a laid-out source (a lake) | Use `drishti.search()`, or load the lake (`python tools/drishti.py data load --store delta`) |
 | `DrishtiError: DRS-5001: not kept as columns for trade: [notional]` | That field is not promoted | `drishti.columns("TRD", [])` lists those that are |
 | A column of `•••` | Your role sees that field masked | As on the screen: `raw` access shows it |
@@ -600,7 +600,7 @@ scalars or numpy arrays (broadcast) and return the same shape.
 | **Dates and tenors** | |
 | `tenor_years(tenor)` | `'3M'` 0.25, `'18M'` 1.5, `'10Y'` 10, `'1W'`, `'ON'`, `'1Y6M'`; a number is returned as it is |
 | `month_code_years(code, as_of)` | A futures month code (`'X6'`: November 2026, `'Z27'`) as years from `as_of` to the middle of the month; 0 (never negative) in the contract month once its middle has passed |
-| `year_fraction(start, end, basis)` | By the ISDA 2006 definitions: ACT/365F, ACT/360, 30/360 (US bond basis), 30E/360 (Eurobond: both 31sts become 30; 2026-01-15 to 2026-03-31 is 75/360), ACT/ACT ISDA (`ACT/ACT`, `AA`: each calendar year's days over 365 or 366; a calendar year is exactly 1.0) |
+| `year_fraction(start, end, basis)` | By the master agreement 2006 definitions: ACT/365F, ACT/360, 30/360 (US bond basis), 30E/360 (Eurobond: both 31sts become 30; 2026-01-15 to 2026-03-31 is 75/360), ACT/ACT master agreement (`ACT/ACT`, `AA`: each calendar year's days over 365 or 366; a calendar year is exactly 1.0) |
 | **Root finding and the normal distribution** | |
 | `brent(f, a, b, tol, maxiter)` | Brent's method on a bracket (raises `ValueError` if `f(a)`, `f(b)` share a sign) |
 | `newton(f, fprime, x0)` | Newton's method |
@@ -636,17 +636,17 @@ scalars or numpy arrays (broadcast) and return the same shape.
 | `close_to_close_vol(close)`, `parkinson_vol(high, low)`, `garman_klass_vol(open, high, low, close)` | Annualised (252 days) |
 | **Risk** | |
 | `historical_var(pnl, confidence)`, `expected_shortfall(pnl, confidence)` | As positive losses: the k-th worst scenario, the mean of the worst |
-| `parametric_var(sigma, confidence, mu, horizon_days)` | Normal VaR, square root of time |
-| `kupiec_pof(exceptions, n, confidence)` | Kupiec's test: likelihood ratio, p-value, Basel traffic light scaled to 250 days |
+| `parametric_var(sigma, confidence, mu, horizon_days)` | Normal risk measure, square root of time |
+| `kupiec_pof(exceptions, n, confidence)` | Kupiec's test: likelihood ratio, p-value, regulatory traffic light scaled to 250 days |
 | `max_drawdown(values)`, `sharpe(pnl, periods)`, `hhi(amounts)` | Drawdown (amount, peak, trough, series), annualised Sharpe, Herfindahl index |
 | **Credit** | |
 | `hazard_from_spread(spread_bp, recovery)` | The credit triangle, s / (1 - R) |
 | `forward_hazards(times, term_hazards)` | Piecewise-flat hazards from term (flat-to-tenor) hazards |
 | `survival(t, times, hazards)` | Survival under piecewise-flat hazards |
-| `cva_from_profile(times, ee, hazard_times, hazards, recovery, discount, rate)` | (1 - R) x sum EE x DF x marginal PD, with contributions by period |
-| **FRTB (sensitivities-based method)** | |
-| `frtb_bucket_charge(ws, rho)` | K_b = sqrt(max(0, sum WS^2 + sum rho WS_k WS_l)) |
-| `frtb_across_buckets(kb, sb, gamma)` | sqrt(sum K_b^2 + sum gamma S_b S_c), with the capped S_b when negative |
+| `valuation-adjustment_from_profile(times, ee, hazard_times, hazards, recovery, discount, rate)` | (1 - R) x sum EE x DF x marginal PD, with contributions by period |
+| **regulatory capital (sensitivities-based method)** | |
+| `regulatory-capital_bucket_charge(ws, rho)` | K_b = sqrt(max(0, sum WS^2 + sum rho WS_k WS_l)) |
+| `regulatory-capital_across_buckets(kb, sb, gamma)` | sqrt(sum K_b^2 + sum gamma S_b S_c), with the capped S_b when negative |
 
 **Tests.** `drishti-console/tests/test_quant.py` checks it against textbook values: Black-Scholes 10.4506 and 5.5735 (S = K
 = 100, one year, 5%, 20% vol) and Hull's 4.76 and 0.81, put-call parity with a yield, every Greek against finite
@@ -654,8 +654,8 @@ differences, Hull's Black-76 put (1.12) and Garman-Kohlhagen call (0.0430), Bach
 implied vol round trips, a 25-delta strike's delta, curves reproducing their pillars (the natural spline against
 scipy's), flat-curve par rates, annuities and swap PVs, a bootstrap of flat par rates, a par bond at 100 and the
 5-year 8% bond's Macaulay duration 4.3121 and modified 3.9927, convexity and DV01 against finite differences,
-Z-spread round trips, the three vol estimators on a simulated path, VaR and ES of the sample trade vector by the engine's rule, Kupiec
-against the chi-squared distribution, survival, CVA and the FRTB formulas. The console's own tests skip it (the
+Z-spread round trips, the three vol estimators on a simulated path, risk measure and ES of the sample trade vector by the engine's rule, Kupiec
+against the chi-squared distribution, survival, valuation adjustment and the regulatory capital formulas. The console's own tests skip it (the
 console needs no numpy); run it with numpy and scipy installed:
 
 ```bash
@@ -679,31 +679,31 @@ warm run 6 to 830 ms (median 39 ms; 64 of 87 runs under 100 ms; the slowest read
 | Snippet · file | On | Computes | Method |
 |---|---|---|---|
 | **Book DV01 by currency and tenor, and the par-swap hedge** · `book_dv01_hedge.py` | `book` (`BOOK BOOK-RATES-2`) | Every trade of the book read for its bucketed DV01, summed by currency and tenor; then the hedge: for each bucket, the notional of a par swap at that tenor (on the currency's OIS curve, annual fixed, its DV01 from the annuity) that offsets the bucket's DV01, receive or pay. Each hedge is sized on its own bucket; the spill of a hedge's own risk into shorter buckets is ignored, a simplification. | quant: `ZeroCurve`, `annuity`, `par_swap_rate`, `tenor_years`; reads: search, get |
-| **Counterparty capital: Basel IRB risk weight from PD** · `counterparty_irb.py` | `counterparty` (`CPTY CP-HALCYON`) | The counterparty's exposure at default from its netting sets' SA-CCR results, its one-year PD from KYC (floored at 0.03%), LGD 45% (foundation IRB, senior unsecured) and an effective maturity of 2.5 years: the Basel IRB corporate formula for capital (asset correlation, maturity adjustment, 99.9% conditional PD), risk-weighted assets, expected loss, and how capital moves with PD. The corporate curve for every counterparty, a simplification (banks and sovereigns have their own treatment). | quant: `norm_cdf`, `norm_ppf`; reads: get |
+| **Counterparty capital: regulatory IRB risk weight from PD** · `counterparty_irb.py` | `counterparty` (`CPTY CP-HALCYON`) | The counterparty's exposure at default from its groupings' standardised exposure method results, its one-year PD from KYC (floored at 0.03%), LGD 45% (foundation IRB, senior unsecured) and an effective maturity of 2.5 years: the regulatory IRB corporate formula for capital (asset correlation, maturity adjustment, 99.9% conditional PD), risk-weighted assets, expected loss, and how capital moves with PD. The corporate curve for every counterparty, a simplification (banks and sovereigns have their own treatment). | quant: `norm_cdf`, `norm_ppf`; reads: get |
 | **Currency exposure and maturity ladder** · `currency_exposure.py` | `desk`, `book`, [`legal-entity`](../../contracts/packs/core.md#example-core-legal-entity) ([contract](../../contracts/packs/core.md#le-bank-legal-entity-legal-entity)) (`BOOK BOOK-RATES-1`) | The desk's or book's trades from one search, pivoted by currency and product family: MTM and notional; notional by currency and maturity bucket (a maturity ladder, 0-1Y to 30Y+), the notional-weighted average maturity per currency, and DV01 by currency where the trades carry it. | reads: search |
 | **P&L by book: a pandas pivot** · `desk_pnl_by_book.py` | `desk` (`DESK DESK-RATES`) | The desk's positions pivoted by book and product family (MTM), and today's P&L by book and currency from the trades themselves (drishti.search_async()). | reads: search |
 | **Top movers and P&L contribution** · `desk_top_movers.py` | `desk`, `book` (`DESK DESK-EQD`) | The desk's trades from one search: the ten best and worst by today's P&L, P&L by product with each product's share of the absolute move, and a Pareto view (how few trades make most of the day's P&L), with the desk's total against its derived P&L. | reads: search |
-| **Counterparty group: members, exposure, expected loss** · `group_exposure.py` | [`counterparty-group`](../../contracts/packs/core.md#example-core-counterparty-group) ([contract](../../contracts/packs/core.md#grp-counterparty-group-counterparty-group)) (`GRP GRP-ALDERSHOT`) | The group's members read in full: rating, sector, net MTM, peak PFE (the exposure engine's, CPTY:<id>) and one-year PD; the group's exposure against its limit, each member's share, expected loss as PD x LGD 60% x peak PFE, a rating-weighted PD for the group, and the netting sets behind each member. | reads: get |
+| **Counterparty group: members, exposure, expected loss** · `group_exposure.py` | [`counterparty-group`](../../contracts/packs/core.md#example-core-counterparty-group) ([contract](../../contracts/packs/core.md#grp-counterparty-group-counterparty-group)) (`GRP GRP-ALDERSHOT`) | The group's members read in full: rating, sector, net MTM, peak exposure profile (the exposure engine's, CPTY:<id>) and one-year PD; the group's exposure against its limit, each member's share, expected loss as PD x LGD 60% x peak exposure profile, a rating-weighted PD for the group, and the groupings behind each member. | reads: get |
 | **Issuer: bond spreads against CDS, the basis** · `issuer_bond_cds_basis.py` | `issuer` (`ISS ISS-GRANITE`) | The issuer's bonds read in full: yield, Z-spread over their benchmark curve recomputed from price (bullet, street convention), and the CDS spread at each bond's maturity interpolated on the issuer's credit curve; the CDS-bond basis (CDS less Z-spread, negative: the bond is cheap to the CDS), with the term structures drawn. Z-spread against a government curve, not the par-equivalent spread a desk would use: an approximation. | quant: `ZeroCurve`, `bond_cashflows`, `bond_yield`, `tenor_years`, `z_spread`; reads: get |
-| **Legal entity: risk against return by book and desk** · `legal_entity_risk_return.py` | `legal-entity` (`LE LE-NY`) | The legal entity's books with their VaR, today's P&L and MTM: P&L per unit of VaR by book, books grouped by desk with VaR summed (no diversification, an upper bound) and the desk's P&L over VaR, the books in a risk-return scatter, and the entity's share of P&L and VaR by desk. | pandas |
+| **Legal entity: risk against return by book and desk** · `legal_entity_risk_return.py` | `legal-entity` (`LE LE-NY`) | The legal entity's books with their risk measure, today's P&L and MTM: P&L per unit of risk measure by book, books grouped by desk with risk measure summed (no diversification, an upper bound) and the desk's P&L over risk measure, the books in a risk-return scatter, and the entity's share of P&L and risk measure by desk. | pandas |
 | **A trader's book: mix, P&L and hit rate** · `trader_book.py` | `trader` (`TRDR TRDR-ASHAH`) | Every trade the trader booked (one search): count, notional and MTM by product and currency, today's P&L with the share of winning trades and the average win against the average loss, the ten largest positions by MTM, and how the trader's day compares with the desk's other traders. | reads: search |
 
-### 18.2 `counterparty-risk` (12)
+### 18.2 `counterparties-pack` (12)
 
 | Snippet · file | On | Computes | Method |
 |---|---|---|---|
-| **Collateral: haircuts, concentration and a haircut stress** · `collateral_haircuts.py` | [`collateral-balance`](../../contracts/packs/counterparty-risk.md#example-counterparty-risk-collateral-balance) ([contract](../../contracts/packs/counterparty-risk.md#coll-collateral-balance-collateral-balance)) (`COLL COLL-HALCYON-NY`) | The collateral balance's positions: market value, haircut and value after haircut (checked against the booked value), concentration of the collateral by asset (HHI), collateral issued by the counterparty itself (wrong-way collateral), and the collateral value when haircuts double and triple and market values fall 5%, against what the netting set's CSA requires (net MTM less the counterparty's threshold): the shortfall a stress would leave. | quant: `hhi`; reads: get |
-| **Collateralised exposure by Monte Carlo: threshold, MTA and MPoR** · `collateral_mpor_mc.py` | `netting-set` (`NSET NS-ALDERSHOT-NY`) | A Monte Carlo of the netting set's value as a driftless Brownian motion whose volatility is read from the exposure engine's uncollateralised 1Y expected exposure (EE = sigma sqrt(t / 2 pi); exposure-result, computed from the paths), with daily margining under the CSA: the collateral follows the value less the threshold, moves only above the minimum transfer amount, and lags by the margin period of risk. EE and PFE 95% with and without collateral by tenor (2,000 paths, a fixed seed). A teaching model, not the engine's. | quant: `tenor_years`; reads: get |
-| **Exposure concentration: HHI by name, sector, rating and country** · `concentration_hhi.py` | `credit-limit`, `counterparty-group`, `counterparty` (`LIM LIM-SUMMIT`) | Every counterparty's peak PFE 95% (the exposure engine's exposure-result at CPTY:<id>, computed from the paths; counterparties the run does not cover are left out) as the exposure measure: the Herfindahl-Hirschman index by counterparty, sector, rating and country (and the equivalent number of equal names, 1/HHI), the top five names' share, expected loss as PD x LGD 60% x peak PFE from each counterparty's one-year PD, and exposure by rating grade. Peak PFE overstates expected exposure; it is the limit measure. | quant: `hhi`; reads: search, get |
-| **CVA from the computed exposure profile and the counterparty's spread** · `cva_from_ee.py` | `netting-set`, `exposure-result`, `cva` (`NSET NS-ALDERSHOT-NY`) | Unilateral CVA approximated as (1 - R) x sum of EE x discount factor x marginal default probability over the profile's periods, the EE being the exposure engine's (exposure-result of the netting set, computed from the paths): default probabilities from the counterparty's CDS curve when there is one (term hazards as forward hazards) or else from its one-year PD as a flat hazard; discounting on the USD OIS curve; CVA by period, its CS01 for a 1 bp spread bump, beside the stored CVA. EE at each period's end and no wrong-way risk: a simplification. | quant: `ZeroCurve`, `cva_from_profile`, `forward_hazards`, `tenor_years`; reads: get |
-| **Exposure profile: EPE, effective EE and EEPE, checked** · `exposure_profile_stats.py` | `exposure-result` (`EXP NSET:NS-ALDERSHOT-FRA`) | From the exposure engine's profile of a scope (exposure-result, computed from the paths): expected exposure (EE), negative exposure and PFE at 95% and 99% by primary date; EPE (the time-weighted average of EE over the first year, or the scope's longest maturity when shorter), effective EE (EE never allowed to fall, the Basel rule) and effective EPE recomputed step by step and set beside the engine's own figures, the peak PFE and its date, and the profile drawn. | numpy, pandas |
+| **Collateral: haircuts, concentration and a haircut stress** · `collateral_haircuts.py` | `pledge-balance` (contract) (`COLL COLL-HALCYON-NY`) | The collateral balance's positions: market value, haircut and value after haircut (checked against the booked value), concentration of the collateral by asset (HHI), collateral issued by the counterparty itself (wrong-way collateral), and the collateral value when haircuts double and triple and market values fall 5%, against what the grouping's CSA requires (net MTM less the counterparty's threshold): the shortfall a stress would leave. | quant: `hhi`; reads: get |
+| **Collateralised exposure by Monte Carlo: threshold, MTA and MPoR** · `collateral_mpor_mc.py` | `grouping` (`grouping NS-ALDERSHOT-NY`) | A Monte Carlo of the grouping's value as a driftless Brownian motion whose volatility is read from the exposure engine's uncollateralised 1Y expected exposure (EE = sigma sqrt(t / 2 pi); profile-result, computed from the paths), with daily margining under the CSA: the collateral follows the value less the threshold, moves only above the minimum transfer amount, and lags by the margin period of risk. EE and exposure profile 95% with and without collateral by tenor (2,000 paths, a fixed seed). A teaching model, not the engine's. | quant: `tenor_years`; reads: get |
+| **Exposure concentration: HHI by name, sector, rating and country** · `concentration_hhi.py` | `credit-limit`, `counterparty-group`, `counterparty` (`LIM LIM-SUMMIT`) | Every counterparty's peak exposure profile 95% (the exposure engine's profile-result at CPTY:<id>, computed from the paths; counterparties the run does not cover are left out) as the exposure measure: the Herfindahl-Hirschman index by counterparty, sector, rating and country (and the equivalent number of equal names, 1/HHI), the top five names' share, expected loss as PD x LGD 60% x peak exposure profile from each counterparty's one-year PD, and exposure by rating grade. Peak exposure profile overstates expected exposure; it is the limit measure. | quant: `hhi`; reads: search, get |
+| **valuation adjustment from the computed exposure profile and the counterparty's spread** · `valuation-adjustment_from_ee.py` | `grouping`, `profile-result`, `valuation-adjustment` (`grouping NS-ALDERSHOT-NY`) | Unilateral valuation adjustment approximated as (1 - R) x sum of EE x discount factor x marginal default probability over the profile's periods, the EE being the exposure engine's (profile-result of the grouping, computed from the paths): default probabilities from the counterparty's CDS curve when there is one (term hazards as forward hazards) or else from its one-year PD as a flat hazard; discounting on the USD OIS curve; valuation adjustment by period, its CS01 for a 1 bp spread bump, beside the stored valuation adjustment. EE at each period's end and no wrong-way risk: a simplification. | quant: `ZeroCurve`, `valuation-adjustment_from_profile`, `forward_hazards`, `tenor_years`; reads: get |
+| **Exposure profile: exposure profile, effective EE and EEPE, checked** · `exposure_profile_stats.py` | `profile-result` (`EXP grouping:NS-ALDERSHOT-FRA`) | From the exposure engine's profile of a scope (profile-result, computed from the paths): expected exposure (EE), negative exposure and exposure profile at 95% and 99% by primary date; exposure profile (the time-weighted average of EE over the first year, or the scope's longest maturity when shorter), effective EE (EE never allowed to fall, the regulatory rule) and effective exposure profile recomputed step by step and set beside the engine's own figures, the peak exposure profile and its date, and the profile drawn. | numpy, pandas |
 | **Credit limit utilisation heatmap** · `limit_heatmap.py` | `credit-limit`, `counterparty` (`LIM LIM-SUMMIT`) | Every credit limit read in full: utilisation by counterparty and tenor bucket as a table and a heatmap (matplotlib), the buckets in breach (100% or more) or early warning (80% or more), headroom by bucket, and where this limit stands; limits sorted by their worst bucket. | matplotlib; reads: search, get |
-| **Margin calls: status, disputes and ageing** · `margin_calls.py` | [`margin-call`](../../contracts/packs/counterparty-risk.md#example-counterparty-risk-margin-call) ([contract](../../contracts/packs/counterparty-risk.md#mc-margin-call-margin-call)), `netting-set`, `csa` (`MC MC-SUMMIT-NY-1`) | Every margin call in one search: by status, direction and margin type, the amounts called and disputed and the dispute rate, the calls still open with their age in days, the largest disputes, and this netting set's calls; a bar of called and disputed amounts by netting set. | reads: search |
-| **MTM concentration by product and netting set** · `mtm_concentration.py` | `netting-set`, `counterparty` (`NSET NS-MERIDIAN-RE-NY`) | The counterparty's trades from drishti.search_async(): MTM by product and by netting set, each one's share of gross MTM, and a Herfindahl index of how concentrated it is. | reads: search |
-| **Netting benefit and collateral under the CSA** · `netting_collateral.py` | `netting-set` (`NSET NS-HALCYON-NY`) | The netting set's trades: positive and negative MTM, net MTM, the netting benefit and the net-to-gross ratio; then the CSA's terms (thresholds, minimum transfer amount, independent amount) turned into the collateral either side should hold, the call due today against what is held, and the exposure left after netting and collateral. Uses the trades shown on the netting set (the largest, when it lists only some). | reads: get |
-| **SA-CCR exposure at default, recomputed** · `saccr_recompute.py` | [`sa-ccr`](../../contracts/packs/counterparty-risk.md#example-counterparty-risk-sa-ccr) ([contract](../../contracts/packs/counterparty-risk.md#saccr-sa-ccr-exposure-sa-ccr)) (`SACCR SACCR-SUMMIT-NY`) | The SA-CCR calculation rebuilt from its parts: each hedging set's add-on as supervisory factor x effective notional, summed by asset class (no correlation inside a hedging set, a simplification for commodities and equities), the PFE multiplier min(1, 5% + 95% exp((V - C) / (2 x 95% x AddOn))), and EAD = alpha x (RC + multiplier x AddOn), set beside the engine's figures; the add-on by asset class drawn. | reads: get |
-| **SIMM: initial margin across risk classes** · `simm_aggregation.py` | `simm` (`SIMM SIMM-SUMMIT`) | The SIMM result's initial margin by risk class, the simple sum against the reported total, the total aggregated across risk classes with a correlation matrix in the shape of ISDA SIMM's (illustrative values: use the published table of the version in force), the single flat correlation the reported total implies, the diversification benefit, and margin posted against received. | pandas |
-| **Wrong-way risk flags on a counterparty's trades** · `wrong_way_flags.py` | `counterparty`, `netting-set` (`CPTY CP-SOLARIS`) | Every trade with the counterparty (search, then each trade): specific wrong-way risk where the trade references the counterparty itself or its group (as issuer, underlying or reference entity), general wrong-way risk where the reference issuer shares its sector or country, and protection sold or equity sold on names that move with it; flagged trades with their MTM, and the share of positive MTM they carry. Heuristic flags from reference data, not a model. | reads: search, get |
+| **Margin calls: status, disputes and ageing** · `margin_calls.py` | `call-notice` (contract), `grouping`, `csa` (`MC MC-SUMMIT-NY-1`) | Every margin call in one search: by status, direction and margin type, the amounts called and disputed and the dispute rate, the calls still open with their age in days, the largest disputes, and this grouping's calls; a bar of called and disputed amounts by grouping. | reads: search |
+| **MTM concentration by product and grouping** · `mtm_concentration.py` | `grouping`, `counterparty` (`grouping NS-MERIDIAN-RE-NY`) | The counterparty's trades from drishti.search_async(): MTM by product and by grouping, each one's share of gross MTM, and a Herfindahl index of how concentrated it is. | reads: search |
+| **Netting benefit and collateral under the CSA** · `netting_collateral.py` | `grouping` (`grouping NS-HALCYON-NY`) | The grouping's trades: positive and negative MTM, net MTM, the netting benefit and the net-to-gross ratio; then the CSA's terms (thresholds, minimum transfer amount, independent amount) turned into the collateral either side should hold, the call due today against what is held, and the exposure left after netting and collateral. Uses the trades shown on the grouping (the largest, when it lists only some). | reads: get |
+| **standardised exposure method exposure at default, recomputed** · `saccr_recompute.py` | `standardised-exposure-method` (contract) (`SACCR SACCR-SUMMIT-NY`) | The standardised exposure method calculation rebuilt from its parts: each hedging set's add-on as supervisory factor x effective notional, summed by asset class (no correlation inside a hedging set, a simplification for commodities and equities), the exposure profile multiplier min(1, 5% + 95% exp((V - C) / (2 x 95% x AddOn))), and EAD = alpha x (RC + multiplier x AddOn), set beside the engine's figures; the add-on by asset class drawn. | reads: get |
+| **margin model: initial margin across risk classes** · `margin-model_aggregation.py` | `margin-model` (`margin-model margin-model-SUMMIT`) | The margin model result's initial margin by risk class, the simple sum against the reported total, the total aggregated across risk classes with a correlation matrix in the shape of master agreement margin model's (illustrative values: use the published table of the version in force), the single flat correlation the reported total implies, the diversification benefit, and margin posted against received. | pandas |
+| **Wrong-way risk flags on a counterparty's trades** · `wrong_way_flags.py` | `counterparty`, `grouping` (`CPTY CP-SOLARIS`) | Every trade with the counterparty (search, then each trade): specific wrong-way risk where the trade references the counterparty itself or its group (as issuer, underlying or reference entity), general wrong-way risk where the reference issuer shares its sector or country, and protection sold or equity sold on names that move with it; flagged trades with their MTM, and the share of positive MTM they carry. Heuristic flags from reference data, not a model. | reads: search, get |
 
 ### 18.3 `market-data` (27)
 
@@ -737,27 +737,27 @@ warm run 6 to 830 ms (median 39 ms; 64 of 87 runs under 100 ms; the slowest read
 | **Drawdown, worst days and the return histogram** · `price_drawdown.py` | `equity`, [`equity-index`](../../contracts/packs/market-data.md#example-market-data-equity-index) ([contract](../../contracts/packs/market-data.md#eqx-equity-index-equity-index)), `commodity`, `bond`, `fx-spot` (`EQX EQX-SPX`) | From the closes the view holds (daily bars, or the price history): cumulative return, the running drawdown from the high, the largest peak-to-trough fall and whether it has recovered, the five worst and best days, and a histogram of daily returns with the normal density of the same mean and volatility (matplotlib). | quant: `max_drawdown`, `norm_pdf`; matplotlib |
 | **Swaption premiums from the normal-vol grid** · `swaption_cube.py` | [`ir-vol-cube`](../../contracts/packs/market-data.md#example-market-data-ir-vol-cube) ([contract](../../contracts/packs/market-data.md#irv-swaption-volatility-cube-ir-vol-cube)) (`IRV IRV-EUR`) | ATM payer swaptions for every expiry and swap tenor of the cube: the forward swap rate and its annuity from the currency's OIS curve (single-curve, annual fixed leg), the Bachelier premium at the grid's normal vol, in bp of notional and per 100m, and vega per bp of vol; the vol grid as a heatmap. | quant: `ZeroCurve`, `annuity`, `bachelier`, `norm_pdf`, `par_swap_rate`, `tenor_years`; matplotlib; reads: get |
 
-### 18.4 `market-risk` (6)
+### 18.4 `markets-pack` (6)
 
 | Snippet · file | On | Computes | Method |
 |---|---|---|---|
-| **FRTB GIRR delta charge from the book's trades (simplified SBM)** · `frtb_girr_delta.py` | [`frtb-sensitivity`](../../contracts/packs/market-risk.md#example-market-risk-frtb-sensitivity) ([contract](../../contracts/packs/market-risk.md#frtb-frtb-sensitivities-frtb-sensitivity)), `book` (`FRTB FRTB-RATES-1`) | The sensitivities-based method for interest-rate delta, built bottom-up: every trade of the book read, DV01 by tenor bucket summed by currency (a GIRR bucket is a currency), weighted by the Basel tenor risk weights, aggregated within each currency with the tenor correlation max(exp(-3% /Tk - Tl/ / min(Tk, Tl)), 40%) and across currencies at 50%, under the low, medium and high correlation scenarios. Simplified: one curve per currency, no basis or inflation risk factors, no reduced weights for major currencies. | quant: `frtb_across_buckets`, `frtb_bucket_charge`, `tenor_years`; reads: search, get |
-| **FRTB charges across books: delta, vega, curvature** · `frtb_overview.py` | `frtb-sensitivity` (`FRTB FRTB-FX-1`) | Every book's FRTB standardised result (one search, then each document): delta, vega and curvature charges and the total by book and by risk class, each component's share, a check that the three components add up to the total, and the books ranked by charge with this one marked. | reads: search, get |
-| **P&L attribution by factor across books and desks** · `pnl_attribution_mix.py` | [`pnl-explain`](../../contracts/packs/market-risk.md#example-market-risk-pnl-explain) ([contract](../../contracts/packs/market-risk.md#pnl-pl-explain-pnl-explain)) (`PNL PNL-EQD-1`) | Every book's P&L attribution read in full and pivoted: factor by book, and summed by desk (the desk taken from each book's own record), with totals; each factor's share of the absolute explained P&L, and the desks' factor mix as a heatmap (matplotlib). | matplotlib; reads: search, get |
-| **P&L explain quality across books** · `pnl_explain_quality.py` | `pnl-explain` (`PNL PNL-RATES-1`) | This book's explain as steps (carry, roll-down, deltas, vega, theta, new trades, unexplained) and every book's explain from one search: the unexplained P&L as a share of actual, books over a 10% threshold flagged, and actual against explained P&L as a scatter. A day's snapshot; FRTB's P&L attribution test runs on a year of daily figures. | reads: search |
-| **Stress scenario P&L rebuilt from trade sensitivities** · `stress_from_sensitivities.py` | [`stress-scenario`](../../contracts/packs/market-risk.md#example-market-risk-stress-scenario) ([contract](../../contracts/packs/market-risk.md#scn-stress-scenario-stress-scenario)) (`SCN SCN-GFC2008`) | The scenario's rate shocks applied to every trade's DV01 from the risk engine's trade valuations (one search over TVAL, every source system): a currency's rate move times the DV01 of the trades in that currency, and a 2Y/10Y twist interpolated by MATURITY_DATE; by desk and by source system, beside the engine's stress results. A trade valuation carries MTM, PNL_1D and DV01 only, so the scenario's other factors (spreads, equities, commodities, FX, vol) are listed as not rebuilt; first order, no convexity, cross effects or basis. | reads: search |
-| **Stress results: scenarios by desk, limits and the worst case** · `stress_heatmap.py` | [`stress-result`](../../contracts/packs/market-risk.md#example-market-risk-stress-result) ([contract](../../contracts/packs/market-risk.md#str-stress-result-stress-result)), `stress-scenario` (`STR STR-GFC2008-RATES`) | Every stress result in one search, pivoted scenario by desk with totals; each desk's worst scenario and its use of the stress limit (results read in full for their limits), the scenarios ranked by firm-wide loss, and a heatmap of the matrix (matplotlib). | matplotlib; reads: search, get |
+| **regulatory capital GIRR delta charge from the book's trades (simplified SBM)** · `regulatory-capital_girr_delta.py` | `regulatory-capital-sensitivity` (contract), `book` (`regulatory-capital regulatory-capital-RATES-1`) | The sensitivities-based method for interest-rate delta, built bottom-up: every trade of the book read, DV01 by tenor bucket summed by currency (a GIRR bucket is a currency), weighted by the regulatory tenor risk weights, aggregated within each currency with the tenor correlation max(exp(-3% /Tk - Tl/ / min(Tk, Tl)), 40%) and across currencies at 50%, under the low, medium and high correlation scenarios. Simplified: one curve per currency, no basis or inflation risk factors, no reduced weights for major currencies. | quant: `regulatory-capital_across_buckets`, `regulatory-capital_bucket_charge`, `tenor_years`; reads: search, get |
+| **regulatory capital charges across books: delta, vega, curvature** · `regulatory-capital_overview.py` | `regulatory-capital-sensitivity` (`regulatory-capital regulatory-capital-FX-1`) | Every book's regulatory capital standardised result (one search, then each document): delta, vega and curvature charges and the total by book and by risk class, each component's share, a check that the three components add up to the total, and the books ranked by charge with this one marked. | reads: search, get |
+| **P&L attribution by factor across books and desks** · `pnl_attribution_mix.py` | `pnl-explain` (contract) (`PNL PNL-EQD-1`) | Every book's P&L attribution read in full and pivoted: factor by book, and summed by desk (the desk taken from each book's own record), with totals; each factor's share of the absolute explained P&L, and the desks' factor mix as a heatmap (matplotlib). | matplotlib; reads: search, get |
+| **P&L explain quality across books** · `pnl_explain_quality.py` | `pnl-explain` (`PNL PNL-RATES-1`) | This book's explain as steps (carry, roll-down, deltas, vega, theta, new trades, unexplained) and every book's explain from one search: the unexplained P&L as a share of actual, books over a 10% threshold flagged, and actual against explained P&L as a scatter. A day's snapshot; regulatory capital's P&L attribution test runs on a year of daily figures. | reads: search |
+| **Stress scenario P&L rebuilt from trade sensitivities** · `stress_from_sensitivities.py` | `shock-scenario` (contract) (`SCN SCN-GFC2008`) | The scenario's rate shocks applied to every trade's DV01 from the risk engine's trade valuations (one search over TVAL, every source system): a currency's rate move times the DV01 of the trades in that currency, and a 2Y/10Y twist interpolated by MATURITY_DATE; by desk and by source system, beside the engine's stress results. A trade valuation carries MTM, PNL_1D and DV01 only, so the scenario's other factors (spreads, equities, commodities, FX, vol) are listed as not rebuilt; first order, no convexity, cross effects or basis. | reads: search |
+| **Stress results: scenarios by desk, limits and the worst case** · `stress_heatmap.py` | `stress-result` (contract), `shock-scenario` (`STR STR-GFC2008-RATES`) | Every stress result in one search, pivoted scenario by desk with totals; each desk's worst scenario and its use of the stress limit (results read in full for their limits), the scenarios ranked by firm-wide loss, and a heatmap of the matrix (matplotlib). | matplotlib; reads: search, get |
 
 ### 18.5 `trading` (9)
 
-Every snippet reads the production-shaped trade (the common UPPER_SNAKE schema of every source system: `LEGS`, `CASH_FLOWS`, `RESETS`, `STRIKE_PRICE`, `OPTION_TYPE` ...) and, for MTM and DV01, the risk engine's valuation `TVAL-<TRADE_ID>` (market-risk). That schema names no underlying instrument, spot or vol surface, so the model-specific option pricers of 2.2 (Black-76 on a commodity future, Black-Scholes on an equity, Garman-Kohlhagen, FX forward marking) and the P&L history snippet were retired; *Option P&L across the underlying and vol* covers every option, and *Payment ladder* replaces the P&L history.
+Every snippet reads the production-shaped trade (the common UPPER_SNAKE schema of every source system: `LEGS`, `CASH_FLOWS`, `RESETS`, `STRIKE_PRICE`, `OPTION_TYPE` ...) and, for MTM and DV01, the risk engine's valuation `TVAL-<TRADE_ID>` (markets-pack). That schema names no underlying instrument, spot or vol surface, so the model-specific option pricers of 2.2 (Black-76 on a commodity future, Black-Scholes on an equity, Garman-Kohlhagen, FX forward marking) and the P&L history snippet were retired; *Option P&L across the underlying and vol* covers every option, and *Payment ladder* replaces the P&L history.
 
 | Snippet · file | On | Computes | Method |
 |---|---|---|---|
 | **Bond position: yield risk and scenarios** · `bond_position.py` | `trade` (`TRD CLY-3000157`) | The bond position's yield from its booked PRICE (clean, per 100), the coupon from its first interest flow's RATE and the coupon frequency from the flows' spacing, its modified duration and convexity, DV01 of the face held (the leg's NOTIONAL, long or short by BUY_SELL_CODE) against the risk engine's DV01 (TVAL-<TRADE_ID>), and the P&L of the position for yield moves of -100 to +100 bp by full repricing. | quant: `bond_price`, `bond_risk`, `bond_yield`; reads: get |
 | **CDS position: mark, CS01 and jump to default** · `cds_trade.py` | `trade` (`TRD CLY-3000085`) | The single-name CDS marked on a credit curve (term hazards as forward hazards, quarterly premium with half-period accrual on default, discounting on the leg's DISCOUNT_INDEX curve): the running coupon from the premium flows' RATE, the par spread at MATURITY_DATE, the risky annuity, the MTM for protection bought (BUY_SELL_CODE B) or sold, CS01 for a 1 bp spread bump and jump to default at the curve's RECOVERY. The common trade schema names no reference entity, so the curve is REFERENCE below, else the counterparty's own (CDS-<name>), else CDS-UST. | quant: `ZeroCurve`, `forward_hazards`, `survival`, `tenor_years`; reads: get |
 | **Option P&L across the underlying and vol (full revaluation)** · `option_scenario_grid.py` | `trade` (`TRD MX-20000187`) | Any trade with an OPTION_TYPE and a STRIKE_PRICE (equity, FX, commodity or rates options of every source system): Black-76 on the forward at zero rates (a scenario shape, not a booking price), with the forward at the strike unless FORWARD is set (the common trade schema names no underlying), expiry at MATURITY_DATE and QUANTITY units long or short by BUY_SELL_CODE; the P&L on a grid of forward moves (-20% to +20%) and vol moves (-10 to +10 points) against the delta-gamma approximation along the forward axis; a heatmap. | quant: `black76`, `black76_greeks`; matplotlib |
-| **MTM under parallel rate moves** · `rate_shift.py` | `trade` (`TRD MX-20000001`) | The trade's MTM after parallel moves of -100 to +100 bp, first order from the risk engine's DV01 (market-risk trade-valuation TVAL-<TRADE_ID>: MTM, DV01, PNL_1D), the trade's notional ladder by leg beside it. | pandas; reads: get |
+| **MTM under parallel rate moves** · `rate_shift.py` | `trade` (`TRD MX-20000001`) | The trade's MTM after parallel moves of -100 to +100 bp, first order from the risk engine's DV01 (markets-pack trade-valuation TVAL-<TRADE_ID>: MTM, DV01, PNL_1D), the trade's notional ladder by leg beside it. | pandas; reads: get |
 | **Swap key-rate DV01 by bump and reprice** · `swap_key_rate.py` | `trade` (`TRD MX-20000001`) | The trade's unsettled interest flows (LEGS[].CASH_FLOWS, fixed at their RATE, floating not fixed yet projected off the leg's DISCOUNT_INDEX curve) repriced with each pillar of the curve moved 1 bp in turn (triangular bumps, projection and discounting together): key-rate DV01 by pillar from full revaluation, their sum against a parallel bump, and the risk engine's DV01 (TVAL-<TRADE_ID>) beside them. | quant: `ZeroCurve`; reads: get |
 | **Swap legs repriced off the curves** · `swap_reprice.py` | `trade` (`TRD MX-20000001`) | Every unsettled cash flow of the trade's LEGS: fixed flows at their booked RATE, floating flows not fixed yet re-projected as simple forwards off the leg's DISCOUNT_INDEX curve plus FLOAT_SPREAD (single-curve; a flow already fixing keeps its booked RATE), signed by LEG_ECONOMIC_TYPE (Pay or Receive) and discounted on the same curve (ACT/365F); each leg's PV, the net against the risk engine's MTM (trade-valuation TVAL-<TRADE_ID>), and a cash-flow ladder by year. | quant: `ZeroCurve`; reads: get |
 | **Swaption: Bachelier price, DV01 and vega** · `swaption_bachelier.py` | `trade` (`TRD MX-20000097`) | The European swaption priced with the Bachelier (normal) model from its own underlying swap: expiry at MATURITY_DATE, the forward swap rate and the annuity from the fixed leg's flows (LEGS[].CASH_FLOWS start and end dates) on the leg's DISCOUNT_INDEX curve (single-curve), the strike STRIKE_PRICE, payer or receiver from OPTION_TYPE, the normal vol read off the currency's vol cube (IRV-<CURRENCY>) at its expiry and swap tenor (linear in both); premium, delta as DV01, gamma and vega per bp of vol for the position (BUY_SELL_CODE, QUANTITY), against the risk engine's MTM; a ladder of the premium against forward-rate moves. | quant: `ZeroCurve`, `bachelier`, `tenor_years`; reads: get |
@@ -767,7 +767,7 @@ Every snippet reads the production-shaped trade (the common UPPER_SNAKE schema o
 ### 18.6 `finance` (10, the retired example pack under `examples/packs/`)
 
 Two inline in `pack.yaml`: *MTM under parallel rate moves* (`trade`, `TRD IRS-48213`) and *Member trades, summed
-from the screen* (`netting-set`, `NS-NORTH-01`, from `view.tables`); and eight files, `examples/packs/finance/python/*.py`
+from the screen* (`grouping`, `NS-NORTH-01`, from `view.tables`); and eight files, `examples/packs/finance/python/*.py`
 (hand-written, not generated):
 
 | Snippet · file | On | Computes | Method |
@@ -776,10 +776,10 @@ from the screen* (`netting-set`, `NS-NORTH-01`, from `view.tables`); and eight f
 | **Swaption: Bachelier price, implied normal vol and Greeks** · `b_swaption_bachelier.py` | `trade` | The swaption repriced with the Bachelier (normal) model from its own forward swap rate, annuity and normal vol; the normal vol implied by the booked MTM (Brent); delta (DV01), gamma and vega per bp of vol; and the premium across forward-rate and vol moves. | quant: `bachelier`, `implied_vol` |
 | **FX swap: points, carry and mark to market** · `c_fx_swap.py` | `trade` | The FX swap's near and far legs; the booked swap points against today's points at the far date interpolated on the forward curve, the yield differential they imply (ln(F/S)/T) against the two OIS curves, the MTM recomputed from the cashflows (each currency discounted on its own curve, converted at spot), and the MTM for spot and points moves. | quant: `ZeroCurve`; reads: get |
 | **Futures position: variation margin and the curve's roll** · `d_future_margin.py` | `trade` | The futures position's daily settlements: variation margin recomputed as lots x contract size x the settlement change, checked against the booked margin and the MTM; the value of a one-dollar move; and the futures curve it sits on: contango or backwardation month by month and the annualised roll yield from this contract to the next. | reads: get |
-| **Netting set: EPE, EEPE, CVA and collateral** · `e_netting_set_cva.py` | `netting-set` | The netting set's exposure profile: EPE and effective EPE over the first year, peak PFE; CVA approximated as (1 - R) x sum of EE x discount factor x marginal PD with a flat hazard from the counterparty's one-year PD (recovery 40%, USD SOFR discounting; a simplification); and the CSA's terms turned into today's collateral position against the net MTM. | quant: `ZeroCurve`, `cva_from_profile`, `tenor_years`; reads: get |
+| **grouping: exposure profile, EEPE, valuation adjustment and collateral** · `e_netting_set_valuation-adjustment.py` | `grouping` | The grouping's exposure profile: exposure profile and effective exposure profile over the first year, peak exposure profile; valuation adjustment approximated as (1 - R) x sum of EE x discount factor x marginal PD with a flat hazard from the counterparty's one-year PD (recovery 40%, USD SOFR discounting; a simplification); and the CSA's terms turned into today's collateral position against the net MTM. | quant: `ZeroCurve`, `valuation-adjustment_from_profile`, `tenor_years`; reads: get |
 | **Overnight index: compounded in arrears and averages** · `f_sofr_compounding.py` | `index` | The index's daily fixings compounded in arrears (each rate weighted by the calendar days it applies, ACT/360) against the simple average, over the whole window and over the last 30 calendar days (as the published 30-day averages), the daily spread between the 1st and 99th percentile of transactions, and the latest fixing against the discount curve's 1-month zero rate. | quant: `ZeroCurve`; reads: get |
 | **Curve analytics: rates, futures or FX forwards** · `g_curve_analytics.py` | `curve` | Whatever the curve holds: for a rates curve, zero rates, discount factors, 3M forwards and par swap rates with their PV01 per 10m (log-linear on discount factors); for a futures strip, contango or backwardation and the annualised roll yield month by month; for an FX forward curve, outrights and the yield differential the points imply (ln(F/S)/T). | quant: `ZeroCurve`, `annuity`, `par_swap_rate` |
-| **Credit limit: utilisation, headroom and the PFE profile** · `h_credit_limit.py` | `credit-limit` | The limit's buckets: used against limit, utilisation against the early-warning line, headroom; and the peak PFE of the counterparty's netting sets in each bucket's tenor range (their exposure profiles, read in full), set against the bucket's limit: how much a new trade could add before a bucket breaches. | quant: `tenor_years`; reads: search, get |
+| **Credit limit: utilisation, headroom and the exposure profile profile** · `h_credit_limit.py` | `credit-limit` | The limit's buckets: used against limit, utilisation against the early-warning line, headroom; and the peak exposure profile of the counterparty's groupings in each bucket's tenor range (their exposure profiles, read in full), set against the bucket's limit: how much a new trade could add before a bucket breaches. | quant: `tenor_years`; reads: search, get |
 
 ## 19. The BI client
 

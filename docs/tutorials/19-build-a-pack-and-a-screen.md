@@ -32,7 +32,7 @@ About 50 minutes in all; each part can be done on its own day.
 - Signed in as the development administrator. The server needs `DRISHTI_STUDIO_SAVE=true` ([tutorial 1, step 2](01-first-15-minutes.md#step-2--start-the-server-and-the-console-with-sign-in-on)), and deploying a pack needs the administrator.
 - The console's Python ([tutorial 1, Part A](01-first-15-minutes.md#part-a--install-start-and-look-around)) for the command-line part: it has the Drishti Lake wheel and `pyarrow`, which `pack make` uses to write its Delta store.
 - The data: `docs/tutorials/data/schemas/desk-quote.schema.json` (a JSON Schema titled *Desk quote*, with a description for every field) and `docs/tutorials/data/desk-quotes/` (the ten day folders, one `desk-quote.jsonl` each).
-- For Part B (the workbench): a running server and console with the `trading`, `core` and `counterparty-risk` packs (all on by default) and the demo lakes (`drishti.py lake demo`), signed in, and the server started with `DRISHTI_STUDIO_SAVE=true`. The data: three desk documents in `docs/tutorials/data/desks/` (`desk-rates.json`, `desk-fx.json`, `desk-credit.json`: each a desk with its currencies and their trades), and the Sutra itself, `docs/tutorials/data/desk-book.sutra.yaml`. The fields are UPPER_SNAKE (`DESK_ID`, `REGION`, `MTM`, `CURRENCIES[].TRADES[].NOTIONAL`), as production data is. For the command-line checks: the console's Python; `sutra lint` and `sutra preview` run the server jar's Sutra tool locally, with no server needed.
+- For Part B (the workbench): a running server and console with the `trading`, `core` and `counterparties-pack` packs (all on by default) and the demo lakes (`drishti.py lake demo`), signed in, and the server started with `DRISHTI_STUDIO_SAVE=true`. The data: three desk documents in `docs/tutorials/data/desks/` (`desk-rates.json`, `desk-fx.json`, `desk-credit.json`: each a desk with its currencies and their trades), and the Sutra itself, `docs/tutorials/data/desk-book.sutra.yaml`. The fields are UPPER_SNAKE (`DESK_ID`, `REGION`, `MTM`, `CURRENCIES[].TRADES[].NOTIONAL`), as production data is. For the command-line checks: the console's Python; `sutra lint` and `sutra preview` run the server jar's Sutra tool locally, with no server needed.
 
 The country pages of the map step are the `world-economy` pack's, published data from the World Bank (CC BY 4.0), UNDP (CC BY 3.0 IGO) and the CIA World Factbook (public domain), plus IMF forecasts that are **internal only**, fetched by `drishti.py feed run world-economy`. Each source, its licence and how to refresh it: [External data](../guides/WORLD_DATA_GUIDE.md).
 
@@ -257,7 +257,7 @@ title:
   with: $.NAME
 strip:
   - { label: Net MTM (USD), bind: $.MTM, fmt: signed0, tone: sign, emphasis: true }
-  - { label: VaR 99%, bind: $.VAR_99, fmt: amount0 }
+  - { label: risk measure 99%, bind: $.VAR_99, fmt: amount0 }
   - { label: Limit used, bind: $.LIMIT_USE, fmt: pct0 }
   - { label: Open trades, bind: $.OPEN_TRADES, fmt: amount0 }
   - { label: Head of desk, bind: $.HEAD_OF_DESK }

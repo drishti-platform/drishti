@@ -75,7 +75,7 @@ types an expression where the types are known (BI_FOUNDATION_2911E.md section 2)
 | `mround(x, m)` | to the nearest multiple of m | `mround(trades.PRICE, 0.25)` | `MROUND` | R | built (Rachana) |
 | `ceiling(x, [m])`, `floor(x, [m])` | up or down to a multiple | `ceiling(size($.LEGS), 2)` | `CEILING.MATH`, `FLOOR.MATH` / `CEIL`, `FLOOR` | R | built (Rachana) |
 | `mod(x, y)` | remainder | `mod(day($.TRADE_DATE), 7)` | `MOD` / `MOD` | R | built (Rachana) |
-| `power(x, y)`, `sqrt(x)`, `exp(x)`, `ln(x)`, `log10(x)` | powers and logarithms | `sqrt(10) * measure('VAR')` (the 10-day lens is the VaR engine's own; this only shows the function) | `POWER`, `SQRT`, `EXP`, `LN`, `LOG10` | R | built (Rachana) |
+| `power(x, y)`, `sqrt(x)`, `exp(x)`, `ln(x)`, `log10(x)` | powers and logarithms | `sqrt(10) * measure('VAR')` (the 10-day lens is the risk measure engine's own; this only shows the function) | `POWER`, `SQRT`, `EXP`, `LN`, `LOG10` | R | built (Rachana) |
 | `sign(x)` | -1, 0 or 1 | `sign(trades.QUANTITY)` | `SIGN` / `SIGN` | R | built (Rachana) |
 | `clamp(x, lo, hi)` | x held between lo and hi | `clamp(trades.LIMIT_USE, 0, 1)` | `MAX(lo, MIN(hi, x))` | R | built (Rachana) |
 | `least(a, b, ...)`, `greatest(a, b, ...)` | smallest or largest of the arguments | `greatest(trades.MATURITY_DATE, asof())` | `MIN`, `MAX` of arguments / `MIN`, `MAX` | R | built (Rachana; old spelling `min`, `max` with several arguments) |
@@ -274,8 +274,8 @@ grand total and Others without a figure (an open member's total is that member, 
 
 ## 8. Finance on given flows (tier 2)
 
-Arithmetic on cash flows and rates that the data already carries; pricing a trade from market data is QLRisk's, and VaR, ES, exposure,
-FRTB-SA and SIMM come only from their engines through `measure(...)`.
+Arithmetic on cash flows and rates that the data already carries; pricing a trade from market data is QLRisk's, and risk measure, ES, exposure,
+Standardised-capital method and margin model come only from their engines through `measure(...)`.
 
 | Function | Means | Example | Excel / SAS | Runs | Status |
 |---|---|---|---|---|---|
@@ -306,7 +306,7 @@ Lanczos's gamma (g = 7, nine coefficients, relative error about 1e-15); the inco
 fractions (modified Lentz, *Numerical Recipes* sections 6.2 and 6.4) to a relative 1e-16; the normal from erfc = Q(½, x²), so a tail keeps
 its relative digits; its inverse by Acklam's approximation refined by one Halley step; other inverses by bisection on the CDF to a relative
 1e-15. No library: commons-math3 is not on Rachana's class path, and none is added. `cumulative` is optional and true by default (Excel
-requires it); degrees of freedom and counts are cut to whole numbers, as Excel's. The VaR engine's backtests keep their own statistics;
+requires it); degrees of freedom and counts are cut to whole numbers, as Excel's. The risk measure engine's backtests keep their own statistics;
 these serve the tests a person builds.
 
 | Function | Means | Example | Excel / SAS | Runs | Status |
@@ -339,7 +339,7 @@ to the Java kernel, shown in Admin → Health → Native. Small matrices stay in
 | `cov_matrix(columns)`, `corr_matrix(columns)` | covariance, correlation of many series | `corr_matrix(pnl_by_desk)` | `COVARIANCE.S` grid / PROC CORR `COV` | `dsyrk` | MX |
 | `eigen(a)`, `pca(columns, k)` | eigenvalues, principal components | `pca(scenario_pnl_by_desk, 3)` | none / PROC PRINCOMP | `dsyevd` | MX |
 | `cholesky(a)` | factor for correlated simulation | `cholesky(corr_matrix(factors))` | none / IML `ROOT` | `dpotrf` | MX |
-| many VaR scopes in one pass (inside the VaR engine, not a catalogue function) | scope vectors for a board pack | the VaR engine, through `measure(...)` | none | `dgemm` over float32 tiles widened to float64 | MX, if the benchmark's go rule is met |
+| many risk measure scopes in one pass (inside the risk measure engine, not a catalogue function) | scope vectors for a board pack | the risk measure engine, through `measure(...)` | none | `dgemm` over float32 tiles widened to float64 | MX, if the benchmark's go rule is met |
 
 ## 11. Candidates (tier 3)
 
@@ -358,7 +358,7 @@ statistics, and MATLAB functions as the families list them.
 
 **The reasons a function is not added.** *Non-deterministic*: a figure must be the same each time it is asked for. *Spreadsheet-cell*:
 it reads a sheet's cells, addresses or workbook (Drishti has fields, paths and saved views instead). *Pricing*: instrument conventions
-and models are QLRisk's (design only until its API is stable). *Risk*: VaR, ES, exposure, FRTB-SA, SIMM come from their engines
+and models are QLRisk's (design only until its API is stable). *Risk*: risk measure, ES, exposure, standardised-capital method, margin model come from their engines
 through `measure(...)`, never a `var()` over a vector. *MX*: needs matrices, the Java 25 tier (section 10). *Locale or legacy*: a
 code-page, a national script or a function Excel keeps for compatibility with a newer one beside it. *No use*: nothing on Drishti's data
 calls for it; added on a person's request.

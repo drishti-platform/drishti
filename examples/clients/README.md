@@ -35,7 +35,7 @@ export DRISHTI_FLIGHT_CA=/path/to/ca.pem                              # the CA o
 - [02 A kind into pandas and polars](python/02_kind_to_pandas_and_polars.ipynb): the `trade` kind on the latest date; a filter applied on the server
 - [03 A BI model query](python/03_bi_model_query.ipynb): `trades-basic`: Notional, MTM and trades by desk, then by desk and book
 - [04 A pivot view](python/04_pivot_view.ipynb): Rachana paths over trade legs: by desk, a desk-by-year grid
-- [05 VaR scenario P&L](python/05_var_scenario_pnl.ipynb): a desk's 509-day P&L vector with the VaR scenario and ES tail marked
+- [05 risk measure scenario P&L](python/05_var_scenario_pnl.ipynb): a desk's 509-day P&L vector with the risk measure scenario and ES tail marked
 - [06 A live intraday stream](python/06_live_intraday_stream.ipynb): `var.scenarios` as a stream, a break and the resume
 - [07 Join with your own data in DuckDB](python/07_join_in_duckdb.ipynb): Drishti's trades and P&L joined in SQL with tables of your own
 - [08 An in-memory lake table](python/08_in_memory_lake_table.ipynb): a memory-only table (the news store), a snapshot, an optional live follow
@@ -52,7 +52,7 @@ java --add-opens=java.base/java.nio=ALL-UNNAMED -cp "lib/*" ReadKindAndVarPnl.ja
 java --add-opens=java.base/java.nio=ALL-UNNAMED -cp "lib/*" JdbcFlightSql.java trading-risk@1 "SELECT trades.DESK, COUNT(*) AS n FROM trades GROUP BY trades.DESK"
 ```
 
-[ReadKindAndVarPnl.java](java/ReadKindAndVarPnl.java) reads the `trade` kind and a desk's VaR scenario P&L with the engine's VaR and ES; [JdbcFlightSql.java](java/JdbcFlightSql.java) runs SQL over a
+[ReadKindAndVarPnl.java](java/ReadKindAndVarPnl.java) reads the `trade` kind and a desk's risk measure scenario P&L with the engine's risk measure and ES; [JdbcFlightSql.java](java/JdbcFlightSql.java) runs SQL over a
 BI model (set `DRISHTI_FLIGHT_TRUSTSTORE` and `_PASSWORD`; no arguments: the models and tables; the model goes in the `model` property or a first line `-- model: <model>`; [JDBC tools](../../docs/guides/INTEGRATION_GUIDE.md#21473-jdbc-dbeaver-datagrip-any-jdbc-program)).
 [excel/flight_to_excel.py](excel/flight_to_excel.py) writes a workbook with `openpyxl` (nothing installed into Excel): `pip install pyarrow openpyxl pyyaml`, then
 `python3 examples/clients/excel/flight_to_excel.py --out desk-rates.xlsx --scope DESK:RATES`; `xlwings` writes into an open workbook.

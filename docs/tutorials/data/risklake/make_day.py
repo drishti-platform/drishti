@@ -13,11 +13,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""A day of synthetic, Endur-style risk data for tutorial 16, Part A and docs/guides/DATA_LAKE_GUIDE.md: trades, positions' scenario PVs and the
-VaR limits of the management hierarchy's nodes (the hierarchy itself is built by the server from the rows' DESK and TT_BOOK), as JSON Lines named by the load rules (<table>.<YYYY-MM-DD>.jsonl[.gz]). Every value is invented; the same
+"""A day of synthetic, trading system-style risk data for tutorial 16, Part A and docs/guides/DATA_LAKE_GUIDE.md: trades, positions' scenario PVs and the
+Risk measure limits of the management hierarchy's nodes (the hierarchy itself is built by the server from the rows' DESK and TT_BOOK), as JSON Lines named by the load rules (<table>.<YYYY-MM-DD>.jsonl[.gz]). Every value is invented; the same
 arguments always write the same files. For each file it prints the rows and the SHA-256 to put in its .ready file.
 
-    python3 docs/tutorials/data/risklake/make_day.py --out drop --date 2026-11-06
+    python3 docs/tutorials/data/examplelake/make_day.py --out drop --date 2026-11-06
 """
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def positions(rnd: random.Random, day: str, n: int, scenarios: int):
 
 
 def limits(day: str):
-    """The VaR limit of each node of MGMT (the bank, every desk, every book): 26 var-limit rows."""
+    """The risk measure limit of each node of MGMT (the bank, every desk, every book): 26 measure-limit rows."""
     def row(node: str, limit: float):
         return {"LIMIT_ID": f"VL-MGMT~{node}", "HIERARCHY": "MGMT", "NODE_ID": f"MGMT~{node}", "LIMIT_VAR": limit, "CURRENCY": "USD",
                 "BUSINESS_DATE": day}

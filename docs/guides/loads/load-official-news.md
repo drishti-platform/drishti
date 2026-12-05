@@ -132,7 +132,7 @@ From a running server: `drishti.py dataload status` (waiting files, failures wit
 **A real example** (a `press-release` row of this page's author's run (a Federal Reserve Board release); the first row of the file, long values cut):
 
 ```json
-{"CATEGORY": "Banking and Consumer Regulatory Policy", "COUNTRY": "USA", "DATE": "2026-11-25", "INTERNAL_ONLY": false, "PROVENANCE": {"ATTRIBUTION": "Source: Board of Governors of the Federal Reserve System...", "DATASET": "Federal Reserve Board: press releases", "INTERNAL_ONLY": false, "LICENCE": "Public domain (US government work); cite the Board as th...", "RETRIEVED_AT": "2026-11-27"}, "PUBLISHED": "2026-11-25T20:00:00Z", "PUBLISHER_NAME": "Federal Reserve Board", "PUBLISHER_TYPE": "central bank", "RELEASE_ID": "PREL-FED-F0784A636C", "RELEASE_SOURCE": "PRESS-FED", ...}
+{"CATEGORY": "Domain and Consumer Regulatory Policy", "COUNTRY": "USA", "DATE": "2026-11-25", "INTERNAL_ONLY": false, "PROVENANCE": {"ATTRIBUTION": "Source: Board of Governors of the Federal Reserve System...", "DATASET": "Federal Reserve Board: press releases", "INTERNAL_ONLY": false, "LICENCE": "Public domain (US government work); cite the Board as th...", "RETRIEVED_AT": "2026-11-27"}, "PUBLISHED": "2026-11-25T20:00:00Z", "PUBLISHER_NAME": "Federal Reserve Board", "PUBLISHER_TYPE": "central bank", "RELEASE_ID": "PREL-FED-F0784A636C", "RELEASE_SOURCE": "PRESS-FED", ...}
 ```
 
 **Source and licence.** Per publisher. Public domain: the Fed, the SEC and the Federal Register. Free with attribution: ECB, Bank of Canada. **Internal only**: Bank of England, OSFI, Canada Gazette Parts I and II. Redistribution: attribution. Attribution: Each release names its publisher (PROVENANCE.ATTRIBUTION).

@@ -50,22 +50,22 @@ The one grid for slicing and totalling any table: the View picker, nested rows, 
   - [21. What-if](#21-what-if)
   - [22. BI on the pivot engine](#22-bi-on-the-pivot-engine)
 - [Tutorial: Pivot, functions and explain](#tutorial-pivot-functions-and-explain)
-  - [Part A · The pivot engine: trades by product, legs by desk, then VaR by desk](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk)
+  - [Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk)
   - [Part B · Custom functions, why did it move and what-if](#part-b--custom-functions-why-did-it-move-and-what-if)
 
 ## Guide
 
-The pivot engine turns any table of any pack, or the VaR engine's trades, into a pivot: these measures, broken down by these fields on
+The pivot engine turns any table of any pack, or the risk measure engine's trades, into a pivot: these measures, broken down by these fields on
 rows and columns, under these filters, on this business date. Every figure is computed by the server; every total is made from its own
 members, never from the figures on the screen. The hands-on walk-through is [the pivot tutorial, Part A](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk);
 custom functions, explain and what-if are walked through in [the pivot tutorial, Part B](#part-b--custom-functions-why-did-it-move-and-what-if); the MR cube,
-market risk as a pivot, is [section 29](PIVOT_SCALE_AND_CUBES.md#7-the-mr-cube-preset) and [the pivot tutorial, Part C](PIVOT_SCALE_AND_CUBES.md#part-c--the-mr-cube-desks-by-risk-class-with-the-right-totals).
+market risk as a pivot, is [section 29](PIVOT_SCALE_AND_CUBES.md#7-the-cube-preset) and [the pivot tutorial, Part C](PIVOT_SCALE_AND_CUBES.md#part-c--the-cube-desks-by-risk-class-with-the-right-totals).
 
 ### 1. Open it
 
 | From | How |
 |---|---|
-| The command line | `PIVOT <GO>` (choose a source), `PIVOT trade <GO>` (a table), `PIVOT trade 2026-10-30 <GO>` (a table on a date), `PIVOT var <GO>` (VaR), `PIVOT @asha/desk-risk <GO>` (a saved view) |
+| The command line | `PIVOT <GO>` (choose a source), `PIVOT trade <GO>` (a table), `PIVOT trade 2026-10-30 <GO>` (a table on a date), `PIVOT var <GO>` (risk measure), `PIVOT @asha/desk-risk <GO>` (a saved view) |
 | The menu | **Views → Pivot** |
 | A table | **Pivot** in Export data's facts of the table (`EXPORT trade <GO>`, then Pivot) |
 | A page's table | **Pivot** under a table or ladder whose Sutra says `pivot:` (the source `panel/<kind>/<panel>/<id>`: the panel's own rows, the Sutra's arrangement as the opening view) |
@@ -80,14 +80,14 @@ switch it with `drishti.engines.pivot.enabled` (on as shipped; `DRISHTI_PIVOT_EN
 
 The screen is Excel's PivotTable as people know it, with what Excel lacks in the places Excel's equivalents would be. It gives the grid
 most of the screen: the fields live behind pickers, not in a list beside it. One component draws every pivot (drishti-grid's wells,
-[ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)): Views → Pivot, the MR and CCR cubes, the Pivot under a page's table and above search results all open this screen.
+[ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)): Views → Pivot, the MR and counterparty exposure cubes, the Pivot under a page's table and above search results all open this screen.
 
 **Three ways to hold the fields, one model.** The screen opens in the first; **Customize ›** (or `\`) moves between the line and the panes.
 
 | Mode | What you see | For |
 |---|---|---|
 | **Views** (C + B, the default) | the **View** picker first (ready-made layouts, *My views*, *Shared with me*, **Save view as…**), then the compact line | everyone: the first click answers the question |
-| **Compact** (B) | one line above the grid: `Rows [⋔ MGMT ▾ Desk › Book ▲▼] [Position ▾] + · Columns [Risk class ▾] + · Filters [Trade status ▾] + · Values VaR ▾ ES ▾ Comp VaR … ⋯ · Customize ›`; no field list on screen | a trader who reads the pivot |
+| **Compact** (B) | one line above the grid: `Rows [⋔ MGMT ▾ Desk › Book ▲▼] [Position ▾] + · Columns [Risk class ▾] + · Filters [Trade status ▾] + · Values risk-measure ▾ ES ▾ Comp risk-measure … ⋯ · Customize ›`; no field list on screen | a trader who reads the pivot |
 | **Panes** (A, behind Customize ›) | the grid on the left; **Build** (Rows, Columns, Values, Filters as lists, the switches) and **Fields** (search, Hierarchies, the fields by folder, the measures by folder, More fields) on the right, both closing to a 28 px rail (`»`) | building a new view, Power BI and Excel habits; the BI designer opens here |
 
 A preset (`mode:` in `config/pivot-presets.yaml`), a page's Sutra (`pivot: { mode: … }`) or the address (`/pivot?source=trade&mode=panes`)
@@ -105,10 +105,10 @@ did, in the default mode.
 | Values | on the line, the lit toggles **are** the values, in order; the unlit measures are a click away and **⋯** opens the Values picker. Each value's **▾** sets its function, its show-as and more ([section 4](#4-measures-and-how-each-total-is-made)). The same field may be a value twice (Sum of PV and Count of PV side by side) |
 | The grid | rows in display order: a member with **+** (closed) or a header with **−** (open), its children indented, then its total (subtotals below; above puts the total on the member's own line); Others; the grand total. Each row label is shown in full (the row-header column is as wide as its labels, up to 460 px; its tooltip is the row's whole path). An empty member is **(Blank)**, muted, with a **?** that says the rows with no value are kept so every total is complete. Columns × measures; a holistic measure's header carries **H**, an approximate figure **≈** |
 | Figures | one number format per measure: every figure of a column in the unit its largest reaches (`74.63 m` beside `0.84 m`, never `938,400.00`); the unit is said once (the **i**); an empty cell is blank, never 0.00 |
-| Diversification | a non-additive measure's (VaR, ES) total is its own figure; where an open node's parts add up to more, its row says **diversification −29.24 m** (total − Σ parts, the engine's figure). Nothing is said where there is no gap |
+| Diversification | a non-additive measure's (risk measure, ES) total is its own figure; where an open node's parts add up to more, its row says **diversification −29.24 m** (total − Σ parts, the engine's figure). Nothing is said where there is no gap |
 | Slicers | a strip above the grid: each slicer field's members as buttons (read from the engine, as you may see them); a button keeps or drops its member (a filter of the view), **All** clears it |
 | Conditional formats | on a value's chip: **colour scale** or **data bars**, drawn from the figures shown over the members' cells (never changing a figure), kept with the view |
-| Provenance popover | click a cell: its figure, exact or ≈, the function and how its totals are made, the members counted, the condition (or VaR scope) that selects them, the data version, the filters, what was computed and what came from the cache, its reference; **Rows** lists the members, **Ask the VaR engine** opens the cell's scope in VAR |
+| Provenance popover | click a cell: its figure, exact or ≈, the function and how its totals are made, the members counted, the condition (or risk measure scope) that selects them, the data version, the filters, what was computed and what came from the cache, its reference; **Rows** lists the members, **Ask the risk measure engine** opens the cell's scope in VAR |
 | Chart | a chart of the selected cells (or the top level), linked to the grid: a click on a bar opens that member |
 | Export | what (the pivot, the rows of the selected cell, the definition) and how (Excel, CSV, JSON Lines, Arrow) |
 
@@ -139,7 +139,7 @@ The MR lens keeps its own keys: `H` the horizon, `[` `]` the previous or next da
 | Source | What it is | Its fields | Its measures |
 |---|---|---|---|
 | A table (`trade`, `position`, any stored kind) | Export data's table, read for you through its connector on the date | its columns, typed from the data contract (`string`, `date`, `number`) | the built-in functions over any field |
-| `var` | the VaR engine's book of the date | the positions' text columns (DESK, CURRENCY, PRODUCT_GROUP …) | `var()`, `es()`, `pv()`, `trades()` |
+| `var` | the risk measure engine's book of the date | the positions' text columns (DESK, CURRENCY, PRODUCT_GROUP …) | `var()`, `es()`, `pv()`, `trades()` |
 | `panel/<kind>/<panel>/<id>` | a table's or ladder's rows on its page: the same document, Sutra and business date | the fields of its Sutra's `pivot:` (masked ones left out) | the built-in functions |
 | `table:<domain>.<name>` | a virtual table ([BI_GUIDE.md](TABLES_AND_MODELS.md)) read for you on the date: its source as you may see it, then the table's rules, masks and hidden columns | its columns, typed by the table (`integer` and `decimal` as `number`, `date` and `timestamp` as `date`); a column masked for you is left out | the built-in functions |
 
@@ -183,7 +183,7 @@ left out), the measures' unit says USD, and the provenance names the rates and t
 #### Documents: paths, lists and grains
 
 An entity of the lake is a **document**: a trade keeps its whole source record (JSON) beside a few promoted columns, and that record holds
-nested parts. A Calypso, Endur or Murex trade of the demo has `LEGS` (a list: each leg has `LEG_ID`, `LEG_TYPE`, `CURRENCY`, `NOTIONAL`, an
+nested parts. A trading systems trade of the demo has `LEGS` (a list: each leg has `LEG_ID`, `LEG_TYPE`, `CURRENCY`, `NOTIONAL`, an
 `INDEX` object and a list of `CASH_FLOWS`) and `EVENTS` (a list: each event has `EVENT_TYPE`, `EVENT_DATE`, `AMOUNT`). Every part of it can
 be pivoted.
 
@@ -342,12 +342,12 @@ values:
   - {measure: count(), as: Events}
 ```
 
-**6. VaR beside the notional: two sources, each exact.** VaR is not a sum of trades, so it comes from the VaR source, not from the trade
-documents: rows `DESK`, values `var()` and `es()`. The bank's VaR is **112,041,645.93** (ES 160,143,809.24); DESK-CREDIT
+**6. Risk measure beside the notional: two sources, each exact.** risk measure is not a sum of trades, so it comes from the risk measure source, not from the trade
+documents: rows `DESK`, values `var()` and `es()`. The bank's risk measure is **112,041,645.93** (ES 160,143,809.24); DESK-CREDIT
 130,670,864.00 and DESK-RATES 74,633,680.00 add up, with the others, to more than the bank: the diversification. Put it beside example 1 to
-read a desk's VaR against its legs' notional.
+read a desk's risk measure against its legs' notional.
 
-![VaR and ES by desk](../img/pivot/var-by-desk.jpg)
+![risk measure and ES by desk](../img/pivot/var-by-desk.jpg)
 
 ```
 drishti.py pivot run --source var --rows DESK --values 'var()' --values 'es()'
@@ -357,7 +357,7 @@ drishti.py pivot run --source var --rows DESK --values 'var()' --values 'es()'
 source: var
 rows: [DESK]
 values:
-  - {measure: var(), as: VaR}
+  - {measure: var(), as: risk measure}
   - {measure: es(), as: ES}
 ```
 
@@ -379,12 +379,12 @@ as two views.*
 | `var_samp(x)`, `var_pop(x)`, `stddev_samp(x)`, `stddev_pop(x)` | mergeable | Welford's state of its own rows | value |
 | `median(x)`, `percentile(x, q)` | holistic, exact; ≈ by its sketch (KLL, ±1.65% of rank) when asked or large | exact: the quantile of its own values (linear interpolation, as DuckDB's `quantile_cont`); ≈: the merge of its cells' KLL summaries | value |
 | `distinct(x)` (also written `count_distinct(x)`) | holistic, exact; ≈ by its sketch (HyperLogLog, ±1.6%) when asked or large | exact: the distinct values of its own rows; ≈: the merge of its cells' registers | value |
-| `var()`, `es()` (source `var`) | holistic | the VaR engine's answer for the cell's own scope, from its trades' summed scenario vector | value |
+| `var()`, `es()` (source `var`) | holistic | the risk measure engine's answer for the cell's own scope, from its trades' summed scenario vector | value |
 | `pv()`, `trades()` (source `var`) | holistic (adds up) | the engine's answer for the cell's scope | value |
 
-So the desks' VaRs add up to more than the bank's: the grand total is the bank's own VaR, and the gap (Σ children − total) is shown beside
+So the desks' VaRs add up to more than the bank's: the grand total is the bank's own risk measure, and the gap (Σ children − total) is shown beside
 every open node's total as **Σ−total**, the diversification. A function has one name ([FUNCTION_CATALOGUE.md](../../architecture/FUNCTION_CATALOGUE.md));
-its sketch is how it is computed when ≈ is accepted, with a stated error, never a second name, and never for VaR
+its sketch is how it is computed when ≈ is accepted, with a stated error, never a second name, and never for risk measure
 ([section 23](PIVOT_SCALE_AND_CUBES.md#1-scale-sketches-rollups-progressive-answers-and-the-cluster)); custom functions are in [section 19](#19-custom-functions).
 
 Show values as: a value may carry `showAs` (`pct-grand`, `pct-row`, `pct-column`, `pct-parent-row`, `rank`, `ntile:<n>`,
@@ -406,7 +406,7 @@ catalogue says them (`GET /api/v1/pivot/catalogue`: each field's `functions`):
 | a number (money, a count) | Sum, Count, Distinct count, Average, Weighted average…, Min, Max, Median, Percentile…, Variance, Std dev | none |
 | a rate or a percentage (`unit: rate`, `pct`) | the same without Sum | **Sum**: "a rate is never summed (an average or a weighted average is)" |
 | a text, a date, a hierarchy level | Count, Distinct count | **Sum**: "not a number: count it, or count its distinct values" |
-| a measure computed per cell (VaR, ES, Comp VaR, Limit use…) | no function: the menu says *computed per cell by the VaR engine from the cell's own trades; a total is never a sum of the cells (Σ − total = the diversification)* and offers the VaR options instead (horizon, confidence, scenario set: the view's options) | every function |
+| a measure computed per cell (risk measure, ES, Comp risk measure, Limit use…) | no function: the menu says *computed per cell by the risk measure engine from the cell's own trades; a total is never a sum of the cells (Σ − total = the diversification)* and offers the risk measure options instead (horizon, confidence, scenario set: the view's options) | every function |
 
 **Weighted average…** asks for its weight (another number field: `wavg(PV, NOTIONAL)`); **Percentile…** for its quantile (p50, p90, p95,
 p99 or one typed: `percentile(PV, 0.99)`). **Custom ƒ…** opens the Rachana formula editor (a formula, `sum(PV) / sum(NOTIONAL)`, or a
@@ -418,7 +418,7 @@ another function, so Sum of PV and Count of PV stand side by side.
 
 **Show value as** offers the forms the engine computes (the catalogue's `showAs`), and only those: % of grand total, % of row total, % of
 column total, % of parent row, Rank among siblings, Quartile among siblings, and, for each field on the rows or columns, *Difference from
-previous* and *% change vs previous* (`diff:1:<field>`, `pct-change:1:<field>`). A share of a measure that does not add up (VaR) is shown off,
+previous* and *% change vs previous* (`diff:1:<field>`, `pct-change:1:<field>`). A share of a measure that does not add up (risk measure) is shown off,
 with the reason. Running totals are not a form of the engine and are not offered. The figure is computed by the server from the finished
 figures; the raw figure stays in the answer.
 
@@ -434,7 +434,7 @@ level. The answer says what it did: "18 cells · 6 sets (4 from the cache) · 1 
 - **Open to level N** (`1`–`9`): every member down to level N.
 - The open nodes are part of the view (its `expanded` list), so a saved view and a link reopen them.
 
-**Names on the rows.** A source can name its members: the VaR source shows the desk, book or legal entity's name, as the VaR tree does, and the row's tooltip
+**Names on the rows.** A source can name its members: the risk measure source shows the desk, book or legal entity's name, as the risk measure tree does, and the row's tooltip
 keeps the id. Keys, paths, filters and figures use the id. A member with no name shows its id. In the answer, a named row has a `name` next to its `value`.
 
 ### 6. Top N, Others and sorting
@@ -449,7 +449,7 @@ summary of the field (10·n counters) is made for the parent's cell, the members
 read. The figures shown are exact, each from its own rows; only the choice of members is ≈, within a stated bound: every count the summary
 keeps is over by at most its floor, and a member holding more than 1/(10·n) of the rows is always listed. Others then reads "Others (≈: the
 rest after a top N chosen by a summary)" and its figures are still its own members' exactly. A top N ranked by anything else (a sum, an
-average, a VaR), a grouped date or number bins, and every view not asking ≈ rank every member exactly; the answer's notes say which.
+average, a risk measure), a grouped date or number bins, and every view not asking ≈ rank every member exactly; the answer's notes say which.
 Use it for a level with very many members (counterparties, instruments) where reading every member's cell would be the cost.
 
 Each level sorts on its own: by label in the field's type order (numbers by value, dates by time, text alphabetically, `(blank)` last),
@@ -460,7 +460,7 @@ or by a measure, ascending or descending. A sort never moves a child out of its 
 Every answer has a provenance id (`pv:<date>:<hash>`); every cell's provenance (members, condition or scope, the measures' kinds, the data
 version, filters, statements run, cache hits, time) is kept for the last `drishti.pivot.provenance-kept` answers.
 
-**Rows** lists a cell's member rows, paged, as you may see them (the VaR source's rows are its trades: open the cell's scope in VAR).
+**Rows** lists a cell's member rows, paged, as you may see them (the risk measure source's rows are its trades: open the cell's scope in VAR).
 
 A **cell reference** names a cell of a saved view by its coordinates, not its position: `pivot://asha/desk-risk@4/Notional[DESK=RATES-NY,
 CCY=USD]`. It survives re-sorting, new columns and a new date; a coordinate that is gone says "not in the view", never 0. Copy it from the
@@ -481,11 +481,11 @@ Before a view runs, the screen shows what it will read. Over `drishti.pivot.esti
 ### 9. Charts of a selection
 
 Select cells (click, Shift+click or Shift+arrows) and press `G`. With nothing selected the chart shows the top level. A measure that adds up
-(sum, count) is drawn as bars that sum to the total. **A measure that does not add up is never stacked**: VaR by desk is drawn as the desks'
+(sum, count) is drawn as bars that sum to the total. **A measure that does not add up is never stacked**: risk measure by desk is drawn as the desks'
 bars beside the bank's, with the diversification as its own bar, and the chart says so in words. The diversification is the engine's
 own gap of the charted column (each open row's `diversificationByColumn` in the answer, Σ parts − total; drawn as total − Σ parts): the
 browser adds up nothing. The gap is given only when the row's total and every one of its parts have the figure; when one has none (a
-measure computed for a view's first cells only, such as the MR cube's stressed VaR and SBM, or a hidden cell) it is `null` and no bar is
+measure computed for a view's first cells only, such as the MR cube's stressed risk measure and SBM, or a hidden cell) it is `null` and no bar is
 drawn: never a sum of some of the parts. Which cells get such a capped measure is fixed by the view: its first N cells in the grid's
 order, row by row as shown, each row's columns left to right ([section 29.2](PIVOT_SCALE_AND_CUBES.md#72-the-measures) section 2). A bar's click opens that member in the
 grid. ECharts is vendored; nothing comes from a CDN.
@@ -532,9 +532,9 @@ presets:
     views:
       - id: by-book
         name: By book
-        detail: MGMT Desk › Book · VaR, ES, Limit use
+        detail: MGMT Desk › Book · risk measure, ES, Limit use
         rows: [MGMT.DESK, MGMT.BOOK]
-        values: [{measure: "var()", as: VaR}, {measure: "es()", as: ES}, {measure: "limit_use()", as: Limit use}]
+        values: [{measure: "var()", as: risk measure}, {measure: "es()", as: ES}, {measure: "limit_use()", as: Limit use}]
         expandTo: {rows: 2, columns: 1}
 ```
 
@@ -555,7 +555,7 @@ Comments on its cells are kept beside its versions ([section 26](PIVOT_SCALE_AND
 
 - A table is read through Export data's own read for you: a table you may not open is not offered; a **masked column is not read at
   all**, so it cannot be a dimension, a measure's input or a filter (`403 DRS-5705`).
-- The VaR source applies the VaR engine's own entitlements: trades you may not see are left out of every cell; a role that sees the bank only
+- The risk measure source applies the risk measure engine's own entitlements: trades you may not see are left out of every cell; a role that sees the bank only
   in aggregate is offered no dimension unless the MR cube runs, which offers it the hierarchy levels ([section 29.4](PIVOT_SCALE_AND_CUBES.md#74-the-view-dimensions-options-cells-and-totals)).
 - `drishti.pivot.aggregate-only.min-members-per-cell` (1 as shipped) hides the figures of a cell with fewer members.
 - Every view run, rows read and export is audited without values.
@@ -574,7 +574,7 @@ Comments on its cells are kept beside its versions ([section 26](PIVOT_SCALE_AND
 
 The answer has `rows` and `columns` in display order (each with `key`, `kind` node, header, total, others or grand, `depth`, `label`,
 `path`, `expandable`, `expanded`, `by`, and `diversification` on a holistic total), `cells` keyed `rowKey|colKey` (each with `values`,
-`members`, `coords`, `notes` where a figure is missing, `scope` on the VaR source), `measures` (id, label, kind, plainSum, exact),
+`members`, `coords`, `notes` where a figure is missing, `scope` on the risk measure source), `measures` (id, label, kind, plainSum, exact),
 `computed` (sets, fromCache, queries, ms), `provenance` and `provenanceShared`.
 
 ### 14. The API
@@ -670,7 +670,7 @@ SPI (`PivotProvider`: catalogue, estimate, evaluate a plan of declarative cell s
 (`AggFunction`: start, add a columnar batch, merge, finish; mergeable, sketch or holistic; each with its SQL state form), the built-ins,
 the `GROUP BY GROUPING SETS` compiler and the DuckDB tabular provider, the in-memory provider (`RowsProvider`: rows held in memory, the
 same states by the functions' own `add`), partial states merged in a fixed order (`OrderedMerge`), the
-partial-state cache, the split-and-merge harness and the exports. The server wires it: Export data's tables as sources, the VaR provider,
+partial-state cache, the split-and-merge harness and the exports. The server wires it: Export data's tables as sources, the risk measure provider,
 REST, busy protection, saved views and audit. The console only draws: `drishti_pivot-engine.js` asks the engine and lays its answer out,
 `drishti-grid` (Drishti Elements) is the one grid (the Pivot screen and the nested `pivot` panel), and nothing in the browser adds up a figure.
 
@@ -722,7 +722,7 @@ its figures. A function is private to its author until an approver (an administr
 `pivot-approver` as shipped) **who is not its author** approves it for everyone or a group (`group:rates`), with a reason; a Java plug-in
 is approved by an administrator. Withdrawing a version makes every cell of its column say "function withdrawn by … on …: reason", with no
 figure. Saves, tests, submissions, approvals, withdrawals and every use in a view are audited (who, which version). Custom functions never
-run in an official run, report or sign-off, and never take an official measure's name (`var`, `es`, `frtb_sa`, `simm`, `saccr`, ...):
+run in an official run, report or sign-off, and never take an official measure's name (`var`, `es`, `regulatory-capital_sa`, `margin-model`, `saccr`, ...):
 the official measures stay the Java engines.
 
 **Python's sandbox.** Each worker is `python -I` in an empty environment and serves one function version only (a function's rows never meet another function's code): no network, no processes, no writes at all, no reads outside the
@@ -760,7 +760,7 @@ dimension you choose, in steps that **add up** to the difference. **Explain ›*
 |---|---|
 | a sum or a count | the member's own change (new, gone or changed), whatever the order |
 | a ratio, an average, a variance, a formula (mergeable) | the change in the total when that member's rows move from the first cell to the second, the others as the steps before left them; the steps telescope, so they add up exactly; a different order (by member, or largest first) splits the same difference differently, and the order is shown |
-| a median, a percentile, VaR (holistic: figures computed by DuckDB or the VaR engine, never merged) | each member's own change, then one step for what they do not explain (for VaR: diversification) |
+| a median, a percentile, risk measure (holistic: figures computed by DuckDB or the risk measure engine, never merged) | each member's own change, then one step for what they do not explain (for risk measure: diversification) |
 | price × quantity (`--price PRICE --quantity QUANTITY`) | the price effect Σ(p₁−p₀)·q₀, the quantity effect Σp₀·(q₁−q₀), the cross term, new members, members gone, in that order |
 
 What remains after the steps is shown as the residual and named (rounding, or rows whose member is blank); it is zero to the last digits
@@ -772,7 +772,7 @@ for a mergeable measure.
 leave members out (`BOOK=B-17`), scale or set a number field where a condition holds (`PRICE*1.1 where DESK=RATES`,
 `NOTIONAL=0 where TRADE_ID=T-1`), add hypothetical rows. The overlay is joined into the source's relation after your row rules, its values
 bound as parameters; the original's states come from the cache and only the overlay's cells are new. Nothing is written to the lake. On
-the VaR source, use the VaR engine's own what-if.
+the risk measure source, use the risk measure engine's own what-if.
 
 ### 22. BI on the pivot engine
 
@@ -792,18 +792,18 @@ source (`mode: direct`) gets no engine totals either (they would read every row 
 
 ## Tutorial: Pivot, functions and explain
 
-The pivot engine end to end. Part A pivots the demo trades, their legs and VaR by desk, with totals that are never a sum of what is shown. Part B writes a custom function, proves and approves it, explains why a figure moved and runs a what-if. Every step shows the UI, the command line and the view's JSON or YAML.
+The pivot engine end to end. Part A pivots the demo trades, their legs and risk measure by desk, with totals that are never a sum of what is shown. Part B writes a custom function, proves and approves it, explains why a figure moved and runs a what-if. Every step shows the UI, the command line and the view's JSON or YAML.
 
 ### Time to complete
 
-- Part A · The pivot engine: trades by product, legs by desk, then VaR by desk: About 30 minutes.
+- Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk: About 30 minutes.
 - Part B · Custom functions, why did it move and what-if: About 25 minutes.
 
 ### Before you start
 
 - The server and console running on the demo lake (`drishti.py lake demo`, [tutorial 1, Part A](../../tutorials/01-first-15-minutes.md#part-a--install-start-and-look-around)); `EXPORT trade <GO>` lists
   the trades. The figures below are those of the demo lake on business date 2026-09-30.
-- For step 6, the VaR engine on with the demo risk lake (`VAR BANK <GO>` answers).
+- For step 6, the risk measure engine on with the demo risk lake (`VAR BANK <GO>` answers).
 - A token for the command line in `DRISHTI_TOKEN` or a `--token-file` ([CLI_REFERENCE.md](../../guides/CLI_REFERENCE.md)).
 
 **Part B · Custom functions, why did it move and what-if.**
@@ -815,7 +815,7 @@ The pivot engine end to end. Part A pivots the demo trades, their legs and VaR b
 
 ### What you will learn
 
-**Part A · The pivot engine: trades by product, legs by desk, then VaR by desk**
+**Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk**
 
 - how a view is built from the View picker and the compact line (Rows, Columns, Filters, Values, a picker behind each) or the panes
   behind Customize, how a value's function is chosen from those valid for its field, and what the server computes;
@@ -823,7 +823,7 @@ The pivot engine end to end. Part A pivots the demo trades, their legs and VaR b
 - why Others and every total are made from their own members;
 - where a cell's figures come from (provenance, rows, a reference);
 - how a document's lists (a trade's legs) are pivoted with Rachana paths, and why a trade's figure is counted once per trade;
-- why a non-additive total (VaR) is never a sum, and how the chart and the Excel export respect it;
+- why a non-additive total (risk measure) is never a sum, and how the chart and the Excel export respect it;
 - how the switches Exact / Auto / ≈, Progressive and Use rollups change how a figure is computed (never what it means), and how Live
   keeps a view current;
 - how a comment stays on its cell through re-arrangements and new versions of a saved view.
@@ -836,11 +836,11 @@ The pivot engine end to end. Part A pivots the demo trades, their legs and VaR b
 - how a difference is split into steps that add up, for sums, ratios and holistic measures;
 - how a what-if overlay changes only the cells it touches, each change listed against the original.
 
-#### Part A · The pivot engine: trades by product, legs by desk, then VaR by desk
+#### Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk
 
 A pivot is "these measures, broken down by these fields, under these filters, on this date". In this part you pivot the demo trades,
 open a row lazily and another by a different field, check a top N's Others by hand, read a cell's provenance and rows, pivot the trades'
-legs with a document path, pivot VaR by desk and see that the bank's VaR is not the sum of the desks', chart a selection, and save, share
+legs with a document path, pivot risk measure by desk and see that the bank's risk measure is not the sum of the desks', chart a selection, and save, share
 and export a view to Excel. Each step shows the UI, the command line and the view's JSON or YAML. The guide is
 [BI_GUIDE.md](README.md).
 
@@ -961,16 +961,16 @@ values:
 
 More worked examples, each with its real figures: [BI_GUIDE.md, Documents](#documents-paths-lists-and-grains).
 
-### Step 6 · VaR by desk: the total is not a sum
+### Step 6 · risk measure by desk: the total is not a sum
 
-**UI.** Choose the source **VaR** (or type `PIVOT var <GO>`). The view opens with `var()` and `es()`; put `DESK` on Rows. Each cell's
-popover shows its **scope** (`WHERE:DESK == 'DESK-X'`) and **Ask the VaR engine** opens it in VAR: the figure is the same to the cent. The
-grand total is the bank's own VaR; the desks' VaRs add up to more, and the grand total row shows the gap as **diversification**
-(total − Σ desks). VaR's **▾** offers no function: it is computed per cell by the VaR engine.
+**UI.** Choose the source **risk measure** (or type `PIVOT var <GO>`). The view opens with `var()` and `es()`; put `DESK` on Rows. Each cell's
+popover shows its **scope** (`WHERE:DESK == 'DESK-X'`) and **Ask the risk measure engine** opens it in VAR: the figure is the same to the cent. The
+grand total is the bank's own risk measure; the desks' VaRs add up to more, and the grand total row shows the gap as **diversification**
+(total − Σ desks). Risk measure's **▾** offers no function: it is computed per cell by the risk measure engine.
 
-![VaR and ES by desk: the bank's total is not their sum](../../tutorials/img/t33/05-var-by-desk.jpg)
+![risk measure and ES by desk: the bank's total is not their sum](../../tutorials/img/t33/05-var-by-desk.jpg)
 
-You should see the bank's VaR of **112,041,645.93** (ES 160,143,809.24), less than DESK-CREDIT (130,670,864.00) and DESK-RATES
+You should see the bank's risk measure of **112,041,645.93** (ES 160,143,809.24), less than DESK-CREDIT (130,670,864.00) and DESK-RATES
 (74,633,680.00) together.
 
 **CLI.**
@@ -980,26 +980,26 @@ drishti.py pivot run --source var --rows DESK --values "var()" --values "es()"
 drishti.py var show BANK
 ```
 
-**JSON.** `{"source": "var", "rows": ["DESK"], "values": [{"measure": "var()", "as": "VaR"}, {"measure": "es()", "as": "ES"}]}`
+**JSON.** `{"source": "var", "rows": ["DESK"], "values": [{"measure": "var()", "as": "risk-measure"}, {"measure": "es()", "as": "ES"}]}`
 
 ### Step 7 · Chart the selection
 
-**UI.** With nothing selected, press `G`: the desks' VaR as bars **beside** the bank's, with the diversification as its own bar, and a line
+**UI.** With nothing selected, press `G`: the desks' risk measure as bars **beside** the bank's, with the diversification as its own bar, and a line
 saying why it is not stacked. Go back to the trades pivot of step 1 and press `G`: a count adds up, so its bars sum to the total. Click a
 bar to open that member in the grid.
 
-You should see the VaR bars side by side, never stacked, and the trades' bars adding up to 15,000.
+You should see the risk measure bars side by side, never stacked, and the trades' bars adding up to 15,000.
 
 **CLI.** A chart is drawn on the screen; `drishti.py pivot export --format csv` writes the figures it draws.
 
 ### Step 8 · Save, share and export to Excel
 
 **UI.** Press **Share**, name the view `desk-var` and share it with `role:risk`. The title becomes `you/desk-var @1`; a cell's popover now
-shows its reference (`pivot://you/desk-var@1/VaR[DESK=DESK-X]`). Press `X`, keep "The pivot as shown" and press **Excel**. Open the file:
-the rows are grouped with Excel's own + and −; in a trades pivot, a `count()` or `sum()` total is a `SUM` formula of its parts, while VaR
+shows its reference (`pivot://you/desk-var@1/risk-measure[DESK=DESK-X]`). Press `X`, keep "The pivot as shown" and press **Excel**. Open the file:
+the rows are grouped with Excel's own + and −; in a trades pivot, a `count()` or `sum()` total is a `SUM` formula of its parts, while risk measure
 and any median are values; the Provenance sheet lists who exported, the data and how every measure's totals are made.
 
-You should see `you/desk-var` in `drishti.py pivot views` and, in the workbook, VaR totals as values, not formulas.
+You should see `you/desk-var` in `drishti.py pivot views` and, in the workbook, risk measure totals as values, not formulas.
 
 **CLI.**
 
@@ -1040,7 +1040,7 @@ line beside the switches change with every press, and with Live on a load's move
 
 ### Step 10 · A comment on a cell
 
-**UI.** Open the view you saved in step 8 (`PIVOT @you/desk-var <GO>`), click a desk's VaR cell and, in the popover, write "checked with
+**UI.** Open the view you saved in step 8 (`PIVOT @you/desk-var <GO>`), click a desk's risk measure cell and, in the popover, write "checked with
 the desk" (`M` puts the cursor in the box) and press **Comment**. The cell gets a marker in its corner. Move CURRENCY to Columns and back,
 or save the view again: the comment stays on its cell, named by its coordinates (`DESK=DESK-X`); after the new save it says "on an older
 version". Press **Resolve**: the marker dims.
@@ -1048,12 +1048,12 @@ version". Press **Resolve**: the marker dims.
 **CLI.**
 
 ```
-drishti.py pivot comments you/desk-var --cell DESK=DESK-X --add "checked with the desk" --measure VaR
+drishti.py pivot comments you/desk-var --cell DESK=DESK-X --add "checked with the desk" --measure risk measure
 drishti.py pivot comments you/desk-var --open
 drishti.py pivot comments you/desk-var --resolve c-…
 ```
 
-**JSON** (`POST /api/v1/pivot/views/you/desk-var/comments`): `{"coords": {"DESK": "DESK-X"}, "measure": "VaR", "text": "checked with the desk"}`
+**JSON** (`POST /api/v1/pivot/views/you/desk-var/comments`): `{"coords": {"DESK": "DESK-X"}, "measure": "risk-measure", "text": "checked with the desk"}`
 
 **You should see** the marker on the commented cell wherever the cell moves, the comment in its popover with your name and the time,
 "on an older version" after the view is saved again, and a dimmed marker once it is resolved.
@@ -1061,7 +1061,7 @@ drishti.py pivot comments you/desk-var --resolve c-…
 ##### What you learned
 
 Every figure in a pivot is the server's, made from its cell's own members: a mergeable total from its own rows' state, a holistic one
-(VaR, a median) from its own members, Others from its own rows. A document's lists are pivoted at their own grain with Rachana paths, a
+(risk measure, a median) from its own members, Others from its own rows. A document's lists are pivoted at their own grain with Rachana paths, a
 coarser figure is counted once per parent, and two lists are never crossed. Open rows are computed on demand and the rest come from the
 cache. A chart and an Excel file never add up what does not add up. The switches change how a figure is computed and say so, never what
 it means; a live view sends only what moved; a comment belongs to a cell's coordinates, not its place on the screen.
@@ -1312,5 +1312,5 @@ where a measure has no total.
   ([../guides/DATA_GUIDE.md section 8](../../guides/DATA_GUIDE.md#8-connectors)) or add it to a BI dataset as a `path:` column ([BI_GUIDE.md](README.md)).
 - [BI_GUIDE.md](README.md) sections 19 to 22: the languages, the harness, approval, explain, what-if, BI's totals.
 - [ARCHITECTURE.md section 26](../../architecture/ARCHITECTURE.md#26-the-pivot-engine) sections 8, 10 and 12: the design.
-- The guide: [BI_GUIDE.md section 29](PIVOT_SCALE_AND_CUBES.md#7-the-mr-cube-preset) (every measure, option, setting and code).
-- The pivot screen: [BI_GUIDE.md](PIVOT.md); the VaR engine: [VAR_GUIDE.md](../../../modules/banking/guides/VAR_GUIDE.md).
+- The guide: [BI_GUIDE.md section 29](PIVOT_SCALE_AND_CUBES.md#7-the-cube-preset) (every measure, option, setting and code).
+- The pivot screen: [BI_GUIDE.md](PIVOT.md); the risk measure engine: VAR_GUIDE.md.

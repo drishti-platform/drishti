@@ -56,7 +56,7 @@ Transforms) is the [Notebook](NOTEBOOK_AND_PYTHON.md).
 
 ### 1. What a report is, and the path to one
 
-**The path.** Open any table, entity search or VaR in the **Pivot** (`PIVOT <GO>`, or *Pivot* on the BI rail) and slice it: the risk cubes
+**The path.** Open any table, entity search or risk measure in the **Pivot** (`PIVOT <GO>`, or *Pivot* on the BI rail) and slice it: the risk cubes
 are its presets ([BI_GUIDE.md](README.md)). A figure for other people is a **report**: pages of visuals over one model, designed by
 dragging fields onto a canvas, published through review, read by many, each as themselves. What a grid cannot say is the
 [Notebook](NOTEBOOK_AND_PYTHON.md)'s.
@@ -276,35 +276,35 @@ endorsement: promoted
 pages: []
 ```
 
-**The samples**, each commented and marked `sample: true`: ten models in `config/tables/banking/` and `config/tables/bi/` (`trades-basic`,
+**The samples**, each commented and marked `sample: true`: ten models in `config/tables/<domain>/` and `config/tables/bi/` (`trades-basic`,
 `trading-risk`, `trading-cashflows`, `counterparty-exposure`, `desk-pnl-vs-exposure-py`, the live `live-trading` and `live-exposure`,
-`market-risk-var`, `world-economics`, `region-economics`) over the tables beside them; twelve reports in `config/bi/reports/`
-(`trades-overview`, `counterparty-risk`, `cashflow-ladder`, `live-trading-desk`, `live-exposure`, `python-desk-risk`, `pnl-vs-exposure`,
-`market-risk-var`, `world-economics`, `region-economics`, and the boards `desk-wall` and `python-wall`); four Python items, one notebook
+`markets-pack-var`, `world-economics`, `region-economics`) over the tables beside them; twelve reports in `config/bi/reports/`
+(`trades-overview`, `counterparties-pack`, `cashflow-ladder`, `live-trading-desk`, `live-exposure`, `python-desk-risk`, `pnl-vs-exposure`,
+`markets-pack-var`, `world-economics`, `region-economics`, and the boards `desk-wall` and `python-wall`); four Python items, one notebook
 and two themes (**Corporate** and **Print**). `world-economics` reads real World Bank data; `region-economics` (Australian and US states)
 has illustrative figures rounded from public figures, not for reporting. A sample is hidden from the people who may not see sample packs
 (*Admin, Packs, Hide samples from business users* or *from everyone*).
 
-**VaR in BI.** The sample report **Market risk: VaR** (model `market-risk-var`) reads the official end-of-day VaR the server publishes
-([VAR_GUIDE.md section 19](../../../modules/banking/guides/VAR_GUIDE.md#19-official-end-of-day-results)), served by the market-risk pack as the read-only kind
-`var-official` (connector `var-results`). The table `market_risk_var_official` holds every result version; `market_risk_var_latest` keeps the
-latest version of each node and date, and the model reads that one. VaR is not additive, so no measure sums it: `VaR 99%` and `ES 97.5%` are
-`max()` of a node's one row (over several nodes, the largest, never a total), and `Bank VaR` and `Bank ES` are the bank node's own figures.
-The report shows the bank's VaR, ES and limit use; VaR by desk and by legal entity, each bar drilling through to a **Node** page; the bank
-over time and a desk chosen in a slicer over time; every node with VaR, ES, limit and limit use (over 90% in red). Every figure says what it
-is: `nodes.HORIZON` (`1D`), `nodes.METHOD`, and the measures **VaR confidence** and **ES confidence**; put `nodes.HORIZON` on a slicer to keep
-a 1-day figure apart from a 10-day one. A 10-day or another-confidence figure is the engine's on demand (`VRES <scope>~horizon=10d~method=sum`,
-[VAR_GUIDE.md section 18.6](../../../modules/banking/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen)). A node id opens the node in the
-terminal; `VAR NODE:<id> <GO>` opens the VaR explorer.
+**risk measure in BI.** The sample report **Market risk: risk measure** (model `markets-pack-var`) reads the official end-of-day risk measure the server publishes
+(VAR_GUIDE.md section 19), served by the markets-pack pack as the read-only kind
+`official-results` (connector `var-results`). The table `market_risk_var_official` holds every result version; `market_risk_var_latest` keeps the
+latest version of each node and date, and the model reads that one. Risk measure is not additive, so no measure sums it: `risk-measure 99%` and `ES 97.5%` are
+`max()` of a node's one row (over several nodes, the largest, never a total), and `Bank risk-measure` and `Bank ES` are the bank node's own figures.
+The report shows the bank's risk measure, ES and limit use; risk measure by desk and by legal entity, each bar drilling through to a **Node** page; the bank
+over time and a desk chosen in a slicer over time; every node with risk measure, ES, limit and limit use (over 90% in red). Every figure says what it
+is: `nodes.HORIZON` (`1D`), `nodes.METHOD`, and the measures **risk measure confidence** and **ES confidence**; put `nodes.HORIZON` on a slicer to keep
+a 1-day figure apart from a 10-day one. A 10-day or another-confidence figure is the engine's on demand (`MEASURE <scope>~horizon=10d~method=sum`,
+VAR_GUIDE.md section 18.6). A node id opens the node in the
+terminal; `VAR NODE:<id> <GO>` opens the risk measure explorer.
 
-**Exposure in BI.** Netting-set and counterparty records store no exposure: the exposure engine computes it and publishes its official
-end-of-day results ([EXPOSURE_GUIDE.md section 20](../../../modules/banking/guides/EXPOSURE_GUIDE.md#20-official-end-of-day-results)), served as the read-only kind
+**Exposure in BI.** grouping and counterparty records store no exposure: the exposure engine computes it and publishes its official
+end-of-day results (EXPOSURE_GUIDE.md section 20), served as the read-only kind
 `exposure-official-cpty` (command `XOFC`, connector `exposure-results`). The tables `counterparty_exposure_official_netting_sets` and
 `counterparty_exposure_official_counterparties` keep one row type each, the latest version of each scope and date. The models
 `counterparty-exposure` and `trading-risk` read them as two more facts, `set_exposure` and `cpty_exposure`, related to `counterparties.id`:
-**Exposure (EE peak)** is `sum(set_exposure.PEAK_EE)` (a reporting sum of the netting sets' peaks), and **Exposure (PFE peak)** is
-`sum(cpty_exposure.PEAK_PFE_95)`, each counterparty's own peak 95% PFE, never a sum of its sets' PFEs. The live model `live-exposure` keeps
-only what the netting set carries as it ticks (net MTM, collateral, limit, trades), since a live table is not joined to the daily results.
+**Exposure (EE peak)** is `sum(set_exposure.PEAK_EE)` (a reporting sum of the groupings' peaks), and **Exposure (exposure profile peak)** is
+`sum(cpty_exposure.PEAK_exposure-profile_95)`, each counterparty's own peak 95% exposure profile, never a sum of its sets' PFEs. The live model `live-exposure` keeps
+only what the grouping carries as it ticks (net MTM, collateral, limit, trades), since a live table is not joined to the daily results.
 
 **Admin, BI settings** (`/admin/bi`, needs `bi-admin`):
 
@@ -353,7 +353,7 @@ the cache") and the layer that answered (`columns`, `rollup`, `direct`, `live`);
 * **Click a mark.** The other visuals filter to it: here DESK-COMM was clicked, the cards, the line and the table are that desk's, the bar
   keeps all desks but dims the others, and a chip says what is selected. Click it again, press `Esc`, or use the visual's clear button to
   let go (the chip's ✕, or *Clear all* when there are several); Ctrl or Shift adds marks. **Drag across a line, area, histogram or scatter** to
-  select a range the same way (a brush: the other visuals filter to it, VaR recomputed for the selection). One selection at a time is the default; `selection: crossfilter` at the top of the report file keeps one per visual, each chart ignoring only its own. With **highlight**, bar, column, line, area and combo charts keep the whole answer and draw the chosen
+  select a range the same way (a brush: the other visuals filter to it, risk measure recomputed for the selection). One selection at a time is the default; `selection: crossfilter` at the top of the report file keeps one per visual, each chart ignoring only its own. With **highlight**, bar, column, line, area and combo charts keep the whole answer and draw the chosen
   share over it.
 
   ![A selected bar filters the page](../img/bi-reports/viewer-select.png)
@@ -642,7 +642,7 @@ Business intelligence from a first report to a published one: a model's question
 
 ### Before you start
 
-- **The quick-start environment** ([data/testdata/README.md](../../../data/testdata/README.md)): the demo lakes built (`python3 tools/drishti.py lake demo`, or the run configuration **Drishti: build demo lakes**), the server started on them (run configuration **Drishti: run server (demo)**: sign-in on, the seven packs, the samples off) and the console (**Drishti: run console**). The figures below are from the default lake `lake demo` built on 26 October 2026: sixty business days ending **2026-10-26**, 5,000 trades in each of ENDUR, CALYPSO and MUREX, and the exposure run `lake demo` generates (all 76 netting sets): exposure is computed by the exposure engine, and the server publishes its official end-of-day results when it starts. `lake demo` moves the days to end on *your* business date, so your dates differ.
+- **The quick-start environment** ([data/testdata/README.md](../../../data/testdata/README.md)): the demo lakes built (`python3 tools/drishti.py lake demo`, or the run configuration **Drishti: build demo lakes**), the server started on them (run configuration **Drishti: run server (demo)**: sign-in on, the seven packs, the samples off) and the console (**Drishti: run console**). The figures below are from the default lake `lake demo` built on 26 October 2026: sixty business days ending **2026-10-26**, 5,000 trades in each of ENDUR, CALYPSO and MUREX, and the exposure run `lake demo` generates (all 76 groupings): exposure is computed by the exposure engine, and the server publishes its official end-of-day results when it starts. `lake demo` moves the days to end on *your* business date, so your dates differ.
 - Signed in as the development administrator (`drishti-dev-admin`, password `drishti-dev-admin123`, the run configuration's seed), and, for the command line, a **personal API token** in `DRISHTI_TOKEN` (click your name → **My account** → **API tokens**, tick `bi:write` among the scopes, **Create token**; [tutorial 1, step 9](../../tutorials/01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)). Every command line below is run from the repository folder with the console's Python, `python3 tools/drishti.py ...` (written `python3 tools/drishti.py` for short), against `DRISHTI_SERVER` (default `http://localhost:18480`).
 - Nothing else to install. The sample models, datasets and reports are files in `config/bi/` that every server reads. The data of **World economics** is real and public: about 200 economies from the World Bank (CC BY 4.0), through the `world-economy` pack. The dataset uses only the World Bank
   fields on purpose; the pack's IMF fields stay out of it ([WORLD_DATA_GUIDE.md (world-economy)](../WORLD_DATA_GUIDE.md#the-world-economy-data-in-detail)). Every column of every shipped model is in **UPPER_SNAKE** (`REGION_NAME`, `GDP_USD_BN`, `TRADE_DATE`), the names the data has in production.
@@ -660,7 +660,7 @@ Business intelligence from a first report to a published one: a model's question
 - how to publish: your own workspace, a shared workspace, the catalogue;
 - **filter like Power BI**: list, dropdown and range slicers, page and report scope, a top-N filter that tames a busy donut, bookmarks, and when to use a slicer instead of a click;
 - the **Counterparty risk** sample: slicers that reach across packs, a selected bar, and drill-through;
-- **two fact tables in one model**: trades and netting sets, each added up on its own and joined through the counterparty, so one-day P&L and exposure stand side by side and one slicer filters both;
+- **two fact tables in one model**: trades and groupings, each added up on its own and joined through the counterparty, so one-day P&L and exposure stand side by side and one slicer filters both;
 - (step 13) **a dataset and a model of your own, in the wizard**: narrow a pack dataset (some columns, some rows, a worked-out column), preview it, publish it and make a model of it in one click, with no YAML typed.
 - (step 14) **models**: a pack dataset with nothing to build, a report on it at once, then a model of trades and desks with a suggested relationship, a measure, a row rule and the security safeguard, published, opened in the Notebook and watched by an alert, in the UI, over the API and as YAML.
 
@@ -970,7 +970,7 @@ You should see twelve slices and the title `(top 12)`, ENDUR's `ComSwap` the lar
 
 ![The Overview page after choosing the bookmark: a chip trade.DESK: DESK-FX, all visuals answering for that desk](../../tutorials/img/t10/19-bookmark.jpg)
 
-You should see the page filtered to `DESK-FX` (`1,428` trades, notional `372,842,213,118`, MTM `-681,989,222`) with a chip, as if you had made the choice yourself. **From the command line**: `python3 tools/drishti.py bi mq --model trades-basic@1 --select trade.DESK --measures Trades,Notional,MTM --where trade.DESK=DESK-FX` prints the same three numbers. **In the YAML** the bookmark is `- { name: FX desk only, page: overview, slicers: {}, filters: [{ field: trade.DESK, op: in, values: [DESK-FX] }] }` (`modules/banking/bi/reports/trades-overview.report.yaml`). A bookmark is written in the designer, not captured from what a reader has chosen on screen in the viewer.
+You should see the page filtered to `DESK-FX` (`1,428` trades, notional `372,842,213,118`, MTM `-681,989,222`) with a chip, as if you had made the choice yourself. **From the command line**: `python3 tools/drishti.py bi mq --model trades-basic@1 --select trade.DESK --measures Trades,Notional,MTM --where trade.DESK=DESK-FX` prints the same three numbers. **In the YAML** the bookmark is `- { name: FX desk only, page: overview, slicers: {}, filters: [{ field: trade.DESK, op: in, values: [DESK-FX] }] }` (`modules/<domain>/bi/reports/trades-overview.report.yaml`). A bookmark is written in the designer, not captured from what a reader has chosen on screen in the viewer.
 
 **Slicer or click?** Both filter. A **slicer** is a choice you make on purpose from a list, it stays visible, and it can be page or report wide. A **click on a mark** (a bar, a slice, a country) is exploring: it filters the **other** visuals of the page, it highlights what you picked, and it is gone when you click again.
 Click the `DESK-FX` bar on the Overview page:
@@ -981,15 +981,15 @@ You should see the same figures as the bookmark gave. *Click a mark to* **highli
 
 ### Step 9 · Counterparty risk: slicers across packs, and drill-through
 
-Open the shipped report **Counterparty risk**. It reads the model **Trading and counterparty risk** (`trading-risk@1`), which joins three packs (trade valuations from `market-risk`, counterparties, desks and books from `core`, netting sets and their computed exposure from `counterparty-risk`), and its two slicers, Sector and Country, are `scope: report`: they filter every page and reach the trades and the netting sets **through the relationships**.
+Open the shipped report **Counterparty risk**. It reads the model **Trading and counterparty risk** (`trading-risk@1`), which joins three packs (trade valuations from `markets-pack`, counterparties, desks and books from `core`, groupings and their computed exposure from `counterparties-pack`), and its two slicers, Sector and Country, are `scope: report`: they filter every page and reach the trades and the groupings **through the relationships**.
 
 ![Counterparty risk: cards for exposure, slicers for sector and country, the ten counterparties with the highest exposure](../../tutorials/img/t10/21-counterparty.jpg)
 
-You should see exposure cards (`2,663,018,256` EE peak, `5,217,565,098` PFE peak, `76` netting sets), the two dropdown slicers and a bar of the ten counterparties with the highest expected exposure (a **top 10** filter again), Verdant Agri Holdings first. The exposure is the exposure engine's: its official end-of-day results for the date (a netting set does not store it). EE peak adds up the netting sets' computed peaks; PFE peak is each counterparty's own peak 95% PFE (its sets netted path by path), never a sum of its sets' PFEs. The demo's run covers all 76 netting sets of the 24 counterparties, so every set carries exposure. Click the bar of **Verdant Agri Holdings**.
+You should see exposure cards (`2,663,018,256` EE peak, `5,217,565,098` exposure profile peak, `76` groupings), the two dropdown slicers and a bar of the ten counterparties with the highest expected exposure (a **top 10** filter again), Verdant Agri Holdings first. The exposure is the exposure engine's: its official end-of-day results for the date (a grouping does not store it). EE peak adds up the groupings' computed peaks; exposure profile peak is each counterparty's own peak 95% exposure profile (its sets netted path by path), never a sum of its sets' PFEs. The demo's run covers all 76 groupings of the 24 counterparties, so every set carries exposure. Click the bar of **Verdant Agri Holdings**.
 
 ![Verdant Agri Holdings selected: a chip, the cards answering for it, its bar highlighted, and an arrow icon in the visual's header: drill through](../../tutorials/img/t10/22-counterparty-select.jpg)
 
-You should see a chip, the cards narrowed to that counterparty (`303,824,105` expected exposure, `498,606,456` PFE, `4` netting sets) and, in the bar's header, a **drill-through** button. Press it.
+You should see a chip, the cards narrowed to that counterparty (`303,824,105` expected exposure, `498,606,456` exposure profile, `4` groupings) and, in the bar's header, a **drill-through** button. Press it.
 
 ![The counterparty's own page: the name carried as a chip, four cards, and its trades with ids that open the terminal](../../tutorials/img/t10/23-drill-through.jpg)
 
@@ -999,8 +999,8 @@ You should see a second page, **Counterparty**, with the name carried in as a ch
 
 ```text
 $ python3 tools/drishti.py bi mq --model trading-risk@1 --select counterparties.NAME \
-    --measures "Exposure (EE peak),Exposure (PFE peak)" --sort="-Exposure (EE peak)" --limit 3
-counterparties.NAME      Exposure (EE peak)  Exposure (PFE peak)
+    --measures "Exposure (EE peak),Exposure (exposure profile peak)" --sort="-Exposure (EE peak)" --limit 3
+counterparties.NAME      Exposure (EE peak)  Exposure (exposure profile peak)
 -----------------------  ------------------  -------------------
 Verdant Agri Holdings    303,824,105.00      498,606,456.00
 Aldershot Pension Trust  278,109,475.00      395,266,101.00
@@ -1016,7 +1016,7 @@ MX-30001342      DESK-RATES   OIS                  91,875,065.38
 3 row(s)  as of 2026-10-26
 ```
 
-**In the YAML** the drill-through is two lines of `modules/banking/bi/reports/counterparty-risk.report.yaml`: the bar's `drillthrough: { page: counterparty, field: counterparties.NAME }` and the target page's `drillthrough: { fields: [counterparties.NAME] }`.
+**In the YAML** the drill-through is two lines of `modules/<domain>/bi/reports/counterparties-pack.report.yaml`: the bar's `drillthrough: { page: counterparty, field: counterparties.NAME }` and the target page's `drillthrough: { fields: [counterparties.NAME] }`.
 
 ### Step 10 · On a phone
 
@@ -1029,8 +1029,8 @@ You should see one column in reading order, the map at the full width, targets a
 ### Step 11 · Two fact tables in one model
 
 Everything so far added up **one** table. The question "what is each counterparty's one-day P&L next to its exposure?" needs two: P&L is a
-column of the **trades** (one row per trade valuation) and exposure a column of the **netting sets** (one row per netting set). Adding them up in
-one table would count a netting set's exposure once for every trade under it. A **model** keeps each as a **fact table** of its own: each is added
+column of the **trades** (one row per trade valuation) and exposure a column of the **groupings** (one row per grouping). Adding them up in
+one table would count a grouping's exposure once for every trade under it. A **model** keeps each as a **fact table** of its own: each is added
 up alone at the visual's fields, and the two answers are joined on the dimension both reach, here the counterparty.
 
 **In the UI.** Choose **Models** and open **Trading and counterparty risk** (`trading-risk`, `model 1.0.0 · published`) in the designer, on the
@@ -1042,29 +1042,29 @@ You should see the datasets under their aliases: the **facts** `trades` and `net
 and `books`, with a line for each relationship (from the many side to the one side): `trades.COUNTERPARTY → counterparties.id` and
 `netting_sets.COUNTERPARTY → counterparties.id`, the two paths that meet at the counterparty. (`trades.NETTING_SET → netting_sets.id` is an
 **inactive** relationship, `active: false`, so the two facts are never joined row to row.) Two more facts sit beside them, `set_exposure`
-and `cpty_exposure` (scroll the canvas to see them all): the exposure engine's official end-of-day results for each netting set and each
-counterparty (the datasets `counterparty-exposure-official-netting-sets` and `-counterparties`), related to `counterparties.id` the same way;
-the netting-set record does not store exposure. Press the **Measures** tab.
+and `cpty_exposure` (scroll the canvas to see them all): the exposure engine's official end-of-day results for each grouping and each
+counterparty (the datasets `counterparty-exposure-official-groupings` and `-counterparties`), related to `counterparties.id` the same way;
+the grouping record does not store exposure. Press the **Measures** tab.
 
 ![The Measures tab of the model: 17 measures, New measure from a column, Write a formula and Quick calculation above the list](../../tutorials/img/t10/27-two-facts-measures.jpg)
 
-Scroll to the list. You should see `P&L 1d` (`sum(trades.PNL_1D)`), `Exposure (EE peak)` (`sum(set_exposure.PEAK_EE)`: the netting sets'
-computed peaks), `Exposure (PFE peak)` (`sum(cpty_exposure.PEAK_PFE_95)`: each counterparty's own) and `P&L per exposure`,
+Scroll to the list. You should see `P&L 1d` (`sum(trades.PNL_1D)`), `Exposure (EE peak)` (`sum(set_exposure.PEAK_EE)`: the groupings'
+computed peaks), `Exposure (exposure-profile peak)` (`sum(cpty_exposure.PEAK_exposure-profile_95)`: each counterparty's own) and `P&L per exposure`,
 `measure('P&L 1d') / measure('Exposure (EE peak)')`: the ratio of the two sums, whatever the grouping. Now open the report **Desk P&L vs
 counterparty exposure** from the catalogue.
 
 ![The report: three cards, a Sector slicer, bars of P&L and exposure for the ten counterparties with the most exposure, a donut of exposure by sector, and a table](../../tutorials/img/t10/29-two-datasets-report.jpg)
 
 You should see `Desk P&L` `90,804,863`, `Exposure (EE peak)` `2,663,018,256` and the ratio `0.03`, the ten counterparties with the most exposure
-as pairs of bars, a donut of exposure by sector and the table of every counterparty. In the Sector slicer choose **Banking**.
+as pairs of bars, a donut of exposure by sector and the table of every counterparty. In the Sector slicer choose **Domain**.
 
-![Banking chosen: the cards read 52,050,305 and 441,334,249, the bars keep only banks, the donut is Banking 100%](../../tutorials/img/t10/30-sector-chosen.jpg)
+![Domain chosen: the cards read 52,050,305 and 441,334,249, the bars keep only banks, the donut is Domain 100%](../../tutorials/img/t10/30-sector-chosen.jpg)
 
-You should see a chip `Sector: Banking`, the cards narrowed to the banks (`Desk P&L` `52,050,305`, exposure `441,334,249`), four banks in the
+You should see a chip `Sector: Domain`, the cards narrowed to the banks (`Desk P&L` `52,050,305`, exposure `441,334,249`), four banks in the
 bar chart (Rheintal Landesbank, Tokai Mutual Trust Bank, Harbor Point Bank, and Harbourline Bank London Branch, whose exposure, `56,174`, is too small
 to see as a bar) and the donut a single slice: one
 slicer on the dimension filters **both** facts. Click a slice of the donut instead and the same happens. Open the report as a desk head and the P&L
-shrinks to the trades of your desks (the exposure does not: the model says `may-see-all` for the netting sets and their exposure); open it as an analyst and the
+shrinks to the trades of your desks (the exposure does not: the model says `may-see-all` for the groupings and their exposure); open it as an analyst and the
 names read `•••` (the bars are ranked by the counterparty's **id**, which is not masked, so the report still works).
 
 **From the command line** the table of the report is one model query; the server says how it answered (the two facts aggregated alone, then
@@ -1075,18 +1075,18 @@ $ python3 tools/drishti.py bi mq --model trading-risk@1 --select counterparties.
     --measures "P&L 1d,Exposure (EE peak),P&L per exposure" --sort="-Exposure (EE peak)" --limit 4 --json | jq -c '.rows[], .meta.warnings'
 ["Verdant Agri Holdings","Agriculture",-1441625.5600000015,303824105.0,-0.004744934770728615]
 ["Aldershot Pension Trust","Pensions",11885402.729999984,278109475.0,0.04273641784408814]
-["Tokai Mutual Trust Bank","Banking",17583780.69000001,226721872.0,0.077556613902694]
+["Tokai Mutual Trust Bank","Domain",17583780.69000001,226721872.0,0.077556613902694]
 ["Aurora Sovereign Wealth Fund","Government",-4988548.660000008,202918363.0,-0.024584017859438416]
 ["2 fact tables, each aggregated alone at the query's fields and then joined: [trades, counterparties, set_exposure]","a measure that combines measures of different grains is worked out over the joined results: P&L per exposure"]
 ```
 
-**In the YAML** (`modules/banking/bi/tables/trading-risk.model.yaml`), the part that makes it work:
+**In the YAML** (`modules/<domain>/bi/tables/trading-risk.model.yaml`), the part that makes it work:
 
 ```yaml
 datasets:
   trades:         { dataset: trading-risk-trades, role: fact }
-  netting_sets:   { dataset: trading-risk-netting-sets, role: fact }
-  set_exposure:   { dataset: counterparty-exposure-official-netting-sets, role: fact }    # the computed exposure
+  netting_sets:   { dataset: trading-risk-groupings, role: fact }
+  set_exposure:   { dataset: counterparty-exposure-official-groupings, role: fact }    # the computed exposure
   cpty_exposure:  { dataset: counterparty-exposure-official-counterparties, role: fact }
   counterparties: { dataset: trading-risk-counterparties, role: dimension }
 relationships:                  # from the MANY side to the ONE side
@@ -1098,11 +1098,11 @@ relationships:                  # from the MANY side to the ONE side
 measures:
   P&L 1d:             { expr: "sum(trades.PNL_1D)", format: signed0 }
   Exposure (EE peak): { expr: "sum(set_exposure.PEAK_EE)", format: amount0 }        # a reporting sum of the sets' computed peaks
-  Exposure (PFE peak): { expr: "sum(cpty_exposure.PEAK_PFE_95)", format: amount0 }  # the counterparty's own row, never a sum of its sets' PFEs
+  Exposure (exposure profile peak): { expr: "sum(cpty_exposure.PEAK_exposure-profile_95)", format: amount0 }  # the counterparty's own row, never a sum of its sets' PFEs
   P&L per exposure:   { expr: "measure('P&L 1d') / measure('Exposure (EE peak)')", format: signed2 }
 ```
 
-and the report (`modules/banking/bi/reports/pnl-vs-exposure.report.yaml`) only says `model: trading-risk@1`. When the two numbers live in **two models**
+and the report (`modules/<domain>/bi/reports/pnl-vs-exposure.report.yaml`) only says `model: trading-risk@1`. When the two numbers live in **two models**
 (each with its own row rules), a report can still read both side by side and link their fields: that is [Part B](TABLES_AND_MODELS.md#part-b--several-datasets-in-one-report).
 The same table made by a Python Transform is in [the Notebook tutorial](NOTEBOOK_AND_PYTHON.md); the reference is
 [ARCHITECTURE.md §28](../../architecture/ARCHITECTURE.md#281-the-table-layer-and-models-in-rachana) and [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 16](REPORT_FILE_FORMAT_STATEMENTS.md#113-reports-over-several-models).
@@ -1183,9 +1183,9 @@ You should see the bar the whole width, then the cards in two columns. A phone, 
 
 **A counterparty's own view inside the report.** The sample **Counterparty risk** has a page *Counterparty lookup*: a bar of the ten largest counterparties and, beside it, a visual of `type: entity-view` with `wells: { key: [counterparties.id] }`. Open it and click a bar:
 
-![Counterparty lookup: a bar of ten counterparties with CP-VERDANT selected, and its Drishti view beside it with the netting sets](../../tutorials/img/t10/32-entity-view.jpg)
+![Counterparty lookup: a bar of ten counterparties with CP-VERDANT selected, and its Drishti view beside it with the groupings](../../tutorials/img/t10/32-entity-view.jpg)
 
-You should see the counterparty's own **Drishti view** (its name, rating, net MTM and netting sets) in the frame beside the bar, with a chip `counterparties.id: CP-VERDANT` (the first bar: the largest computed expected exposure). It is the view page built **for you**: someone who may not see a field does not see it here either. [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 3.4](REPORT_FILE_FORMAT_STATEMENTS.md#15-the-entity-view).
+You should see the counterparty's own **Drishti view** (its name, rating, net MTM and groupings) in the frame beside the bar, with a chip `counterparties.id: CP-VERDANT` (the first bar: the largest computed expected exposure). It is the view page built **for you**: someone who may not see a field does not see it here either. [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 3.4](REPORT_FILE_FORMAT_STATEMENTS.md#15-the-entity-view).
 
 ### Step 13 · A dataset and a model of your own, in the wizard
 
@@ -1326,13 +1326,13 @@ wizard's every step is [BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-an
 
 The **model layer** ([BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads)): every
 kind of every pack is a dataset already, and a model is a few of them joined. This step goes from the pack's **Trade valuation** (one row per trade
-per business date, with its desk, MTM and P&L, in the `market-risk` pack) to a model of trades and desks with a row rule, published, analysed and
+per business date, with its desk, MTM and P&L, in the `markets-pack` pack) to a model of trades and desks with a row rule, published, analysed and
 watched. The numbers are from the demo lake (15,000 trade valuations over ten desks).
 
 **In the UI.**
 
 1. **BI → Models** in the rail. Under *Datasets from the packs* every kind is already a dataset: find **Trade valuation**
-   (`pack.market-risk.trade-valuation`, certified, read-only). Its title opens its page: *One row per trade valuation per business date*, key `id`,
+   (`pack.markets-pack.trade-valuation`, certified, read-only). Its title opens its page: *One row per trade valuation per business date*, key `id`,
    time *snapshot*, and `DESK` marked `desk →` (it holds desk ids; `COUNTERPARTY`, `PORTFOLIO`, `NETTING_SET` and `TRADER_ID` likewise).
 2. Press **Use** on the card and choose your workspace: a report opens in the designer on the **implicit model of Trade valuation**. Fields lists
    `trade_valuation` and, brought along by the pack reference, `desk`; drag **Sum of MTM** onto the canvas, then **desk → NAME** onto the card: a bar of
@@ -1369,7 +1369,7 @@ question to the implicit model of Trade valuation:
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/bi/pack-datasets | jq -c '.datasets | length, .[0]'
 79
 {"name":"pack.core.book","id":"ds_pack_core_book","title":"Book","description":"Book: one row per book per business date, from the Core pack.","pack":"core","kind":"book","version":"1.0.0","mode":"snapshot","endorsement":"certified","columns":10,"query":"dataset:pack.core.book"}
-$ python3 tools/drishti.py bi mq --model dataset:pack.market-risk.trade-valuation --select desk.NAME \
+$ python3 tools/drishti.py bi mq --model dataset:pack.markets-pack.trade-valuation --select desk.NAME \
     --measures "Sum of MTM,Count of trade_valuation" --sort="-Sum of MTM" --limit 3
 desk.NAME                  Sum of MTM        Count of trade_valuation
 -------------------------  ----------------  ------------------------
@@ -1394,7 +1394,7 @@ version: 1.0.0
 id: md_...
 title: Trades and desks
 datasets:
-  trade: {dataset: pack.market-risk.trade-valuation@^1, role: fact}
+  trade: {dataset: pack.markets-pack.trade-valuation@^1, role: fact}
   desk: {dataset: pack.core.desk@^1, role: dimension}
 relationships:
   - {from: trade.DESK, to: desk.id, suggested: {from: pack-reference}}
@@ -1458,7 +1458,7 @@ condition: {type: threshold, op: above, value: 1000000}
 - [USER_GUIDE.md › Scheduled reports](DISTRIBUTION_AND_ALERTS.md#11-the-reports-page-and-scheduled-searches) is the reference for the CSV reports.
 - Tutorial 1, Part C made the search; tutorial 12 told Drishti when the data lands, which is what `after-load` waits for.
 - [BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 23](LIVE_REPORTS_AND_BOARDS.md#2-boards-report-pages-of-live-tiles): every tile option, alerts on tiles and notifications, the API. [BI_GUIDE.md › Datasets: the YAML, the expression language and the security rules, section 7.1](TABLES_AND_MODELS.md#17-live-tables) is the live-table reference.
-- [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md) and [../guides/BANK_DATA_GUIDE.md section 9](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data) say exactly what ticks and how.
+- [DEMO_CONNECTOR.md](../../../docs/connectors/types/demo/README.md) and ../guides/BANK_DATA_GUIDE.md section 9 say exactly what ticks and how.
 - [The Notebook tutorial](NOTEBOOK_AND_PYTHON.md): Python in a measure, a visual and a notebook.
 - [BI_GUIDE.md](GOVERNANCE_AND_AI.md#2-publishing-and-governance-versions-review-certification-lineage-impact-environments): every rule, setting (`drishti.governance.four-eyes`, `drishti.bi.governance.refuse-breaking`) and error code of this tutorial.
 - [BI_GUIDE.md section 23](TABLES_AND_MODELS.md#1-models-and-datasets-what-a-report-reads): models, their contract and their versions.
@@ -1480,7 +1480,7 @@ condition: {type: threshold, op: above, value: 1000000}
 | a slicer does not filter a visual of another dataset | no `link` in the report says the two fields are the same ([BI_GUIDE.md › Reports: the YAML, the visuals and how they behave, section 16](REPORT_FILE_FORMAT_STATEMENTS.md#113-reports-over-several-models)) |
 | a dataset with amounts guessed a *dimension* | another dataset references it: change its role to *fact* with the select on its box (step 16) |
 | *Add as inactive* on a suggestion | it joins two facts directly; relate both to a dimension they share instead, and dismiss it |
-| `DRS-9156` for a field and a measure | the field's dataset is not reached many-to-one from the measure's fact (a netting set has no desk): group by a field both facts reach, or ask the measure alone |
+| `DRS-9156` for a field and a measure | the field's dataset is not reached many-to-one from the measure's fact (a grouping has no desk): group by a field both facts reach, or ask the measure alone |
 | a total several times what the source says | rows were joined, not sums (step 18): put the measures in one model, or aggregate each side to the key first |
 | `DRS-9130` when publishing | the safeguard: a role restricted on one dataset is open on another; add a rule or press *may see every row* (step 16) |
 | `DRS-9151` for a reader | they may not read the model: give the model an **Audience** (its item page), or share the report only |

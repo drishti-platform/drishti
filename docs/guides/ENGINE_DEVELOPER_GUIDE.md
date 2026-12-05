@@ -24,7 +24,7 @@ does with an engine once it is installed (folder, engine file, inputs, access, l
 [MICROKERNEL.md section 5](../architecture/MICROKERNEL.md).
 
 **Which kind of engine to write.** A hosted engine is a separate JAR with its own class loader, its own version and its own descriptor: use it
-for a computation that is delivered, versioned and licensed apart from Drishti (Drishti Risk's engines are this kind). A computation that is
+for a computation that is delivered, versioned and licensed apart from Drishti (the domain application's engines are this kind). A computation that is
 part of a module, shares its beans and ships in its `.dmod` is a built-in engine (`ComputeEngine`), and a computation written in Python is a
 compute worker: both are in [DEVELOPER_GUIDE.md section 12.5](DEVELOPER_GUIDE.md#125-how-to-create-a-compute).
 
@@ -37,7 +37,7 @@ compute worker: both are in [DEVELOPER_GUIDE.md section 12.5](DEVELOPER_GUIDE.md
   host: not `com.ash.drishti`, not a `drishti.` setting, not Spring or a servlet type (SPEC 17.1). The same JAR runs in the kit with no host.
 - Rows come only through `Inputs` (and `Supplier` ports); an engine never reads a file, a socket or a store itself (SPEC 8.4).
 - One engine API version is stated in the descriptor (`api`), and the host blocks a JAR built for an API it does not provide, in one sentence
-  naming both versions (`ENG-1002`; SPEC 17.5). This guide describes engine API 0.1.3 (the one `lib/engines` of this release is built against: `/api/v1/engines/platform` states it; a JAR built for 0.1.1, such as Drishti Risk's, still runs).
+  naming both versions (`ENG-1002`; SPEC 17.5). This guide describes engine API 0.1.3 (the one `lib/engines` of this release is built against: `/api/v1/engines/platform` states it; a JAR built for 0.1.1, such as the domain application's, still runs).
 
 ## 2. The API you implement
 

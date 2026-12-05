@@ -18,7 +18,7 @@
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
 
 Your ETL writes JSON Lines files; Drishti can load them by itself. In this tutorial you turn the data inbox on, write a routing rule,
-drop a day of Endur trades with its `.ready` marker, watch it on the Inbox screen (Admin → Data loads → Inbox) from *waiting* through
+drop a day of trading system trades with its `.ready` marker, watch it on the Inbox screen (Admin → Data loads → Inbox) from *waiting* through
 *loading* to *loaded*, release two files at once with `ready.all`, see a file fail, fix the rules and Retry it, and read the outbox's
 reports. Each step shows the UI, the command line (`drishti.py dataload status|run|retry`) and the YAML behind it.
 
@@ -28,7 +28,7 @@ About 30 minutes.
 
 ## Before you start
 
-- [Tutorial 16, Part A](16-load-your-own-data-into-a-new-lake.md#part-a--a-new-lake-of-your-own) done (the lake `risklake`, or any lake), a personal token in `DRISHTI_TOKEN` and signed in as an administrator ([tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)).
+- [Tutorial 16, Part A](16-load-your-own-data-into-a-new-lake.md#part-a--a-new-lake-of-your-own) done (the lake `examplelake`, or any lake), a personal token in `DRISHTI_TOKEN` and signed in as an administrator ([tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)).
 - A personal token needs `loads:write` for `dataload run` and `retry`.
 - Run the commands from the server's working folder (the repository): the inbox is in `data/dataload/`.
 
@@ -135,7 +135,7 @@ trading / trade · trade-endur · from the name (required)*, then *anything else
 
 ## Step 3 · Drop a file, then its marker
 
-**The command line.** Copy one day of Endur trades from the demo data into the inbox under a name the rule matches:
+**The command line.** Copy one day of trading system trades from the demo data into the inbox under a name the rule matches:
 
 ```bash
 cp data/testdata/trades/endur/trade_endur.2026-09-30.jsonl.gz data/dataload/inbox/trades-endur.2026-09-30.jsonl.gz

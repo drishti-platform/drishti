@@ -16,16 +16,16 @@
 # Data lake and data load guide
 
 How Drishti keeps data in a lake and how your files get into it, with real, runnable examples. It is written for the person who loads a
-bank's own data: trades, positions, the scenario PVs that VaR is computed from, and the VaR limits of the hierarchies' nodes, into a lake of their own
-(called `risklake` throughout), beside the demo lake and never mixed with it.
+bank's own data: trades, positions, the scenario PVs that risk measure is computed from, and the risk measure limits of the hierarchies' nodes, into a lake of their own
+(called `examplelake` throughout), beside the demo lake and never mixed with it.
 
 The hands-on walk-through of the same, every step in the UI, on the command line and in YAML, is
 [tutorial 16, Part A, Load your own data into a new lake](../tutorials/16-load-your-own-data-into-a-new-lake.md#part-a--a-new-lake-of-your-own). Connecting a source that is
 not a lake (a database, a file folder, Kafka) is the [data guide](DATA_GUIDE.md); telling Drishti that an outside job has loaded data is
 its section 1. The in-memory lake (feeds that may never touch a disk) is [section 13](#13-the-in-memory-lake).
 
-Every example below uses invented, Endur-style data (`TRADE_ID`, `PRODUCT_TYPE`, `DESK`, `BOOK`, `COUNTERPARTY_ID`); outputs marked
-*captured* were produced on a scratch data folder with 2,000 trades, 300 positions of 509 scenarios and 26 VaR limits.
+Every example below uses invented, trading system-style data (`TRADE_ID`, `PRODUCT_TYPE`, `DESK`, `BOOK`, `COUNTERPARTY_ID`); outputs marked
+*captured* were produced on a scratch data folder with 2,000 trades, 300 positions of 509 scenarios and 26 risk measure limits.
 
 ## Contents
 
@@ -44,7 +44,7 @@ Every example below uses invented, Endur-style data (`TRADE_ID`, `PRODUCT_TYPE`,
 13. [The in-memory lake](#13-the-in-memory-lake)
 14. [Delta protocol compliance](#14-delta-protocol-compliance)
 15. [Iceberg spec compliance](#15-iceberg-spec-compliance)
-16. [Runbooks: production data into the lake](#16-runbooks-production-data-into-the-lake) (16.1: [scenario PVs for VaR](#161-production-position-level-scenario-pvs-for-var-explain-and-why-it-moved); 16.2: [trades](#162-production-trades-from-the-source-systems); 16.3: [netting sets](#163-production-netting-sets-with-their-agreements-and-csas))
+16. [Runbooks: production data into the lake](#16-runbooks-production-data-into-the-lake) (16.1: [scenario PVs for risk measure](#161-production-position-level-scenario-values-for-var-explain-and-why-it-moved); 16.2: [trades](#162-production-trades-from-the-source-systems); 16.3: [groupings](#163-production-groupings-with-their-agreements-and-csas))
 17. [Daily loads: the business-day runbook](#17-daily-loads-the-business-day-runbook)
 18. [Announcing a load: expectations, late data and alerts](#18-announcing-a-load-expectations-late-data-and-alerts)
 
@@ -52,7 +52,7 @@ Every example below uses invented, Endur-style data (`TRADE_ID`, `PRODUCT_TYPE`,
 
 A **lake** is a set of tables in one place, described by one file: `config/lakes/<lake>.yaml`. Every **writer** (the data inbox,
 `drishti.py lake build`, the parallel loader, the demo builder) creates and writes tables exactly as that file says, and every
-**reader** (the Delta and Iceberg connectors, and through them every screen, BI, the pivot engine, VaR and Export data) finds its tables
+**reader** (the Delta and Iceberg connectors, and through them every screen, BI, the pivot engine, risk measure and Export data) finds its tables
 through it. Nobody else holds a root, a table path, a partition column or a promoted column.
 
 **Each lake has its own folder**, `<data>/delta/<lake>/` (Iceberg: `<data>/iceberg/<lake>/`), and under it one folder per domain and
@@ -62,18 +62,18 @@ table:
 data/delta/
 ├── demo/                               the demo lake: config/lakes/demo.yaml
 │   ├── trading/trade_endur/
-│   ├── risk/scenario-pv/
+│   ├── risk/scenario-values/
 │   └── ...                             16 domains, built by drishti.py lake demo
-└── risklake/                           your data: modules/banking/lakes/risklake.yaml
+└── examplelake/                           your data: modules/<domain>/lakes/examplelake.yaml
     ├── trading/trade_endur/
     │   ├── _delta_log/                 the table's commits
     │   └── business_date=2026-11-06/
     │       ├── PRODUCT_TYPE=IRS/part-00000-....parquet
     │       └── ...
-    ├── risk/scenario-pv/
-    ├── risk/var-limit/
+    ├── risk/scenario-values/
+    ├── risk/measure-limit/
     └── _drishti-lake/                  the lake's own state: runs/ (one summary per load), locks/, staging/
-data/delta/risk-results/                the official VaR and exposure results the server publishes (their own lake files)
+data/delta/risk-results/                the official risk measure and exposure results the server publishes (their own lake files)
 ```
 
 `<data>` is the data folder (`drishti.data.dir`, `DRISHTI_DATA_DIR`; `./data` by default). Two lakes never share a folder, so the demo
@@ -91,7 +91,7 @@ and your data cannot mix (section 6).
 | `_load_id`, `_source_file` | which load wrote the row, and from which file: every load can be traced and undone |
 
 **Delta or Iceberg.** A lake is Delta unless its file says `format: iceberg`; one table may differ. On the same rows both give the same
-answers, VaR equal to the cent ([tutorial 16, Part E](../tutorials/23-the-risk-lake-on-iceberg.md)). An Iceberg table of this layout is partitioned by
+answers, risk measure equal to the cent (tutorial 16, Part E). An Iceberg table of this layout is partitioned by
 business date alone.
 
 **In memory.** A lake whose root is `mem://<store>` lives in the server's memory under a hard cap, for feeds that may never be written
@@ -102,20 +102,20 @@ demo lake's file also ships inside the server, so a server started in another fo
 `demo.yaml` in the folder wins. Example lake files for S3, Iceberg path tables, AWS S3 Tables, a REST catalog behind a private CA and an
 in-memory store are in `config/lakes.examples/`, each beside its connectors in `config/connectors.examples/`.
 
-**The lakes Drishti ships.** `demo` (the demo data, built from the committed test data in `data/testdata/`) and six lakes that ship as definitions only: `risklake` (the bank's own risk data; its lake file holds the tables the bank-data loaders write), `newslake` (news), `worldlake` (the World Bank, the IMF, the United Nations), `regulators` (the SEC, the Federal Reserve, OSFI and other central banks), `capitalmarket` (prices, curves, volatility surfaces, funds) and `referencelake` (core reference data: GLEIF legal entities, ownership, identifier mappings). Each has its lake file in `config/lakes/` (`risklake`'s holds the tables the bank-data loaders write, the public-sector lakes' the tables their packs read, the others none) and its folder `data/delta/<lake>/`, which set-up makes; what a build or a load writes there is never committed. Nothing shipped points at the six: every connector reads `demo` until you point it elsewhere (section 6); only the data feeds (`config/feeds/`, [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) name them, as the lakes they load.
+**The lakes Drishti ships.** `demo` (the demo data, built from the committed test data in `data/testdata/`) and six lakes that ship as definitions only: `examplelake` (the bank's own risk data; its lake file holds the tables the bank-data loaders write), `newslake` (news), `worldlake` (the World Bank, the IMF, the United Nations), `regulators` (the SEC, the Federal Reserve, OSFI and other central banks), `capitalmarket` (prices, curves, volatility surfaces, funds) and `referencelake` (core reference data: GLEIF legal entities, ownership, identifier mappings). Each has its lake file in `config/lakes/` (`examplelake`'s holds the tables the bank-data loaders write, the public-sector lakes' the tables their packs read, the others none) and its folder `data/delta/<lake>/`, which set-up makes; what a build or a load writes there is never committed. Nothing shipped points at the six: every connector reads `demo` until you point it elsewhere (section 6); only the data feeds (`config/feeds/`, [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) name them, as the lakes they load.
 
 ## 2. The lake file, every key
 
 Why one file per lake, who reads it and how it is built: [DATA_ARCHITECTURE.md section 8](../architecture/DATA_ARCHITECTURE.md#8-the-lake-file-one-description-of-every-lake).
 
-### 2.1 A worked example: `modules/banking/lakes/risklake.yaml`
+### 2.1 A worked example: `modules/<domain>/lakes/examplelake.yaml`
 
-Trades from Endur, positions and their scenario PVs, and the VaR limits of the hierarchy's nodes:
+Trades from trading system, positions and their scenario PVs, and the risk measure limits of the hierarchy's nodes:
 
 ```yaml
-lake: risklake                    # its name: the file's name (lower-case letters, digits, - and _)
+lake: examplelake                    # its name: the file's name (lower-case letters, digits, - and _)
 format: delta                     # delta (the default) | iceberg
-# root: not given: the lake's own folder, ${lake.data.dir:${drishti.data.dir}}/delta/risklake
+# root: not given: the lake's own folder, ${lake.data.dir:${drishti.data.dir}}/delta/examplelake
 defaults:                         # every table, unless its entry says otherwise
   load-mode: replace              # a load replaces each business date it holds (section 5.3)
   compression: zstd
@@ -133,7 +133,7 @@ tables:
     retention: 7y
     maintenance: {target-file-mb: 256, vacuum: 7d}
     time-travel: 30d
-  risk.scenario-pv:               # scenario PVs of trades (GRAIN TRADE) and of positions (GRAIN POSITION)
+  risk.scenario-values:               # scenario PVs of trades (GRAIN TRADE) and of positions (GRAIN POSITION)
     promote: [VALUE_TYPE, GRAIN, TRADE_ID, POSITION_ID, CURRENCY, SOURCE_SYSTEM, SECURITY_ID, LEGAL_ENTITY, DIVISION, DESK, TT_BOOK,
       LIMIT_LETTER, PORTFOLIO, PRODUCT_GROUP, PRODUCT_TYPE, DIRECTION, QUANTITY, BASE_PV, VALUATION_DATE, SCENARIO_SET_ID, BATCH_ID, RUN_KIND,
       COMPUTED_AT, STATUS]
@@ -146,7 +146,7 @@ tables:
     row-group-mb: 64
     vector-compression: zstd
     retention: 7y
-  risk.var-limit:                 # the VaR limits of the hierarchy's nodes: BANK > DESK > BOOK
+  risk.measure-limit:                 # the risk measure limits of the hierarchy's nodes: BANK > DESK > BOOK
     promote: [LIMIT_ID, HIERARCHY, NODE_ID, LIMIT_VAR, CURRENCY]
     id: NODE_ID
     date: BUSINESS_DATE
@@ -154,21 +154,21 @@ tables:
 
 The shipped demo lake (`config/lakes/demo.yaml`) lays out its scenario PVs with `partition-by: [SCENARIO_SET_ID, GRAIN]`,
 `sort-by: [LEGAL_ENTITY, DIVISION, DESK, TT_BOOK, TRADE_ID]`, zstd, 256 MB files, 16 MB row groups, 30 days of time travel and
-maintenance (compaction, vacuum after 7 days, checkpoints), and its Calypso and Murex trades by `PRODUCT_GROUP`. A demo lake built
+maintenance (compaction, vacuum after 7 days, checkpoints), and its trading systems trades by `PRODUCT_GROUP`. A demo lake built
 before this layout keeps its old partitions: a load into such a table is refused, naming both layouts, until the lake is rebuilt with
-`python3 tools/drishti.py lake demo` (VaR answers are the same on either layout).
+`python3 tools/drishti.py lake demo` (risk measure answers are the same on either layout).
 
-Positions are scenario-PV rows of `GRAIN: POSITION` (a `POSITION_ID`, placed by its book and naming its trades in `TRADE_IDS`); a
-position the VaR engine derives from trades needs no table of its own. The shape of every VaR input, field by field, is the
-[VaR guide's data contract](../../modules/banking/guides/VAR_GUIDE.md).
+Positions are scenario-value rows of `GRAIN: POSITION` (a `POSITION_ID`, placed by its book and naming its trades in `TRADE_IDS`); a
+position the risk measure engine derives from trades needs no table of its own. The shape of every risk measure input, field by field, is the
+Risk measure guide's data contract.
 
 Check the file before you load: `drishti.py lake show` lists it as the server reads it (*captured*):
 
 ```text
-  risklake: delta at data/delta/risklake, 3 tables
+  examplelake: delta at data/delta/examplelake, 3 tables
     trading.trade_endur                      trading/trade_endur                      partitioned by business_date, PRODUCT_TYPE; 18 promoted
-    risk.scenario-pv                         risk/scenario-pv                         partitioned by business_date; 24 promoted, vectors SCENARIO_PV
-    risk.var-limit                           risk/var-limit                           partitioned by business_date; 5 promoted
+    risk.scenario-values                         risk/scenario-values                         partitioned by business_date; 24 promoted, vectors SCENARIO_PV
+    risk.measure-limit                           risk/measure-limit                           partitioned by business_date; 5 promoted
 ```
 
 ### 2.2 The lake's own keys
@@ -213,7 +213,7 @@ A table's entry:
 
 #### 2.2.1 Tables by symbolic name: where a name is
 
-Code, packs, Sutras, engine inputs and contracts name a table only by its symbolic name (`trading.trade`, `risk.scenario-pv`); the lake
+Code, packs, Sutras, engine inputs and contracts name a table only by its symbolic name (`trading.trade`, `risk.scenario-values`); the lake
 file of the installation says where that name is, so the demo lake, the owner's lake and a bank's external lake differ in configuration
 only. A table with no `uri:` is at `<root>/<domain>/<table>`, the layout Drishti gives its own lakes; a table with one is exactly there:
 
@@ -280,8 +280,8 @@ an entry for every one of them. The first row answers the same questions from 3 
 
 **Rules of thumb**: a partition (one date and one value) should hold **at least about 1 GB**; partition only by a **low-cardinality**
 column (a handful of values) that almost every query names; when a day holds less than about 1 GB, use **no extra partition at all**.
-The demo lake partitions Endur's trades by `PRODUCT_TYPE` (a few products), Calypso's and Murex's by `PRODUCT_GROUP` (each books 50+
-product types: a folder per type would be the small-file shape above), and the scenario PVs by `SCENARIO_SET_ID, GRAIN` (a VaR run reads
+The demo lake partitions trading system's trades by `PRODUCT_TYPE` (a few products), trading system's and trading system's by `PRODUCT_GROUP` (each books 50+
+product types: a folder per type would be the small-file shape above), and the scenario PVs by `SCENARIO_SET_ID, GRAIN` (a risk measure run reads
 one scenario set, trades and positions apart), each sorted so a legal entity's, desk's and book's rows sit together; for 1M trades a
 day, section 9 recommends no trade partition at all.
 
@@ -294,7 +294,7 @@ again into a fresh table), and `drishti.py lake check` reports a table whose par
 |---|---|---|
 | `promote` | `[TRADE_ID, DESK, BOOK, PRODUCT_TYPE, COUNTERPARTY_ID]` | these fields of the document are also written as typed columns: what filters, sorting, the pivot engine and BI read without opening documents. Promote the fields people filter by; twenty or thirty is normal |
 | `promote` (a list) | `[TAGS, TRADE_IDS]` | a field whose every value is a **list of simple values** (texts, numbers, booleans) is written as a native **array column** (`array<string>` in Delta, `list<string>` in Iceberg): each value as text, a number in its plain text (`5`, never `5.0`), a null element left out. A list of objects is **not** promoted as a list: it stays in the document (read as a sub-table), its column keeps the JSON text. Filters offer *contains / any of / all of* on it, the pivot counts each value, and screens show it as chips. Delta keeps **no min/max statistics** for an array column (no file is skipped by it), and an array **cannot be a partition column**. The Pack designer and `pack new` promote lists of simple values themselves |
-| `vectors` | `[SCENARIO_PV]` | list-of-numbers fields: the numbers are written as `list<double>` columns and the document keeps a reference, `{"$vector": "SCENARIO_PV"}`, naming the column. VaR reads the vector column directly ([STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md), the lake file) |
+| `vectors` | `[SCENARIO_PV]` | list-of-numbers fields: the numbers are written as `list<double>` columns and the document keeps a reference, `{"$vector": "SCENARIO_PV"}`, naming the column. Risk measure reads the vector column directly ([STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/STORAGE.md), the lake file) |
 | `flatten` | `{LEGS[0].NOTIONAL: LEG1_NOTIONAL}` | a nested field written as a column of its own (and promoted) |
 | `id` | `TRADE_ID` | the field that holds each row's id (default: the kind's key from its pack, its ingest key else the single `key:` field of the kind's data contract; else `id`) |
 | `date` | `BUSINESS_DATE` | the rows' own business-date field. It **never** decides a row's partition (section 5.2): rows whose own date differs from the file's are loaded under the file's date and counted |
@@ -317,7 +317,7 @@ again into a fresh table), and `drishti.py lake check` reports a table whose par
 - **Files of about 128–512 MB** (256 is the default). Many small files cost more than a few large ones (section 2.3); a file much larger
   than 1 GB makes a single reader's work too coarse.
 - **Small row groups for lookups by id** (`row-group-rows: 1000`): opening one trade reads one small row group, not 100 MB. Tables read
-  mostly in bulk (scenario PVs, read whole by VaR) do better with larger row groups (`row-group-mb: 64`).
+  mostly in bulk (scenario PVs, read whole by risk measure) do better with larger row groups (`row-group-mb: 64`).
 - **Sort by what people narrow by**, then `id`: `[DESK, BOOK, id]` for trades, `[DESK, TT_BOOK, id]` for scenario PVs.
 - **`zstd`** compresses documents about a third better than `snappy` for a little more CPU; vectors are `zstd` already.
 
@@ -404,7 +404,7 @@ refreshes everything that reads the table.
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
-python3 tools/drishti.py server engines on dataload --reason "load risklake"
+python3 tools/drishti.py server engines on dataload --reason "load examplelake"
 ```
 
 or `DRISHTI_DATALOAD_ENABLED=true`. In a cluster, set `owner: true` on one node only (`DRISHTI_DATALOAD_OWNER`); a folder lock keeps a
@@ -438,7 +438,7 @@ cp /landing/trade_endur.2026-11-06.jsonl.gz data/dataload/inbox/
 touch data/dataload/inbox/trade_endur.2026-11-06.ready          # or trade_endur.2026-11-06.jsonl.gz.ready
 ```
 
-**Loading a production batch.** Position-level scenario PVs for VaR, step by step with the files, the fields, the checks and the traps (a name without a date loads under today's date): [16.1](#161-production-position-level-scenario-pvs-for-var-explain-and-why-it-moved).
+**Loading a production batch.** Position-level scenario PVs for risk measure, step by step with the files, the fields, the checks and the traps (a name without a date loads under today's date): [16.1](#161-production-position-level-scenario-values-for-var-explain-and-why-it-moved).
 
 **One cycle**, every `interval` (10 minutes), on the owner node:
 
@@ -453,7 +453,7 @@ touch data/dataload/inbox/trade_endur.2026-11-06.ready          # or trade_endur
    its own heap (`loader-heap`, 4g): a large or broken file never takes the server's memory. Each business date is one commit.
 5. **Moved** with the marker and the report into `outbox/<day>/<run>/`.
 6. **Told**: one data-load signal per pack, kind and business date: the pack's connectors refresh, the checks, alerts and notices run,
-   the VaR engine reloads a date whose inputs changed, and the load is on Admin → Data loads with *inbox:* and its files. In a cluster
+   the risk measure engine reloads a date whose inputs changed, and the load is on Admin → Data loads with *inbox:* and its files. In a cluster
    the signal goes on to every live member.
 
 **Load now** (Admin → Data loads → Inbox, `drishti.py dataload run`, `POST /api/v1/admin/dataload/run`) starts a cycle at once, or
@@ -494,11 +494,11 @@ while a run loads and every 30 seconds when quiet. `drishti.py dataload status` 
 
 ### 3.2 `drishti.py lake build`
 
-Loads files into a table of a lake from the terminal. `--lake risklake` names the lake file, which gives the location and the layout;
+Loads files into a table of a lake from the terminal. `--lake examplelake` names the lake file, which gives the location and the layout;
 `--table` picks the entry where a kind has several. The plan first, then the load (*captured*):
 
 ```bash
-python3 tools/drishti.py lake build --from drop/trade_endur.2026-11-06.jsonl.gz --lake risklake --table trade_endur --kind trade --plan
+python3 tools/drishti.py lake build --from drop/trade_endur.2026-11-06.jsonl.gz --lake examplelake --table trade_endur --kind trade --plan
 ```
 
 ```text
@@ -506,7 +506,7 @@ python3 tools/drishti.py lake build --from drop/trade_endur.2026-11-06.jsonl.gz 
 ```
 
 ```bash
-python3 tools/drishti.py lake build --from drop/trade_endur.2026-11-06.jsonl.gz --lake risklake --table trade_endur --kind trade
+python3 tools/drishti.py lake build --from drop/trade_endur.2026-11-06.jsonl.gz --lake examplelake --table trade_endur --kind trade
 ```
 
 ```text
@@ -518,7 +518,7 @@ business date  PRODUCT_TYPE           rows
 2026-11-06     WARRANT                 125
 documents read: 2000, rows written: 2000, rejected: 0
   business date 2026-11-06 from the file name: trade_endur.2026-11-06.jsonl.gz
-summary: data/delta/risklake/_drishti-lake/runs/20261107T080146.064-1786979.json
+summary: data/delta/examplelake/_drishti-lake/runs/20261107T080146.064-1786979.json
 2026-11-07T08:01:53-05:00 lake-build ok exit=0 run=20261107T080146.064-1786979 domain=trading kind=trade engine=java-loader mode=overwrite-dates rows=2000 rejected=0 dates=1 partitions=15 seconds=7.012
 ```
 
@@ -539,34 +539,34 @@ Exit codes: `0` loaded, `2` loaded with rejects (or the signal failed), `1` fail
 A `--partition-by` that disagrees with the lake file is refused, naming both (*captured*):
 
 ```text
-lake-build failed exit=1 ... error="--partition-by ['DESK'] differs from ['PRODUCT_TYPE'], the --partition-by of table trading.trade_endur in lake risklake (modules/banking/lakes/risklake.yaml): the lake file decides; drop --partition-by or correct the lake file"
+lake-build failed exit=1 ... error="--partition-by ['DESK'] differs from ['PRODUCT_TYPE'], the --partition-by of table trading.trade_endur in lake examplelake (modules/<domain>/lakes/examplelake.yaml): the lake file decides; drop --partition-by or correct the lake file"
 ```
 
 ### 3.3 The parallel loader
 
 The Java loader the inbox runs, on its own: readers, parsers and writers on every core, memory bounded by `memory.budget-mb` whatever the
 input's size (rows that do not fit are sorted and spilled to disk), local or `s3://`, one commit per business date. A load file
-(`load-scenario-pv.yaml`):
+(`load-scenario-values.yaml`):
 
 ```yaml
 source:
   files: drop/scenario_pv.2026-11-06.jsonl.gz     # a file, a folder, a glob or s3://...; the date from the name
 target:
-  lake: risklake                                  # location, layout, id, date, latest-by and mode from the lake file
-  kind: scenario-pv
+  lake: examplelake                                  # location, layout, id, date, latest-by and mode from the lake file
+  kind: scenario-values
 parallel: {writers: 4}
 memory: {budget-mb: 1024}
 rejects: {max-pct: 0}
-report: {summary: runs/scenario-pv.summary.json}
+report: {summary: runs/scenario-values.summary.json}
 ```
 
 ```bash
 java -Xmx2g -Dloader.main=com.ash.drishti.lakehost.DrishtiLakeCli -jar lib/drishti-server-<version>-exec.jar \
-    --config load-scenario-pv.yaml
+    --config load-scenario-values.yaml
 ```
 
 ```text
-loader: delta table data/delta/risklake/risk/scenario-pv
+loader: delta table data/delta/examplelake/risk/scenario-values
   2026-11-06  280 rows  (version 0, 1 file(s))
 documents read: 300, rows written: 300, rejected: 0
   20 id(s) appear more than once on 2026-11-06
@@ -609,7 +609,7 @@ The script uses Python's standard library only. One file:
 
 ```bash
 python3 push_inbox.py --inbox <data>/dataload/inbox --table trade_endur --date 2026-11-06 --source export.jsonl.gz \
-    --lake risklake --pack trading --kind trade --connector trade-endur
+    --lake examplelake --pack trading --kind trade --connector trade-endur
 ```
 
 ```text
@@ -621,14 +621,14 @@ pushed <data>/dataload/inbox/trade_endur.2026-11-06.jsonl.gz and trade_endur.202
 pack: trading
 kind: trade
 connector: trade-endur
-lake: risklake
+lake: examplelake
 mode: replace
 sha256: ef759f8486980a5b311b5efdf90ea575be65655412b28e983963b61dfb4139c6
 rows: 164
 ```
 
 **A tar of several tables and dates**, all or nothing: `<folder>/<YYYY-MM-DD>/part-0001.jsonl.gz` inside. A folder is a **table**
-(`trade_endur`, `trade_calypso`: the tables of the kind `trade`, one per source system) or a **kind** with one table (`var-limit`: [contract](../contracts/packs/market-risk.md#vlim-var-limit-of-a-hierarchy-node-var-limit), [example](../contracts/packs/market-risk.md#example-market-risk-var-limit),
+(`trade_endur`, `trade_calypso`: the tables of the kind `trade`, one per source system) or a **kind** with one table (`measure-limit`: contract, example,
 written `var_limit` too), so one archive may mix the trades of several systems with the limits:
 
 ```bash
@@ -636,7 +636,7 @@ python3 push_inbox.py --inbox <data>/dataload/inbox --tar eod-2026-11-06 \
     --part trade_endur:2026-11-05:endur-1105.jsonl --part trade_endur:2026-11-06:endur-1106.jsonl \
     --part trade_calypso:2026-11-05:calypso-1105.jsonl --part trade_calypso:2026-11-06:calypso-1106.jsonl \
     --part var_limit:2026-11-05:limits-1105.jsonl --part var_limit:2026-11-06:limits-1106.jsonl \
-    --folders trade_endur=trading,trade_calypso=trading,var_limit=market-risk --lake risklake
+    --folders trade_endur=trading,trade_calypso=trading,var_limit=markets-pack --lake examplelake
 ```
 
 You should see the pair go through the inbox within a cycle; the outbox's `eod-2026-11-06.tar.loaded.json` says `"outcome" : "loaded"`
@@ -647,10 +647,10 @@ prepare. `--folders` is optional when each folder names one pack's table or kind
 ```python
 """Push rows into a Drishti lake through the data inbox (docs/guides/DATA_LAKE_GUIDE.md section 3.4). Python's standard library only.
 
-One file:  push_inbox.py --inbox <data>/dataload/inbox --table trade_endur --date 2026-11-06 --source rows.jsonl.gz --lake risklake \
+One file:  push_inbox.py --inbox <data>/dataload/inbox --table trade_endur --date 2026-11-06 --source rows.jsonl.gz --lake examplelake \
                --pack trading --kind trade --connector trade-endur
 A tar:     push_inbox.py --inbox ... --tar eod-2026-11-06 --part trade_endur:2026-11-06:a.jsonl.gz --part var_limit:2026-11-06:b.jsonl \
-               --folders trade_endur=trading,var_limit=market-risk --lake risklake
+               --folders trade_endur=trading,var_limit=markets-pack --lake examplelake
 
 The data file is written in <dataload>/staging/ and renamed into the inbox when complete (one atomic rename); its .ready file,
 with the SHA-256 and the row count, is written LAST, the same way. A re-run of a day is safe with --mode replace."""
@@ -774,8 +774,8 @@ if __name__ == "__main__":
 options win over it):
 
 ```bash
-python3 tools/drishti.py lake build --from trade_endur.2026-11-05.jsonl.gz --lake risklake \
-    --pack modules/trading-systems/packs/trading --connector trade-endur --key TRADE_ID --mode overwrite-dates
+python3 tools/drishti.py lake build --from trade_endur.2026-11-05.jsonl.gz --lake examplelake \
+    --pack modules/<domain>/packs/trading --connector trade-endur --key TRADE_ID --mode overwrite-dates
 ```
 
 ```text
@@ -788,7 +788,7 @@ python3 tools/drishti.py lake build --from trade_endur.2026-11-05.jsonl.gz --lak
 
 ```bash
 javac PushInbox.java
-java PushInbox <data>/dataload/inbox trade_endur 2026-11-04 rows.jsonl lake=risklake pack=trading kind=trade connector=trade-endur
+java PushInbox <data>/dataload/inbox trade_endur 2026-11-04 rows.jsonl lake=examplelake pack=trading kind=trade connector=trade-endur
 ```
 
 ```text
@@ -819,7 +819,7 @@ import java.util.zip.GZIPOutputStream;
  *
  * <pre>
  * javac PushInbox.java
- * java PushInbox &lt;data&gt;/dataload/inbox trade_endur 2026-11-06 rows.jsonl lake=risklake pack=trading kind=trade connector=trade-endur
+ * java PushInbox &lt;data&gt;/dataload/inbox trade_endur 2026-11-06 rows.jsonl lake=examplelake pack=trading kind=trade connector=trade-endur
  * </pre>
  *
  * The rows (one JSON object a line) are written gzipped into &lt;dataload&gt;/staging/ and renamed into the inbox when complete; the
@@ -895,7 +895,7 @@ without `id:` takes it, else the kind's key), or the loader alone from the serve
 
 ```bash
 python3 tools/drishti.py lake build --from trade_endur.2026-11-05.jsonl.gz --lake demo \
-    --pack modules/trading-systems/packs/trading --connector trade-endur --mode overwrite-dates --engine java
+    --pack modules/<domain>/packs/trading --connector trade-endur --mode overwrite-dates --engine java
 ```
 
 ```text
@@ -963,8 +963,8 @@ checks use. Only **Create a new table** (which needs `drishti.dataload.new-table
 |---|---|
 | required fields of the kind's contract | refused, with the fields and how many rows |
 | the key is present on every sampled row | refused when not; a repeat within the sample is a warning |
-| a VaR input's records say what they are and their grain and id agree | refused (`DRS-5208`, `DRS-5209`), by the VaR intake's own rule |
-| one source system, one form and one grain on the date (`DRS-5210`) | refused, by the same rule the VaR intake applies; **Use replace** is offered only when replace would really remove the clash |
+| a risk measure input's records say what they are and their grain and id agree | refused (`DRS-5208`, `DRS-5209`), by the risk measure intake's own rule |
+| one source system, one form and one grain on the date (`DRS-5210`) | refused, by the same rule the risk measure intake applies; **Use replace** is offered only when replace would really remove the clash |
 | hierarchy level columns filled | warning with counts: such rows go under (Blank) |
 | rows the table already holds for the date | see below |
 | a file of that name already waiting | refused |
@@ -986,7 +986,7 @@ drishti.py dataload ready --inbox eod-2026-11-06.tar.gz --mode append --push    
 
 ```yaml
 # trade_endur.2026-11-06.jsonl.gz.ready, as the page and the command line write it
-lake: risklake
+lake: examplelake
 table: trade_endur
 business-date: 2026-11-06
 mode: append
@@ -1022,7 +1022,7 @@ by `drishti-console/tests/test_docs_ready_example.py`, so a renamed key fails th
 # trade_endur.2026-11-06.jsonl.gz.ready   (YAML; JSON works too; an EMPTY file is fine and only says "the data file beside me is complete")
 #
 # --- Where the rows go -----------------------------------------------------------------------------------------------------------------------
-lake: risklake               # the lake (its file config/lakes/<lake>.yaml; created at <data>/delta/<lake> when it has none yet).
+lake: examplelake               # the lake (its file config/lakes/<lake>.yaml; created at <data>/delta/<lake> when it has none yet).
                              #   Default: the routing rule's lake:, else drishti.dataload.lake (demo as shipped). Section 5.1
 pack: trading                # the pack whose kind and recommended layout (promoted columns, id, partitions) the table takes.
                              #   Default: the rule's pack:, else the pack that has a kind or table named like the file
@@ -1043,7 +1043,7 @@ key: TRADE_ID                # the id field. Default: the lake entry's id:, else
 new-table: false             # true: this file may create a table no pack has (with pack:, and drishti.dataload.new-tables: true). Default false
 #
 # --- A tar only ----------------------------------------------------------------------------------------------------------------------------------
-folders: {trade_endur: trading, scenario-pv: market-risk, var_limit: market-risk}
+folders: {trade_endur: trading, scenario-values: markets-pack, var_limit: markets-pack}
                              # each top folder's pack (a tar holds <table or kind>/<YYYY-MM-DD>/ files). Default: the one pack with a
                              #   kind or table of that name (_ and - alike), else a pack of that name with one kind; an unresolved folder
                              #   refuses the whole tar. Section 4.4
@@ -1083,8 +1083,8 @@ inbox/var_limit.2026-11-06.jsonl
 inbox/var_limit.2026-11-06.ready          (empty)
 ```
 
-The table is `var_limit` and the date 2026-11-06, both from the name. With a rule or a `.ready` saying `pack: market-risk`,
-`kind: var-limit` and `lake: risklake` it goes to `risklake/risk/var-limit`.
+The table is `var_limit` and the date 2026-11-06, both from the name. With a rule or a `.ready` saying `pack: markets-pack`,
+`kind: measure-limit` and `lake: examplelake` it goes to `examplelake/risk/measure-limit`.
 
 ### 4.2 A file whose name carries no date
 
@@ -1094,24 +1094,24 @@ inbox/var_limits.ready
 ```
 
 ```yaml
-lake: risklake
-table: var-limit
+lake: examplelake
+table: measure-limit
 business-date: 2026-11-06
 mode: replace
 sha256: 5e1e6523226a718f836f725d58650af2de53973add4a7733622e3fe5fb6df266
 rows: 26
 ```
 
-`lake build --plan` says where each value came from (*captured*): `var_limits.jsonl: table var-limit …, business date 2026-11-06
+`lake build --plan` says where each value came from (*captured*): `var_limits.jsonl: table measure-limit …, business date 2026-11-06
 from the .ready file, mode overwrite-dates (var_limits.ready)`.
 
 ### 4.3 A gz of scenario PVs, held until the risk run is signed off
 
 ```yaml
 # scenario_pv.2026-11-06.jsonl.gz.ready
-lake: risklake
-pack: market-risk
-kind: scenario-pv
+lake: examplelake
+pack: markets-pack
+kind: scenario-values
 hold: true
 ```
 
@@ -1121,23 +1121,23 @@ The Inbox screen shows it as *held*; delete the `hold:` line (or set it to `fals
 
 A tar (`.tar`, `.tgz`, `.tar.gz`, `.tar.zip`) holds `<folder>/<YYYY-MM-DD>/<files>.jsonl[.gz]`, nothing else (operating-system litter
 such as `__MACOSX/` and `.DS_Store` is ignored). **Each top folder is a table or a kind**: a table name (`trade_endur`, `trade_calypso`,
-`trade_murex`, the tables of the kind `trade`, one per source system) writes that table; a kind name (`scenario-pv` ([contract](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv), [example](../contracts/packs/market-risk.md#example-market-risk-scenario-pv)), `var-limit`)
-writes the kind's one table. Names compare without case and with `_` and `-` alike (`var_limit` is the kind `var-limit`):
+`trade_murex`, the tables of the kind `trade`, one per source system) writes that table; a kind name (`scenario-values` (contract, example), `measure-limit`)
+writes the kind's one table. Names compare without case and with `_` and `-` alike (`var_limit` is the kind `measure-limit`):
 
 ```text
 eod-2026-11-06.tar.gz
 ├── trade_endur/2026-11-05/part-0001.jsonl.gz
 ├── trade_endur/2026-11-06/part-0001.jsonl.gz
 ├── trade_calypso/2026-11-06/part-0001.jsonl.gz
-├── scenario-pv/2026-11-06/part-0001.jsonl.gz
-├── scenario-pv/2026-11-06/part-0002.jsonl.gz
+├── scenario-values/2026-11-06/part-0001.jsonl.gz
+├── scenario-values/2026-11-06/part-0002.jsonl.gz
 └── var_limit/2026-11-06/limits.jsonl
 ```
 
 ```yaml
 # eod-2026-11-06.tar.gz.ready
-lake: risklake
-folders: {trade_endur: trading, trade_calypso: trading, scenario-pv: market-risk, var_limit: market-risk}
+lake: examplelake
+folders: {trade_endur: trading, trade_calypso: trading, scenario-values: markets-pack, var_limit: markets-pack}
 rows: 2050326
 ```
 
@@ -1148,7 +1148,7 @@ refused naming them: name the table's folder (`trade_endur`). Each table's id is
 gets the pack's entry with the kind's key as `id:` (section 5.1), so a tar into a new lake needs nothing prepared. Every table of the archive shares
 one load id, and **an archive loads completely or not at all**: if one table's load fails, the tables already committed are undone and the
 archive goes to `failed/` saying what failed and what was rolled back. Make one from dated folders with
-`tar -czf eod-2026-11-06.tar.gz trade_endur trade_calypso scenario-pv var_limit` run in the folder holding them.
+`tar -czf eod-2026-11-06.tar.gz trade_endur trade_calypso scenario-values var_limit` run in the folder holding them.
 
 ### 4.5 Checks: sha256 and rows
 
@@ -1177,17 +1177,17 @@ dataload:
       pack: trading
       kind: trade
       connector: trade-endur                  # the table that connector reads: trading/trade_endur
-      lake: risklake
+      lake: examplelake
       date-from: name                         # the name must carry the date
     - match: "scenario_pv.*.jsonl.gz"
-      pack: market-risk
-      kind: scenario-pv
-      lake: risklake
+      pack: markets-pack
+      kind: scenario-values
+      lake: examplelake
       date-field: BUSINESS_DATE               # the rows' own date: only counted when it differs
     - match: "var_limit.*"
-      pack: market-risk
-      kind: var-limit
-      lake: risklake
+      pack: markets-pack
+      kind: measure-limit
+      lake: examplelake
   unmatched: fail                             # the only choice: a file no rule matches goes to failed/
 ```
 
@@ -1233,7 +1233,7 @@ BUSINESS_DATE; loaded under 2026-11-06*), in the report, the ledger and on the I
 |---|---|---|
 | `trade_endur.jsonl` | trade_endur | its rows' `BUSINESS_DATE` (one date; see above) |
 | `trade_endur.2026-11-06.jsonl.gz` | trade_endur | 2026-11-06 |
-| `scenario-pv.2026-11-06.part-0001.jsonl.gz` | scenario-pv | 2026-11-06 (one part of the day; the parts of a cycle are one load) |
+| `scenario-values.2026-11-06.part-0001.jsonl.gz` | scenario-values | 2026-11-06 (one part of the day; the parts of a cycle are one load) |
 | `trade_endur.20261106.jsonl.zip` | trade_endur | 2026-11-06 |
 | `eod-2026-11-06.tar.gz` | from its folders | from its folders |
 | `trade_endur.final.jsonl` | refused: *"final" is neither a date (YYYY-MM-DD) nor an extension* | |
@@ -1287,18 +1287,18 @@ rows, in one commit per table and date, and a replace is undone by restoring the
 - `python3 tools/drishti.py dataload undo <load-id>` (a dry run; `--yes` undoes it; `--lake NAME`);
 
 These three undo in **the lake the load wrote into**: the server finds the load's `loaded` line in the ledger (its `loads`, or its
-`loaderRun` for lines written before the ids were recorded) and takes the route's `lake`. The answer names it (*would undo in risklake: 1
+`loaderRun` for lines written before the ids were recorded) and takes the route's `lake`. The answer names it (*would undo in examplelake: 1
 table date*). A load the inbox did not make, such as a `lake build`, has no ledger line: it is looked for in the inbox's own lake
 (`lake:` in `config/engines/dataload.yaml`), or give `lake`.
 
 - `drishti.py lake undo` works on a lake folder directly, without the server (*captured*):
 
 ```bash
-python3 tools/drishti.py lake undo 20261107T080233.594-1791776.1 --lake data/delta/risklake --dry-run
+python3 tools/drishti.py lake undo 20261107T080233.594-1791776.1 --lake data/delta/examplelake --dry-run
 ```
 
 ```text
-would undo risk/var-limit 2026-11-06: 26 rows of load 20261107T080233.594-1791776.1 removed, 26 rows of the date before it restored
+would undo risk/measure-limit 2026-11-06: 26 rows of load 20261107T080233.594-1791776.1 removed, 26 rows of the date before it restored
 ```
 
 Without `--dry-run` it asks for the load id again (`--yes` for scripts). The old versions an undo restores must still be there:
@@ -1349,18 +1349,18 @@ block ([BUILD_GUIDE section 8.1.4](BUILD_GUIDE.md#814-child-tables-an-array-of-r
 ### 5.8 Delete business dates
 
 `drishti.py lake delete` removes whole business dates from **one table** of a lake: a date loaded by mistake, a date to be sent again from
-scratch, or test data to clear. Name the table by its kind (`--kind scenario-pv`: the pack's table of that kind, where `lake build` writes
-it) or by its path (`--table risk/scenario-pv`), and the dates by `--date` (repeatable, or comma separated) or a range `--from`/`--to`
+scratch, or test data to clear. Name the table by its kind (`--kind scenario-values`: the pack's table of that kind, where `lake build` writes
+it) or by its path (`--table risk/scenario-values`), and the dates by `--date` (repeatable, or comma separated) or a range `--from`/`--to`
 (both ends included):
 
 ```bash
-python3 tools/drishti.py lake delete --lake risklake --kind scenario-pv --date 2026-11-16 --dry-run
-python3 tools/drishti.py lake delete --lake risklake --kind scenario-pv --date 2026-11-16 --server http://localhost:18480
+python3 tools/drishti.py lake delete --lake examplelake --kind scenario-values --date 2026-11-16 --dry-run
+python3 tools/drishti.py lake delete --lake examplelake --kind scenario-values --date 2026-11-16 --server http://localhost:18480
 ```
 
 ```text
-would delete risk/scenario-pv 2026-11-16: 15,000 rows
-risk/scenario-pv would keep 59 business dates (newest 2026-11-13)
+would delete risk/scenario-values 2026-11-16: 15,000 rows
+risk/scenario-values would keep 59 business dates (newest 2026-11-13)
 ```
 
 - **One writer, every store.** The lake's own writer removes the dates, the same machinery as row retention and undo (the lake loader's
@@ -1369,13 +1369,13 @@ risk/scenario-pv would keep 59 business dates (newest 2026-11-13)
   all three stores (a parity test, and delta-rs reads the Delta result).
 - **Checked first.** It first says what it would delete, rows per date, then asks for the table's name to confirm (`--yes` for scripts;
   without a terminal it is refused unless given). A date the table does not hold is refused in words, nothing deleted: *2026-11-14 is not
-  in risk/scenario-pv: it holds 60 business dates (2026-08-19 .. 2026-11-16); nothing deleted*. `--dry-run` stops after the counts.
+  in risk/scenario-values: it holds 60 business dates (2026-08-19 .. 2026-11-16); nothing deleted*. `--dry-run` stops after the counts.
 - **Locked and logged** like a build: it holds the table's lock (exit 3 when another run holds it) and writes a `lake-delete` line to
   `<lake>/_drishti-lake/runs.log` and the run's summary to `runs/<run>.json` (`lake status` lists it).
 - **The server is told.** With `--server URL` (or `DRISHTI_SERVER`; `--token-file` or `DRISHTI_TOKEN` for the token, `loads:write`) it
   sends the data-load signal with status `deleted`, one per date (`POST /api/v1/packs/{pack}/loads`): the server drops the kind's
-  connector caches and every engine drops the date at once (the VaR engine: [VAR_GUIDE.md section 15.8](../../modules/banking/guides/VAR_GUIDE.md#158-cadence-delivery-and-the-load-signal));
-  nothing is verified, alerted or captured, and the load history records it as *scenario-pv for 2026-11-16 deleted from the lake: 15,000
+  connector caches and every engine drops the date at once (the risk measure engine: VAR_GUIDE.md section 15.8);
+  nothing is verified, alerted or captured, and the load history records it as *scenario-values for 2026-11-16 deleted from the lake: 15,000
   rows*. `--no-signal` tells no server; a running server then notices within its version check (`drishti.var.version-check`, 30 s).
   `--pack NAME` names the pack when no pack has the kind.
 
@@ -1391,30 +1391,30 @@ Exit codes: 0 deleted (or a dry run), 1 refused or failed (nothing changed), 2 d
 A lake is read by the Delta and Iceberg connectors that name it. A connector is its **template** (the `connectors:` section of its
 pack's `pack.yaml`, or a source module's `connectors/` file) with **your override** merged over it (`config/connectors/<name>.yaml`, only
 the keys you change) and the secrets resolved when it starts (KERNEL_AND_MODULES.md section 18.5). The template travels with its module:
-a module installed from its `.dmod` (the distribution installs banking, market data, capital markets and economy at the first start)
+a module installed from its `.dmod` (the distribution installs domain, market data, capital markets and economy at the first start)
 carries its packs' templates, and the server reads them from the installed module at every start. **The server writes no connector
 file**: with no override the template is the connector. A connector says `lake:` and, where a kind has several tables, `lake-tables:`;
-root, folders, partitions and promoted columns come from the lake file. To read your scenario PVs and VaR nodes from `risklake`, write
+root, folders, partitions and promoted columns come from the lake file. To read your scenario PVs and risk measure nodes from `examplelake`, write
 `config/connectors/risk-store.yaml` with only what differs from the template (Admin → Connectors writes the same):
 
 ```yaml
-template: pack market-risk
+template: pack markets-pack
 settings:
-  lake: risklake
-  lake-tables: risk.scenario-pv,risk.var-limit
+  lake: examplelake
+  lake-tables: risk.scenario-values,risk.measure-limit
   refresh-seconds: 30
 ```
 
-and the trades (`config/connectors/trade-endur.yaml`): `lake: risklake`, `lake-tables: trading.trade_endur`. A connector may instead
+and the trades (`config/connectors/trade-endur.yaml`): `lake: examplelake`, `lake-tables: trading.trade_endur`. A connector may instead
 name its tables **by path** (`root:` a folder or `s3://…`, with `domain`, `table.<kind>`, `layout.<kind>.*`), for tables no lake file
 describes, such as a vendor's Delta table; both forms are permanent, and where a connector gives both, its own path wins over the lake
 file's (Admin → Connectors says so on the field). Every table a connector
-names must be in the lake file (*connector risk-store: lake risklake has no table risk.pnl-vector (…)*), and one connector reads one
+names must be in the lake file (*connector risk-store: lake examplelake has no table risk.result-vector (…)*), and one connector reads one
 domain: split it otherwise. Then **restart the server** (or let it reload the connector files) and check with `drishti.py lake check`
 (section 8).
 
 **The warning.** A load into a lake that no connector reads is loaded, and says so on the Inbox screen, in the file's report and in the
-cycle's notices: *loaded into risklake, but no connector reads it: point market-risk's connectors at it (lake: risklake) and restart*.
+cycle's notices: *loaded into examplelake, but no connector reads it: point markets-pack's connectors at it (lake: examplelake) and restart*.
 The rows are in the lake; nothing shows them until a connector names it.
 
 **Demo and real never mix.** Each lake has its own folder and its own file, and a connector reads one lake. Three rules keep a server
@@ -1423,15 +1423,15 @@ from showing demo data beside yours:
 - **The packs' samples step aside.** Every pack ships sample documents (`modules/<module>/packs/<pack>/samples/`), served by the `demo` connector,
   which answers any kind and, on a live read, before the lakes. Once a kind's routed connector, or any Delta or Iceberg connector serving
   it, names a lake other than `demo`, the samples no longer answer for that kind: not by id (`TRD 1000001`, a demo ComSwap, is not
-  found once `trade-endur` reads risklake), not in a search. A kind whose connectors all read `demo` keeps its samples, so a demo server
-  is unchanged. The server's published results lakes (`var-official`, `ccr-official`) do not count: they hold no inputs.
+  found once `trade-endur` reads examplelake), not in a search. A kind whose connectors all read `demo` keeps its samples, so a demo server
+  is unchanged. The server's published results lakes (`official-results`, `official-profiles`) do not count: they hold no inputs.
 - **A whole pack, one lake.** Point every Delta and Iceberg connector of a pack at the lake, not one of them: the pack's screens read
-  all its connectors (`trade-endur`, `trade-calypso` and `trade-murex` are one trade store; VaR reads scenario PVs, P&L vectors,
+  all its connectors (`trade-endur`, `trade-calypso` and `trade-murex` are one trade store; risk measure reads scenario PVs, P&L vectors,
   limits from `risk-store` and the market data from `market-store`). A connector file replaces the pack's
   template whole: keep its other keys (`union: true` on the trade connectors) when you change `lake:`.
 - **The warning.** A pack whose connectors read more than one lake is *DEGRADED* in Admin → Health and `GET /api/v1/health`
   (`packs[].lakes`, each lake with its connectors, and `packs[].lakeWarning`): *trading's connectors read different lakes: demo
-  (trade-calypso, trade-murex); risklake (trade-endur). Its screens mix them: point every connector of trading at one lake (lake: in each
+  (trade-calypso, trade-murex); examplelake (trade-endur). Its screens mix them: point every connector of trading at one lake (lake: in each
   connector file) and restart*.
 
 Nothing is cached across the switch: a read goes to the connectors as they stand after the restart. Keep the demo on another server (or
@@ -1454,10 +1454,10 @@ bindings:
     read: [trade-endur, trade-calypso, trade-murex]   # connectors (config/connectors/<name>.yaml), in read order
     union: true                                        # one trade store across them
     live: [trade-endur-kafka, trade-calypso-kafka]     # the connectors that push changes (one name, or a list)
-  scenario-pv:   { read: [risk-store] }
-  var-limit:     { read: [risk-store] }
-  var-official:  { write: { lake: risklake, table: banking.var-official } }
-  pnl-vector:    { demo: true }                        # explicitly the demo lake's samples
+  scenario-values:   { read: [risk-store] }
+  measure-limit:     { read: [risk-store] }
+  official-results:  { write: { lake: examplelake, table: domain.official-results } }
+  result-vector:    { demo: true }                        # explicitly the demo lake's samples
 ```
 
 | Key | Meaning |
@@ -1469,7 +1469,7 @@ bindings:
 | `demo` | `true`: the demo lake's samples serve it (only while demo is on); never with `read` |
 | `note` | the administrator's note |
 
-A binding never holds a host, a URL, a placeholder or a credential (refused); a computed kind (`position`, `system-basket`, `var-result`)
+A binding never holds a host, a URL, a placeholder or a credential (refused); a computed kind (`position`, `system-basket`, `measure-result`)
 is never bound. A kind nobody bound still finds its data, in this order: the distribution's default (a pack's `routes:`), a lake whose file
 holds the contract's `binding-hint.lake-table` (`AUTO`, *found by convention: confirm*), the demo lake (`DEMO`), else `UNBOUND`: an unbound
 **required** need switches off exactly the functions that use it, with the reason. A contract names no connector: its `binding-hint`
@@ -1479,7 +1479,7 @@ A connector file names no kinds (a `kinds:` line from an earlier release is igno
 
 ### 6.2 Several source systems: shared or separate tables
 
-Trading systems (Endur, Calypso, Murex, WSS, SwapOne, ICI) are **source modules**, each feeding the **one canonical `trade` kind**; the field
+Trading systems (trading systems, WSS, trading system, ICI) are **source modules**, each feeding the **one canonical `trade` kind**; the field
 `SOURCE_SYSTEM` says which system a record came from. Each system's trades are in **its own table** (one table a trading system, always), and the site tunes
 the read in the connector file; the same keys work for `delta`, `iceberg` and `files` connectors, and for `kafka` live connectors (each message
 filtered and mapped):
@@ -1540,7 +1540,7 @@ may not name `$user`: person attributes belong in a role's row rule ([KERNEL_AND
 *source ENDUR off*), its rows leave lists, blotters, search and BI (also from a shared table read by a connector without `where`), its live
 feed stops, and the pages of the kinds it feeds say *excludes ENDUR (switched off)*. Switched on, all comes back. With every source off the
 kind is empty, without errors. A module is a source module when it owns the connector (its manifest's `connectors`) or is named
-`source-<system>`. The allowed values of `SOURCE_SYSTEM` are the systems of the installed source modules, never a fixed list. VaR is driven by
+`source-<system>`. The allowed values of `SOURCE_SYSTEM` are the systems of the installed source modules, never a fixed list. Risk measure is driven by
 scenario PVs at position grain and is unchanged by a source switch.
 
 **Write-back.** A blotter edit of a record goes to the write path of the system the record came from (its `SOURCE_SYSTEM`): the form's
@@ -1571,7 +1571,7 @@ The demo lake is `<data>/delta/demo/`. A demo lake whose tables sit directly in 
 `drishti.py lake check` reports a difference and never rewrites anything (*captured*, after `partition-by` was changed in the file):
 
 ```text
-  error risklake/trading.trade_endur: partitioned by [business_date, PRODUCT_TYPE] on disk; the lake file says [business_date, PRODUCT_GROUP] (reported, never rewritten: rebuild the table or correct the lake file)
+  error examplelake/trading.trade_endur: partitioned by [business_date, PRODUCT_TYPE] on disk; the lake file says [business_date, PRODUCT_GROUP] (reported, never rewritten: rebuild the table or correct the lake file)
 lake check: 4 lakes, 1 errors
 ```
 
@@ -1595,7 +1595,7 @@ lake check: 4 lakes, 1 errors
 | *already loaded in run …* | the same SHA-256 was loaded before and the lake still holds its rows | nothing to do; `reload-duplicates: true` to force |
 | *skipped: run … still loading* | the previous run is not finished | wait; runs never overlap |
 | the table locked (exit 3) | another load or build holds it | it is tried again next cycle |
-| *loaded into risklake, but no connector reads it* | no connector names the lake | section 6 |
+| *loaded into examplelake, but no connector reads it* | no connector names the lake | section 6 |
 | loaded, but the page shows the demo's rows | the connector still says `lake: demo` | section 6; restart |
 | `lake check`: *partitioned by … on disk; the lake file says …* | the file was changed after the table was written | put the file back, or rebuild the table |
 | a load refused: *--partition-by … differs* | a command line contradicts the lake file | drop the option; the lake file decides |
@@ -1603,11 +1603,11 @@ lake check: 4 lakes, 1 errors
 
 ## 9. Sizing: a day of 1M trades and 50K positions × 509 scenarios
 
-**Assumptions** (measure your own with one day loaded; Admin → Lakes and `drishti.py lake status --lake data/delta/risklake` give each
+**Assumptions** (measure your own with one day loaded; Admin → Lakes and `drishti.py lake status --lake data/delta/examplelake` give each
 table's size):
 
-- an Endur trade document of about 3 KB as JSON, about 0.6 KB a row once stored (Parquet, `zstd`): **1M trades ≈ 0.6 GB a day**;
-- a scenario-PV row with 509 doubles (4 KB raw): measured at **2.7 KB a row** stored (the 300-position sample above, 759,480 bytes for
+- a trading system trade document of about 3 KB as JSON, about 0.6 KB a row once stored (Parquet, `zstd`): **1M trades ≈ 0.6 GB a day**;
+- a scenario-value row with 509 doubles (4 KB raw): measured at **2.7 KB a row** stored (the 300-position sample above, 759,480 bytes for
   280 rows): **50K positions ≈ 135 MB a day**; at trade grain, 1M trades × 509 ≈ 2.7 GB a day;
 - 20 desks, 400 books, 40 product types, 12 currencies; 261 business dates a year, kept seven years (1,827 dates).
 
@@ -1628,7 +1628,7 @@ table's size):
 | scenario PVs (positions) | 1 | 1 | 135 MB | 261 | 1,827 |
 | **the day** | **2** | **4** | | **1,044** | **7,308** |
 
-Layout B holds the same data in 2,500 times fewer files. A desk's VaR reads one or two scenario-PV files (sorted by desk) instead of
+Layout B holds the same data in 2,500 times fewer files. A desk's risk measure reads one or two scenario-value files (sorted by desk) instead of
 twenty folders; opening one trade reads one 1,000-row row group. Trade-grain scenario PVs (2.7 GB a day) in layout B are about 11 files of
 256 MB a day, still one folder; that is the size at which a low-cardinality partition such as `[LEGAL_ENTITY]` (three values, ≈0.9 GB
 each) starts to earn its folders.
@@ -1723,7 +1723,7 @@ and [STORAGE.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs
 
 ```bash
 # a day's trades as one archive, into the table its folder names
-python3 tools/drishti.py lake build --from /landing/2026-11-06/trades.tar.gz --lake risklake --table trade_endur --kind trade
+python3 tools/drishti.py lake build --from /landing/2026-11-06/trades.tar.gz --lake examplelake --table trade_endur --kind trade
 # what is inside, as JSON Lines
 python3 tools/drishti.py convert bundle.zip
 ```
@@ -1738,7 +1738,7 @@ root: s3://${DRISHTI_DELTA_S3_BUCKET:drishti-lake}/${DRISHTI_DELTA_S3_PREFIX:del
 storage: {region: "${AWS_REGION:us-east-1}"}   # credentials: the AWS default chain; never here
 tables:
   trading.trade_endur: {kind: trade, promote: [TRADE_ID, PRODUCT_TYPE, DESK, BOOK, COUNTERPARTY_ID], id: TRADE_ID}
-  risk.scenario-pv: {promote: [VALUE_TYPE, GRAIN, TRADE_ID, POSITION_ID, DESK, TT_BOOK], vectors: [SCENARIO_PV]}
+  risk.scenario-values: {promote: [VALUE_TYPE, GRAIN, TRADE_ID, POSITION_ID, DESK, TT_BOOK], vectors: [SCENARIO_PV]}
 ```
 
 An S3-compatible store adds `endpoint:` and `path-style: true` under `storage:`.
@@ -1747,12 +1747,12 @@ An S3-compatible store adds `endpoint:` and `path-style: true` under `storage:`.
 file's `tables:`), and its connector templates name the lake and their entries. When a writer first meets a kind its lake file lacks,
 the pack's entry is copied in once and said so; from then on the lake file is the truth.
 
-**The official results** are lakes of their own: `modules/banking/lakes/var-official.yaml` and `ccr-official.yaml` take their format, root and
-storage from the publishers' settings (`drishti.var.official.*`, `drishti.ccr.exposure.official.*`), so BI's readers follow wherever the
+**The official results** are lakes of their own: `modules/<domain>/lakes/official-results.yaml` and `official-profiles.yaml` take their format, root and
+storage from the publishers' settings (`drishti.var.official.*`, `drishti.counterparty-exposure.exposure.official.*`), so BI's readers follow wherever the
 results are published.
 
 **An Iceberg copy of a demo store**: `drishti.py lake demo-all --store risk=iceberg` copies the tables into Iceberg with a lake file
-`demo-iceberg.yaml` and connectors naming it ([tutorial 16, Part E](../tutorials/23-the-risk-lake-on-iceberg.md)).
+`demo-iceberg.yaml` and connectors naming it (tutorial 16, Part E).
 
 **The local cluster** (`deploy/stack`): the stack's synthetic lakes are written through the demo lake's file with another root
 (`lake build --lake demo --lake-root data/stack/lakes/<name>`); every node reads the same description.
@@ -2014,33 +2014,33 @@ Drishti reads what they write, or refuses a table by name; it never reads one wr
 
 ## 16. Runbooks: production data into the lake
 
-The kinds these runbooks (sections 16 and 17) load, each with its sample record and its data contract: `agreement` ([sample](../contracts/packs/counterparty-risk.md#example-counterparty-risk-agreement), [contract](../contracts/packs/counterparty-risk.md#agr-master-agreement-agreement)), `clearing-account` ([sample](../contracts/packs/core.md#example-core-clearing-account), [contract](../contracts/packs/core.md#clr-clearing-account-clearing-account)), `collateral-balance` ([sample](../contracts/packs/counterparty-risk.md#example-counterparty-risk-collateral-balance), [contract](../contracts/packs/counterparty-risk.md#coll-collateral-balance-collateral-balance)), `counterparty-group` ([sample](../contracts/packs/core.md#example-core-counterparty-group), [contract](../contracts/packs/core.md#grp-counterparty-group-counterparty-group)), `credit-limit` ([sample](../contracts/packs/counterparty-risk.md#example-counterparty-risk-credit-limit), [contract](../contracts/packs/counterparty-risk.md#lim-credit-limit-credit-limit)), `csa` ([sample](../contracts/packs/counterparty-risk.md#example-counterparty-risk-csa), [contract](../contracts/packs/counterparty-risk.md#csa-credit-support-annex-csa)), `desk-pnl` ([sample](../contracts/packs/market-risk.md#example-market-risk-desk-pnl), [contract](../contracts/packs/market-risk.md#dpnl-desk-pl-actual-and-hypothetical-daily-desk-pnl)), `exposure-path` ([sample](../contracts/packs/counterparty-risk.md#example-counterparty-risk-exposure-path), [contract](../contracts/packs/counterparty-risk.md#xpath-exposure-path-a-trades-mtm-on-every-path-at-a-grid-date-exposure-path)), `fx-scenario` ([sample](../contracts/packs/market-risk.md#example-market-risk-fx-scenario), [contract](../contracts/packs/market-risk.md#fxs-scenario-fx-of-a-currency-one-rate-per-scenario-fx-scenario)), `fx-spot` ([sample](../contracts/packs/market-data.md#example-market-data-fx-spot), [contract](../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)), `legal-entity` ([sample](../contracts/packs/core.md#example-core-legal-entity), [contract](../contracts/packs/core.md#le-bank-legal-entity-legal-entity)), `netting-set` ([sample](../contracts/packs/counterparty-risk.md#example-counterparty-risk-netting-set), [contract](../contracts/packs/counterparty-risk.md#nset-netting-set-netting-set)), `pnl-history` ([sample](../contracts/packs/market-risk.md#example-market-risk-pnl-history), [contract](../contracts/packs/market-risk.md#pnlh-long-history-pl-of-a-hierarchy-node-stress-window-selection-pnl-history)), `sa-ccr` ([sample](../contracts/packs/counterparty-risk.md#example-counterparty-risk-sa-ccr), [contract](../contracts/packs/counterparty-risk.md#saccr-sa-ccr-exposure-sa-ccr)), `scenario-set` ([sample](../contracts/packs/market-risk.md#example-market-risk-scenario-set), [contract](../contracts/packs/market-risk.md#sset-scenario-set-scenario-set)).
+The kinds these runbooks (sections 16 and 17) load, each with its sample record and its data contract: `agreement` (sample, contract), `clearing-account` ([sample](../contracts/packs/core.md#example-core-clearing-account), [contract](../contracts/packs/core.md#clr-clearing-account-clearing-account)), `pledge-balance` (sample, contract), `counterparty-group` ([sample](../contracts/packs/core.md#example-core-counterparty-group), [contract](../contracts/packs/core.md#grp-counterparty-group-counterparty-group)), `credit-limit` (sample, contract), `csa` (sample, contract), `desk-pnl` (sample, contract), `profile-path` (sample, contract), `fx-scenario` (sample, contract), `fx-spot` ([sample](../contracts/packs/market-data.md#example-market-data-fx-spot), [contract](../contracts/packs/market-data.md#fx-fx-spot-rate-fx-spot)), `legal-entity` ([sample](../contracts/packs/core.md#example-core-legal-entity), [contract](../contracts/packs/core.md#le-bank-legal-entity-legal-entity)), `grouping` (sample, contract), `pnl-history` (sample, contract), `standardised-exposure-method` (sample, contract), `scenario-set` (sample, contract).
 
 One runbook per kind of production feed, each tested end to end on a synthetic batch shaped like production. Each follows one shape:
 prerequisites, the fields, the steps, the files and their names, chunking, two dates, the layout, verification, troubleshooting, a do-not list and a
 checklist to print.
 
-### 16.1 Production position-level scenario PVs, for VaR, Explain and Why it moved
+### 16.1 Production position-level scenario PVs, for risk measure, Explain and Why it moved
 
-**What this loads.** A pricing system's morning batch: one `scenario-pv` record per **position** (`GRAIN: POSITION`, `POSITION_ID` set, no
-`TRADE_ID`), about 1.3 million positions a business date, `UPPER_SNAKE` field names, JSON Lines (many large files, plain or `.gz`). **The scenario PVs are always one table** (`risk.scenario-pv`) for every
+**What this loads.** A pricing system's morning batch: one `scenario-values` record per **position** (`GRAIN: POSITION`, `POSITION_ID` set, no
+`TRADE_ID`), about 1.3 million positions a business date, `UPPER_SNAKE` field names, JSON Lines (many large files, plain or `.gz`). **The scenario PVs are always one table** (`risk.scenario-values`) for every
 pricing system, loaded as **one complete file or tar per business date**: a day's PV file must contain **all** pricing systems' positions,
 and a partial file **replaces the whole date** (there is no per-system slice of scenario PVs; 17.4). With it the
-VaR page, Explain and **Why it moved** are fast: a date opens from one memory-mapped hot file. The kind is `scenario-pv` (command `SPV`); its contract
-is [`scenario-pv.contract.yaml`](../../modules/banking/packs/market-risk/contracts/scenario-pv.contract.yaml), published as
-[SPV](../contracts/packs/market-risk.md#spv-scenario-pvs-of-a-position-or-trade-one-pv-per-scenario-its-currency-scenario-pv). The engine's rules for
-forms and grains are [VAR_GUIDE.md section 15.13](../../modules/banking/guides/VAR_GUIDE.md#1513-inputs-any-form-any-grain); this section is the procedure.
+Risk measure page, Explain and **Why it moved** are fast: a date opens from one memory-mapped hot file. The kind is `scenario-values` (command `SPV`); its contract
+is `scenario-values.contract.yaml`, published as
+SPV. The engine's rules for
+forms and grains are VAR_GUIDE.md section 15.13; this section is the procedure.
 
 **Every input a position-grain date needs.**
 
 | Kind | Needed? | Why |
 |---|---|---|
-| `scenario-pv` | **yes**, the batch itself | the values |
+| `scenario-values` | **yes**, the batch itself | the values |
 | `scenario-set` | **yes**, one row a date | the scenario days: `SCENARIO_COUNT` must equal every vector's length; the engine uses the newest `scenario-window` of them |
 | `fx-scenario` | **yes** when any `CURRENCY` is not USD (one row per currency and date, `RATES` as long as the set) | otherwise the rates are derived from `fx-spot` history, which covers every scenario day only on a bank's own FX history; a currency with neither rejects its rows (`DRS-5207`) |
 | a position or hierarchy kind | **no** | a position record places itself: `LEGAL_ENTITY`, `DIVISION`, `DESK`, `TT_BOOK`, `LIMIT_LETTER` build both trees; nothing is derived from trades |
-| `var-limit` | optional | the Limit column and limit use |
-| `desk-pnl`, `pnl-history` | optional | backtesting, stressed VaR |
+| `measure-limit` | optional | the Limit column and limit use |
+| `desk-pnl`, `pnl-history` | optional | backtesting, stressed risk measure |
 | trades (`trade_*`) | optional | trade pages only; position grain never joins them |
 
 #### Prerequisites
@@ -2048,12 +2048,12 @@ forms and grains are [VAR_GUIDE.md section 15.13](../../modules/banking/guides/V
 | Check | Value | Where |
 |---|---|---|
 | Java | 21 or newer | `java -version` |
-| Server heap | **8 to 10 GB** for 1.3M positions and two to three open dates | `python tools/drishti.py start server --heap 10g` (Windows: `py -3.13 tools\drishti.py start server --heap 10g`). The measured book is about 0.77 GB of heap at 1M positions ([VAR_GUIDE.md 27.1](../../modules/banking/guides/VAR_GUIDE.md#271-bytes-per-date)), so about 1 GB at 1.3M, and a date kept open about 1.5 GB of `-Xmx`; `-Xmx6g` served 1M positions with two dates |
+| Server heap | **8 to 10 GB** for 1.3M positions and two to three open dates | `python tools/drishti.py start server --heap 10g` (Windows: `py -3.13 tools\drishti.py start server --heap 10g`). The measured book is about 0.77 GB of heap at 1M positions (VAR_GUIDE.md 27.1), so about 1 GB at 1.3M, and a date kept open about 1.5 GB of `-Xmx`; `-Xmx6g` served 1M positions with two dates |
 | Loader heap | `16g` | `DRISHTI_DATALOAD_LOADER_HEAP=16g` for the inbox (default `4g`; the loader's budget is half of it): a separate process, memory bounded, the rest spilled to disk; for the CLI, `DRISHTI_LAKE_LOADER_HEAP` |
 | Reporting currencies | `DRISHTI_VAR_CURRENCIES=USD` **for the first load** | the default builds EUR, CAD, JPY and GBP books ahead, each about 77% of the USD book's disk; add them when you need them |
 | Open dates | `DRISHTI_VAR_HOT_DATES=3` | the default 10 keeps up to ten dates open |
 | Disk | see the table below; the guard `drishti.disk.min-free-percent` (10) and `min-free-gb` (20), both must hold, else a date is refused `503 DRS-5218` | `df -h` of the data folder |
-| Scenario window | `drishti.module.banking.var.window` (default 250: the newest N of the set; `all` uses the whole set) | `config/engines/var.yaml` |
+| Scenario window | `drishti.module.<domain>.var.window` (default 250: the newest N of the set; `all` uses the whole set) | `config/engines/var.yaml` |
 | Inbox | on, on one owner node | `drishti.py server engines on dataload` (the demo starts it on); in a cluster, the owner node's `<data>/dataload` |
 | A token | scope `loads:write` (an administrator's will do) | My account, API tokens; `--token-file F` or `DRISHTI_TOKEN`; `DRISHTI_SERVER=http://host:18480` |
 
@@ -2075,8 +2075,8 @@ the hot files):
 |---|---|---|
 | your landing area | 1.3 GB gzip (4.3 GB as text) | 2.6 GB |
 | `<data>/dataload/`: inbox, then `outbox/` (kept `keep-outbox-days`, 30) | 1.3 GB, once in each | 2.6 GB at once, 5.2 GB kept |
-| the lake, `<lake>/risk/scenario-pv/` | 1.75 GB | 3.5 GB; **a replaced date keeps its old files** until vacuum (`time-travel: 30d`, `vacuum: 7d` in the lake file): budget a second copy of any date you load twice |
-| VaR hot files, `<data>/var/hot/` | 2.7 GB (USD) | 5.4 GB; with the five default currencies about 11 GB a date |
+| the lake, `<lake>/risk/scenario-values/` | 1.75 GB | 3.5 GB; **a replaced date keeps its old files** until vacuum (`time-travel: 30d`, `vacuum: 7d` in the lake file): budget a second copy of any date you load twice |
+| Risk measure hot files, `<data>/var/hot/` | 2.7 GB (USD) | 5.4 GB; with the five default currencies about 11 GB a date |
 | temp (a load's spill, `<data>/tmp`) | up to 10 GB | |
 | **Plan on** | | **about 30 GB free** for two dates with USD only, 60 GB with the default currencies |
 
@@ -2101,13 +2101,13 @@ table is what happened when each was dropped from a test date:
 | `TRADE_ID` | **never** at position grain | a `TRADE`-grain row beside positions of one system refuses the date, `DRS-5210` |
 
 A position under two nodes of a hierarchy is one record per node, its id `<position>@<level value>`
-([VAR_GUIDE.md 15.13](../../modules/banking/guides/VAR_GUIDE.md#1513-inputs-any-form-any-grain)). The pin `drishti.var.inputs` (`<SYSTEM>: {form: pv, grain: position}`) is
+(VAR_GUIDE.md 15.13). The pin `drishti.var.inputs` (`<SYSTEM>: {form: pv, grain: position}`) is
 optional; a record that disagrees with it is refused `DRS-5209`.
 
-**The layout the lake file gives it** (`config/lakes/demo.yaml`, `risk.scenario-pv`; the lake file is the truth, never a command line): partitioned by
+**The layout the lake file gives it** (`config/lakes/demo.yaml`, `risk.scenario-values`; the lake file is the truth, never a command line): partitioned by
 business date, then `SCENARIO_SET_ID` and `GRAIN` (one folder a date at position grain), files of about 256 MB (`file-size-mb`), row groups of 16 MB
 (`row-group-mb`), `zstd` for columns and vectors, `sort-by: [LEGAL_ENTITY, DIVISION, DESK, TT_BOOK, POSITION_ID, TRADE_ID]`: rows are ordered by book,
-then by `POSITION_ID` (`TRADE_ID` is empty at position grain), so a lookup of one position reads one row group. VaR reads the whole date.
+then by `POSITION_ID` (`TRADE_ID` is empty at position grain), so a lookup of one position reads one row group. Risk measure reads the whole date.
 
 #### Step by step (Linux; each command was run as written)
 
@@ -2119,8 +2119,8 @@ all three tables or none.
 eod-2026-11-12.tar
 ├── scenario-set/2026-11-12/scenario-set.jsonl.gz       one row
 ├── fx-scenario/2026-11-12/fx-scenario.jsonl.gz         one row a non-USD currency
-└── scenario-pv/2026-11-12/part-0001.jsonl.gz           the positions, in as many parts as you like
-    scenario-pv/2026-11-12/part-0002.jsonl.gz
+└── scenario-values/2026-11-12/part-0001.jsonl.gz           the positions, in as many parts as you like
+    scenario-values/2026-11-12/part-0002.jsonl.gz
 ```
 
 Chunking: **200,000 to 400,000 positions a part** (about 200 to 400 MB of gzip at 250 values), each part gzipped: several parts are decompressed and
@@ -2128,8 +2128,8 @@ parsed in parallel, one part by one reader (a single 5 GB file loads on one core
 gzip the tar: its parts are already compressed.
 
 ```bash
-cd /landing/2026-11-12                                    # holds scenario-set/ fx-scenario/ scenario-pv/, each with the date's folder
-tar -cf /landing/eod-2026-11-12.tar scenario-set/2026-11-12 fx-scenario/2026-11-12 scenario-pv/2026-11-12     # Windows 10+: the same in PowerShell
+cd /landing/2026-11-12                                    # holds scenario-set/ fx-scenario/ scenario-values/, each with the date's folder
+tar -cf /landing/eod-2026-11-12.tar scenario-set/2026-11-12 fx-scenario/2026-11-12 scenario-values/2026-11-12     # Windows 10+: the same in PowerShell
 sha256sum /landing/eod-2026-11-12.tar | cut -c1-64        # Windows: (Get-FileHash eod-2026-11-12.tar -Algorithm SHA256).Hash.ToLower()
 ```
 
@@ -2186,10 +2186,10 @@ export DRISHTI_LAKE_LOADER_HEAP=24g                       # the loader's -Xmx (d
 mkdir -p /fast/spill                                      # local NVMe, 15 to 30 GB free; removed when the load ends
 for k in scenario-set fx-scenario; do
   python3 tools/drishti.py lake build --engine java --from /landing/2026-11-12/$k/2026-11-12 --as-of 2026-11-12 --lake demo --kind $k \
-     --pack modules/banking/packs/market-risk --signal $DRISHTI_SERVER --token-file ~/.drishti-token
+     --pack modules/<domain>/packs/markets-pack --signal $DRISHTI_SERVER --token-file ~/.drishti-token
 done
-python3 tools/drishti.py lake build --engine java --from /landing/2026-11-12/scenario-pv/2026-11-12 --as-of 2026-11-12 --lake demo --kind scenario-pv \
-   --pack modules/banking/packs/market-risk --signal $DRISHTI_SERVER --token-file ~/.drishti-token \
+python3 tools/drishti.py lake build --engine java --from /landing/2026-11-12/scenario-values/2026-11-12 --as-of 2026-11-12 --lake demo --kind scenario-values \
+   --pack modules/<domain>/packs/markets-pack --signal $DRISHTI_SERVER --token-file ~/.drishti-token \
    --loader-set parallel.writers=16 --loader-set memory.budget-mb=20480 --loader-set memory.spill-dir=/fast/spill
 ```
 
@@ -2201,23 +2201,23 @@ route and count without writing. **Tested** at 20,000 positions: 3.8 s wall, 24 
 (`parallel.writers=24`, `memory.budget-mb=6144`, `DRISHTI_LAKE_LOADER_HEAP=8g`).
 
 **The inbox uses the same Java loader** (the ledger says `engine: java-loader`), one run a table: all files of the same connector or table that are ready in a
-cycle are **one load and one commit per date** (tested: two parts of an Endur date, one commit); the three tables of a tar are three loads, each one commit a date. Files
+cycle are **one load and one commit per date** (tested: two parts of a trading system date, one commit); the three tables of a tar are three loads, each one commit a date. Files
 for **different connectors** are separate loads into their own tables (one table a trading system, 16.2), each replacing only that system's date. So send a date as **one tar** (this section) and tune the inbox's loader with `DRISHTI_DATALOAD_LOADER_HEAP`; the inbox does not take
 `--loader-set` options per drop: its settings are `drishti.dataload.*` and the lake file's layout.
 
 **5. Verify** (the output below is from the tested run; `$T` is `--token-file ~/.drishti-token`).
 
 ```bash
-python3 tools/drishti.py lake status --lake demo               # (reads the lake folder: no token) risk/scenario-pv: rows, files, size, dates, latest date
+python3 tools/drishti.py lake status --lake demo               # (reads the lake folder: no token) risk/scenario-values: rows, files, size, dates, latest date
 python3 tools/drishti.py var show BANK --date 2026-11-12 $T
 ```
 
 ```text
 VAR BANK  ·  Drishti Bank  ·  node  ·  2026-11-12
-  VaR 99%   1,355,248 USD   (the 3th worst of 250)
+  Risk measure 99%   1,355,248 USD   (the 3th worst of 250)
   ES 97.5%   1,327,210 USD   (mean of the 7 worst)
   20000 trades in 20000 positions
-  pnl-vector and scenario-pv (20000 trades from scenario PVs) · batch B-2026-11-12-01 of 2026-11-12 · …
+  result-vector and scenario-values (20000 trades from scenario PVs) · batch B-2026-11-12-01 of 2026-11-12 · …
 ```
 
 1. **The count is the file's.** `20000 trades in 20000 positions` equals the rows you sent (`zcat part-*.gz | wc -l`).
@@ -2230,17 +2230,17 @@ python3 tools/drishti.py var show BANK --date 2026-11-12 --json $T | python3 -c 
    Expect `rejected 0` and no lines under it. The window line says what was used (*newest 250 of 509 scenarios …*).
 3. **The tree is yours.** `var tree --date … $T` and `var parts BANK --date … $T` list the divisions, desks and books from your columns; a **(Blank)** node
    means a level column was empty.
-4. **One position.** `var show "POS:<POSITION_ID>" --date … $T`, and its record `python3 tools/drishti.py view get "scenario-pv/SPV-<POSITION_ID>-<SCENARIO_SET_ID>" --date … $T`
+4. **One position.** `var show "POS:<POSITION_ID>" --date … $T`, and its record `python3 tools/drishti.py view get "scenario-values/SPV-<POSITION_ID>-<SCENARIO_SET_ID>" --date … $T`
    (in the console: `SPV <id>`).
 5. **Why it moved.** `python3 tools/drishti.py var explain BANK --from 2026-11-12 --to 2026-11-13 $T` prints the steps and `the steps add up: yes`
-   (0.3 s tested); the same in the VaR page's Explain drawer, tab *Why it moved*.
+   (0.3 s tested); the same in the risk measure page's Explain drawer, tab *Why it moved*.
 6. **The first open of a date** builds its hot file (`<data>/var/hot/<date>/inputs-….vhot`). The load signal also starts the **official end-of-day capture** by
-   itself (tested: `official VaR capture of 2026-11-12 … status=captured`), so **a load by mistake leaves an official record**: rehearse with
+   itself (tested: `official risk-measure capture of 2026-11-12 … status=captured`), so **a load by mistake leaves an official record**: rehearse with
    `drishti.var.official.enabled: false`. A date reloaded after a signal is picked up in the background (within the 30 s version check): if the batch id
    shown is still the old run, ask again.
 
 **6. After the load.** Compaction is not needed: the loader writes files of the target size (one file of 26.8 MB for 20,000 positions, about seven of
-256 MB for 1.3M). Replaced dates leave their old files until vacuum; `drishti.py lake maintain --once --tables risk/scenario-pv` runs vacuum and
+256 MB for 1.3M). Replaced dates leave their old files until vacuum; `drishti.py lake maintain --once --tables risk/scenario-values` runs vacuum and
 checkpoint per the lake file's `maintenance:` (it needs the `deltalake`, `pyarrow` and `pyyaml` Python libraries and a `<data>/lakes/lake-maintenance.yaml`
 written by Admin → Data loads → Lakes → Maintain; **not run in this rehearsal**, [OPERATIONS_GUIDE.md section 16](OPERATIONS_GUIDE.md#16-lake-maintenance-and-scheduling)).
 Undo a wrong load with `drishti.py dataload undo <load-id>` (a dry run; `--yes` undoes it; section 5.5).
@@ -2249,8 +2249,8 @@ Undo a wrong load with `drishti.py dataload undo <load-id>` (a dry run; `--yes` 
 
 | You see | Why | Do |
 |---|---|---|
-| `failed/`: *'part-x' is neither the date … nor an extension* | a part name other than `<table>.<date>.part-<n>.jsonl[.gz]` | name the parts `scenario-pv.2026-11-12.part-0001.jsonl.gz`, or put them in a tar (step 1) |
-| `failed/`: *no business date: none given …, none in its name … and none of its rows carries BUSINESS_DATE* | a name without a date (`scenario-pv.jsonl`) and rows without `BUSINESS_DATE` | name the date (`scenario-pv.2026-11-12.jsonl.gz`), or `business-date:` in the `.ready` |
+| `failed/`: *'part-x' is neither the date … nor an extension* | a part name other than `<table>.<date>.part-<n>.jsonl[.gz]` | name the parts `scenario-values.2026-11-12.part-0001.jsonl.gz`, or put them in a tar (step 1) |
+| `failed/`: *no business date: none given …, none in its name … and none of its rows carries BUSINESS_DATE* | a name without a date (`scenario-values.jsonl`) and rows without `BUSINESS_DATE` | name the date (`scenario-values.2026-11-12.jsonl.gz`), or `business-date:` in the `.ready` |
 | `failed/`: *its business date is ambiguous …* | no date given or named, and the rows carry several dates (or some none) | one date a file, named |
 | `failed/`: *its name says D, but none of its rows carries that date* | the name and `BUSINESS_DATE` disagree on every row | fix the name or the rows; a replace never puts another day's rows under D |
 | `failed/`: *its .ready file says N rows, the archive holds M documents* | cut short, or a wrong `rows:` | resend, or correct the marker |
@@ -2267,12 +2267,12 @@ Undo a wrong load with `drishti.py dataload undo <load-id>` (a dry run; `--yes` 
 | rejected `DRS-5207` *its PVs are in CHF and the date has no CHF scenario FX* | no `fx-scenario` row for the currency | send it for the date |
 | `DRS-5211`, a **(Blank)** node | a level column empty on some rows | fill it |
 | `503 DRS-5204`, `DRS-5218` | the heap budget or the disk guard | free disk or raise the heap; open dates keep answering |
-| `404` on `/api/v1/risk/var/scope` just after a start | the banking module is still installing | wait; `python tools/drishti.py status` |
+| `404` on `/api/v1/risk/var/scope` just after a start | the domain module is still installing | wait; `python tools/drishti.py status` |
 
 #### Do not
 
 - Do not send **trade** and **position** grain for one source system on one date, nor two forms (PV and P&L vectors); do not send a position and, alone, a trade it names.
-- Do not name a file without its date (`scenario-pv.jsonl`) or with extra words in the name: a file with no date takes its rows' `BUSINESS_DATE`,
+- Do not name a file without its date (`scenario-values.jsonl`) or with extra words in the name: a file with no date takes its rows' `BUSINESS_DATE`,
   and a replace refuses it when they carry none or several; name it `<table>.<date>[.part-<n>].jsonl.gz`.
 - Do not put the `.ready` before the file is complete; do not edit a file in the inbox.
 - Do not mix `BATCH_ID`s or scenario sets within a date; do not send `null` in a vector; do not restate a date under its old `BATCH_ID` (next `RESTATEMENT`, a new `BATCH_ID`, the whole date again: replace mode takes the whole date).
@@ -2287,7 +2287,7 @@ BEFORE   [ ] java 21   [ ] heap 8-10g   [ ] loader heap 16g   [ ] DRISHTI_VAR_CU
 FILES    [ ] every row: VALUE_TYPE PV, GRAIN POSITION, POSITION_ID, CURRENCY, SOURCE_SYSTEM, BUSINESS_DATE, SCENARIO_SET_ID, BASE_PV,
              SCENARIO_PV (= SCENARIO_COUNT values, no null), LEGAL_ENTITY, DIVISION, DESK, TT_BOOK, LIMIT_LETTER, BATCH_ID (one a date), COMPUTED_AT
          [ ] no TRADE_ID, no trade-grain row   [ ] scenario-set (1 row) and fx-scenario (1 row a non-USD currency) for the same date
-         [ ] parts of 200-400K positions, gzip   [ ] one tar a date: scenario-set/<date>/ fx-scenario/<date>/ scenario-pv/<date>/   [ ] sha256 noted
+         [ ] parts of 200-400K positions, gzip   [ ] one tar a date: scenario-set/<date>/ fx-scenario/<date>/ scenario-values/<date>/   [ ] sha256 noted
 LOAD     [ ] the earlier date first   [ ] cp tar to the inbox   [ ] .ready LAST (lake: demo, sha256, rows)   [ ] dataload run --wait: exit 0
          [ ] then the later date
 VERIFY   [ ] var show BANK: positions = rows sent   [ ] rejected 0, no warnings, no (Blank)   [ ] var explain --from D-1 --to D: adds up
@@ -2303,7 +2303,7 @@ generated by `tools/pvgen/bulk_positions.py`; one 24-thread workstation, NVMe, J
 | Step | Measured |
 |---|---|
 | input a date | 66.8 MB as text (3,343 B a position), **20.3 MB gzip** (1,016 B a position) |
-| inbox, a tar of three tables (claim to outbox) | **11 s**; `scenario-pv` 3.9 s of it (read 0.5 s, parse 0.5 s, write 1.7 s, commit 0.1 s), loader peak heap **646 MB** |
+| inbox, a tar of three tables (claim to outbox) | **11 s**; `scenario-values` 3.9 s of it (read 0.5 s, parse 0.5 s, write 1.7 s, commit 0.1 s), loader peak heap **646 MB** |
 | `lake build --engine java`, tuned, one run over the four parts | **3.8 s** wall, 20,000 rows at 7,700 rows/s end to end (parse 52,000 rows/s, 24 threads; write 16,800 rows/s a file; commit 0.07 s), one commit |
 | the lake | `business_date=…/SCENARIO_SET_ID=HS-250/GRAIN=POSITION/`, 1 file of **26.8 MB** a date (the Python writer 30.5 MB): 1,340 B a position |
 | first open of a date, with the official capture | about 1.5 s; the USD hot file **42.1 MB** (2.1 KB a position), each extra currency 32.2 MB |
@@ -2318,28 +2318,28 @@ the official capture. With 509 values a vector the gzip, the lake and the hot fi
 
 ### 16.2 Production trades from the source systems
 
-**What this loads.** The trades of Endur, Calypso, Murex, WSS, SwapOne and ICI, as JSON Lines in each system's own field names (`UPPER_SNAKE`, as
-Endur names them), into the one canonical `trade` kind (`TRD`). A source system is a **pack** of the module `trading-systems` (`modules/trading-systems/packs/<system>/`) that brings a
+**What this loads.** The trades of trading systems, WSS, trading system and ICI, as JSON Lines in each system's own field names (`UPPER_SNAKE`, as
+Trading system names them), into the one canonical `trade` kind (`TRD`). A source system is a **pack** of the module `source-systems` (`modules/<domain>/packs/<system>/`) that brings a
 connector template, a field map (`mappings/<system>-trade.yaml`), a routing rule for the inbox (`dataload.yaml`) and its own on/off switch (the pack). The trade's
-contract is [`trade.contract.yaml`](../../modules/trading-systems/packs/trading/contracts/trade.contract.yaml), published as
-[TRD](../contracts/packs/trading.md#trd-trade-trade). **Trades reach VaR only at trade grain, which is not used now**: VaR is fed by position-level scenario PVs
+contract is `trade.contract.yaml`, published as
+TRD. **Trades reach risk measure only at trade grain, which is not used now**: risk measure is fed by position-level scenario PVs
 (16.1) and is unchanged by anything in this section, including switching a source off.
 
 **The modules and where each lands** (tested with the synthetic files of `data/testdata/trades`, 13,400 trades over two dates):
 
 | System | File name the module's rule takes | Native key | Field map | Table (as shipped) |
 |---|---|---|---|---|
-| Endur | `endur-<date>.jsonl.gz` | `TRADE_ID` | identity (Endur writes the canonical fields) | `trading.trade_endur` |
-| Calypso | `calypso-<date>.jsonl.gz` | `TRADE_ID` | identity | `trading.trade_calypso` |
-| Murex | `murex-<date>.jsonl.gz` | `TRADE_ID` | identity | `trading.trade_murex` |
+| Trading system | `endur-<date>.jsonl.gz` | `TRADE_ID` | identity (trading system writes the canonical fields) | `trading.trade_endur` |
+| Trading system | `calypso-<date>.jsonl.gz` | `TRADE_ID` | identity | `trading.trade_calypso` |
+| Trading system | `murex-<date>.jsonl.gz` | `TRADE_ID` | identity | `trading.trade_murex` |
 | WSS | `wss-<date>.jsonl.gz` | `DEAL_REF` | `mappings/wss-trade.yaml` (`DEAL_STATE`, `DEAL_TYPE`, `FAMILY`, `DIR` …) | `trading.trade_wss` |
-| SwapOne | `swapone-<date>.jsonl.gz` | `SWAP_ID` | `mappings/swapone-trade.yaml` (`LIFECYCLE`, `SWAP_FAMILY`, `PAY_LEG.NOTIONAL` …) | `trading.trade_swapone` |
+| Trading system | `swapone-<date>.jsonl.gz` | `SWAP_ID` | `mappings/swapone-trade.yaml` (`LIFECYCLE`, `SWAP_FAMILY`, `PAY_LEG.NOTIONAL` …) | `trading.trade_swapone` |
 | ICI | `ici-<date>.jsonl.gz` | `TICKET_NO` | `mappings/ici-trade.yaml` (`HEADER.STATE`, `INSTRUMENT.KIND`, `PARTIES.CPTY` …) | `trading.trade_ici` |
 
 The rule's `date-pattern` reads the date from the name (`-(\d{4}-\d{2}-\d{2})\.`): the name must carry it. The files are stored **as the system sent them**; the
 `map:` is applied when trades are **read** (Raw JSON on a trade page shows the stored native record), and `set: {SOURCE_SYSTEM: <SYS>}` stamps the system into
 rows that lack the field. Every field of the contract is listed, with its type and whether it is required, in the contract; **the load checks no field of a trade**
-(tested: WSS, SwapOne and ICI rows carry almost none of the canonical names natively and load whole; what the map does not fill shows empty on the page). The
+(tested: WSS, trading system and ICI rows carry almost none of the canonical names natively and load whole; what the map does not fill shows empty on the page). The
 fields to get right are the key (`TRADE_ID` or the system's native key), `SOURCE_SYSTEM`, the status, the product, the counterparty, the legal entity and the book.
 
 #### Prerequisites
@@ -2392,7 +2392,7 @@ day's changes: *no source holds trade/1000001 … for 2026-07-09*). Send each da
 **4. The CLI alternative** (`--engine java`, never the Python writer; one run over a system's files, one commit a date):
 
 ```bash
-python3 tools/drishti.py lake build --engine java --from /landing/endur-2026-07-08 --as-of 2026-07-08 --lake demo --pack modules/trading-systems/packs/trading \
+python3 tools/drishti.py lake build --engine java --from /landing/endur-2026-07-08 --as-of 2026-07-08 --lake demo --pack modules/<domain>/packs/trading \
    --kind trade --connector trade-endur --key TRADE_ID --signal $DRISHTI_SERVER --token-file ~/.drishti-token \
    --loader-set parallel.writers=16 --loader-set memory.budget-mb=20480 --loader-set memory.spill-dir=/fast/spill        # DRISHTI_LAKE_LOADER_HEAP=24g
 ```
@@ -2417,11 +2417,11 @@ Grand total       12,753
 1. **The counts are the files'** (`zcat endur-*.gz | wc -l`), per system; a system missing from the list is off, or loaded to a table no connector reads.
 2. **A trade** of each system: `python3 tools/drishti.py view get trade/<TRADE_ID> --date 2026-07-08 $T` (about 0.2 s whatever the table: one row group), the same in the console as `TRD <id>`, the
    trade page's Raw JSON for the stored native record, the Trades menu's **blotter** (`/live/trade`) with a filter on `SOURCE_SYSTEM`.
-3. **The map worked**: WSS `DEAL_STATE: Verified` shows as status `NEW`, SwapOne `SWAP_FAMILY: CDS` as product `CDS_SINGLE`, ICI `INSTRUMENT.SIDE` as `BUY_SELL_CODE`.
+3. **The map worked**: WSS `DEAL_STATE: Verified` shows as status `NEW`, trading system `SWAP_FAMILY: CDS` as product `CDS_SINGLE`, ICI `INSTRUMENT.SIDE` as `BUY_SELL_CODE`.
 4. **A filter**: `--filter SOURCE_SYSTEM=WSS` (tested: 14 on 2026-07-09).
 
 **Switching a source system on and off.** Admin → Artifacts (the pack `<system>`; `drishti.packs.enabled` at start): **no restart** (tested: ICI left the pivot within 15 seconds and
-came back when switched on). Its trades leave the pages, the blotter, search and BI, its inbox rule goes with it (a site rule stays), and VaR is unchanged.
+came back when switched on). Its trades leave the pages, the blotter, search and BI, its inbox rule goes with it (a site rule stays), and risk measure is unchanged.
 
 **A new or changed attribute.** The stored row keeps what the system sent, so a new field costs nothing at load: add it to the system's map (`modules/source-<system>/mappings/<system>-trade.yaml` or a
 `map:` file beside the site's connector: `<canonical>: <native.path>`, with `values:`, `first-of:`, `scale:`, `as:`; section 6.2) and the page shows it; **not tested here**
@@ -2447,7 +2447,7 @@ whether a connector re-reads a changed map without a restart (restart, or Admin 
 - Do not mix two systems' trades in one file: each system's file replaces only that system's rows; do not name a part without the date.
 - Do not drop a file without its `.ready`, or edit it in the inbox.
 - Do not edit the stored data to fit the map: change the map.
-- Do not expect trades to feed VaR: that is the scenario PVs (16.1).
+- Do not expect trades to feed risk measure: that is the scenario PVs (16.1).
 - **Never commit production trades**, nor a sample row with real values; rehearse on `data/testdata/trades` (synthetic).
 
 #### Printable checklist
@@ -2464,52 +2464,52 @@ VERIFY   [ ] pivot count per SOURCE_SYSTEM = rows sent   [ ] view get trade/<id>
 #### What was measured
 
 13,400 trades of the six systems in two dates (12,753 and 647), gzip 9.4 MB, one 24-thread workstation, `-Xmx4g` loader. The seven files of the first date: **11 s** from claim to loaded
-(one JVM a connector: 1 to 3 s each; Murex 4,198 trades of 64 MB as text in 2.3 s). Stored size a trade: Endur about 1.5 KB, Calypso 1.1 KB, Murex 2.5 KB (15 KB as text). The lake:
-Endur partitioned by `PRODUCT_TYPE`, Calypso and Murex by `PRODUCT_GROUP`, the others by date alone. **Estimate for 1M trades a date**: 1 to 3 GB of lake, the load one to a few minutes
-(the loader parsed 166 MB/s of text in 16.1's run; Murex-shaped trades are 15 KB of text each, 15 GB, about 2 minutes of parsing). The files of one system are one run: split a day of 1M into parts of 250,000 to 500,000.
+(one JVM a connector: 1 to 3 s each; trading system 4,198 trades of 64 MB as text in 2.3 s). Stored size a trade: trading system about 1.5 KB, trading system 1.1 KB, trading system 2.5 KB (15 KB as text). The lake:
+Trading system partitioned by `PRODUCT_TYPE`, trading systems by `PRODUCT_GROUP`, the others by date alone. **Estimate for 1M trades a date**: 1 to 3 GB of lake, the load one to a few minutes
+(the loader parsed 166 MB/s of text in 16.1's run; trading system-shaped trades are 15 KB of text each, 15 GB, about 2 minutes of parsing). The files of one system are one run: split a day of 1M into parts of 250,000 to 500,000.
 
-### 16.3 Production netting sets, with their agreements and CSAs
+### 16.3 Production groupings, with their agreements and CSAs
 
-**What this loads.** The counterparty-risk pack's `netting-set` (`NSET`), with the `agreement` (`AGR`) and `csa` (`CSA`) it points at, from the xVA engine and the legal
-documents system: one JSON object per netting set and business date, its member trades inside it (`TRADES`). The contracts are
-[`netting-set`](../../modules/banking/packs/counterparty-risk/contracts/netting-set.contract.yaml),
-[`agreement`](../../modules/banking/packs/counterparty-risk/contracts/agreement.contract.yaml) and
-[`csa`](../../modules/banking/packs/counterparty-risk/contracts/csa.contract.yaml), published with the pack ([contracts](../contracts/packs/counterparty-risk.md)).
+**What this loads.** The counterparties-pack pack's `grouping` (`grouping`), with the `agreement` (`AGR`) and `csa` (`CSA`) it points at, from the xVA engine and the legal
+documents system: one JSON object per grouping and business date, its member trades inside it (`TRADES`). The contracts are
+`grouping`,
+`agreement` and
+`csa`, published with the pack (contracts).
 
 **Related inputs, and how they link.**
 
 | Kind | Needed | Link |
 |---|---|---|
-| `netting-set` | the batch | `AGREEMENT`, `CSA`, `COUNTERPARTY`, `LEGAL_ENTITY`, `CREDIT_LIMIT`, `CVA_RESULT`, `SACCR`, `SIMM`, `COLLATERAL_BALANCE` name the other kinds' ids |
+| `grouping` | the batch | `AGREEMENT`, `CSA`, `COUNTERPARTY`, `LEGAL_ENTITY`, `CREDIT_LIMIT`, `valuation-adjustment_RESULT`, `SACCR`, `margin-model`, `COLLATERAL_BALANCE` name the other kinds' ids |
 | `agreement` | yes, one per master agreement | `CSAS` lists its CSAs; `COUNTERPARTY` |
 | `csa` | yes, one per agreement and bank legal entity | `AGREEMENT`, `NETTING_SETS`, `COLLATERAL_BALANCES` |
 | `counterparty`, `legal-entity` (core pack) | already in the lake: the page names them | `COUNTERPARTY`, `LEGAL_ENTITY` |
-| `credit-limit`, `cva`, `sa-ccr`, `simm`, `collateral-balance` | optional: the sections of the netting-set page that read them show *Under construction* or empty without them | the ids above |
-| `exposure-path` | optional: the exposure profile, EPE and PFE (*no exposure paths in any connector* otherwise, tested) | `NETTING_SET` |
+| `credit-limit`, `valuation-adjustment`, `standardised-exposure-method`, `margin-model`, `pledge-balance` | optional: the sections of the grouping page that read them show *Under construction* or empty without them | the ids above |
+| `profile-path` | optional: the exposure profile, exposure profile and exposure profile (*no exposure paths in any connector* otherwise, tested) | `NETTING_SET` |
 
-**Fields.** The netting set's contract: 19 fields, 18 required. The ones the pages read: `NETTING_SET_ID` (the key, `NS-<counterparty>-<legal entity>`), `TRADE_COUNT`, `NET_MTM`, `COLLATERAL`, `LIMIT`, `CVA`,
+**Fields.** The grouping's contract: 19 fields, 18 required. The ones the pages read: `NETTING_SET_ID` (the key, `NS-<counterparty>-<legal entity>`), `TRADE_COUNT`, `NET_MTM`, `COLLATERAL`, `LIMIT`, `valuation-adjustment`,
 `TRADES` (the member trades, one element each with its id, status, product, notional, maturity and MtM), `BY_ASSET`, `COUNTERPARTY`, `AGREEMENT`, `CSA`, `LEGAL_ENTITY`,
 `NETTING_ENFORCEABLE` (false treats the trades gross). The load rejects nothing of them (tested path: the rehearsal's records carry all 19). `TRADE_IDS` is optional.
 
-**Layout.** The lake file has `credit.netting-set: {id: NETTING_SET_ID}`: partitioned by business date only, the writer's default sort and row groups. One date of 5,000 sets is one small file;
+**Layout.** The lake file has `credit.grouping: {id: NETTING_SET_ID}`: partitioned by business date only, the writer's default sort and row groups. One date of 5,000 sets is one small file;
 the record page opened in 0.28 s (client included). For a production count of tens of thousands add the trades' layout (`sort-by: [id]`, `row-group-rows: 1000`) to the entry: **not tested here**, the
 default layout was.
 
 #### Step by step (Linux; each command was run as written)
 
-**1. The files.** One tar a business date: `netting-set/<date>/`, `agreement/<date>/`, `csa/<date>/` (section 4.4: the folders are the pack's kinds), parts of 50,000 sets each at about 3.3 KB of text a
+**1. The files.** One tar a business date: `grouping/<date>/`, `agreement/<date>/`, `csa/<date>/` (section 4.4: the folders are the pack's kinds), parts of 50,000 sets each at about 3.3 KB of text a
 set (tested size; a set with a few hundred trades is larger).
 
 ```bash
 python3 tools/pvgen/bulk_netting.py --out /rehearsal/ns --dates 2026-07-08,2026-07-09 --sets 5000          # a rehearsal batch: synthetic, never commit
-tar -C /rehearsal/ns -cf /rehearsal/nset-2026-07-08.tar netting-set/2026-07-08 agreement/2026-07-08 csa/2026-07-08
+tar -C /rehearsal/ns -cf /rehearsal/grouping-2026-07-08.tar grouping/2026-07-08 agreement/2026-07-08 csa/2026-07-08
 ```
 
 **2. Drop it** with its `.ready` last, and run the cycle (as 16.1 step 2):
 
 ```bash
-cp /rehearsal/nset-2026-07-08.tar $INBOX/
-printf 'lake: demo\nsha256: %s\n' $(sha256sum /rehearsal/nset-2026-07-08.tar | cut -c1-64) > $INBOX/nset-2026-07-08.tar.ready
+cp /rehearsal/grouping-2026-07-08.tar $INBOX/
+printf 'lake: demo\nsha256: %s\n' $(sha256sum /rehearsal/grouping-2026-07-08.tar | cut -c1-64) > $INBOX/grouping-2026-07-08.tar.ready
 python3 tools/drishti.py dataload run --wait --token-file ~/.drishti-token
 ```
 
@@ -2519,52 +2519,52 @@ With the CLI use `--engine java` and one run per kind (16.1 step 4).
 **4. Verify.**
 
 ```bash
-python3 tools/drishti.py pivot run --source netting-set --date 2026-07-09 --rows LEGAL_ENTITY --values "count()" --values "sum(NET_MTM)" $T
-python3 tools/drishti.py view get "netting-set/NS-SOLARIS-TKY-004320" --date 2026-07-09 $T          # the record page; console: NSET <id>
+python3 tools/drishti.py pivot run --source grouping --date 2026-07-09 --rows LEGAL_ENTITY --values "count()" --values "sum(NET_MTM)" $T
+python3 tools/drishti.py view get "grouping/NS-SOLARIS-TKY-004320" --date 2026-07-09 $T          # the record page; console: grouping <id>
 python3 tools/drishti.py view get "csa/CSA-ALDERSHOT-FRA-000000" --date 2026-07-09 $T                 # CSA, and agreement/<id> for AGR
-python3 tools/drishti.py lake status --lake demo                                                       # credit/netting-set, legal/csa, legal/agreement: rows, dates
+python3 tools/drishti.py lake status --lake demo                                                       # credit/grouping, legal/csa, legal/agreement: rows, dates
 ```
 
-Tested: 5,000 netting sets, 5,000 CSAs and 2,764 agreements on each date; the pivot's grand total 5,000 on each date; the page shows *Trades 14*, net MtM, collateral and the **Member trades (14 of 14)** table; EPE
-and PFE are empty until `exposure-path` rows exist. **Pass `--date`**: without it the page asks the newest date any source has (here 2026-11-13) and answers *no source holds netting-set/… (file for 2026-11-13)*.
+Tested: 5,000 groupings, 5,000 CSAs and 2,764 agreements on each date; the pivot's grand total 5,000 on each date; the page shows *Trades 14*, net MtM, collateral and the **Member trades (14 of 14)** table; exposure profile
+and exposure profile are empty until `profile-path` rows exist. **Pass `--date`**: without it the page asks the newest date any source has (here 2026-11-13) and answers *no source holds grouping/… (file for 2026-11-13)*.
 
 #### Troubleshooting
 
 | You see | Why | Do |
 |---|---|---|
-| `404 no source holds netting-set/<id> … for <date>` | the date asked has no such set | `--date` of a loaded date |
-| a netting set's page says *Under construction* for CVA, empty EPE and PFE | `cva` / `exposure-path` not loaded | load them  |
+| `404 no source holds grouping/<id> … for <date>` | the date asked has no such set | `--date` of a loaded date |
+| a grouping's page says *Under construction* for valuation adjustment, empty exposure profile and exposure profile | `valuation-adjustment` / `profile-path` not loaded | load them  |
 | the CSA page does not list its sets | `NETTING_SETS` missing on the CSA | send it, or the agreement's `CSAS` |
-| `refused … no pack, kind or table of that name` | a tar folder that is not a kind of the pack | `netting-set`, `agreement`, `csa` |
+| `refused … no pack, kind or table of that name` | a tar folder that is not a kind of the pack | `grouping`, `agreement`, `csa` |
 | *already loaded in run …* | same bytes sent twice, still in the lake | nothing to do; `reload-duplicates` to force |
 
 #### Do not
 
-- Do not send a netting set whose `CSA` or `AGREEMENT` is not in the same date's files: the link pages are empty.
+- Do not send a grouping whose `CSA` or `AGREEMENT` is not in the same date's files: the link pages are empty.
 - Do not name the tar's folders in other words, or put the date in the `.ready` of a tar.
-- **Never commit production netting sets** (counterparty names, limits and MtM are confidential); rehearse on `tools/pvgen/bulk_netting.py`.
+- **Never commit production groupings** (counterparty names, limits and MtM are confidential); rehearse on `tools/pvgen/bulk_netting.py`.
 
 #### Printable checklist
 
 ```text
 BEFORE   [ ] inbox on, token   [ ] disk (the tar twice)   [ ] counterparties and legal entities already loaded (core pack)
 FILES    [ ] NETTING_SET_ID, AGREEMENT, CSA, COUNTERPARTY, LEGAL_ENTITY, TRADES on every set   [ ] every AGREEMENT and CSA the sets name is in the same date's files
-         [ ] one tar a date: netting-set/<date>/ agreement/<date>/ csa/<date>/   [ ] sha256 in the .ready
+         [ ] one tar a date: grouping/<date>/ agreement/<date>/ csa/<date>/   [ ] sha256 in the .ready
 LOAD     [ ] earlier date first   [ ] cp tar   [ ] .ready LAST   [ ] dataload run   [ ] done N loaded
-VERIFY   [ ] pivot count = sets sent, per date   [ ] view get netting-set/<id> --date D   [ ] the CSA and agreement pages   [ ] lake status shows both dates
+VERIFY   [ ] pivot count = sets sent, per date   [ ] view get grouping/<id> --date D   [ ] the CSA and agreement pages   [ ] lake status shows both dates
 ```
 
 #### What was measured
 
-5,000 netting sets (a 3.3 KB set, 16 MB gzip a date as text 3 times that), 5,000 CSAs and 2,764 agreements on each of two dates, generated in 9 s; the inbox loaded both tars in one cycle,
+5,000 groupings (a 3.3 KB set, 16 MB gzip a date as text 3 times that), 5,000 CSAs and 2,764 agreements on each of two dates, generated in 9 s; the inbox loaded both tars in one cycle,
 each table of each tar in 1.0 to 1.7 s (JVM start included): 44 MB of lake for 10,000 sets (4.4 KB a set), pivot of 5,000 sets 2.6 to 3.1 s the first time. **Estimate**: tens of thousands of sets a day are tens of MB of
 tar and a load of seconds.
 
 ## 17. Daily loads: the business-day runbook
 
 Section 16 loads **one kind**; this section is the **day**: every feed of every business day, from many systems, without a day ever touching the days
-before it. It links to the per-kind procedures ([16.1 scenario PVs](#161-production-position-level-scenario-pvs-for-var-explain-and-why-it-moved),
-[16.2 trades](#162-production-trades-from-the-source-systems), [16.3 netting sets](#163-production-netting-sets-with-their-agreements-and-csas)) and does not
+before it. It links to the per-kind procedures ([16.1 scenario PVs](#161-production-position-level-scenario-values-for-var-explain-and-why-it-moved),
+[16.2 trades](#162-production-trades-from-the-source-systems), [16.3 groupings](#163-production-groupings-with-their-agreements-and-csas)) and does not
 repeat them. Everything below was **run on a server with the inbox on and three business days (2026-07-08, 09, 10), plus a fourth for the rejects**, 5,000 positions × 250
 scenarios a day and the six trade systems (synthetic; the counts are in 17.3). What was **not** run is said where it comes up.
 
@@ -2575,9 +2575,9 @@ scenarios a day and the six trade systems (synthetic; the counts are in 17.3). W
 | Feed | Sent by | File name (the date is always in the name) | Table | One date's file must be |
 |---|---|---|---|---|
 | Books, desks, legal entities, counterparties (portfolio data) | the organisation, entity and counterparty masters | `book.<date>.jsonl.gz`, `desk.<date>…`, `legal-entity.<date>…`, `counterparty.<date>…` | `reference.<kind>` | **the whole day's list** (17.5) |
-| Trades, one file per system | Endur, Calypso, Murex, WSS, SwapOne, ICI, each on its own schedule | `<system>-<date>.jsonl.gz` (the source module's rule, 16.2); parts `<system>-part1-<date>.jsonl.gz` | `trading.trade_<system>` (one table a trading system, always) | the system's full set of live trades for the date, or knowingly only its changes (16.2 step 3) |
-| Scenario PVs, scenario set, FX of the scenarios | the pricing systems, as one batch | one tar `eod-<date>.tar`: `scenario-set/<date>/`, `fx-scenario/<date>/`, `scenario-pv/<date>/part-NNNN.jsonl.gz` (16.1 step 1) | `risk.*` | **the whole date, one `BATCH_ID`**, all pricing systems together (17.6) |
-| Netting sets, agreements, CSAs | the xVA engine and the legal documents system | `nset-<date>.tar` (16.3) | `credit.*`, `legal.*` | the whole date; later |
+| Trades, one file per system | Trading systems, WSS, trading system, ICI, each on its own schedule | `<system>-<date>.jsonl.gz` (the source module's rule, 16.2); parts `<system>-part1-<date>.jsonl.gz` | `trading.trade_<system>` (one table a trading system, always) | the system's full set of live trades for the date, or knowingly only its changes (16.2 step 3) |
+| Scenario PVs, scenario set, FX of the scenarios | the pricing systems, as one batch | one tar `eod-<date>.tar`: `scenario-set/<date>/`, `fx-scenario/<date>/`, `scenario-values/<date>/part-NNNN.jsonl.gz` (16.1 step 1) | `risk.*` | **the whole date, one `BATCH_ID`**, all pricing systems together (17.6) |
+| Groupings, agreements, CSAs | the xVA engine and the legal documents system | `grouping-<date>.tar` (16.3) | `credit.*`, `legal.*` | the whole date; later |
 
 A plain file may also be named `<table>.<date>.part-0001.jsonl.gz` (any number of parts, one load); a name with a word between table and date, or no date, is refused to
 `failed/` (tested: *endur-latest.jsonl.gz carries none … rename it*). **The business date is the one in the name**, never "today".
@@ -2595,18 +2595,18 @@ rows: 5005                 # the documents in the file; a tar: every table toget
 
 **The order inside a day.** What each feed needs was read from the code and the contracts and then tested:
 
-1. **Portfolio data first.** It is *state per day* (17.5); trade and VaR pages read it for names and desks, but loading it does not depend on anything.
-2. **Trades second.** They need nothing and nothing waits for them: **VaR does not read trades** at position grain (16.2), so trade lateness never delays VaR.
-3. **The scenario-PV tar last.** The tar is the date's VaR input and its load **signals the VaR engine** (the date reloads within seconds) **and starts the official
+1. **Portfolio data first.** It is *state per day* (17.5); trade and risk measure pages read it for names and desks, but loading it does not depend on anything.
+2. **Trades second.** They need nothing and nothing waits for them: **risk measure does not read trades** at position grain (16.2), so trade lateness never delays risk measure.
+3. **The scenario-value tar last.** The tar is the date's risk measure input and its load **signals the risk measure engine** (the date reloads within seconds) **and starts the official
    end-of-day capture** (16.1 step 5, item 6: tested there; switched off in this run, so not re-tested here). Loading it after the other feeds means the official
    record, Explain and the trade pages all describe the same completed day. The hierarchy (legal entity, division, desk, book, limit letter) comes **from the PV rows' own
-   columns**, not from the book or desk files: a PV tar never waits for reference data (tested: the PV tars loaded after the reference files on days 1 and 2 and in the same cycle on day 3, with the same VaR tree).
-4. **Netting sets and exposure** after the trades and PVs, in the tar of 16.3.
+   columns**, not from the book or desk files: a PV tar never waits for reference data (tested: the PV tars loaded after the reference files on days 1 and 2 and in the same cycle on day 3, with the same risk measure tree).
+4. **groupings and exposure** after the trades and PVs, in the tar of 16.3.
 
 **The cut-off.** The inbox takes what is ready at each cycle (every 10 minutes; `dataload run` starts one at once) and a file must be unchanged for 30 seconds. There is no
 cut-off in the product: **a file that arrives late is simply loaded in the next cycle, and the pages change when it is** (a trade pivot, for instance, then shows the system's
 rows). So the *organisation* sets the time, and a **verification job** (17.8, `verify-day.sh`) runs at that time and **fails when a feed has no load for the date**. Decide per feed
-what a miss means: a missing Murex file is a Murex gap in the trade pages only; a missing PV tar means VaR for the date is not there (17.5).
+what a miss means: a missing trading system file is a trading system gap in the trade pages only; a missing PV tar means risk measure for the date is not there (17.5).
 
 ### 17.2 Loading a day, step by step (each command was run as written)
 
@@ -2621,7 +2621,7 @@ done
 # 2  each trade system when it arrives (the same two lines per system); the cycle can run between them
 cp /landing/endur-2026-07-09.jsonl.gz $INBOX/ && printf 'lake: demo\nsha256: …\nrows: …\n' > $INBOX/endur-2026-07-09.jsonl.gz.ready
 # 3  the PV tar last
-tar -C /landing/pv -cf /landing/eod-2026-07-09.tar scenario-set/2026-07-09 fx-scenario/2026-07-09 scenario-pv/2026-07-09
+tar -C /landing/pv -cf /landing/eod-2026-07-09.tar scenario-set/2026-07-09 fx-scenario/2026-07-09 scenario-values/2026-07-09
 cp /landing/eod-2026-07-09.tar $INBOX/ && printf 'lake: demo\nsha256: %s\nrows: %s\n' $(sha256sum /landing/eod-2026-07-09.tar | cut -c1-64) $(tar -xOf /landing/eod-2026-07-09.tar | zcat -f | wc -l) > $INBOX/eod-2026-07-09.tar.ready
 # 4  load, wait, read the exit code
 python3 tools/drishti.py dataload run --wait $T          # 0 loaded · 2 loaded with rejects · 1 a file failed (17.7)
@@ -2644,10 +2644,10 @@ Three business days loaded one after the other (reference first, trades staggere
 | `trading.trade_wss` | 207 | 14 | 11 | 3 |
 | `trading.trade_swapone` | 240 | 10 | 19 | 3 |
 | `trading.trade_ici` | 230 | 18 | 11 | 3 |
-| `risk.scenario-pv` (positions) | 5,000 | 4,900 | 4,900 | 3 |
+| `risk.scenario-values` (positions) | 5,000 | 4,900 | 4,900 | 3 |
 | `risk.scenario-set` · `fx-scenario` | 1 · 4 | 1 · 4 | 1 · 4 | 3 each |
 
-The first day's answers did not move when the next two arrived: **VaR BANK 2026-07-08 was 103,986 USD** after the first day, after the second and after the third (and after the
+The first day's answers did not move when the next two arrived: **risk measure BANK 2026-07-08 was 103,986 USD** after the first day, after the second and after the third (and after the
 restarts and corrections below); 2026-07-09 is 113,266 and 2026-07-10 is 132,262, 5,000, 4,900 and 4,900 positions, `rejected 0`, and `var explain BANK --from 2026-07-09 --to 2026-07-10`
 says *the steps add up: yes* (market +18,996). Check it yourself, with no server needed:
 
@@ -2677,19 +2677,19 @@ EOF
 
 ### 17.4 One table a trading system: each system's date is its own
 
-**Early and late systems.** On 2026-07-09 Endur and Calypso arrived first, the pricing tar next, and Murex, WSS, SwapOne and ICI **later in another cycle**: the later cycle changed nothing of the earlier loads.
+**Early and late systems.** On 2026-07-09 trading systems arrived first, the pricing tar next, and trading system, WSS, trading system and ICI **later in another cycle**: the later cycle changed nothing of the earlier loads.
 **A resend replaces only the sender's date in its own table**:
 
 | Resend | Before | After | What the log shows |
 |---|---|---|---|
-| Murex 2026-07-09 (own table `trade_murex`) with 250 rows | 269 | **250** | one commit `remove 269 add 250`; Murex 07-08 (4,198) and 07-10 (258) unchanged; Endur, Calypso untouched |
-| WSS 2026-07-09 (own table `trade_wss`) with 9 rows | 14 | **9** | `remove 14 add 9`; SwapOne's 10 and ICI's 18 of the same date, and WSS's other dates, unchanged |
-| The same Murex file again | | not loaded | `duplicate: already loaded in run … (the same SHA-256)`; exit 0 |
+| Trading system 2026-07-09 (own table `trade_murex`) with 250 rows | 269 | **250** | one commit `remove 269 add 250`; trading system 07-08 (4,198) and 07-10 (258) unchanged; trading systems untouched |
+| WSS 2026-07-09 (own table `trade_wss`) with 9 rows | 14 | **9** | `remove 14 add 9`; trading system's 10 and ICI's 18 of the same date, and WSS's other dates, unchanged |
+| The same trading system file again | | not loaded | `duplicate: already loaded in run … (the same SHA-256)`; exit 0 |
 
-Three rules from it. (1) **A system's file for a date is that system's whole date**: rows of the date that the new file lacks are removed (the 19 rows missing from the resent Murex file are gone). (2) **Send a
+Three rules from it. (1) **A system's file for a date is that system's whole date**: rows of the date that the new file lacks are removed (the 19 rows missing from the resent trading system file are gone). (2) **Send a
 system's own rows only**: a row of another system in WSS's file is rejected (*SOURCE_SYSTEM is ICI, not this load's WSS*, 17.7). (3) **One table a trading system, always**: never land several systems in one table.
-**The scenario PVs do not work this way, by design**: `risk.scenario-pv` is **always one table** for all pricing systems, loaded as **one complete file or tar per business date**: a day's PV file **must contain every pricing system's positions**, and **a partial file replaces the whole date** (17.6, tested: a tar with only Murex's 1,633 positions
-left the date with 1,633 positions and VaR 82,176 instead of 113,266 until the full tar was loaded again). There is no per-system slice of scenario PVs.
+**The scenario PVs do not work this way, by design**: `risk.scenario-values` is **always one table** for all pricing systems, loaded as **one complete file or tar per business date**: a day's PV file **must contain every pricing system's positions**, and **a partial file replaces the whole date** (17.6, tested: a tar with only trading system's 1,633 positions
+left the date with 1,633 positions and risk measure 82,176 instead of 113,266 until the full tar was loaded again). There is no per-system slice of scenario PVs.
 
 ### 17.5 Portfolio data: state per day, complete files, and a missing day
 
@@ -2703,9 +2703,9 @@ The core pack's `book`, `desk`, `legal-entity`, `counterparty`, `trader` (and `c
   - a record page (`view get book/BOOK-COMM-1 --date 2026-07-13`) answers **the newest earlier date, and says so** (`provenance.businessDate: 2026-07-10`); nothing is copied into the lake;
   - a pivot of the kind (`pivot run --source book --date 2026-07-13`) is refused: *DRS-4003 book holds no data on 2026-07-13: its dates run from 2026-07-08 to 2026-07-10*;
   - a trade page by id (`view get trade/1000001 --date 2026-07-13`) is `404 no source holds trade/1000001 … for 2026-07-13` (a trade is seen on a date only when that date's file carries it, 16.2);
-  - a trade pivot or a trade list for a date with files from only some systems shows each other system's newest earlier date **and says so, per system**: on 2026-07-13, with only WSS loaded, the pivot shows Endur, Calypso and Murex from 2026-07-10 beside WSS, with the notice *Not every source has data for 2026-07-13: trade-endur: no load for 2026-07-13, showing 2026-07-10; …* (the pivot's and the records page's banner; `asOfNotices` in `POST /api/v1/pivot/query` and a search's live table, `/api/v1/rdp/searches`, one entry per source system: `connector`, `asked`, `answered`). A date with no data is never answered silently from an older one.
-- **VaR with no PV tar for the date** answers **the newest earlier date, with a warning**: the page shows *⚠ scenario P&L for 2026-07-13 not loaded — showing 2026-07-10* under the header, whose business date is 2026-07-10; the API answers `businessDate: 2026-07-10` and `asOfNotice` (and the same words in `provenance.warnings`). The figures are 2026-07-10's own, unchanged. The official capture of 2026-07-13 is skipped with that reason, never published from the earlier date. `var explain --from 2026-07-10 --to 2026-07-13` is refused (*from must be before to*). Nothing is carried into the lake. The hierarchy
-  of a VaR date is that date's PV rows, so a missing book file changes no VaR number; a missing PV tar makes the date answer as yesterday, said on the page. The verification job (17.8) checks it too.
+  - a trade pivot or a trade list for a date with files from only some systems shows each other system's newest earlier date **and says so, per system**: on 2026-07-13, with only WSS loaded, the pivot shows trading systems from 2026-07-10 beside WSS, with the notice *Not every source has data for 2026-07-13: trade-endur: no load for 2026-07-13, showing 2026-07-10; …* (the pivot's and the records page's banner; `asOfNotices` in `POST /api/v1/pivot/query` and a search's live table, `/api/v1/rdp/searches`, one entry per source system: `connector`, `asked`, `answered`). A date with no data is never answered silently from an older one.
+- **risk measure with no PV tar for the date** answers **the newest earlier date, with a warning**: the page shows *⚠ scenario P&L for 2026-07-13 not loaded — showing 2026-07-10* under the header, whose business date is 2026-07-10; the API answers `businessDate: 2026-07-10` and `asOfNotice` (and the same words in `provenance.warnings`). The figures are 2026-07-10's own, unchanged. The official capture of 2026-07-13 is skipped with that reason, never published from the earlier date. `var explain --from 2026-07-10 --to 2026-07-13` is refused (*from must be before to*). Nothing is carried into the lake. The hierarchy
+  of a risk measure date is that date's PV rows, so a missing book file changes no risk measure number; a missing PV tar makes the date answer as yesterday, said on the page. The verification job (17.8) checks it too.
 
 ### 17.6 Scenario PVs every day
 
@@ -2713,22 +2713,22 @@ The core pack's `book`, `desk`, `legal-entity`, `counterparty`, `trader` (and `c
 
 | Point | Rule (tested) |
 |---|---|
-| One tar a date, parts of 200,000 to 400,000 positions | the three folders of the date: `scenario-set/<date>/`, `fx-scenario/<date>/` (a row per non-USD currency), `scenario-pv/<date>/part-NNNN.jsonl.gz`; the tar is three loads, one commit each; 5,005 rows in 11 s |
-| The scenario set and the window | each date's `scenario-set` row (`SCENARIO_COUNT` = the vectors' length). The engine uses the **newest `drishti.module.banking.var.window` scenarios of the date's own set** (default 250; `all`): the answer says *all 250 scenarios (2025-07-25 … 2026-07-09)*. The next day's set is the earlier one rolled by one scenario |
+| One tar a date, parts of 200,000 to 400,000 positions | the three folders of the date: `scenario-set/<date>/`, `fx-scenario/<date>/` (a row per non-USD currency), `scenario-values/<date>/part-NNNN.jsonl.gz`; the tar is three loads, one commit each; 5,005 rows in 11 s |
+| The scenario set and the window | each date's `scenario-set` row (`SCENARIO_COUNT` = the vectors' length). The engine uses the **newest `drishti.module.<domain>.var.window` scenarios of the date's own set** (default 250; `all`): the answer says *all 250 scenarios (2025-07-25 … 2026-07-09)*. The next day's set is the earlier one rolled by one scenario |
 | Preload of the previous date | none to do: the two dates are two ordinary loads. **Why it moved needs both dates in the lake** (`var explain` compares D with the date before it); load D-1 the day before. The hot file of a date is built at its first open and reloaded by itself when a load replaces it (tested: the restated date answered the right figure within seconds) |
 | Keep at least two dates | `DRISHTI_VAR_HOT_DATES` (default 10) is how many dates stay open in memory; **keep ≥ 2** (3 in the test) so today and yesterday both answer at once. The lake keeps every date until retention (17.8) |
 | Checks after the load | `var show BANK --date D` (positions = rows sent, `rejected 0`, no warning), `var explain BANK --from D-1 --to D` (*the steps add up: yes*), `var tree --date D` (no **(Blank)** node), `var show "POS:<id>" --date D`: `verify-day.sh` does the first, 17.8 |
-| Restating a date | send the whole date again, its own tar and `BATCH_ID`/`RESTATEMENT` (16.1 do-not list). Tested: re-sending 2026-07-09's tar after the Murex-only load put its 4,900 positions back and VaR 113,266 exactly; 07-08 and 07-10 stayed as they were (103,986 and 132,262). The old files stay on disk until vacuum |
-| One system's PVs only | **do not**: the whole date is replaced, so the other systems' positions leave VaR (tested above) |
+| Restating a date | send the whole date again, its own tar and `BATCH_ID`/`RESTATEMENT` (16.1 do-not list). Tested: re-sending 2026-07-09's tar after the trading system-only load put its 4,900 positions back and risk measure 113,266 exactly; 07-08 and 07-10 stayed as they were (103,986 and 132,262). The old files stay on disk until vacuum |
+| One system's PVs only | **do not**: the whole date is replaced, so the other systems' positions leave risk measure (tested above) |
 
 ### 17.7 Corrections, late files, undo, and what not to do
 
 | Case | How | Tested result |
 |---|---|---|
 | **A system re-sends a past date** (restated trades) | the same name, new content; replace (the default): that system's date only | 17.4: only that slice replaced |
-| **The identical file again** (a retry, a double drop) | nothing to do | `duplicate`, *already loaded in run …*, exit 0; the lake is unchanged. A file whose rows a later load replaced loads again (re-sending 2026-07-09's tar after the Murex-only load) |
-| **An extra file for a date, added to what is there** (a late trade, an intraday delta) | `mode: append` in the **file's own `.ready`**, and different `TRADE_ID`s | Endur 2026-07-09: 138 → **143**, one version `add 5`, the original 138 untouched; the new ids open (`view get trade/9100001 --date 2026-07-09`). Append never deduplicates across files: send only new or changed ids |
-| **An extra file without `mode: append`** | **do not**: replace mode takes the system's whole date | tested: a 3-trade Calypso "late" file for 2026-07-10 left **3** trades where 202 were (`remove 202 add 3`) |
+| **The identical file again** (a retry, a double drop) | nothing to do | `duplicate`, *already loaded in run …*, exit 0; the lake is unchanged. A file whose rows a later load replaced loads again (re-sending 2026-07-09's tar after the trading system-only load) |
+| **An extra file for a date, added to what is there** (a late trade, an intraday delta) | `mode: append` in the **file's own `.ready`**, and different `TRADE_ID`s | Trading system 2026-07-09: 138 → **143**, one version `add 5`, the original 138 untouched; the new ids open (`view get trade/9100001 --date 2026-07-09`). Append never deduplicates across files: send only new or changed ids |
+| **An extra file without `mode: append`** | **do not**: replace mode takes the system's whole date | tested: a 3-trade trading system "late" file for 2026-07-10 left **3** trades where 202 were (`remove 202 add 3`) |
 | **Undo a bad load** | `drishti.py dataload undo <load-id>` (a dry run; `--yes`): the id is in the file's `.loaded.json` (`loads`) | the 3-trade replace was undone: **202 rows restored**, version history `…, remove 202 add 3, remove 3 add 202`. The undo sends the same data-load signal a load sends, one per table and date undone (the answer's `signals`), so the pages and pivots read the table again at once |
 | **A tar** with a wrong date or table folder | the whole tar is refused, nothing written | 16.1, 16.3 |
 | **Never**: edit a file in the inbox, put the marker first, name a file without its date, send two systems in one trade file, send a partial portfolio or PV file for a date | | 17.4, 17.5, 17.6 |
@@ -2810,7 +2810,7 @@ exit $rc
 ```bash
 #!/usr/bin/env bash
 # verify-day.sh YYYY-MM-DD: exit 0 only when (1) every expected feed has a loaded line for THAT date in the inbox's ledger, with 0 rejects, and
-# (2) VaR answers for that very date with nothing rejected. (A pivot or a VaR page asked for a date with no file answers from the newest earlier date
+# (2) risk measure answers for that very date with nothing rejected. (A pivot or a risk measure page asked for a date with no file answers from the newest earlier date
 # of each connector and says so on the page (asOfNotices, asOfNotice); a job reads the ledger.)
 set -u
 D="${1:?usage: verify-day.sh YYYY-MM-DD}"
@@ -2836,12 +2836,12 @@ for feed in feeds:
     else:                print(f"ok       {feed:<14}{rows[feed]:>9} rows loaded for {d} (all loads summed)")
 sys.exit(0 if ok else 1)
 PY
-js=$(python3 "${DRISHTI_HOME:-/opt/drishti}/tools/drishti.py" var show BANK --date "$D" --json --token-file "$TOKEN_FILE" 2>&1) || { echo "VaR failed: $js"; exit 1; }
+js=$(python3 "${DRISHTI_HOME:-/opt/drishti}/tools/drishti.py" var show BANK --date "$D" --json --token-file "$TOKEN_FILE" 2>&1) || { echo "risk measure failed: $js"; exit 1; }
 echo "$js" | python3 -c "
 import sys, json
 d = json.load(sys.stdin); p = d['provenance']; got = d.get('businessDate')
 bad = p.get('rejections', []) + p.get('warnings', [])
-print('VaR for', got, '| rejected', p.get('rejected', 0), '| warnings', len(bad), '|', p.get('scenarioWindow', {}).get('note', ''))
+print('risk measure for', got, '| rejected', p.get('rejected', 0), '| warnings', len(bad), '|', p.get('scenarioWindow', {}).get('note', ''))
 for w in bad: print('  ', w)
 sys.exit(0 if got == '$D' and p.get('rejected', 0) == 0 and not bad else 1)" || bad=1
 exit $bad
@@ -2854,7 +2854,7 @@ By hand, the same, with the numbers each check should give (`$T` = `--token-file
 | Rows per date per table | `drishti.py lake status --lake demo` (a lake's name, or its folder) | every table's latest date is today |
 | Per system | the Delta-log script of 17.3 for each `trade_<system>`; or `pivot run --source trade --date D --rows SOURCE_SYSTEM --values "count()" $T` (a system with no load for D is shown from its earlier date with a notice per system: 17.5) | the file's rows (`zcat file \| wc -l`) |
 | Rejects | `.loaded.json` of each file, `dataload status`, exit code | 0 |
-| VaR | `var show BANK --date D --json $T` | the date in the header is D; `provenance.rejected` 0; no warnings; positions = rows sent |
+| Risk measure | `var show BANK --date D --json $T` | the date in the header is D; `provenance.rejected` 0; no warnings; positions = rows sent |
 | Explain | `var explain BANK --from D-1 --to D $T` | *the steps add up: yes* |
 | One system | `pivot run --source trade --date D --rows SOURCE_SYSTEM --values "count()" --filter SOURCE_SYSTEM=MUREX $T`; `view get trade/<id> --date D $T` | the system's count; the trade opens |
 | One position | `var show "POS:<position id>" --date D $T` | the position's own figure |
@@ -2865,7 +2865,7 @@ By hand, the same, with the numbers each check should give (`$T` = `--token-file
 - **Retention of old dates.** Nothing deletes a date by itself: the shipped lake files keep every date. Set `retention: 260` (business dates; `7y`) per table, or in the maintenance file (`<data>/lakes/lake-maintenance.yaml`, Admin → Data loads → Lakes → Maintain); the risk domain keeps seven years whatever is set (section 2.6).
   The inbox's own copies go after `keep-outbox-days` (30); the ledger stays.
 - **Compaction, vacuum.** The loader writes files of the target size, so compaction is rarely needed. A replaced or undone date leaves its old files until vacuum (`maintenance.vacuum: 7d`, `time-travel: 30d` in the lake file: budget a second copy of any date loaded twice; the hot file of a restated date likewise: 26 MB beside 16 MB in the test).
-  `drishti.py lake maintain --once --tables risk/scenario-pv` runs it; **not run here: it needs the `deltalake`, `pyarrow` and `pyyaml` Python libraries, which this machine lacks** (OPERATIONS_GUIDE section 16).
+  `drishti.py lake maintain --once --tables risk/scenario-values` runs it; **not run here: it needs the `deltalake`, `pyarrow` and `pyyaml` Python libraries, which this machine lacks** (OPERATIONS_GUIDE section 16).
 - **Disk per business date at 1.3M positions** (16.1's estimate; this test's measured 5,000 × 250: 1.3 KB a position in the lake, 3.2 KB a position of hot file with its node aggregates): about **1.75 GB lake plus 2.7 to 4 GB hot files plus the gz and its inbox and outbox copies (1.3 GB each)** a day: **8 to 10 GB a day** with USD only,
   of which the lake and hot file stay. Trades: 1.1 to 2.5 KB a trade in the lake. **The guard**: a build that would leave less than 10% of the disk free (`drishti.disk.min-free-percent`) **or** 20 GB (`min-free-gb`) is refused `503 DRS-5218`: plan for the guard **above** the day's data, and put `<data>` on a volume with room for 30 days of outbox.
 - **Monitoring.** The scheduled job's exit code and log; `verify-day.sh` at the cut-off; Admin → Health (a pack reading two lakes is DEGRADED, section 6); Admin → Data loads → Inbox *Failures*; `dataload status` in a dashboard.
@@ -2878,9 +2878,9 @@ BEFORE (once)   [ ] source modules on   [ ] connector files in config/connectors
                 [ ] disk above the guard (10% and 20 GB) and 10 GB a day free   [ ] reject-max-percent decided (0 = any bad row fails the file)
 FILES, per day  portfolio: book, desk, legal-entity, counterparty   <kind>.<date>.jsonl.gz   FULL list, every entity
                 trades: endur, calypso, murex, wss, swapone, ici   <system>-<date>.jsonl.gz   one system a file, its own rows only
-                PVs: eod-<date>.tar = scenario-set + fx-scenario + scenario-pv parts   ALL pricing systems, one BATCH_ID
+                PVs: eod-<date>.tar = scenario-set + fx-scenario + scenario-values parts   ALL pricing systems, one BATCH_ID
                 every file: .ready LAST with sha256 and rows
-ORDER           1 portfolio   2 trades (any order, each system when it arrives)   3 the PV tar LAST (signals VaR and the official capture)   4 netting sets
+ORDER           1 portfolio   2 trades (any order, each system when it arrives)   3 the PV tar LAST (signals risk measure and the official capture)   4 groupings
 LOAD            [ ] drop, marker last   [ ] dataload run --wait   exit 0 / 2 rejects (fix, resend) / 1 failed (read the reason, retry)
 CORRECT         resend a system's whole date (replace) · extra rows: mode: append in ITS .ready · wrong load: dataload undo <id> --yes, then wait 1 minute
 NEVER           a partial portfolio or PV file for a date · an extra file without mode: append · two systems in a trade file · a name without a date
@@ -2892,8 +2892,8 @@ SIGNED          ____________________   time: ________
 
 ### 17.10 What was measured
 
-A server on a scratch data folder (Java 21, 3 GB heap, the inbox's loader 2 GB), the banking, trading and source modules, 5,000 positions × 250 scenarios a date in two gzip parts (`tools/pvgen/bulk_positions.py`), the six systems' synthetic trade files of `data/testdata/trades` (13,400 trades on the first date, 600 to 700 on the next two), the core pack's reference files of the same three dates; three business dates plus the cases of 17.4 to 17.7.
-One cycle: 45 to 50 s (30 s of that the stability wait); the tar of three tables 11 s; every `VaR show` 0.2 to 1 s. **Not tested here**: cron and systemd timer runs, the Windows task, `lake maintain`, a cluster (the inbox runs on its owner node), the official capture (off), Iceberg, netting sets (16.3 has their runbook), production volumes (use 16.1 and 16.2's estimates for the first real day).
+A server on a scratch data folder (Java 21, 3 GB heap, the inbox's loader 2 GB), the domain, trading and source modules, 5,000 positions × 250 scenarios a date in two gzip parts (`tools/pvgen/bulk_positions.py`), the six systems' synthetic trade files of `data/testdata/trades` (13,400 trades on the first date, 600 to 700 on the next two), the core pack's reference files of the same three dates; three business dates plus the cases of 17.4 to 17.7.
+One cycle: 45 to 50 s (30 s of that the stability wait); the tar of three tables 11 s; every `risk-measure show` 0.2 to 1 s. **Not tested here**: cron and systemd timer runs, the Windows task, `lake maintain`, a cluster (the inbox runs on its owner node), the official capture (off), Iceberg, groupings (16.3 has their runbook), production volumes (use 16.1 and 16.2's estimates for the first real day).
 
 ## 18. Announcing a load: expectations, late data and alerts
 
@@ -3018,7 +3018,7 @@ An expectation tells the people the pack names. An **alert** can tell *you*, and
 ![The alert form: a measure of a model, no data by 18:30, after a data load of kind trade, by inbox](../tutorials/img/t07/06-alert-form.jpg)
 
 Fill in: name `trades-loaded`, title `Trades have not been loaded`, severity `warn`; **Watch** *a measure of a model*, model `file:model:trades-basic` (*Trades, the basics*: the
-trade valuations of the market-risk pack, one row per trade), measure `Trades`; **Tell me when** *has no data by a time*, `18:30`; **Look** *after a data load*, only loads of kind
+trade valuations of the markets-pack pack, one row per trade), measure `Trades`; **Tell me when** *has no data by a time*, `18:30`; **Look** *after a data load*, only loads of kind
 `trade`; **Tell me by** *my inbox and the bell*. You should see the form as in the picture. Press **Check now**.
 
 ![Check now: what the alert reads, without saving anything](../tutorials/img/t07/07-alert-checked.jpg)

@@ -26,7 +26,7 @@ Sections keep their numbers; a retired number is not reused.
    - The drill: 3.10 the browser parts, 3.10a the journal and `--resume`, 3.11 quick file checks, 3.16 affected tests, 3.18 the memory
      budget and the Java 25 lane, 3.21 the container smoke test, 3.22 fix drills, 3.22a reused gate and worker sizing, 3.26 why each
      speed-up keeps coverage, 3.36 parts and admission, 3.37 memory per test file
-   - What the drill proves: 3.17 the VaR proof, 3.27 the command sweep, 3.28 the API sweep, 3.29 the release from another folder,
+   - What the drill proves: 3.17 the risk measure proof, 3.27 the command sweep, 3.28 the API sweep, 3.29 the release from another folder,
      3.30 the module tests, 3.33 the drop-in test, 3.39 the microkernel guards, 3.40 fault cases, 3.38 red on purpose
 3. [Numbers to hold](#4-numbers-to-hold)
 4. [Validation](#5-validation)
@@ -136,7 +136,7 @@ production too, so the lane also tests that one person's session never leaks int
 
 - **Who shares.** One common server per lane, started from the lane profile (`tools/lane_profile.py`):
   `wb_live.lane_stack(tmp, profile="auth")` (the browser lane's; `in-tree` and `var-all` beside it) takes a profile name and nothing else (settings, a heap or a folder of a file's own are
-  refused). `live_console`, every `_stack(tmp, {})`, every `shared=True` stack whose settings are the profile's own (the VaR readers) and
+  refused). `live_console`, every `_stack(tmp, {})`, every `shared=True` stack whose settings are the profile's own (the risk measure readers) and
   `bi_report_stack.ReportStack` (the BI report files, their own content added under their own names) land on it. A file whose console reads
   this process's environment (the designer's switch) asks `own_console=True`: a console of its own in front of the lane's server. A file
   that starts a server of its own is listed with its reason in `drishti-console/tests/own-browser-servers.txt` (guard: `drishti-console/tests/test_own_servers.py`,
@@ -275,7 +275,7 @@ Every console and browser test reads the **one** shared lake of section 3.15, re
 (`browser_harness.shared_once`) and every file asks it through `var_stack.shared_lake(tmp_path_factory, needs=...)` (`needs`: a table it
 reads, checked) or `var_stack.shared_folder` (the lake and the connector files the build wrote beside it). No test builds a lake of its
 own, asks for a subset (`--only`), copies it or names the Python writer. A server over it writes to its own folders
-(`var_stack.own_folders`: the VaR hot folder and the official VaR and exposure roots). A server over it runs with its "today" at the
+(`var_stack.own_folders`: the risk measure hot folder and the official risk measure and exposure roots). A server over it runs with its "today" at the
 lake's last date (`var_stack.SHARED_TODAY`: `DRISHTI_BUSINESS_TODAY`, the setting `drishti.business-date.today`): with the clock's today a
 snapshot read looks back at most its connector's `lookback-days` (10) for the newest date, so a live read would find nothing from the
 eleventh day. `var_server` sets it; a file that starts its own server over the lake (`shared_connectors`) passes it too. A server over it
@@ -299,9 +299,9 @@ each in their own files for the real markup.
 ### 3.14 The CSS visual check
 
 A change to the console's CSS that must not change the look (tokens in place of literals, folded rules) is proved by pictures:
-`tools/dev/css_visual_check.py run --before <base checkout> --after . --out data/tmp/cssvis/out` takes ten screens (landing, the VaR
-explorer, Pivot, a BI report, Build home, Admin, Help, and landing, VaR and Help at phone width) in every theme of `drishti_tokens.css`
-from both checkouts against one scratch server (so both read the same data: a VaR lake built once under `data/tmp/cssvis/`), and
+`tools/dev/css_visual_check.py run --before <base checkout> --after . --out data/tmp/cssvis/out` takes ten screens (landing, the risk measure
+explorer, Pivot, a BI report, Build home, Admin, Help, and landing, risk measure and Help at phone width) in every theme of `drishti_tokens.css`
+from both checkouts against one scratch server (so both read the same data: a risk measure lake built once under `data/tmp/cssvis/`), and
 compares them pixel by pixel (a per-channel difference of 2 on at most 0.05% of the pixels counts as anti-aliasing). It prints a
 screen × theme table, writes a diff image for each picture that differs and exits 1 when one does. The theme is set as the app sets
 it (`localStorage 'drishti.theme'`), the pictures wait on `Drishti.settled()`, and parts that change on their own (the clock, the
@@ -334,7 +334,7 @@ The Java resolver's answers that the tools read (`tools/resolved.py`) are cached
 (removed at its end), and `tools/drill.sh` exports it as its own `<drill tmp>/resolved` for every tool, test and lane it starts (the
 gate's `--check` generators too), so neither a test run nor a drill writes under the repository's `data/`, which the drill checks is
 left unchanged.
-`python3 tools/drillkit/lake_cache.py build --only market-risk --as-of 2026-09-30` builds or finds one and prints its path.
+`python3 tools/drillkit/lake_cache.py build --only markets-pack --as-of 2026-09-30` builds or finds one and prints its path.
 
 ### 3.16 Affected tests
 
@@ -344,18 +344,18 @@ under `src/test` stays in its module), the console and tools by `tools/drillkit/
 infrastructure (the build, the harness, `drishti-common`, `drishti-api`) selects everything, and a file it cannot place selects more, never less. It waits
 for 20 GB free before it starts. It does not replace the gate before a merge or the release's full drill.
 
-### 3.17 The VaR proof
+### 3.17 The risk measure proof
 
-`VarGoldenMatrixTest` (`drishti-banking`, a few seconds) is the VaR proof of a patch: the three demo dates, the 509 and 250 windows, USD and EUR, every node of every
-hierarchy and all 28 system baskets, against `var/golden-matrix.json.gz`. VaR, ES, component VaR and limit use agree to 1e-6; trees, members, limits and worst
+`VarGoldenMatrixTest` (`drishti-<app>`, a few seconds) is the risk measure proof of a patch: the three demo dates, the 509 and 250 windows, USD and EUR, every node of every
+hierarchy and all 28 system baskets, against `var/golden-matrix.json.gz`. Risk measure, ES, component risk measure and limit use agree to 1e-6; trees, members, limits and worst
 scenarios exactly. A change that means to move the numbers records the file
 again (the class's comment gives the command) and says why in the commit.
 
-That test runs banking on the flat test class path (a test convenience, not a product mode: the product always loads a module into its own child context with its own class loader). **`PackagedVarGoldenTest`** (`testing/drishti-modules-it`, guard G14) asks the same golden
+That test runs domain on the flat test class path (a test convenience, not a product mode: the product always loads a module into its own child context with its own class loader). **`PackagedVarGoldenTest`** (`testing/drishti-modules-it`, guard G14) asks the same golden
 file of a **server on the module path**: the exec jar, the built `.dmod` packages beside it, a lake of the same committed test data built by the one loader. For every case of
 the matrix (three dates, the 509 and 250 windows, USD and EUR) it reads, over HTTP, the headline of every node of the three hierarchies and of the 28 system baskets and compares
-members, VaR, ES (the API rounds to whole currency units: the golden's figure rounded the same way, within one unit because the server sums in its own order), limit and limit use. It catches what the flat test cannot: loader order,
-a second copy of a maths library, a missing `ServiceLoader` provider. Worst scenarios and component VaR stay with the flat test. The full API comparison over the release's
+members, risk measure, ES (the API rounds to whole currency units: the golden's figure rounded the same way, within one unit because the server sums in its own order), limit and limit use. It catches what the flat test cannot: loader order,
+a second copy of a maths library, a missing `ServiceLoader` provider. Worst scenarios and component risk measure stay with the flat test. The full API comparison over the release's
 demo lake still runs for releases only (3.21).
 
 ### 3.30 The module tests (`testing/drishti-modules-it`)
@@ -398,8 +398,8 @@ start fails in a drill and skips elsewhere with the reason and what lifts it (`t
 saying what lifts it: a port in use (stop what listens), the framework builds not fetched (`fetch-vendor.sh`, needs the network), no Flight server
 (`DRISHTI_FLIGHT_URL` and a token: the heavy run's server) and a missing `pyarrow`, `pyarrow.flight` or `cryptography`.
 
-The BI report browser files (`bi_report_stack.py`) read the official-results lakes (`ccr-official`, `var-official`) that the loaded module
-packages register: a lane's server built without them (`python tools/drishti.py build modules` not run beside the jar) has no `ccr-official`
+The BI report browser files (`bi_report_stack.py`) read the official-results lakes (`official-profiles`, `official-results`) that the loaded module
+packages register: a lane's server built without them (`python tools/drishti.py build modules` not run beside the jar) has no `official-profiles`
 and `test_bi_reports_cross_browser.py` is red for that reason alone; build the modules first.
 
 ### 3.18 The memory budget and the Java 25 lane
@@ -430,7 +430,7 @@ server") is gone by design and only counted. One failure lists every faulty page
 two short lists, each entry with its reason: `KNOWN_FAULTS` (reported, not failed, until fixed) and `SLOW_ALLOWED`. The walk's stack runs
 the data inbox, so Admin → Data loads → Inbox and Upload are opened too.
 
-The layout checks open the key pages (Home, the VaR explorer, Why it moved, the market-risk cube, the Pivot, the BI designer, Forms, Admin →
+The layout checks open the key pages (Home, the risk measure explorer, Why it moved, the markets-pack cube, the Pivot, the BI designer, Forms, Admin →
 Engines, Connectors, Data loads and Upload, Help) at 1366 and 1920 px, dark (`terminal`) and light, and measure them: no sideways scroll, no two
 controls on top of each other, each `<label for>` beside its control, no fieldset taller than what it holds, the main content over 60% of
 the width; a drishti-inputs Form on the page is measured as `form_layout.py` measures one (each label on its control, no box taller than it holds).
@@ -446,8 +446,8 @@ DRISHTI_PAGEWALK_BASE=http://<host>:<console port> python3 -m pytest -q drishti-
 
 ### 3.20 The visual snapshots
 
-`drishti-console/tests/snapshot_pages.py` lists the key pages (`KEY_SNAPSHOTS`: Home and each lens's Home, the World page, the VaR explorer
-for the bank, a desk and a basket, Why it moved, the market-risk cube, the Pivot, a BI report, FRTB-SA, SIMM, exposure, Forms, Trades,
+`drishti-console/tests/snapshot_pages.py` lists the key pages (`KEY_SNAPSHOTS`: Home and each lens's Home, the World page, the risk measure explorer
+for the bank, a desk and a basket, Why it moved, the markets-pack cube, the Pivot, a BI report, standardised-capital method, margin model, exposure, Forms, Trades,
 Curves, FUND, USEQ, Connectors, Data loads, Upload, Data bindings, Cluster → Modules, Modules, Deploy, White label, Help, the Elements
 gallery and its Playground) in six groups (`GROUPS`: home, world, var, pages, data, admin; each file under 300 s), each captured by a file
 of its own (`test_snapshots_<group>_browser.py`, marked `pristine`) at 1366 and 1920 px, dark and light, on the lane's common server, and
@@ -457,13 +457,13 @@ file check) holds the split honest: every key page in exactly one group, every g
 
 - **Captured when drawn.** A page is captured once it says it has drawn: its settled signal (`Drishti.settled`: every chart drawn and its
   animation done, every grid drawn, no request of the page's own unanswered, the page quiet for 300 ms; section 3.4) and the page's own
-  ready mark where it has one (the VaR page's `data-painted`, Why it moved's `data-state`); a second capture right after must agree. Only
+  ready mark where it has one (the risk measure page's `data-painted`, Why it moved's `data-state`); a second capture right after must agree. Only
   a page that never settles, or whose two captures differ, falls back to captures a second apart until two agree; each file prints how
   many pages went each way. drishti-grid marks its scroller `data-dg-drawing` from a change until the frame that draws it, so a grid
   half filled is never read.
 - **Deterministic.** The walk's lake ends on a fixed business date (`SNAPSHOT_DATE`), so figures and dates never move; its server has opened
   nothing before (no recent pages, no workspaces); animations and transitions are off, the caret hidden, fonts (vendored) loaded, the scroll at
-  the top; the business date is picked (`/asof`), pages that draw late are waited on (`wait`, their own drawn state; never network idle, which a page's open live channel never reaches), and the captures start once every connector of the server is past its start (none starting or retrying, the list unchanged on three asks: `test_page_walk_browser._connectors_settled`); the live clock, the date box, Home's fact of the day, the VaR timings and data versions (a hash of the lake build), a search's time taken, the inbox's facts and anything marked `data-snapshot-mask` are covered, timings replaced by a dot, the checkout's folder, the test's scratch folders and the real day's date and time (local or UTC) by fixed words (`snapshots.MASK`, `snapshots.QUIET`, and per page `mask` in `KEY_SNAPSHOTS`).
+  the top; the business date is picked (`/asof`), pages that draw late are waited on (`wait`, their own drawn state; never network idle, which a page's open live channel never reaches), and the captures start once every connector of the server is past its start (none starting or retrying, the list unchanged on three asks: `test_page_walk_browser._connectors_settled`); the live clock, the date box, Home's fact of the day, the risk measure timings and data versions (a hash of the lake build), a search's time taken, the inbox's facts and anything marked `data-snapshot-mask` are covered, timings replaced by a dot, the checkout's folder, the test's scratch folders and the real day's date and time (local or UTC) by fixed words (`snapshots.MASK`, `snapshots.QUIET`, and per page `mask` in `KEY_SNAPSHOTS`).
 - **Small goldens.** Each golden is the viewport at half size in at most 128 colours (PNG): a quarter of the pixels and a palette keep the
   whole set (128 images: 32 pages; Admin → Engines is left out because its native-maths notice depends on a timed probe) at about 4 MB, while a moved panel, a lost border, a wrong theme colour or a missing chart still shows. A full-size capture
   would be about ten times that; a perceptual hash alone would not draw what changed. The capture is mapped onto the golden's own palette,
@@ -490,8 +490,8 @@ DRISHTI_SNAPSHOT_ONLY=why-it-moved,var-desk python3 -m pytest -q drishti-console
 The drill's containers lane (`tools/drill.sh containers`, `tools/drillkit/container_smoke.py run`) proves the images as shipped: it builds the
 server and console images from `deploy/docker/` (the gate's jar inside), boots the server over the page walk's cached lake (read-only
 mount, capped at 3 GB so the image's `MaxRAMPercentage` applies) and the console in front of it, and checks the server's health (liveness
-and readiness UP), **the VaR golden through the server's API** (`/api/v1/risk/var/scope`, BANK and DESK:DESK-RATES, VaR and ES to the cent
-at the walk's fixed business date, against `tools/drillkit/container_smoke.json`), and four console pages through Chromium (Home, the VaR
+and readiness UP), **the risk measure golden through the server's API** (`/api/v1/risk/var/scope`, BANK and DESK:DESK-RATES, risk measure and ES to the cent
+at the walk's fixed business date, against `tools/drillkit/container_smoke.json`), and four console pages through Chromium (Home, the risk measure
 page until it marks itself painted, Help, Admin → Engines: each answers 200, settles and raises no page error). Both build and run use the
 host's network: no bridge and no virtual interface comes or goes, so the browser lane beside it never sees the network change (rule 8),
 so the lane need not wait for the browser lane. About a minute with the images' layers cached (the console's Pyodide layer is fetched
@@ -508,7 +508,7 @@ the native maths (`compute/drishti-compute`'s `linalg`), `.java-version`, the im
 
 ```bash
 python3 tools/drillkit/container_smoke.py run          # build, boot, check (about a minute when cached)
-python3 tools/drillkit/container_smoke.py record       # the VaR golden again, after a change that moves the demo figures on purpose
+python3 tools/drillkit/container_smoke.py record       # the risk measure golden again, after a change that moves the demo figures on purpose
 python3 tools/drillkit/container_smoke.py full-needed --base origin/main          # would the full in-container suite run, and why
 ```
 
@@ -556,18 +556,18 @@ the drill's.
 
 ### 3.23 Shared read-only servers
 
-A VaR file that only reads asks `var_server(..., shared=True)`: its hot folder and official results are then inside the server's own
+A risk measure file that only reads asks `var_server(..., shared=True)`: its hot folder and official results are then inside the server's own
 scratch folder (relative paths), so the settings are the same for every such file, and the worker's pool (section 3.7) hands the server to
 the next file on that worker asking for the same lake and settings, without a start or the engine's warm-up. The files that share today:
 `test_var_family_figures_browser.py`, `test_var_currency_browser.py` (its first server), `test_explain_browser.py`, and, with every
 scenario window, `test_var_page_scope_browser.py`. Files that change data (save a basket, upload, change a setting, enter a lens on the
-server, keep a person's VaR lens in their settings as `test_var_lens_browser.py` does) keep a server of their own.
+server, keep a person's risk measure lens in their settings as `test_var_lens_browser.py` does) keep a server of their own.
 
 **The guard.** The pool fingerprints a shared server's scratch folder (every file's size and time, the server's log, temporary, cache and
-VaR hot folders, and what a server writes while serving reads (the official capture and its sequence in the file store, the audit of
+Risk measure hot folders, and what a server writes while serving reads (the official capture and its sequence in the file store, the audit of
 the reads, the derived trade pages, a person's first BI workspace) left out: `wb_live.DERIVED`) when a file gets the server and again when the file is done; a file that wrote anything there
 fails in its teardown with the files it wrote, and the server is stopped instead of handed on, so no file ever sees another file's data.
-A server's own start-up work is done before its folder is first fingerprinted (`_stack(ready=...)`: the VaR engine answers, and the
+A server's own start-up work is done before its folder is first fingerprinted (`_stack(ready=...)`: the risk measure engine answers, and the
 official exposure capture of the newest date the server makes at start is in: `var_stack._start_captures_done`), and a platform alert the
 server raised while a file ran (an inbox notice of type `alert`, kind `platform`, such as the memory budget squeezed) is left out
 (`wb_live.without_platform_alerts`); any other notice is still a write.
@@ -594,7 +594,7 @@ Every speed-up of the drill changes how a test runs, never what it proves. For e
 | The drawn signal (3.20) | a test or capture waits for the frame that draws the change, never less: `Drishti.settled` waits while a grid or chart says it is drawing; a page without the signal falls back to the old network-idle wait, and the snapshot report counts those fallbacks | `test_elements_grid_browser.py` (`test_the_grid_says_it_is_drawing_until_its_frame_has_drawn`) |
 | The visual snapshots split (3.20) | the same key pages, each in exactly one group, the same goldens and tolerances | `test_snapshot_groups.py` |
 | Faster server starts (3.24) | the same classes from the same jars; a missing or stale archive is ignored (`-Xshare:auto`) and the server starts from the jar | the browser lane itself: every server it starts answers or the test fails |
-| The container smoke test (3.21) | the image build, start, health, the VaR golden through the API and four pages run in every drill; the full in-container suite runs whenever the diff since the last release touches what only it proves | `tools/drillkit/test_drill_lanes.py` (`container_smoke.py full-needed`) |
+| The container smoke test (3.21) | the image build, start, health, the risk measure golden through the API and four pages run in every drill; the full in-container suite runs whenever the diff since the last release touches what only it proves | `tools/drillkit/test_drill_lanes.py` (`container_smoke.py full-needed`) |
 | Fix drills (3.22) | never skip a lane a commit can reach; an unknown path reaches every lane; a pass on another branch does not count; the release drill is the full one | `tools/drillkit/test_drill_lanes.py` |
 | The Java 25 lane's test list (3.18) | the whole tree is compiled on Java 25; the tests run are those of the code a JDK version can change; every test runs on Java 21 | `tools/drill-java25.txt`, reviewed with each JDK-sensitive change |
 
@@ -609,10 +609,10 @@ Python lake path of `PythonPathEqualityTest`, read where everything is from that
 
 `tools/sweep/command_sweep.py` types every function a person can type and checks what comes back. The functions come from the FUNC directory
 itself (every command of every module that is on, with its example), the top bar's module commands, the reserved words (FORM, WHAT, BI, FUNC,
-DATAMAP, DATA, EXPORT, PIVOT, ADMIN `<page>`) and VaR's sub-commands. Each is typed bare (`WORD <GO>`), with its FUNC example and with real
+DATAMAP, DATA, EXPORT, PIVOT, ADMIN `<page>`) and risk measure's sub-commands. Each is typed bare (`WORD <GO>`), with its FUNC example and with real
 ids of the saved test data (`data/testdata`, read streamed, never copied: the first id of a kind and a random one), signed in as the
 administrator and, when asked, as a role user. A lake built `lake demo --as-of <date>` moves the dates in some ids (an exposure run's
-`XR-<date>-01` and its path rows); `--as-of <date>` moves the saved ids the same way, so the sweep types ids the lake holds. Only HTTP is used; what the browser draws is checked through the API it reads (VaR's headline
+`XR-<date>-01` and its path rows); `--as-of <date>` moves the saved ids the same way, so the sweep types ids the lake holds. Only HTTP is used; what the browser draws is checked through the API it reads (risk measure's headline
 number, the Explain page's `/api/explain`).
 
 ```
@@ -620,7 +620,7 @@ python3 tools/sweep/command_sweep.py --base http://host:port --admin USER --admi
 ```
 
 A run fails on: no answer or a 5xx; a 4xx that is not a clean refusal; a DRS error, "not found" or a server error on the page; a list with
-no rows where the demo has data; no VaR headline; an empty main area (a page drawn in the browser is checked through its API instead); more
+no rows where the demo has data; no risk measure headline; an empty main area (a page drawn in the browser is checked through its API instead); more
 than 10 seconds. A refusal told in words (not available to you, not part of the edition, not active, an engine that runs nowhere, no access to a
 pack) is a pass marked "refused" unless it is slow. A connector's DRS-5034 on an Admin page is that connector's state, which the page lists; it
 is not the page failing, and so is a lake connector's "no such folder" (an official results lake before its first capture), also when the page
@@ -634,7 +634,7 @@ are in the report and never block. `DRISHTI_SWEEP_BASE` (with `_ADMIN`, `_ADMIN_
 is already running (`DRISHTI_SWEEP_AS_OF` the date its lake was built to). The drill keeps its report in its logs folder (`<data>/drill/sweep/`).
 
 **The Explain hammer** (`tools/drillkit/explain_hammer.py`) proves Explain never drops out: it asks `GET /api/v1/explain` (kind=var, part=all,
-for `--scopes`) and the VaR headline without a pause from a server's first answer, with other VaR work beside it (`--beside`), while a pack
+for `--scopes`) and the risk measure headline without a pause from a server's first answer, with other risk measure work beside it (`--beside`), while a pack
 file is touched (`--touch`: the watcher reloads that pack) and a module is switched off and on (`--switch`: the resolution is rebuilt and
 followed), and logs every answer that is not a 200 with its time, status, code and detail. Exit 1 on any such answer after the server first
 answered (`--since-ready`: after each check's first 200).
@@ -649,7 +649,7 @@ answered (`--since-ready`: after each check's first 200).
   endpoints that need the operational token, not a person's, so the source is read instead; it is the one place both halves are complete.
 - **The guide is checked both ways.** Every endpoint in the code and not in `docs/guides/API_REFERENCE.md`, and every row of the guide with no
   endpoint behind it, are listed in the report (the matching rules are those of `drishti-console/tests/test_docs_api_endpoints.py`, loaded from
-  it, which covers the kernel and banking only; the sweep covers every module). The console's `/api` routes the guide does not name are listed as
+  it, which covers the kernel and domain only; the sweep covers every module). The console's `/api` routes the guide does not name are listed as
   information.
 - **GET endpoints are called with real values.** Kinds, ids and the newest business date come from the saved test data
   (`data/testdata/**/*.jsonl.gz`, streamed, never copied); any other path variable takes the first id the parent list endpoint answers with
@@ -659,7 +659,7 @@ answered (`--since-ready`: after each check's first 200).
   (`POST /api/tokens`, one day), revoked when the sweep ends. Without `--admin` the console is open and the server is asked without a token.
 - **Results.** `pass`: 2xx with a body (JSON that parses), within 10 s. `missing-id ok`: a 4xx for the missing id. `refused`: a clean refusal that
   says why (a feature or engine that is off, a power the administrator does not hold, no history kept for the kind). `needs input`: a 4xx whose
-  message names an input the sweep cannot know (a scope, a netting set, a cell reference) or whose id was guessed from a list; listed, never hidden.
+  message names an input the sweep cannot know (a scope, a grouping, a cell reference) or whose id was guessed from a list; listed, never hidden.
   `not served`: a route the console does not mount (embedding) or a module that is not installed. `FAIL`: a 5xx, any other 4xx, an empty body,
   a timeout, an answer over 10 s (asked once more alone before it counts, because eight calls run at once). Exit 1 on any FAIL.
 - **Writes are never called.** Every `POST`, `PUT`, `PATCH` and `DELETE` is listed with the test that exercises it (found by its path and method
@@ -685,7 +685,7 @@ server reads. It is not in the gate (three server starts take minutes).
 - **The install**: `git archive HEAD` unpacked into a scratch folder on the disk (`data/tmp/anywhere-*`, never `/tmp`, which is memory on a
   build machine) plus the gate's server jar, as the deployment guide makes the release ZIP.
 - **The lake**: the ONE shared test lake (section 3.12), read only, its absolute path in the lake cache (`DRISHTI_LAKE_CACHE`) given to
-  `--lake-root`; the install builds no lake. The server's state (its VaR hot folder, the official VaR and exposure roots) is in its own
+  `--lake-root`; the install builds no lake. The server's state (its risk measure hot folder, the official risk measure and exposure roots) is in its own
   scratch data folder.
 - **The server**: the install's `python tools/drishti.py start server --background`, its process folder and `--workdir` both a different scratch folder, the demo
   off, no `DRISHTI_*` setting inherited from the drill. VAR BANK has a non-zero headline, VAR EXPLAIN BANK answers 200 with no error code, POS and
@@ -744,7 +744,7 @@ not listed, a stale entry, an entry without a reason, and more entries than the 
 starts an own server for a group (`wb_live.own_group_stack`: the files carry `xdist_group("own-<name>")`) shares it with the group; an
 own server takes one of the three own slots (`lane_servers.slot("own", 3)`, `wb_live.OWN_SLOTS`).
 
-A new browser file asks the lane's server (`wb_live.lane_stack`, or `var_server(shared=True)` for a VaR reader) and names every item it
+A new browser file asks the lane's server (`wb_live.lane_stack`, or `var_server(shared=True)` for a risk measure reader) and names every item it
 makes with `browser_harness.unique(request, name)`. A file whose tests change server-wide state on that server is marked `serial`
 (section 3.32).
 
@@ -832,7 +832,7 @@ How a test keeps within it:
 
 - **Worker processes start fresh** (`spawn`, never a fork of a pytest worker that already holds pages) and **stream** their files line by
   line (`tools/testdata/sample_docs.py`); a tar member is streamed through `tarfile` and `gzip`, never read whole (`feedfiles.Part.open`).
-- **One date at a time.** The VaR generator's per-date demos are held one at a time, their rows as JSON lines (`make_var_data.LazyDemos`).
+- **One date at a time.** The risk measure generator's per-date demos are held one at a time, their rows as JSON lines (`make_var_data.LazyDemos`).
 - **The lake's loader JVMs** run at 1 GB (their writers stream within half of it) and the staging pool is sized from the build's CPU
   budget, not the machine's CPU count (`tools/lake/demo.py`).
 - **Every JVM a test or a tool starts has an explicit heap and temp folder.** The Maven test forks run `-Xmx${drishti.test.heap}` (2g) with
@@ -884,9 +884,9 @@ The host's behaviour on a failing part is proved by tests that make a part fail,
   drishti-testkit packs them into `.dmod` files in the test's own `modules` folder) for F10, a route that throws an `Error` (contained,
   counted, taken out for a 5 s cool-down and back). `NoFaultEngineShippedTest` keeps the JAR and the modules out of everything the build
   ships. A host-level variant is `FaultHome` in drishti-engine-host.
-- **`PackagedPackLifecycleTest`** (own server, run-time change) suspends and resumes a pack and checks the VaR answer is the same bit for
+- **`PackagedPackLifecycleTest`** (own server, run-time change) suspends and resumes a pack and checks the risk measure answer is the same bit for
   bit, the audit rows `pack-suspend`, `pack-resume` and `pack-suspend-refused`, and a lifecycle graph with no cycle. It also switches the
-  market-risk engine off while asks run: the asks drain before the engine unmaps, each answer is a figure or a refusal in words (never a
+  markets-pack engine off while asks run: the asks drain before the engine unmaps, each answer is a figure or a refusal in words (never a
   server error), and the engine answers again when switched on.
 
 ## 4. Numbers to hold
@@ -1017,7 +1017,7 @@ A connector is defined by its file and nothing else; the server refuses a `drish
 | `dist-api` | DistApiTest |
 | `exposure-api` | ExposureApiTest |
 | `exposure-official-hierarchies` | ExposureOfficialHierarchiesTest |
-| `exposure-pre-deal-api` | ExposurePreDealApiTest |
+| `exposure-pre-trade-api` | ExposurePreDealApiTest |
 | `field-params-api` | FieldParamsApiTest |
 | `finance-lake-off` | ReportApiTest, RegistryApiTest, DerivedKindTest, SimmApiTest, FrtbApiTest (the finance pack's lake connector off) |
 | `hierarchy-column-missing` | HierarchyColumnMissingTest |
@@ -1025,7 +1025,7 @@ A connector is defined by its file and nothing else; the server refuses a `drish
 | `internal-imf-fixture` | a test of its own name |
 | `languages-api` | LanguagesApiTest |
 | `model-acceptance` | ModelAcceptanceTest |
-| `mr-cube-off` | MrCubeOffTest, VarRootNameTest, VarBusyProtectionTest |
+| `cube-off` | MrCubeOffTest, VarRootNameTest, VarBusyProtectionTest |
 | `news-and-markets-sutra-next-equivalence` | a test of its own name |
 | `news-in-memory-sentinel` | NewsInMemorySentinelTest |
 | `pack-data-api` | PackDataApiTest |
@@ -1045,7 +1045,7 @@ A connector is defined by its file and nothing else; the server refuses a `drish
 | `var-inputs-api` | VarInputsApiTest |
 | `var-intraday-api` | VarIntradayApiTest |
 | `var-matrix-api` | VarMatrixApiTest |
-| `var-mr-cube-cap` | VarMrCubeCapTest, VarStressApiTest, VarWindowApiTest |
+| `var-cube-cap` | VarMrCubeCapTest, VarStressApiTest, VarWindowApiTest |
 | `var-playground-api` | VarPlaygroundApiTest |
 | `var-pv-stream` | VarPvStreamTest |
 | `var-refusal-remembered` | VarRefusalRememberedTest |

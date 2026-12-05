@@ -430,8 +430,8 @@ The connector answers what the Delta connector answers on the same rows (`Iceber
   Admin → Caches shows `idMapsMappedFromDisk`, `idMapsReadFromLake`, `docsOnDiskMB` and the drops by reason. Sizing:
   [OPERATIONS_GUIDE.md section 12.3](../../docs/guides/OPERATIONS_GUIDE.md#145-disk-caches-per-connector).
 - **risk measure and exposure on an Iceberg risk lake** (`lake demo-all --store risk=iceberg`) give risk measure, ES, contributions, limit letters,
-  EE, exposure profile and exposure profile equal to the cent to Delta; intraday batches and the Kafka PV stream are Iceberg appends.
-- **Official results in Iceberg**: `drishti.var.official.format: iceberg` (and `drishti.counterparty-exposure.exposure.official.format`) write append-only
+  EE, exposure profile equal to the cent to Delta; intraday batches and the Kafka PV stream are Iceberg appends.
+- **Official results in Iceberg**: `drishti.var.official.format: iceberg` (and `drishti.<engine>.<setting>`) write append-only
   official tables kept seven years, read back through this connector over `domain: risk-results`
   (VAR_GUIDE.md section 19).
 

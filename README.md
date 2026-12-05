@@ -59,7 +59,7 @@ How the pieces fit, one picture per idea: [HOW_IT_FITS.md](HOW_IT_FITS.md) ([PDF
 
 ```
 VAR BANK <GO>                                  →  risk measure and ES of the bank, down the hierarchy to a trade, contributions that add up
-EXP CPTY:CP-ALDERSHOT <GO>                     →  exposure from the simulator's paths: EE, exposure profile, exposure profile, EEPE
+EXP CPTY:CP-ALDERSHOT <GO>                     →  exposure from the simulator's paths: EE, exposure profile, EEPE
 Pre-trade CP-ALDERSHOT LIKE 1000001 250M <GO>    →  approve, refer or decline a new trade against the limit and its buckets
 MEASURE BANK <GO>                                 →  standardised-capital method capital: SBM, DRC and RRAO, by class and bucket
 Margin model <GO>                                      →  initial margin per grouping, to collect and to post
@@ -200,7 +200,7 @@ About **719k lines of product code** and **329k lines of tests** (46% of the pro
 |---|---|
 | Maven modules | 47 in 10 subject folders: `compute/`, `drishti-sdk/`, `examples/`, `kernel/`, `lake/`, `modules/`, `net/`, `packaging/`, `plugins/`, `testing/` |
 | Modules (`.dmod`) | 6: domain, external-data, market-data, news-and-events, reference-data, source-systems |
-| Lenses | 11: world, markets, publicsector, cio, oversight, risk, trading, market, cro, cube, counterparty exposure-cube |
+| Lenses | 11: world, markets, publicsector, cio, oversight, risk, trading, market, cro, cube, counterparty exposure cube |
 | Functions a module declares | 136 (44 domain, 37 external-data, 23 market-data, 10 news-and-events, 17 reference-data, 5 source-systems); every other command word is the kernel's |
 | Console routes | 660 |
 | Server REST handlers | 889 |

@@ -324,7 +324,11 @@ def cmd_budgets(a) -> int:
 SERVERS = {"S1": (3.0, 9.0), "S2": (1.5, 5.0), "own": (3.0, 6.0)}
 OWNER_PORTS = (18480, 18791, 18792, 17480)     # the owner's stack: 3 nodes and the console (CLAUDE.md); never touched, always counted
 OWNER_FLOOR = (2.0, 8.0)                       # budgeted at least this (measured 6.0 GB, ~0.9 thread): it can start or grow mid-drill
-MAX_THREADS, MAX_GB = 22.0, 40.0
+#: 20 threads (i9d drill, monitor-drill.csv: the drill's own parts drove load1 to 40-50 on 24 threads; load p90 of 24 or less is the target)
+#: and, in a window that runs browser parts, at most 5 server JVMs at once (load median 22 or less up to 5, 38-42 with 6 to 8), 6 otherwise.
+MAX_THREADS, MAX_GB = 20.0, 40.0
+MAX_JVMS_BROWSER, MAX_JVMS = 5, 6
+JVMS = {"S1": 1, "S2": 1, "own": 3}
 
 
 def server_cost(name: str) -> tuple[float, float]:
@@ -350,6 +354,12 @@ def caps() -> tuple[float, float]:
     return f("DRILL_MAX_THREADS", MAX_THREADS), f("DRILL_MAX_GB", MAX_GB)
 
 
+def jvm_limit(browser: bool) -> int:
+    """The server JVMs a window may hold: DRILL_PLAN_JVM_LIMIT when set (the operator's, at the plan only), else 5 beside browser parts, 6 otherwise."""
+    env = os.environ.get("DRILL_PLAN_JVM_LIMIT", "")
+    return int(env) if env.isdigit() else (MAX_JVMS_BROWSER if browser else MAX_JVMS)
+
+
 def window_budget(parts: list, owner: tuple[float, float]) -> list[dict]:
     """Per window W1..W4: its committed parts, fillers, servers held, threads and GB (parts, servers and the owner's stack). S1 and S2 are
     held from the gate to the end of W3 when any part uses them; the own slots in a window where a part uses them."""
@@ -361,7 +371,9 @@ def window_budget(parts: list, owner: tuple[float, float]) -> list[dict]:
         servers = [x for x in ("S1", "S2") if w != "W4" and uses(x)] + (["own"] if any("own" in p.servers for p in here) else [])
         thr = sum(p.threads for p in committed) + sum(server_cost(x)[0] for x in servers) + owner[0]
         gb = sum(p.gb for p in committed) + sum(server_cost(x)[1] for x in servers) + owner[1]
-        out.append({"window": w, "parts": [p.name for p in committed], "fillers": [p.name for p in here if p.filler], "servers": servers,
+        browser = any(p.lane == "browser" for p in committed)
+        out.append({"window": w, "jvms": sum(JVMS[x] for x in servers), "jvm_limit": jvm_limit(browser), "browser": browser,
+                    "parts": [p.name for p in committed], "fillers": [p.name for p in here if p.filler], "servers": servers,
                     "threads": round(thr, 2), "gb": round(gb, 2)})
     return out
 
@@ -380,14 +392,15 @@ def cmd_windows(a) -> int:
           f"{','.join(map(str, OWNER_PORTS))}, budgeted {othr:g} threads {ogb:g} GB")
     over = []
     for row in window_budget(ps, (othr, ogb)):
-        bad = row["threads"] > max_t or row["gb"] > max_g
+        bad = row["threads"] > max_t or row["gb"] > max_g or row["jvms"] > row["jvm_limit"]
         if bad:
             over.append(row["window"])
-        print(f"{row['window']:<3} threads {row['threads']:>5g}/{max_t:g}  GB {row['gb']:>5g}/{max_g:g}  {'OVER' if bad else 'ok  '}  "
+        print(f"{row['window']:<3} JVMs {row['jvms']}/{row['jvm_limit']}{'b' if row['browser'] else ' '} threads {row['threads']:>5g}/{max_t:g}  GB {row['gb']:>5g}/{max_g:g}  {'OVER' if bad else 'ok  '}  "
               f"servers {'+'.join(row['servers']) or '-'}  parts {', '.join(row['parts']) or '-'}"
               + (f"  fillers (room only) {', '.join(row['fillers'])}" if row["fillers"] else ""))
     if over:
-        print(f"drill_plan: REFUSED: window {', '.join(over)} over {max_t:g} threads or {max_g:g} GB: fewer workers "
+        print(f"drill_plan: REFUSED: window {', '.join(over)} over {max_t:g} threads, {max_g:g} GB or its server JVM limit "
+              f"({MAX_JVMS_BROWSER} beside browser parts, {MAX_JVMS} otherwise): fewer workers "
               "(DRILL_PART_<NAME>_WORKERS) or a part moved to another window", file=sys.stderr)
         return 1
     return 0

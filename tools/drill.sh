@@ -27,7 +27,7 @@
 #                               since their last pass can reach (tools/drillkit/drill_lanes.py); a console lane that failed in some files
 #                               runs those and the files the fix reaches. Never skips a lane the commits touch. The release drill is --full.
 #   tools/drill.sh --plan       print the parts (tools/drillkit/drill_parts.py table) and their budget by window (drill_plan.py windows) and
-#                               stop; exit 1 when a window is over 22 threads or 40 GB (the drill refuses to start then too)
+#                               stop; exit 1 when a window is over 20 threads, 40 GB or its server JVM limit (5 beside browser parts, 6 otherwise) (the drill refuses to start then too)
 #   tools/drill.sh --lanes a,b  the gate, then these parts only: a part by its name (E-console, N-java, ...) or every part of a lane (browser,
 #                               other, tools-a, tools-b, java-core, java-it, java21 = both, java25, containers, anywhere, dropin); verify only.
 #                               --parts a,b is the same.
@@ -63,7 +63,7 @@
 #    and data that must be current; the docs and help console tests; the quick file checks (every test marked static); and one Java 21 build
 #    of the working tree (-P api-docs, Spotless) that runs only the rule tests and makes the server jar and the modules every later step uses.
 #    Then, still the gate, each a refusal: the ONE shared lake verified (never built in a drill: DRILL_BUILD_LAKE=1 builds it), HEAD, the jar's
-#    digest and the lake's hash pinned, the parts' budget by window checked (22 threads, 40 GB, the owner's stack counted), S1 (auth) and S2
+#    digest and the lake's hash pinned, the parts' budget by window checked (20 threads, 40 GB, at most 5 server JVMs beside browser parts, the owner's stack counted), S1 (auth) and S2
 #    (in-tree) warmed through tools/lane_servers.py and held by this shell (healthy in 180 s), and every part's tests collected.
 # 2. The parts (tools/drillkit/drill_parts.py: N no server, E-pristine, E on S1, P on S1+S2, V on S2 as var-all, O own slots, L lake writers,
 #    X serial changers on S1, T timing alone; one part per test kind), admitted by tools/drillkit/admission.sh: a part starts once the parts
@@ -83,7 +83,7 @@ export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"   # producti
 # would fill: ./mvnw starts Maven with -Djava.io.tmpdir=<repo>/data/tmp/maven (in a copy, the copy's own), the test forks get
 # <module>/target/tmp (the parent pom's argLine), and the console and tool tests start java through tools/javacmd.py.
 
-MODE=auto; PUSH=1; KEEP_GOING=0; GATE_ONLY=0; FIX=0; ONLY_LANES=""; RESUME=0; REGATE=0; PLAN_ONLY=0; DRY=0
+MODE=auto; PUSH=1; KEEP_GOING=0; GATE_ONLY=0; FIX=0; ONLY_LANES=""; RESUME=0; REGATE=0; PLAN_ONLY=0; DRY=0; MASK_INDEXER=${DRILL_MASK_INDEXER:-0}
 if [[ "${1:-}" == --affected ]]; then
   shift; base=(); dry=()
   while (( $# )); do
@@ -111,9 +111,10 @@ for a in "${args[@]}"; do
     --fix) FIX=1; MODE=full ;;
     --lanes=*|--parts=*) ONLY_LANES=${a#--*=}; MODE=full; PUSH=0 ;;
     --dry-run) DRY=1; PUSH=0; MODE=full ;;
+    --mask-indexer) MASK_INDEXER=1 ;;
     --regate) REGATE=1 ;;
     --plan) PLAN_ONLY=1; PUSH=0; MODE=full ;;
-    *) echo "drill: unknown option $a (use --docs, --full, --fix, --resume, --lanes=a,b, --parts=a,b, --regate, --plan, --dry-run, --no-push, --keep-going, --gate, --affected)" >&2; exit 2 ;;
+    *) echo "drill: unknown option $a (use --docs, --full, --fix, --resume, --lanes=a,b, --parts=a,b, --regate, --plan, --dry-run, --no-push, --keep-going, --mask-indexer, --gate, --affected)" >&2; exit 2 ;;
   esac
 done
 
@@ -167,6 +168,7 @@ if (( DRY )); then
   [[ "$_w" == *.whl && -f "$_w" ]] && _v "wheel on PYTHONPATH" "ok $_w" || _v "wheel on PYTHONPATH" "MISSING first entry '${_w:-empty}' (place the pinned wheel in lib/wheels)"
   [[ -d "${DRISHTI_RISK_HOME:-}" ]] && _v "risk home" "ok $DRISHTI_RISK_HOME" || _v "risk home" "MISSING ${DRISHTI_RISK_HOME:-DRISHTI_RISK_HOME not set}"
   "${DRISHTI_PYTHON:-python3}" tools/drillkit/drill_readiness.py check --stage all || true   # every readiness verdict, none stops a dry run
+  "${DRISHTI_PYTHON:-python3}" tools/drillkit/drill_preflight.py run --dry --drill-pid $$ || true   # the pre-flight's verdict, removing nothing
   # the admission loop alone, its parts sleeping budget / scale seconds: seconds, not the minutes of a real part
   ADMIT_EVERY="${ADMIT_EVERY:-1}" exec bash tools/drillkit/admission.sh --dry --scale "${DRILL_DRY_SCALE:-1200}" --parts "$(selected_parts | paste -sd, -)"
 fi
@@ -284,6 +286,13 @@ for d in /proc/[0-9]*; do
   done
 done
 [[ -z "$orphans" ]] || { echo "drill: pre-check failed: java processes are running from the checkout, the copies or the drill's temp folder (stop them yourself, by PID):" >&2; printf '%s' "$orphans" >&2; exit 1; }
+if [[ "$MODE" != docs ]] && (( ! PLAN_ONLY )); then
+  # the pre-flight (tools/drillkit/drill_preflight.py): refuses while a foreign JVM, a heavy.sh job or the desktop indexer is on the machine
+  # (--mask-indexer / DRILL_MASK_INDEXER=1 masks the indexer for the run; the exit unmasks what this run masked), then cleans data/tmp/<part>-*,
+  # this tree's drishti-test-tmp-* and renamed vendored leftovers. A dry run prints, removes nothing.
+  export DRILL_INDEXER_MARK="$LOGS/indexer-masked"
+  "$PY" tools/drillkit/drill_preflight.py run --drill-pid $$ $( (( MASK_INDEXER )) && echo --mask-indexer ) $( (( DRY )) && echo --dry ) || exit 1
+fi
 if [[ "$MODE" != docs ]]; then
   # one drill at a time on the fixed cluster ports 18783-18785 (the lock lives as long as this drill), then nobody else may hold them
   mkdir -p "$HOME/.cache/drishti-lanes"; exec 9>"$HOME/.cache/drishti-lanes/cluster-ports.lock"
@@ -300,6 +309,7 @@ export DRILL_JOURNAL="$LOGS/journal.jsonl" DRILL_RESUMED="$LOGS/journal-resumed.
 rm -f "$LOGS"/resume-*.jsonl "$DRILL_RESUMED"
 (( RESUME )) && python3 "$JOURNAL_PY" rebase   # a resume at a new commit: every test of what the changed main sources reach runs again
 python3 "$JOURNAL_PY" prune
+python3 "$JOURNAL_PY" status $( (( RESUME )) && echo --resume )   # says plainly whether this is a resume or effectively a full run
 resume_java() {   # lane, then the Maven arguments the lane uses: the -Dtest list less its finished classes (sets JAVA_RESUME_ARGS)
   JAVA_RESUME_ARGS=()
   (( RESUME )) || return 0
@@ -931,6 +941,7 @@ drill_cleanup() {
   local p   # the parts run in process groups of their own (an interrupt reaches only the drill's): each stopped, then the monitor and the servers
   for p in "${!ADMIT_PID[@]}"; do [[ -n ${ADMIT_RC[$p]:-} ]] || { echo "drill: stopping part $p" >&2; admit_stop_group "${ADMIT_PID[$p]}"; }; done
   [[ -n "${MONITOR_PID:-}" ]] && kill "$MONITOR_PID" 2>/dev/null || true
+  [[ -n "${DRILL_INDEXER_MARK:-}" ]] && "${PY:-python3}" tools/drillkit/drill_preflight.py unmask 2>/dev/null || true   # the indexer this run masked
   [[ -n "${DRILL_SERVERS:-}" ]] && python3 tools/lane_servers.py stop "$DRILL_SERVERS" >/dev/null 2>&1 || true   # only the drill's own registry
   [[ -n "${LIVE_TAIL_PID:-}" ]] && kill "$LIVE_TAIL_PID" 2>/dev/null || true   # the live-failure mirror, by its PID
   python3 tools/drillkit/lake_cache.py prune >/dev/null 2>&1 || true
@@ -1116,7 +1127,7 @@ else
   printf '%s\n' "${chosen[@]}" | grep -v '^$' > "$PARTS_DIR/selected.txt" || true
   parts_csv=$(paste -sd, "$PARTS_DIR/selected.txt")
   echo "drill: parts: ${parts_csv:-none}"
-  # the budget by window (22 threads, 40 GB, with S1, S2, the own slots and the owner's stack measured): over it, the drill does not start
+  # the budget by window (20 threads, 40 GB, 5 server JVMs, with S1, S2, the own slots and the owner's stack measured): over it, the drill does not start
   if [[ -n $parts_csv ]]; then
     python3 "$PLAN" windows --parts "$parts_csv" || { echo "drill: REFUSED: the parts' plan is over the machine's budget (above)" >&2; exit 1; }
   fi

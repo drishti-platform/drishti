@@ -245,6 +245,23 @@ other lanes under 20 GB together; `DRISHTI_LOCAL_MAVEN_REPO` set; no listener on
 one line with the fix. The drill holds `flock ~/.cache/drishti-lanes/cluster-ports.lock` for its whole run (`DRILL_PORT_LOCK_WAIT=<seconds>`
 queues behind another drill instead of refusing).
 
+**The journal keeps 0 lines** for a first run, a fresh data folder, a deleted journal, or when `rebase` drops every line (all failed, or all
+reached by changed main sources). The run is then a full run whatever its flags say: nothing is skipped. Right after `prune` the drill prints
+`drill: journal: ...` (`drill_journal.py status`): "EFFECTIVELY A FULL RUN" when no test passed at this commit or the run is not `--resume`
+(a part shed during the run still resumes from the lines it wrote), "this is a RESUME" with the count of skipped tests otherwise.
+
+**Pre-flight** (`tools/drillkit/drill_preflight.py`, before the gate; the drill never stops a process itself). It **refuses to start**, naming
+what it found: a JVM the drill did not start and that is not the owner's stack (lane builds and tests beside a drill; IDEs and container JVMs
+are ignored, `DRILL_ALLOW_JVM_RE` names more), a running `heavy.sh` job (a held slot of `~/.cache/drishti-lanes/locks`), the desktop indexer
+`localsearch-3` active or not masked. `--mask-indexer` (`DRILL_MASK_INDEXER=1`) masks it for the run (`systemctl --user mask --runtime --now`)
+and the drill's exit unmasks it, only when this run masked it. When all is clear it cleans: `data/tmp/<part>-*` (`dropin-*`, `anywhere-*`,
+the job parts' scratch folders, which source scanners read), this tree's `drishti-test-tmp-<tree>` beside the lanes when no process uses it,
+and untracked `*-dev` folders under `vendor/drishti-elements` and `render`. The Java source scanners (`TestPathsGuardTest`,
+`NoModuleScanGuardTest`, `SharedToolsGuardTest`) read git-tracked files only (`TrackedFiles`), and `data/` never in a tree without `.git`.
+
+**Shed parts retry.** A part the monitor sheds is stopped by its group and queued again behind the parts not shed; it starts once the monitor
+admits and room is left, up to `ADMIT_SHED_MAX` times (default 3) before it ends "shed". Each retry resumes from the journal.
+
 ### 3.11 Quick file checks
 
 A check that only reads the repository's files (a guard, a lint, a registry or a generated document that must be current) needs no
@@ -547,7 +564,7 @@ the drill's.
   `drill_plan.py order`); every test writes to its own `tmp_path`, so a test that is not parallel-safe is fixed, never serialised.
 - **Budgets.** Each part has a wall budget (`drill_parts.py`; the drill names every part over it at the end, a report, not a failure; the
   drill's total stays `drill_plan.py budgets`, 3000 s). The threads and GB are budgeted by window (`drill_plan.py windows`, section 3.36):
-  over 22 threads or 40 GB the drill refuses to start, and `tools/drill.sh --plan` prints the parts and the windows and runs nothing.
+  over 20 threads, 40 GB, or 5 server JVMs (6 in a window with no browser part) the drill refuses to start, and `tools/drill.sh --plan` prints the parts and the windows and runs nothing.
 - **The Java parts.** N-java, E-java, P-java, O-java and T-java each run their classes (`drill_parts.py java-runs`) in a copy of the committed
   tree made from the gate's build: the reactor's `target/` folders are copied (not the run folders), and Maven runs only
   `test-compile surefire:test` with `-Dmaven.compiler.useIncrementalCompilation=false`, so nothing is compiled again.
@@ -795,7 +812,7 @@ prints the parts with their members' counts; `members`, `marks`, `java-runs` giv
 
 **Budget by window.** `drill_plan.py windows`: per window the threads and GB of its committed parts (fillers only fill room), plus the servers
 held (S1 3 threads / 9 GB, S2 1.5 / 5, the three own slots 3 / 6) and the owner's stack, found by
-its listening ports (18480, 18791, 18792, 17480), measured and budgeted at least 8 GB / 2 threads. Over 22 threads or 40 GB in any window the
+its listening ports (18480, 18791, 18792, 17480), measured and budgeted at least 8 GB / 2 threads. Over 20 threads, 40 GB or the server JVM limit (5 beside browser parts, 6 otherwise; DRILL_PLAN_JVM_LIMIT at the plan) in any window the
 drill refuses to start (`DRILL_MAX_THREADS`, `DRILL_MAX_GB`). A part with no members holds no room.
 
 **The gate's refusals.** The shared lake is verified, never built (`lake_cache.py check`; `DRILL_BUILD_LAKE=1` builds it); HEAD, the server

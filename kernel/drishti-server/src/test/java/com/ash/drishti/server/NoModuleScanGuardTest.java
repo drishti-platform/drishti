@@ -22,7 +22,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -36,18 +35,16 @@ class NoModuleScanGuardTest {
 
     @Test
     void noMainCodeScansTheClassPathForJacksonModules() throws IOException {
-        List<String> found;
-        try (Stream<Path> s = Files.walk(Path.of(TestRoots.repo()))) {
-            found = s.filter(p -> p.toString().endsWith(".java") && p.toString().contains("/src/main/java/") && !p.toString().contains("/target/"))
-                    .filter(p -> {
-                        try {
-                            String t = Files.readString(p);
-                            return t.contains("findAndAddModules") || t.contains("findAndRegisterModules") || t.contains(".findModules(");
-                        } catch (IOException e) {
-                            throw new IllegalStateException(e);
-                        }
-                    }).map(Path::toString).sorted().toList();
-        }
+        List<String> found = TrackedFiles.withSuffix(Path.of(TestRoots.repo()), ".java").stream()
+                .filter(p -> p.toString().contains("/src/main/java/") && !p.toString().contains("/target/"))
+                .filter(p -> {
+                    try {
+                        String t = Files.readString(p);
+                        return t.contains("findAndAddModules") || t.contains("findAndRegisterModules") || t.contains(".findModules(");
+                    } catch (IOException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }).map(Path::toString).sorted().toList();
         assertThat(found).as("register the Jackson modules by name (KernelJson), never scan for them").isEmpty();
     }
 }

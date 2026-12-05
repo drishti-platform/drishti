@@ -22,8 +22,8 @@
 # admit_parts DIR runs the loop over DIR/selected.txt: every 5 s it reaps ended parts, stops a part that wrote DIR/<part>.abort (3 set-up
 # errors in a row, or a server JVM beyond 2 + 3) by its process group, asks tools/drillkit/drill_admit.py what to start or shed, and starts
 # each part in a process group of its own (DIR/<part>.pid; DIR/running.tsv: part and group, for the monitor). HEAD, the jar's digest and
-# the lake's hash are re-checked at each part's start (DIR/pins.json, written at the gate): a change refuses the part. A part shed twice
-# fails. Returns 1 when any part failed. ADMIT_KEEP_GOING=0 stops the running parts at the first failure.
+# the lake's hash are re-checked at each part's start (DIR/pins.json, written at the gate): a change refuses the part. A part shed is queued behind the others and
+# started again when the monitor admits (ADMIT_SHED_MAX times, default 3; only then it ends "shed" and fails). Returns 1 when any part failed. ADMIT_KEEP_GOING=0 stops the running parts at the first failure.
 #
 # Run directly, it is the loop's dry run (no gate, no servers, no tests: each part sleeps its budget / --scale seconds):
 #   bash tools/drillkit/admission.sh --dry [--parts a,b] [--scale N] [--dir DIR] [--ignore-load]
@@ -84,12 +84,13 @@ admit_start() {   # dir, part: pins checked, before_part, then the part in a pro
   admit_log "$p started (pid/group ${ADMIT_PID[$p]}; log ${ADMIT_LOGS:-$d}/part-$p.log)"
 }
 
-admit_shed() {   # dir, part: stopped by its group and queued again; the second time it fails
+admit_shed() {   # dir, part: stopped by its group and queued again (behind the parts not shed); the ADMIT_SHED_MAX-th time it fails
   local d=$1 p=$2 n
   n=$(( $(cat "$d/$p.shed" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$d/$p.shed"
   admit_log "$p SHED (machine over its stop rule; time $n)"
   admit_stop_group "${ADMIT_PID[$p]}"
-  if (( n >= 2 )); then admit_end "$d" "$p" shed; else unset "ADMIT_PID[$p]"; rm -f "$d/$p.pid"; fi
+  if (( n >= ${ADMIT_SHED_MAX:-3} )); then admit_log "$p given up: shed $n times"; admit_end "$d" "$p" shed
+  else admit_log "$p queued again behind the others: it starts when the monitor admits"; unset "ADMIT_PID[$p]"; rm -f "$d/$p.pid"; fi
 }
 
 admit_parts() {   # dir: the loop (see the file's head); returns 1 when any part failed

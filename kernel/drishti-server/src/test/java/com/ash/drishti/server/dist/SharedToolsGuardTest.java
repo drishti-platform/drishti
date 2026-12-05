@@ -17,6 +17,7 @@ package com.ash.drishti.server.dist;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ash.drishti.server.TrackedFiles;
 import com.ash.lake.tck.TestRoots;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +25,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -41,9 +41,8 @@ class SharedToolsGuardTest {
             "WorkbookStream.java");
 
     private static List<Path> mainSources() throws IOException {
-        try (Stream<Path> s = Files.walk(Path.of(TestRoots.repo()))) {
-            return s.filter(p -> p.toString().endsWith(".java") && p.toString().contains("/src/main/java/") && !p.toString().contains("/target/")).toList();
-        }
+        return TrackedFiles.withSuffix(Path.of(TestRoots.repo()), ".java").stream()
+                .filter(p -> p.toString().contains("/src/main/java/") && !p.toString().contains("/target/")).toList();
     }
 
     @Test

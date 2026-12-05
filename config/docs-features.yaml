@@ -46,6 +46,7 @@ features:
   - { id: B5, name: Embed, domain: core, lenses: all, guide: guides/INTEGRATION_GUIDE.md, budget: 800, tutorial: tutorials/20-embed-drishti.md, tutorial-budget: 300 }
   - { id: B7, name: "Live results and blotters", domain: core, lenses: all, guide: guides/USER_GUIDE.md, budget: 400, tutorial: none }
   - { id: B6b, name: Write an engine, domain: core, lenses: all, guide: guides/ENGINE_DEVELOPER_GUIDE.md, budget: 300, tutorial: none }
+  - { id: B8, name: "Views as pages: Sutras at language level 1.4", domain: core, lenses: all, guide: guides/VIEWS_GUIDE.md, budget: 300, tutorial: none }
   - { id: B6, name: Extend, domain: core, lenses: all, guide: guides/DEVELOPER_GUIDE.md, budget: 1200, tutorial: after 2.9.11.i }
   # Operate (core, administrators)
   - { id: O1, name: Install and operate, domain: core, lenses: all, guide: guides/OPERATIONS_GUIDE.md, budget: 2500, tutorial: tutorials/27-switches-and-connector-edits.md, tutorial-budget: 300 }

@@ -73,13 +73,13 @@ WDI WDI-CAN <GO>                               →  a country's development indi
 
 ## Version and pins
 
-This is **v2.9.11.i_9c**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; the history is in
-[RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is the **i9d** integration branch, built after **v2.9.11.i_9c** and not yet released. The products it is built from, with the versions that go together (the pins are in `pom.xml`; Rachana and Elements are
+development states until they are tagged, see [I9D_DEV_PINS.md](docs/plans/I9D_DEV_PINS.md); the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Product | Version |
 |---|---|
-| Rachana (the Sutra language) | 1.4.2 |
-| Drishti Elements (JavaScript libraries) | 3.5.1 |
+| Rachana (the Sutra language, language level 1.4) | 1.5.0-i9d-SNAPSHOT |
+| Drishti Elements (JavaScript libraries) | 3.6.0-dev |
 | Drishti Lake | 0.9.3 |
 | Drishti Tools | 1.1.0 |
 | Drishti Engine (engine API and kit) | 0.1.3 |
@@ -169,6 +169,8 @@ Details: [IDE_GUIDE.md](docs/guides/IDE_GUIDE.md).
 | load your own data (a page per load type, the upload page, the table catalogue) | [DATA_LAKE_GUIDE.md](docs/guides/DATA_LAKE_GUIDE.md), [TABLE_CATALOGUE.md](docs/admin/TABLE_CATALOGUE.md) |
 | find every command and option | [CLI_REFERENCE.md](docs/guides/CLI_REFERENCE.md) |
 | use the console | [USER_GUIDE.md](docs/guides/USER_GUIDE.md), [tutorials](docs/tutorials/README.md) |
+| write a page as a Sutra (arguments, page chrome, groups, overlays, row actions) | [VIEWS_GUIDE.md](docs/guides/VIEWS_GUIDE.md) |
+| let people ask in words, give an agent a token, and how entity links open Drishti pages | [GENUI_GUIDE.md](docs/guides/GENUI_GUIDE.md) |
 | build a pack, a screen or a module | [BUILD_GUIDE.md](docs/guides/BUILD_GUIDE.md) |
 | understand the kernel, its parts, switches and memory | [MICROKERNEL.md](docs/architecture/MICROKERNEL.md), [SWITCHES.md](docs/architecture/SWITCHES.md), [MEMORY_AND_STATE.md](docs/architecture/MEMORY_AND_STATE.md) |
 | write an engine | [ENGINE_DEVELOPER_GUIDE.md](docs/guides/ENGINE_DEVELOPER_GUIDE.md) |
@@ -185,18 +187,18 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 
 | Language | Lines | Files |
 |---|---|---|
-| Java, product | 443k | 2,216 |
-| Java, tests | 199k | 1,240 |
-| Python, product (console, tools, loaders, feeds) | 164k | 828 |
-| Python, tests | 124k | 760 |
+| Java, product | 445k | 2,226 |
+| Java, tests | 201k | 1,258 |
+| Python, product (console, tools, loaders, feeds) | 165k | 831 |
+| Python, tests | 127k | 781 |
 | JavaScript, product (console and its own Elements libraries) | 57k | 265 |
-| JavaScript, tests | 1.0k | 7 |
-| CSS | 10k | 98 |
+| JavaScript, tests | 1.1k | 8 |
+| CSS | 11k | 98 |
 | HTML (templates and pages) | 42k | 378 |
-| YAML: configuration, Sutras, data contracts | 140k | 1,817 |
-| Markdown: guides, tutorials, design | 231k | 284 |
+| YAML: configuration, Sutras, data contracts | 141k | 1,840 |
+| Markdown: guides, tutorials, design | 234k | 292 |
 
-About **717k lines of product code** and **324k lines of tests** (45% of the product code), with **231k lines of documentation**.
+About **719k lines of product code** and **329k lines of tests** (46% of the product code), with **234k lines of documentation**.
 
 | What | Count |
 |---|---|
@@ -204,16 +206,16 @@ About **717k lines of product code** and **324k lines of tests** (45% of the pro
 | Modules (`.dmod`) | 7: banking, external-data, genomics, market-data, news-and-events, reference-data, trading-systems |
 | Lenses | 12: world, markets, publicsector, research, cio, oversight, risk, trading, market, cro, mr-cube, ccr-cube |
 | Functions a module declares | 142 (44 banking, 37 external-data, 6 genomics, 23 market-data, 10 news-and-events, 17 reference-data, 5 trading-systems); every other command word is the kernel's |
-| Console routes | 659 |
-| Server REST handlers | 887 |
+| Console routes | 660 |
+| Server REST handlers | 889 |
 | Drishti's own Elements libraries (Drishti Elements itself: vendored) | 2 libraries, 19 ES modules |
 | Domain packs | 25: banking 2, external-data 7, genomics 3, market-data 1, news-and-events 3, reference-data 2, trading-systems 7 |
 | Sutras in the shipped packs | 270 |
 | Connectors | 13 plugins (a driver or native library each) and 9 built-in types |
 | Feeds | 15 |
 | Lake files | 10 |
-| Test files | 1,828: Java 1135, console 302, browser 187, tools 197, JavaScript 7 |
-| Documents under docs/ | 187 (24 guides, 21 tutorials) |
+| Test files | 1,852: Java 1151, console 307, browser 190, tools 197, JavaScript 7 |
+| Documents under docs/ | 195 (25 guides, 21 tutorials) |
 
 <!-- code-volume:end -->
 

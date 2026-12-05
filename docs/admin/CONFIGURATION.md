@@ -2603,6 +2603,38 @@ drishti:
       carrier: "$.rating"
 ```
 
+### `drishti.links` — entity links: where a record opens
+
+A trade id, a counterparty or a book on a GenUI board, in an agent's answer or on a page of the console is a link when the column that holds it
+names a **kind**. Two settings say where a record of a kind opens, so no page, board or tool writes an address.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `entity` (`DRISHTI_LINKS_ENTITY`) | `{base}/v/{kind}/{id}` | The address of a record. It begins with `{base}` and holds `{id}`; `{base}`, `{kind}` and `{id}` are the only names allowed in braces, so no expression and no other placeholder. A value that breaks one of these stops the server at start. |
+| `base` (`DRISHTI_LINKS_BASE`) | this machine's primary IPv4 address with `console-port` | The console's public address as other machines reach it, with no trailing `/`. It must be a real address: `localhost`, `127.0.0.1` and `0.0.0.0` are refused at start and by a pack reload, because a link that only opens on the server's own machine is of no use to anyone else. |
+| `console-port` (`DRISHTI_LINKS_CONSOLE_PORT`) | `17480` | The console's port, used when `base` is empty. |
+
+**Which columns are links.** A column is a link when its table's schema carries `ref: {kind}`. Drishti writes `ref` for the fields that `drishti.graph.fields` names
+(the packs supply their own list), for a kind the reader may open, and for no one else. For a label column the schema also names the sibling column that holds the id
+(`ref: {kind, id}`). The kind is the data host's alone: a Sutra, a fragment and a model never write one.
+
+**The link map.** The server publishes the settings, per reader, as one document, `GET /api/v1/rdp/links` (the Data Protocol's link map): the `base`, and for each
+kind the reader may open its address template. A kind the reader may not open is absent, so it is plain text wherever it appears. The answer carries an
+`ETag` (a hash of the content, so a changed setting is a new version), `Cache-Control: private, max-age=300` and answers `304` to a matching `If-None-Match`.
+The console, GenUI boards and agents (the `describe_links` tool of the GenUI kit reads this document) build every address from it and from nothing else, so
+changing `entity` moves every entity link at its next paint.
+
+```bash
+export DRISHTI_LINKS_BASE=https://drishti.example.com        # the console's address as readers reach it
+python3 tools/drishti.py stop server
+python3 tools/drishti.py start server
+curl -s -H "Authorization: Bearer $TOKEN" http://<server>:18480/api/v1/rdp/links
+```
+
+You should see `{"links":1,"version":"…","base":"https://drishti.example.com","kinds":{"trade":{"address":"{base}/v/trade/{id}"},…}}`. A person who follows a link
+from another application signs in on Drishti's own page and returns to the record; a token is never put in an address. How GenUI uses the map, and what a model may and may
+not write about links (`RGK-135`), is in the [GenUI guide](../guides/GENUI_GUIDE.md#9-administration-audit-limits-cost-cap-the-card).
+
 ### `drishti.inference` — views for kinds without a Sutra
 
 | Key | Default | Meaning |

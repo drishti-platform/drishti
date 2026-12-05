@@ -195,6 +195,9 @@ curl -s $B/views/trade/MX-20000001 | jq -c '.panels[] | {id, kind, title, key, a
 
 The full shape is in [The ViewModel in detail](#229-the-viewmodel) and, as a contract, [VIEWMODEL.md](../architecture/VIEWMODEL.md).
 
+A page of language level 1.4 also reads `args.<id>=<text>` (its arguments), `chrome=full|bare|embed|print` and `overlay=<id>` from the address, on every route that builds a view
+(`400 DRS-5001` for a chrome or overlay that cannot be meant): [VIEWS_GUIDE.md](VIEWS_GUIDE.md#3-what-a-request-asks-of-a-page).
+
 `?sutra=<name>` draws the view with another Sutra of the entity's kind (the newest version; `400 DRS-5001` for one of another kind):
 `GET /api/v1/views/portfolio-trades/BOOK-RATES-2?sutra=book-desk`. `?design=<id>` draws it with one of the caller's own Designs (the
 Sutra designer's saved page, [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#331-the-sutra-designer-customize-describe-outline-and-grid)): only the owner's

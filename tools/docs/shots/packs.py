@@ -164,7 +164,7 @@ def serve(work: Path) -> list:
                DRISHTI_STUDIO_SAVE="true", DRISHTI_SUTRAS=str(work / "sutras"), DRISHTI_PACKS_INSTALLED=str(work / "data" / "packs" / "installed"))
     (work / "sutras").mkdir()
     server = subprocess.Popen(java_cmd(java, ["-jar", str(jars[-1])], cwd=work, env=env), cwd=work, env=env, stdout=(work / "server.log").open("w"), stderr=subprocess.STDOUT)
-    cenv = dict(os.environ, DRISHTI_BACKEND_URL=f"http://127.0.0.1:{SERVER_PORT}", DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_PACKS_DIR=str(packs),
+    cenv = dict(os.environ, DRISHTI_SERVER=f"http://127.0.0.1:{SERVER_PORT}", DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_PACKS_DIR=str(packs),
                 DRISHTI_PACKS_INSTALLED=env["DRISHTI_PACKS_INSTALLED"])          # the server's installed packs, read by the console too
     console = subprocess.Popen([str(py), str(ROOT / "drishti-console" / "run_drishti_web.py")], cwd=ROOT / "drishti-console", env=cenv,
                                stdout=(work / "console.log").open("w"), stderr=subprocess.STDOUT)

@@ -197,7 +197,7 @@ def local_file(config_dir: Path) -> Path:
 
 def _shared(named: str) -> dict[str, Any]:
     """The server's keys the console reads too (``SHARED``, into the environment where unset) and the server's address the files give
-    (``console.backend.url``, else a profile's ``server.port``), as the console's ``backend.url`` where DRISHTI_BACKEND_URL is unset."""
+    (``console.backend.url``, else a profile's ``server.port``), as the console's ``backend.url`` where DRISHTI_SERVER is unset."""
     try:
         entries = settings_ini.read_all(named)
     except settings_ini.SettingsError as e:
@@ -217,7 +217,7 @@ def _shared(named: str) -> dict[str, Any]:
         elif not old:
             os.environ[var] = value
     url = settings_ini.server_url(entries)
-    out: dict[str, Any] = {"backend": {"url": url}} if url and not (os.environ.get("DRISHTI_BACKEND_URL") or "").strip() else {}
+    out: dict[str, Any] = {"backend": {"url": url}} if url and not (os.environ.get("DRISHTI_SERVER") or "").strip() else {}
     profile = str(entries.get("drishti.profile") or "").strip()      # the one profile name of the server and the console (production.py)
     if profile and not (os.environ.get("DRISHTI_PROFILE") or "").strip():
         out["profile"] = profile
@@ -225,6 +225,10 @@ def _shared(named: str) -> dict[str, Any]:
     if tls and not (os.environ.get("DRISHTI_PRODUCTION_TLS") or "").strip():
         out.setdefault("production", {})["tls"] = tls
     return out
+
+
+#: the server a development or demo console talks to when nothing names one; never under the production profile (core/production.py, rule R1)
+DEV_BACKEND_URL = "http://127.0.0.1:18480"
 
 
 def load_settings(config_dir: Path, argv: list[str] | None = None) -> Settings:
@@ -257,4 +261,10 @@ def load_settings(config_dir: Path, argv: list[str] | None = None) -> Settings:
             _set(over, k, _coerce(v))
             _set(launch, k, _coerce(v))
     data = _merge(copy.deepcopy(base), copy.deepcopy(over))
+    named = data.get("backend") or {}
+    if not str(named.get("url") or "").strip() and not str(named.get("urls") or "").strip():
+        from core import production           # the dev and demo default sits in the defaults layer; under production nothing is filled in and the start is refused (rule R1)
+        if not production.is_production(Settings(data)):
+            base.setdefault("backend", {})["url"] = DEV_BACKEND_URL
+            data = _merge(copy.deepcopy(base), copy.deepcopy(over))
     return Settings(data, base, over, launch)

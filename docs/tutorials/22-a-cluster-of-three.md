@@ -243,7 +243,7 @@ latest calls list `data trade ok` for drishti-c.
 
 ## Step 5 · The console with several servers
 
-The console's `config/application.yaml` (or `DRISHTI_BACKEND_URLS`):
+The console's `config/application.yaml` (or `DRISHTI_SERVERS`):
 
 ```yaml
 backend:
@@ -297,8 +297,8 @@ also shows the node's **Readiness** and, while it is not ready, what it waits fo
 
 ```bash
 # the same from a terminal (an administrator's API token with the node:drain scope; with sign-in off none is needed)
-DRISHTI_NODE_URL=http://$IP:18783 DRISHTI_DRAIN_TOKEN=drk_... python tools/drishti.py node drain    # waits for safe to stop
-DRISHTI_NODE_URL=http://$IP:18783 python tools/drishti.py node undrain                              # or restart it: it takes work again
+DRISHTI_SERVER=http://$IP:18783 DRISHTI_DRAIN_TOKEN=drk_... python tools/drishti.py node drain    # waits for safe to stop
+DRISHTI_SERVER=http://$IP:18783 python tools/drishti.py node undrain                              # or restart it: it takes work again
 curl -s http://$IP:18783/actuator/health/readiness                                                # {"status":"OUT_OF_SERVICE"} while drained
 ```
 

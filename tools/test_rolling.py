@@ -233,7 +233,7 @@ class StopHook(unittest.TestCase):
         self.assertFalse((ROOT / "bin" / "drishti-node.sh").exists(), "the shell twin is gone (LAUNCHER_REVIEW.md D8)")
 
     def test_a_drain_nobody_answers_lets_the_stop_go_on(self):
-        r = self.node("drain", env={"DRISHTI_NODE_URL": "http://127.0.0.1:9", "DRISHTI_DRAIN_WAIT": "1"})
+        r = self.node("drain", env={"DRISHTI_SERVER": "http://127.0.0.1:9", "DRISHTI_DRAIN_WAIT": "1"})
         self.assertEqual(r.returncode, 3, r.stderr)
         self.assertIn("stopping without it", r.stderr)
 

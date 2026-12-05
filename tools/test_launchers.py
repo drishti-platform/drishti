@@ -245,7 +245,7 @@ def test_lg4_every_setting_a_launcher_profile_or_cluster_file_names_is_documente
     """A name in a launcher, a profile, the cluster files or the systemd unit is a row of CONFIGURATION.md (F11: no undocumented name)."""
     doc = (ROOT / "docs" / "admin" / "CONFIGURATION.md").read_text(encoding="utf-8")
     files = [*LAUNCHERS, *sorted((ROOT / "config" / "profiles").glob("*.ini")), ROOT / "deploy" / "stack" / "stack.yaml",
-             *sorted((ROOT / "deploy" / "stack").glob("*.ini")), ROOT / "deploy" / "systemd" / "drishti-server.service"]
+             *sorted((ROOT / "deploy" / "stack").glob("*.ini")), *sorted((ROOT / "deploy" / "systemd" / "prod").glob("*.service"))]
     for f in files:
         code = "\n".join(line for line in f.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#"))
         if f.name.endswith(".run.xml"):

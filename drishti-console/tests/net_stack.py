@@ -127,7 +127,7 @@ class NetStack:
         wait(url(name) + "/actuator/health/readiness", proc=self.procs[name])
 
     def start_console(self, urls: str | None = None) -> None:
-        cenv = clean_env(DRISHTI_AUTH_ENABLED="false", DRISHTI_BACKEND_URLS=urls or url("a"), DRISHTI_BACKEND_URL=url("a"),
+        cenv = clean_env(DRISHTI_AUTH_ENABLED="false", DRISHTI_SERVERS=urls or url("a"), DRISHTI_SERVER=url("a"),
                     DRISHTI_CONSOLE_DATA_DIR=str(self.tmp / "console"), DRISHTI_DATA_DIR=str(self.tmp / "console-data"))
         self.procs["console"] = subprocess.Popen([sys.executable, str(CONSOLE / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}",
                                                   "--backend.discover_every=5s", "--backend.check_every=1s"], env=cenv,

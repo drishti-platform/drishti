@@ -203,7 +203,7 @@ def start_servers(work: Path, extra_env: dict | None = None) -> list:
     py = Path(os.environ.get("DRISHTI_PYTHON") or sys.executable)
     py = py if py.exists() else Path(sys.executable)
     # the console reads the server's installed packs (Deploy archive, the registry) from the same folder: the server runs in `work`
-    cenv = dict(os.environ, DRISHTI_BACKEND_URL=f"http://127.0.0.1:{SERVER_PORT}", DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_LABS_CALC="true",
+    cenv = dict(os.environ, DRISHTI_SERVER=f"http://127.0.0.1:{SERVER_PORT}", DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_LABS_CALC="true",
                 DRISHTI_PACKS_INSTALLED=env["DRISHTI_PACKS_INSTALLED"], **{k: v for k, v in (extra_env or {}).items() if k != "DRISHTI_PACKS_INSTALLED"})
     console = subprocess.Popen([str(py), str(ROOT / "drishti-console" / "run_drishti_web.py")], cwd=ROOT, env=cenv, stdout=(work / "console.log").open("w"), stderr=subprocess.STDOUT)
     for _ in range(240):
@@ -230,7 +230,7 @@ def start_pack_servers(work: Path, packs: str, server_port: int, console_port: i
                               stdout=(work / "server.log").open("w"), stderr=subprocess.STDOUT)
     py = Path(os.environ.get("DRISHTI_PYTHON") or sys.executable)
     py = py if py.exists() else Path(sys.executable)
-    cenv = dict(os.environ, DRISHTI_BACKEND_URL=f"http://127.0.0.1:{server_port}", DRISHTI_CONSOLE_PORT=str(console_port))
+    cenv = dict(os.environ, DRISHTI_SERVER=f"http://127.0.0.1:{server_port}", DRISHTI_CONSOLE_PORT=str(console_port))
     console = subprocess.Popen([str(py), str(ROOT / "drishti-console" / "run_drishti_web.py")], cwd=ROOT, env=cenv,
                                stdout=(work / "console.log").open("w"), stderr=subprocess.STDOUT)
     for _ in range(360):

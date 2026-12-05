@@ -26,7 +26,7 @@ TESTS = Path(__file__).resolve().parent
 
 
 def test_default_backend_is_dead():
-    url = os.environ["DRISHTI_BACKEND_URL"]
+    url = os.environ["DRISHTI_SERVER"]
     assert not any(f":{p}" in url for p in LIVE_PORTS), url
 
 

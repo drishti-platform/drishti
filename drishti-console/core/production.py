@@ -26,6 +26,8 @@ import json
 import os
 from pathlib import Path
 
+from core import settings_ini
+
 PRODUCTION = "production"
 #: addresses that reach this machine only
 _LOOPBACK_NAMES = {"localhost"}
@@ -68,6 +70,11 @@ def is_production(settings) -> bool:
     return profile_name(settings) == PRODUCTION
 
 
+def retired_names(environ) -> list[str]:
+    """The retired environment names of the server's address that are set, one line each naming its replacement (rule R2)."""
+    return settings_ini.retired_env(environ)
+
+
 def _loopback(host: str) -> bool:
     h = (host or "").strip().strip("[]").lower()
     if h in _LOOPBACK_NAMES:
@@ -84,9 +91,11 @@ def refusals(settings) -> list[str]:
     if name not in spellings().values():
         return [f"profile (drishti.profile, DRISHTI_PROFILE) is {name!r}, which is not a profile name, so the console cannot tell whether this is "
                 f"production. Known: {known()}. Fix: set one of these (production for a production console), or remove it for development"]
+    out: list[str] = retired_names(os.environ)      # every profile: a retired name is refused, never read as an alias (rule R2)
     if not is_production(settings):
-        return []
-    out: list[str] = []
+        return out
+    if not str(settings.get("backend.url") or "").strip() and not str(settings.get("backend.urls") or "").strip():
+        out.append(settings_ini.NO_DEFAULT_TARGET.format(who="the console") + " (DRISHTI_SERVER, backend.url)")        # rule R1
     if not bool(settings.get("auth.enabled", False)):
         out.append("auth.enabled is off: anyone who reaches the console is an administrator. Fix: set DRISHTI_AUTH_ENABLED=true (console auth.enabled)")
     if len(str(settings.get("auth.session_secret") or "")) < 32:

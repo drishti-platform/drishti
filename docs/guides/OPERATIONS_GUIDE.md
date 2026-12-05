@@ -528,56 +528,11 @@ to 30 s; when it is back the bar says *Connected again* and a failed page reload
 
 ### 5.3 Running as services (systemd)
 
-Keep secrets out of unit files: an environment file owned by root, mode `0600`, that both processes read (each ignores the other's
-variables):
-
-```bash
-sudo mkdir -p /etc/drishti
-sudo tee /etc/drishti/drishti.env >/dev/null <<EOF
-# shared
-DRISHTI_TOKEN_SECRET=$(openssl rand -hex 32)
-# server
-DRISHTI_SECURITY_ENABLED=true
-DRISHTI_PACKS=market-risk,counterparty-risk
-DRISHTI_DEMO_ENABLED=false
-SERVER_ADDRESS=127.0.0.1
-# console
-DRISHTI_AUTH_ENABLED=true
-DRISHTI_SESSION_SECRET=$(openssl rand -hex 32)
-DRISHTI_BACKEND_URL=http://127.0.0.1:18480
-EOF
-sudo chmod 600 /etc/drishti/drishti.env
-```
-
-`/etc/systemd/system/drishti-server.service` (a copy of `deploy/systemd/drishti-server.service`), and its JVM options,
-`deploy/jvm/server-service.args`, copied to `/opt/drishti/lib/server.args` (generated from the function `drishti.py start server` runs:
-the temp folder, heap dumps and GC log under the data folder, a 4 GB heap, ZGC; change the heap there):
-
-```ini
-[Unit]
-Description=Drishti server
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=drishti
-WorkingDirectory=/opt/drishti
-EnvironmentFile=/etc/drishti/drishti.env
-Environment=MALLOC_ARENA_MAX=2
-Environment=DRISHTI_HOME=/opt/drishti
-Environment=DRISHTI_DATA_DIR=/opt/drishti/data
-Environment=DRISHTI_MODULES_HOME=/opt/drishti/modules
-Environment=DRISHTI_DRAIN_WAIT=240
-ExecStartPre=/usr/bin/mkdir -p /opt/drishti/data/logs /opt/drishti/data/dumps/server /opt/drishti/data/tmp/server
-ExecStart=/bin/sh -c 'exec java @/opt/drishti/lib/server.args -XX:+ZGenerational -jar /opt/drishti/lib/drishti-server-*-exec.jar'
-SuccessExitStatus=143
-TimeoutStopSec=300
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
+One layout and one pair of units serve every Linux server: the release under `/opt/drishti/releases/<version>` with the `current` link, the
+site's files in `/etc/drishti`, the data in `/srv/drishti/data`. The units are `deploy/systemd/prod/drishti-server.service` and
+`deploy/systemd/prod/drishti-console.service`, printed in full in
+[Production deployment (Linux), section 6](#6-run-as-services-systemd) with the environment files they read; copy them from there. What a
+service needs to know:
 
 - **The stop drains first**: on systemd's SIGTERM the server drains itself (`drishti.node.drain.on-stop`; in a cluster its work moves to
   other members, readiness turns `OUT_OF_SERVICE`) and waits until it is safe to stop, at most `DRISHTI_DRAIN_WAIT` seconds, then shuts
@@ -590,31 +545,10 @@ WantedBy=multi-user.target
   [14.3](#143-direct-memory-and-the-diagnostics-of-a-long-run). Every launcher Drishti ships sets them. `ExecStartPre` makes the log and dump
   folders: the JVM does not start when the GC log's folder is missing.
 
-`/etc/systemd/system/drishti-console.service`:
-
-```ini
-[Unit]
-Description=Drishti console
-After=network-online.target drishti-server.service
-Wants=drishti-server.service
-
-[Service]
-User=drishti
-WorkingDirectory=/opt/drishti
-EnvironmentFile=/etc/drishti/drishti.env
-ExecStart=/usr/bin/python3.13 /opt/drishti/drishti-console/run_drishti_web.py
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now drishti-server drishti-console
 systemctl status drishti-server --no-pager | head -3      # Active: active (running)
-curl -s localhost:18480/actuator/health/readiness          # {"status":"UP"}
 journalctl -u drishti-server -f                            # the log
 ```
 
@@ -665,7 +599,7 @@ quick try on your own machine, `docker compose -f deploy/docker/compose.yaml up 
 What `compose.yaml` sets: sign-in on (`DRISHTI_SECURITY_ENABLED`, `DRISHTI_AUTH_ENABLED`), the shared secrets, the seeded administrator,
 `DRISHTI_METRICS_TOKEN` (empty: only an admin token reads `/actuator`), the server on `127.0.0.1:18480` only, `DRISHTI_PACKS`, the
 volumes `../sutras` → `/opt/drishti/sutras` (read-only), `../data/feeds` → `/opt/drishti/data/feeds` (read-only) and the named volume
-`drishti-identity` → `/opt/drishti/data/identity`, and the console's `DRISHTI_BACKEND_URL=http://server:18480`. Before you rely on it, add:
+`drishti-identity` → `/opt/drishti/data/identity`, and the console's `DRISHTI_SERVER=http://server:18480`. Before you rely on it, add:
 
 1. **A volume for governance** (Sutra proposals and their history), else they are lost when the container is recreated:
    `- drishti-governance:/opt/drishti/data/governance` (and `drishti-governance: {}` under `volumes:`); likewise the content store
@@ -738,7 +672,7 @@ modules or data folder), so it runs on a **separate host** that holds nothing of
 |---|---|
 | Python | 3.13 you prepared yourself (Drishti installs nothing); the libraries of `drishti-console/requirements.txt`, from the wheel pack (§2.3) |
 | Files | the `drishti-console/` folder, and the `docs/` folder beside it (the pages Help renders); the binary package carries both, and `python tools/drishti.py start console` runs from it |
-| Settings | the console's own: `backend.url` (`DRISHTI_BACKEND_URL`), or `backend.urls` for a cluster (`DRISHTI_BACKEND_URLS`), `server.port`, `server.workers`, `auth.token_secret` (the server's `drishti.security.secret`), `DRISHTI_SESSION_SECRET`; a site file `config/application.local.yaml` for the rest ([CONFIGURATION.md](../admin/CONFIGURATION.md)) |
+| Settings | the console's own: `backend.url` (`DRISHTI_SERVER`), or `backend.urls` for a cluster (`DRISHTI_SERVERS`), `server.port`, `server.workers`, `auth.token_secret` (the server's `drishti.security.secret`), `DRISHTI_SESSION_SECRET`; a site file `config/application.local.yaml` for the rest ([CONFIGURATION.md](../admin/CONFIGURATION.md)) |
 | State | its own folder `<data dir>/console` (the server list it learned, user stamps, the hosted module parts it fetched) and its temp folder; both can be lost, nothing is kept there that the server does not hold |
 | Start | `python3.13 tools/drishti.py start console --server https://drishti-a:18480` (or `drishti-console/run_drishti_web.py`) |
 
@@ -835,7 +769,7 @@ To keep several configurations, keep several local files and copy the one you wa
 `DRISHTI_DEMO_ENABLED`, `DRISHTI_CALENDAR` (the holiday calendar of the default business date: `USNY`, `GBLO`, `EUTA`, `JPTO`, `CATO`, or
 joint such as `USNY+GBLO`), `DRISHTI_STUDIO_SAVE`, `DRISHTI_SUTRA_REVIEW`, `DRISHTI_SUTRA_FOUR_EYES`, `DRISHTI_SEED_*`,
 `DRISHTI_IDENTITY_DB_URL` (SQLite by default, or `jdbc:postgresql://...`), `DRISHTI_METRICS_TOKEN`; on the console `DRISHTI_CONSOLE_HOST`
-(every interface by default; `127.0.0.1` behind a proxy on the same host), `DRISHTI_CONSOLE_PORT`, `DRISHTI_BACKEND_URL`,
+(every interface by default; `127.0.0.1` behind a proxy on the same host), `DRISHTI_CONSOLE_PORT`, `DRISHTI_SERVER`,
 `DRISHTI_AUTH_ENABLED`, `DRISHTI_SESSION_SECRET`, `DRISHTI_TOKEN_SECRET`, `DRISHTI_SECURE_COOKIE`, `DRISHTI_OIDC_*`.
 
 ### 6.2 Admin → Configuration: the configuration editor
@@ -3277,7 +3211,7 @@ secret), `token expired` (clock skew), `malformed token`, `unsupported token alg
 **Step 4. Can the console reach the server?** `curl -s -w ' %{http_code}\n' http://localhost:17480/readyz` calls the server as sign-in does:
 `{"status":"UP","server":"reachable"} 200`, or `503` with a `detail` (a refused connection, a timeout, or `bad token signature`: step 3). From the
 console's host `curl -s http://localhost:18480/actuator/health/readiness` should say `{"status":"UP"}`; otherwise the server is down or the console points
-elsewhere (`DRISHTI_BACKEND_URL`).
+elsewhere (`DRISHTI_SERVER`).
 
 **Step 5. Single sign-on.** The console's `DRISHTI_OIDC_ENABLED`, `_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URI` and the server's
 `drishti.security.oidc.*` (same issuer and client id) must agree, and the provider must accept the redirect URI (`<console URL>/auth/oidc/callback`).
@@ -3327,7 +3261,7 @@ Both programs log to standard output (`docker compose -f deploy/docker/compose.y
 | `class file version 69.0 … only recognizes class file versions up to 65` in tests on Java 21 | class files in `target/` built for Java 25 by an older checkout | `./mvnw clean` (or **Build → Rebuild Project**) once |
 | `Unrecognized VM option 'UseCompactObjectHeaders'` | that flag is Java 25's | remove it on Java 21 |
 | `lake demo`: `No module named 'deltalake'` (or `yaml`) | this Python lacks the libraries | `python tools/drishti.py setup` with it (the libraries from the offline wheel pack, [2.3](#23-the-consoles-python)) |
-| `Web server failed to start. Port 18480 was already in use.` | another server runs (`ss -ltnp \| grep 18480`) | stop it, or `DRISHTI_PORT=18481` and the console with `DRISHTI_BACKEND_URL=http://127.0.0.1:18481` (and `lake demo --server http://localhost:18481`); the console's own `[Errno 98] address already in use`: `DRISHTI_CONSOLE_PORT=17481`. The QA profile's port is 18580 |
+| `Web server failed to start. Port 18480 was already in use.` | another server runs (`ss -ltnp \| grep 18480`) | stop it, or `DRISHTI_PORT=18481` and the console with `DRISHTI_SERVER=http://127.0.0.1:18481` (and `lake demo --server http://localhost:18481`); the console's own `[Errno 98] address already in use`: `DRISHTI_CONSOLE_PORT=17481`. The QA profile's port is 18580 |
 | `pack '…' not found at …/pack.yaml` at start | a typo in `DRISHTI_PACKS`, or its module is off or not in the modules folder | use the pack names exactly; check `DRISHTI_MODULES_HOME` (the `resolved paths:` block) and the module's switch. Other loader messages: `declares pack 'x', expected 'y'` (the folder and `pack:` differ), `packs require each other in a cycle`, `… is defined by both pack 'a' and pack 'b'` |
 | A pack you expected is missing | `DRISHTI_PACKS` lists others, or it is a retired example `DRISHTI_PACKS_EXTRA_DIRS` does not name | restart with the list you want, or **Load** in Admin → Packs |
 | An old version runs | `target/` holds several jars and `*-exec.jar` runs the oldest | name the jar exactly, or build with `clean`; `/api/v1/about` shows the `version` |
@@ -3374,7 +3308,7 @@ so most problems clear once the cause is fixed.
 
 | You see | Cause | Fix |
 |---|---|---|
-| Pages say `DRS-5003 backend unreachable`, with a bar *Server not reachable, retrying…* | the console cannot reach the server (not started, restarting) | nothing: the page reloads when it is back. Otherwise start the server, or correct `DRISHTI_BACKEND_URL` (`curl -s http://localhost:18480/actuator/health`; Admin → Health, `GET /healthz/backend`) |
+| Pages say `DRS-5003 backend unreachable`, with a bar *Server not reachable, retrying…* | the console cannot reach the server (not started, restarting) | nothing: the page reloads when it is back. Otherwise start the server, or correct `DRISHTI_SERVER` (`curl -s http://localhost:18480/actuator/health`; Admin → Health, `GET /healthz/backend`) |
 | `/readyz` answers 503 `{"status":"DOWN","server":"unreachable","detail":"…"}` while `/healthz` is UP | the console runs but cannot reach the server; the `detail` says why (refused, timeout, bad token) | start the server, point the console at it, same `DRISHTI_TOKEN_SECRET`; it becomes ready by itself. Probes: liveness `/healthz`, readiness `/readyz` |
 | The server's readiness is `DOWN` or `OUT_OF_SERVICE` while liveness is UP | joining a cluster, opening the VaR or exposure engine's newest date (minutes on a large lake), building a VaR shard; or drained | usually wait; Admin → Cluster shows what it waits for (`GET /api/v1/admin/node`: `readiness.waitingFor`, `drained`); **Undrain** or restart; a gate you do not want: `drishti.node.readiness.engines: false` (or `.joining`, `.shards`). Never point a restart check at readiness |
 | Pages are empty and the console's log says `DRS-5010 missing bearer token` | the server has sign-in on and the console not | start the console with the variables of [2.6](#26-start-the-console) |
@@ -4158,7 +4092,7 @@ WantedBy=multi-user.target
 ```
 
 The unit names the Python setup wrote as `drishti.python` (another, such as a virtual environment of your own, in its place). The console reads
-`console.backend.url` from `prod.ini` (or `DRISHTI_BACKEND_URL`; `DRISHTI_BACKEND_URLS` for a cluster's entry nodes), listens on
+`console.backend.url` from `prod.ini` (or `DRISHTI_SERVER`; `DRISHTI_SERVERS` for a cluster's entry nodes), listens on
 `DRISHTI_CONSOLE_HOST`:`DRISHTI_CONSOLE_PORT`, and runs `DRISHTI_CONSOLE_WORKERS` (4) processes. Its temporary folder is `<data>/tmp/console`,
 its state `<data>/console`, its log standard output (the journal).
 
@@ -4197,7 +4131,7 @@ machine; what differs is below.
 | `SERVER_ADDRESS` | **not set** (remove it from `drishti.env`) | |
 
 Add the node's folder to `/etc/drishti/drishti.env` on each machine: `DRISHTI_NET_DIR=/srv/drishti/data/nodes/<node>/net`. On the console
-machines also `DRISHTI_BACKEND_URLS=http://<host-a>:18480` (one entry node is enough: the console learns the others and fails over) and,
+machines also `DRISHTI_SERVERS=http://<host-a>:18480` (one entry node is enough: the console learns the others and fails over) and,
 for consoles behind one load balancer, `DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true` with **one** `DRISHTI_CONSOLE_RELAY_KEY` in `secrets.env` on
 all of them; open `17490-17493` between the consoles.
 
@@ -4675,7 +4609,7 @@ images, a terminal's Ctrl+C: `drishti.node.drain.on-stop`); `drishti.py node dra
 | `start server\|console\|all\|cluster` | Java 21+, the one server jar in `<DRISHTI_HOME>/lib` (more than one is refused), temp folder, memory settings and logs under the data folder; waits for health; prints the LAN address. `--node` starts a cluster node; `all` is one server and one console on this machine; `cluster --cluster FILE` starts a cluster from a file (default `deploy/stack/stack.yaml`) |
 | `stop server\|console\|all\|cluster` | stops by the pid file only (never by name): graceful first, forced after `--timeout`; `--node`, `--all-nodes` |
 | `status` | pid, state, port, health answer, distribution and LAN address of every process started from here, and of every server or console of this install started elsewhere (an IDE); with `--cluster FILE` also the members each node sees and the console's servers |
-| `node drain\|undrain\|status\|wait-ready` | one server's drain before a stop and its readiness (`--server`, `DRISHTI_NODE_URL`; the token `DRISHTI_DRAIN_TOKEN`) |
+| `node drain\|undrain\|status\|wait-ready` | one server's drain before a stop and its readiness (`--server`, `DRISHTI_SERVER`; the token `DRISHTI_DRAIN_TOKEN`) |
 | `launchers [--check\|--machine]` | the IDE launchers from `tools/launch/launchers.yaml`; this machine's JVM options files for them |
 
 Run them from the Drishti folder (the repository root, or the install folder of a release). Every command takes `--help`.

@@ -158,9 +158,25 @@ def home_value(value: str, home) -> str:
     return str(value).replace(HOME_PLACEHOLDER, Path(home).resolve().as_posix()) if home and HOME_PLACEHOLDER in str(value) else str(value)
 
 
-#: the one settings key of the server's address (F13): the console's server and every tool's --server default. Its aliases: the
-#: environment's DRISHTI_BACKEND_URL (the console), DRISHTI_SERVER_URL (drishti.py start console), DRISHTI_SERVER (the tools).
+#: the one settings key of the server's address (F13): the console's server and every tool's --server default. The one environment
+#: variable of it is DRISHTI_SERVER (a cluster's entry nodes: DRISHTI_SERVERS).
 SERVER_KEY = "console.backend.url"
+
+#: the retired environment names of the server's address (R2, docs/admin/PRODUCTION_STANDARD.md rule R2), each with its one replacement:
+#: no alias is read; a process that finds one set refuses to start (the console, ``drishti.py``) and names the replacement.
+RETIRED_ENV = {"DRISHTI_BACKEND_URL": "DRISHTI_SERVER", "DRISHTI_BACKEND_URLS": "DRISHTI_SERVERS", "DRISHTI_SERVER_URL": "DRISHTI_SERVER",
+               "DRISHTI_NODE_URL": "DRISHTI_SERVER", "DRISHTI_SIGNAL_URL": "DRISHTI_SERVER"}
+
+
+def retired_env(environ) -> list[str]:
+    """One line for each retired name set (non-blank) in ``environ``, naming its replacement; empty when none is."""
+    return [f"{old} is a retired name and is not read. Fix: rename it to {new} (docs/admin/PRODUCTION_STANDARD.md, rule R2)"
+            for old, new in RETIRED_ENV.items() if str(environ.get(old) or "").strip()]
+
+
+#: what a command or the console says under the production profile when nothing names the server it would talk to (R1)
+NO_DEFAULT_TARGET = ("no server is named under the production profile: {who} has no default server. Fix: give --server, set DRISHTI_SERVER, "
+                     "or name it in the settings file (console.backend.url); docs/admin/PRODUCTION_STANDARD.md, rule R1")
 
 
 def server_url(entries: dict, host: str = "127.0.0.1") -> str | None:

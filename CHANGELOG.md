@@ -17,6 +17,8 @@
 
 ## 2.9.11.i9e (unreleased)
 
+
+- Production standard, lane P1 (R1, R2, R4, R14, R15): under the production profile no command and no console has a default server (`node`, `start console`, `doctor --acceptance`, the console's `backend.url`); the server's address has one environment name, `DRISHTI_SERVER` (`DRISHTI_SERVERS` for a cluster), and `DRISHTI_BACKEND_URL(S)`, `DRISHTI_SERVER_URL`, `DRISHTI_NODE_URL`, `DRISHTI_SIGNAL_URL` refuse the start and name the replacement; the older systemd unit is deleted (one layout, `deploy/systemd/prod/`); `[pack.<pack>] lake=` and `lake entries --write` are refused under production; the official results' roots (`lake.var.official.root`, `lake.ccr.official.root`) are required under production and read by the engine files too. Rules R1, R2, R4, R14, R15 in `docs/admin/PRODUCTION_STANDARD.md` section 7.
 - CLI commands (`sutra`, `module`, `resolve`, `tables`) remove their own `drishti-<pid>` temp folder when they end, returning or throwing (`DrishtiApplication.runCommand`); test `CommandTempFolderTest`.
 - Home facts run at the same time (one virtual thread each: a day takes as long as the slowest fact, not the sum; cold first ask 3.3 s to 2.4 s, a new date 2.5-3.6 s to 1.6-1.9 s on the shared demo lake, same 7 facts) and an ask waits 8 s for them, not 90 (the rows come with the next ask); test `FactServiceParallelTest`.
 - Delta plugin: a cache purge ends the start's background warm-up first (a warm-up reading during a purge put the old files' data back: `DeltaUnreadableTest#aFailedReindexKeeps...` flake).

@@ -211,7 +211,7 @@ def readme_text(v: dict) -> str:
         w(f"       The layout under it is explained in step 5. If the lake already holds other packs' data, copy only data/{sub}/{n}/.")
     w("    c. Switch the pack on. A server that watches its packs folder (drishti.packs.watch, on by default) checks the copied pack and loads it")
     w("       by itself within seconds, with no restart; a pack that does not check out is not loaded and Admin -> Packs says why. To do it at once, or to keep it for every start:")
-    w(f"           Admin -> Packs -> Load '{n}' (or: python3 tools/drishti.py server packs load {n} --server http://HOST:18480 --token ...);")
+    w(f"           Admin -> Packs -> Load '{n}' (or: python3 tools/drishti.py server packs load {n} --server $DRISHTI_SERVER --token ...);")
     w(f"           DRISHTI_PACKS={n}[,other packs]  for every start (a restart applies it);")
     w("           or copy the lines of config/drishti-site.yaml into the server's application.local.yaml.\n")
     w("4. VERIFY")
@@ -222,11 +222,11 @@ def readme_text(v: dict) -> str:
     w(f"      sha256sum -c bundle/{n}-{v['version']}.tar.gz.sha256                   (checks the archive alone)")
     w("  Against the running server:")
     if dated:
-        w(f"      curl -s 'http://localhost:18480/api/v1/views/{kind}/{ids[0]}?asOf={d1}' | head -c 200")
+        w(f"      curl -s \"$DRISHTI_SERVER/api/v1/views/{kind}/{ids[0]}?asOf={d1}\" | head -c 200")
         w(f"      expect JSON starting {{\"ref\":{{\"kind\":\"{kind}\",\"id\":\"{ids[0]}\"}}... ; repeat with asOf={d2} for another date.")
         w(f"      Console: type  {v['mnemonic']} {ids[0]}  and press Enter; pick the business date in the top bar.\n")
     else:
-        w(f"      curl -s http://localhost:18480/api/v1/views/{kind}/{ids[0]} | head -c 200     (served from the pack's samples)\n")
+        w(f"      curl -s $DRISHTI_SERVER/api/v1/views/{kind}/{ids[0]} | head -c 200     (served from the pack's samples)\n")
     if dated:
         w("5. LIFT THE DATA FROM DELTA" if store == "delta" else "5. THE DATA (FILES STORE)")
         w("-" * 72)
@@ -250,9 +250,9 @@ def readme_text(v: dict) -> str:
             w(f"  the server (for S3 also AWS_REGION and credentials). The tables must be at <root>/{n}/{kind}/ with the business_date partition;")
             w("  the surest way to get that layout is to ingest with the command above.")
             w("  Check it is served.  With the server running on this lake:")
-            w(f"      curl -s 'http://localhost:18480/api/v1/views/{kind}/{ids[0]}?asOf={d1}' | head -c 200")
-            w(f"      curl -s 'http://localhost:18480/api/v1/views/{kind}/{ids[0]}?asOf={d2}' | head -c 200")
-            w(f"  and the connector itself: python3 tools/drishti.py server health --server http://localhost:18480   ('{n}-store' should be UP).\n")
+            w(f"      curl -s \"$DRISHTI_SERVER/api/v1/views/{kind}/{ids[0]}?asOf={d1}\" | head -c 200")
+            w(f"      curl -s \"$DRISHTI_SERVER/api/v1/views/{kind}/{ids[0]}?asOf={d2}\" | head -c 200")
+            w(f"  and the connector itself: python3 tools/drishti.py server health --server $DRISHTI_SERVER   ('{n}-store' should be UP).\n")
         else:
             w(f"  The documents are JSON Lines under data/files/{n}/<date>/{kind}.jsonl (one folder per business date), read by the 'file' connector")
             w(f"  with root ${{DRISHTI_FILES_ROOT:${{drishti.data.dir}}/files}} (the pack's suggestion for the connector '{n}-store', read in memory; your own config/connectors/{n}-store.yaml or an Admin edit overrides it). New days: python3 tools/drishti.py data ingest --from NEW --pack pack/{n} --store files --root /path/to/files")

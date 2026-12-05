@@ -78,7 +78,7 @@ def add_options(p: argparse.ArgumentParser, verb: str, what: str) -> None:
         g.add_argument("--seed", action="append", metavar="HOST:PORT", help="a member to join through (repeatable, or comma-separated)")
         g.add_argument("--advertise", metavar="IP", help="the address the node advertises (default this machine's real LAN address; never a loopback one)")
     elif what == "console":
-        p.add_argument("--server", action="append", metavar="URLS", help="the server, or a cluster's entry nodes, comma-separated (default DRISHTI_SERVER_URL, else this machine's LAN address :18480)")
+        p.add_argument("--server", action="append", metavar="URLS", help="the server, or a cluster's entry nodes, comma-separated (default DRISHTI_SERVER, else this machine's LAN address :18480; none under the production profile)")
         p.add_argument("--port", type=int, help="the console's port (default DRISHTI_CONSOLE_PORT, else 17480)")
         # moved to setup (start never makes a Python environment): kept only to say so
         p.add_argument("--python", metavar="FILE", help=argparse.SUPPRESS)

@@ -104,12 +104,14 @@ def start(a, env: dict | None = None) -> int:
         dev = serverstart.dev_secrets(env, ["DRISHTI_TOKEN_SECRET", "DRISHTI_SESSION_SECRET"])
 
     host = procs.lan_ip() or "localhost"
-    # the server: --server, else DRISHTI_SERVER_URL (or DRISHTI_SERVER), else the settings files' (console.backend.url, a profile's server.port)
-    servers = (",".join(a.server or []) or env.get("DRISHTI_SERVER_URL") or env.get("DRISHTI_SERVER")
+    # the server: --server, else DRISHTI_SERVER, else the settings files' (console.backend.url, a profile's server.port)
+    servers = (",".join(a.server or []) or env.get("DRISHTI_SERVER")
                or settingsfile.server_url(keys, host) or "")
     if not servers:
+        if settingsfile.profile_of(keys) == "production":      # R1: under production there is no default server
+            raise LaunchError(settingsfile.NO_DEFAULT_TARGET.format(who="drishti.py start console"), 2)
         servers = f"http://{host}:{procs.DEFAULT_SERVER_PORT}"
-        warn(f"no --server (or DRISHTI_SERVER_URL): using this machine's {servers}")
+        warn(f"no --server (or DRISHTI_SERVER): using this machine's {servers}")
     listed, first = [], ""
     for s in [x.strip() for x in servers.split(",") if x.strip()]:
         s = (s if s.startswith(("http://", "https://")) else "http://" + s).rstrip("/")
@@ -122,7 +124,7 @@ def start(a, env: dict | None = None) -> int:
     if not first:
         first = listed[0]
         warn(f"no server answers yet at {','.join(listed)}: the console starts and keeps trying")
-    env.update(DRISHTI_BACKEND_URLS=",".join(listed), DRISHTI_BACKEND_URL=first, DRISHTI_CONSOLE_PORT=str(port))
+    env.update(DRISHTI_SERVERS=",".join(listed), DRISHTI_SERVER=first, DRISHTI_CONSOLE_PORT=str(port))
 
     url, health = f"http://{host}:{port}", f"http://127.0.0.1:{port}/healthz"
     say(f"Drishti console on port {port}, given {','.join(listed)} (using {first} first), data {data}")

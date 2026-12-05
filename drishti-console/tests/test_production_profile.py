@@ -22,7 +22,7 @@ from pathlib import Path
 
 SAFE = {"profile": "production",
         "auth": {"enabled": True, "session_secret": "s" * 40, "token_secret": "t" * 40, "secure_cookie": True},
-        "server": {"host": "127.0.0.1"}}
+        "server": {"host": "127.0.0.1"}, "backend": {"url": "https://drishti.bank.internal:8480"}}
 
 
 @pytest.fixture(autouse=True)
@@ -131,3 +131,34 @@ def test_the_profile_comes_from_the_shared_settings_file(tmp_path):
     s = load_settings(Path(__file__).resolve().parents[1] / "config", ["--settings", str(ini)])
     assert production.is_production(s)
     assert len(production.refusals(s)) >= 3          # sign-in off, no secrets, the shipped host 0.0.0.0
+
+
+# ---- R1: no default server under production; R2: one name for the server's address -------------------------------------------------
+
+def test_r1_production_names_the_server_or_refuses():
+    one(safe(backend__url=""), "no server is named under the production profile")
+    assert "DRISHTI_SERVER" in production.refusals(safe(backend__url=""))[0]
+    assert production.refusals(safe(backend__url="", backend__urls="https://a:8480,https://b:8480")) == []
+
+
+def test_r1_development_keeps_its_default(tmp_path, monkeypatch):
+    monkeypatch.delenv("DRISHTI_SERVER", raising=False)
+    s = load_settings(Path(__file__).resolve().parents[1] / "config", [])
+    assert s.get("backend.url") == "http://127.0.0.1:" + str(18480)          # the dev and demo default (core.config.DEV_BACKEND_URL)
+    ini = tmp_path / "prod.ini"
+    ini.write_text("[roots]\ndrishti.profile=production\n", encoding="utf-8")
+    p = load_settings(Path(__file__).resolve().parents[1] / "config", ["--settings", str(ini)])
+    assert not str(p.get("backend.url") or "").strip()                # never filled in under production
+    assert any("no server is named" in line for line in production.refusals(p))
+
+
+@pytest.mark.parametrize("old,new", [("DRISHTI_BACKEND_URL", "DRISHTI_SERVER"), ("DRISHTI_BACKEND_URLS", "DRISHTI_SERVERS"),
+                                     ("DRISHTI_SERVER_URL", "DRISHTI_SERVER"), ("DRISHTI_NODE_URL", "DRISHTI_SERVER"),
+                                     ("DRISHTI_SIGNAL_URL", "DRISHTI_SERVER")])
+@pytest.mark.parametrize("profile", ["production", "demo", ""])
+def test_r2_a_retired_name_refuses_the_start_and_names_its_replacement(monkeypatch, old, new, profile):
+    monkeypatch.setenv(old, "http://h:1")
+    lines = production.refusals(safe(profile=profile))
+    assert len(lines) == 1 and old in lines[0] and f"rename it to {new}" in lines[0]
+    with pytest.raises(SystemExit):
+        production.enforce(safe(profile=profile))

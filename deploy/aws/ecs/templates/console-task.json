@@ -26,7 +26,7 @@
         { "sourceVolume": "config", "containerPath": "/opt/drishti/config" },
         { "sourceVolume": "sutras", "containerPath": "/opt/drishti/sutras" } ],
       "environment": [
-        { "name": "DRISHTI_BACKEND_URL", "value": "${CONSOLE_BACKENDS}" },
+        { "name": "DRISHTI_SERVER", "value": "${CONSOLE_BACKENDS}" },
         { "name": "DRISHTI_CONSOLE_WORKERS", "value": "4" },
         { "name": "DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS", "value": "true" },
         { "name": "DRISHTI_AUTH_ENABLED", "value": "true" } ],

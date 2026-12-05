@@ -343,7 +343,7 @@ With the cluster on, give the console several servers instead of one ([CONFIGURA
 ```yaml
 # drishti-console/config/application.yaml
 backend:
-  urls: ${DRISHTI_BACKEND_URLS:}       # http://192.168.1.20:18783 (one is enough; empty: backend.url)
+  urls: ${DRISHTI_SERVERS:}       # http://192.168.1.20:18783 (one is enough; empty: backend.url)
   discover: true
   discover_every: 60s
   check_every: 5s
@@ -540,7 +540,7 @@ INFO  net: member n-3d5a69faa3 joined
 (an administrator's token in `DRISHTI_TOKEN`): `drishti.py net members --server http://192.168.1.20:18784` prints one line per member (node
 id, this node marked, state, address, version, tags, latency, incarnation; `--json` for all of it).
 
-**Step 5 · the console.** Give it `DRISHTI_BACKEND_URLS=http://192.168.1.20:18783` (section 1.8); it learns `b` and `c` within a minute.
+**Step 5 · the console.** Give it `DRISHTI_SERVERS=http://192.168.1.20:18783` (section 1.8); it learns `b` and `c` within a minute.
 Stop `a`: the console moves to another server and the open page carries on without a new sign-in.
 
 ### 2.3 Three machines in production
@@ -725,7 +725,7 @@ set both). The free-space guard and every cap: section 15.8.
 | Node | Count | vCPU / RAM / disk | Key settings |
 |---|---|---|---|
 | `lb-1`, `lb-2` | 2 | 4 / 8 GB | HAProxy + keepalived VIP, TLS, health `GET /readyz` on 17480, no stickiness |
-| `con-1..3` | 3 | 4 / 8 GB / 20 GB | `DRISHTI_CONSOLE_WORKERS=4`, `DRISHTI_BACKEND_URLS=https://coord-1:18480,https://coord-2:18480`, `DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true`, one `DRISHTI_CONSOLE_RELAY_KEY`, ports 17490–17493 open between the consoles |
+| `con-1..3` | 3 | 4 / 8 GB / 20 GB | `DRISHTI_CONSOLE_WORKERS=4`, `DRISHTI_SERVERS=https://coord-1:18480,https://coord-2:18480`, `DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true`, one `DRISHTI_CONSOLE_RELAY_KEY`, ports 17490–17493 open between the consoles |
 | `coord-1..2` | 2 | 16 / 64 GB / 100 GB | `-Xmx36g`, `drishti.var.sharding.coordinator-only=true`, tags `az:dc1-a` / `az:dc1-b` |
 | `var-1..6` | 6 | 16 / 128 GB / 800 GB NVMe | `-Xmx36g`, `drishti.module.banking.var.threads=0`, tags split over two racks or halls |
 | `exp-1` | 1 | 16 / 128 GB / 2 TB NVMe | counterparty-risk |
@@ -1029,7 +1029,7 @@ the drain:**
 
 | Where | The drain before a stop | How long it may wait |
 |---|---|---|
-| systemd (`deploy/systemd/drishti-server.service`) | the server's own drain on SIGTERM (`drishti.node.drain.on-stop`) | `DRISHTI_DRAIN_WAIT` (240 s), within `TimeoutStopSec` (300 s) |
+| systemd (`deploy/systemd/prod/drishti-server.service`) | the server's own drain on SIGTERM (`drishti.node.drain.on-stop`) | `DRISHTI_DRAIN_WAIT` (240 s), within `TimeoutStopSec` (300 s) |
 | Docker (`deploy/docker/server.Dockerfile`) | the server's own drain on `docker stop` | 90 s; `stop_grace_period: 120s` in `compose.yaml` (or `docker stop -t 120`) |
 | ECS (`deploy/docker/ecs/`) | the same entry point, on the task's SIGTERM | 90 s within `stopTimeout` of **120 s, Fargate's most**: a shard rebuild can take longer, so drain before the stop (the rolling runner does) |
 | Windows | the server's own drain on a stop, or `py -3.13 tools\drishti.py node drain` first (the same REST call: `POST /api/v1/admin/node/drain` with `{"on":true}` (an administrator's token with the `node:drain` scope, as `Authorization: Bearer`), then `GET /api/v1/admin/node` until it says `safeToStop` | your own wait |
@@ -1300,7 +1300,7 @@ in flight (`stopTimeout: 120`). Health check: **liveness** on the task's own add
 standard output to CloudWatch Logs (`/drishti/<env>`, stream prefix the node id).
 
 **The console's entry point** checks the same mounts, finds the task's address and reaches its own task's server at `http://<task
-IP>:18480` unless `DRISHTI_BACKEND_URL` is set. Pyodide and DuckDB-Wasm are fetched at build time (pinned, SHA-256 checked) so a running
+IP>:18480` unless `DRISHTI_SERVER` is set. Pyodide and DuckDB-Wasm are fetched at build time (pinned, SHA-256 checked) so a running
 console needs no internet; the Python is compiled at build time for the read-only root. The console listens on every interface of its task
 (so the balancer reaches it) and never advertises an address. 2 vCPU, 4 GB, `DRISHTI_CONSOLE_WORKERS=4`; it starts once its server is healthy
 (`dependsOn … HEALTHY`); health `/healthz`.
@@ -1402,10 +1402,10 @@ folders), wait for readiness. `python tools/drishti.py cluster roll --inventory 
 python tools/drishti.py cluster roll --inventory prod-ecs.yaml --version <version> --dry-run
 python tools/drishti.py cluster roll --inventory prod-ecs.yaml --version <version>
 # one owner by hand, the same steps
-DRISHTI_NODE_URL=http://var-3.drishti.local:18480 DRISHTI_DRAIN_WAIT=1800 python tools/drishti.py node drain
+DRISHTI_SERVER=http://var-3.drishti.local:18480 DRISHTI_DRAIN_WAIT=1800 python tools/drishti.py node drain
 aws ecs update-service --cluster "$ECS_CLUSTER" --service var-3 --task-definition "drishti-$ENV-var-3:$REV" --force-new-deployment
 aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services var-3
-DRISHTI_NODE_URL=http://var-3.drishti.local:18480 python tools/drishti.py node wait-ready --wait 1800
+DRISHTI_SERVER=http://var-3.drishti.local:18480 python tools/drishti.py node wait-ready --wait 1800
 ```
 
 | Event | What happens, what to do |
@@ -1708,7 +1708,7 @@ mixture.
 
 The date defaults to today in `LOAD_SCHEDULE_ZONE` (an evening load in New York is already tomorrow in UTC). Exit codes: 0 every table
 published, 2 published with rejected documents (the summary says which), 1 a table failed (its S3 table unchanged), 3 a table was locked.
-**The data-load signal:** with `DRISHTI_SIGNAL_URL` (a node's Cloud Map name) and `DRISHTI_TOKEN_SECRET_ID` (an API token with `loads:write`
+**The data-load signal:** with `DRISHTI_SERVER` (a node's Cloud Map name) and `DRISHTI_TOKEN_SECRET_ID` (an API token with `loads:write`
 in Secrets Manager), `lake publish` announces each date ([DATA_GUIDE.md](DATA_GUIDE.md#1-telling-drishti-new-data-has-landed)); without it,
 servers see the new version at their next refresh (`refresh-seconds`, 10).
 

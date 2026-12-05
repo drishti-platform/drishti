@@ -94,7 +94,7 @@ def start_servers(work: Path) -> list:
     py = Path(os.environ.get("DRISHTI_PYTHON") or sys.executable)
     py = py if py.exists() else Path(sys.executable)
     py = py if py.exists() else Path(sys.executable)
-    cenv = dict(os.environ, DRISHTI_BACKEND_URL=f"http://127.0.0.1:{SERVER_PORT}", DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_PACKS_DIR=str(packs))
+    cenv = dict(os.environ, DRISHTI_SERVER=f"http://127.0.0.1:{SERVER_PORT}", DRISHTI_CONSOLE_PORT=str(CONSOLE_PORT), DRISHTI_PACKS_DIR=str(packs))
     console = subprocess.Popen([str(py), str(ROOT / "drishti-console" / "run_drishti_web.py")], cwd=ROOT / "drishti-console", env=cenv,
                                stdout=(work / "console.log").open("w"), stderr=subprocess.STDOUT)
     for _ in range(240):

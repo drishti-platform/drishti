@@ -334,7 +334,12 @@ def acceptance(console: str, password: str | None = None, expect_var: int = ACCE
     cmd = lambda *a: procs.command(*a, settings=mine)            # noqa: E731 - every fix line pasteable as printed
     start_line = cmd("start", "all", "--demo")
     base = console.rstrip("/")
-    srv = (server or f"http://127.0.0.1:{(keys.get('server.port') or '').strip() or env.get('DRISHTI_PORT') or 18480}").rstrip("/")
+    port = (keys.get('server.port') or '').strip() or env.get('DRISHTI_PORT')
+    profile = str(keys.get("drishti.profile") or env.get("DRISHTI_PROFILE") or "").strip().lower()
+    if not server and not port and profile in ("production", "prod"):      # R1: under production the acceptance run has no default server
+        return [_a("fail", "server", "no server is named under the production profile: the acceptance run has no default server (docs/admin/PRODUCTION_STANDARD.md, rule R1)",
+                   "give --server or set DRISHTI_SERVER")]
+    srv = (server or f"http://127.0.0.1:{port or 18480}").rstrip("/")
     explicit = (env.get("DRISHTI_SEED_PASSWORD") or "").strip()
     op = opener or _opener()
     if not demo_profile(settings) and not explicit and not server_says_demo(op, srv):

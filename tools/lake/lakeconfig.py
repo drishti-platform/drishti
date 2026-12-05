@@ -327,7 +327,22 @@ def register(sub, add) -> None:
     e.add_argument("--write", action="store_true")
 
 
+def lake_files_read_only() -> str | None:
+    """R14: under the production profile the lake files are read only (a bank's tables are bound by their uri in files the site installs, and a
+    command never rewrites them); the refusal's line, or None outside production."""
+    import javacmd
+    import settingsfile
+    if settingsfile.profile_of(javacmd.settings()[1]) != "production":
+        return None
+    return ("the lake files are read only under the production profile: `lake entries --write` would rewrite them. Fix: run it on a development "
+            "machine and install the files, or write the uri: of each table by hand (docs/admin/PRODUCTION_STANDARD.md, rule R14)")
+
+
 def _entries(a) -> int:
     import catalogue_entries
+    refused = lake_files_read_only() if a.write else None
+    if refused:
+        print("[FAIL] " + refused, file=sys.stderr)
+        return 2
     argv = ["--lakes-dir", str(a.dir or lakes_dir())] + (["--write"] if a.write else [])
     return catalogue_entries.main(argv)

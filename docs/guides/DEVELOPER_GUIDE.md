@@ -641,7 +641,7 @@ python3 drishti-console/run_drishti_web.py --server.port=17481
 ```
 
 `DRISHTI_CONSOLE__A__B` sets any key `a.b` (the prefix is `DRISHTI_CONSOLE__`, double underscores separate the levels). Named
-variables such as `DRISHTI_CONSOLE_PORT` and `DRISHTI_BACKEND_URL` exist only where the YAML says `${NAME:default}`. Against a server
+variables such as `DRISHTI_CONSOLE_PORT` and `DRISHTI_SERVER` exist only where the YAML says `${NAME:default}`. Against a server
 with sign-in on, the console needs the same `DRISHTI_TOKEN_SECRET` and `DRISHTI_AUTH_ENABLED=true` (the run configuration **Drishti
 console** sets them); without them every call answers `401 DRS-5010` and the console's log says `business date unavailable: DRS-5010
 missing bearer token`.

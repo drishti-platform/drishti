@@ -1,4 +1,4 @@
-# The JVM options of the systemd unit (deploy/systemd/drishti-server.service): /opt/drishti/lib/server.args
+# The JVM options of the systemd unit (deploy/systemd/prod/drishti-server.service): /opt/drishti/lib/server.args
 # Written by python tools/drishti.py launchers; generated from serverstart.jvm_flags and committed: never edit it.
 "-Djava.io.tmpdir=/opt/drishti/data/tmp/server"
 "-Xmx4g"

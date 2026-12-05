@@ -180,8 +180,8 @@ class VarRegulatoryApiTest {
         }
         VarLakeFixture.table(lake, work, "desk-pnl", "DESK_PNL_ID", pnl, List.of("DESK_ID", "LEGAL_ENTITY", "ACTUAL_PNL", "HYPOTHETICAL_PNL"), null);
         Path reports = Files.createDirectories(lake.resolve("reports"));
-        Files.writeString(reports.resolve("annual-report-var.yaml"), """
-                report: annual-report-var
+        Files.writeString(reports.resolve("fixture-annual-report.yaml"), """
+                report: fixture-annual-report
                 title: Trading VaR by desk
                 type: var-table
                 units: thousands
@@ -194,13 +194,13 @@ class VarRegulatoryApiTest {
                   - total-equals-official
                   - rows-sum-to-total
                   - no-missing-records
-                  - { check: same-total-as, report: var-backtesting-chart }
+                  - { check: same-total-as, report: fixture-backtesting-chart }
                   - { check: movement-needs-note, threshold: 0.10 }
                 sign-off: [maker, checker, approver]
                 step-titles: { approver: CRO }
                 """);
-        Files.writeString(reports.resolve("var-backtesting-chart.yaml"), """
-                report: var-backtesting-chart
+        Files.writeString(reports.resolve("fixture-backtesting-chart.yaml"), """
+                report: fixture-backtesting-chart
                 title: Backtesting chart
                 type: backtesting-chart
                 node: MGMT~BANK
@@ -233,7 +233,7 @@ class VarRegulatoryApiTest {
     /** The maker's narrative on the report's own endpoint; a sign-off step (approve, or return: reject) in the one Approvals queue. */
     private ResultActions sign(String user, String period, Map<String, Object> body) throws Exception {
         if ("narrative".equals(body.get("action"))) {
-            return mvc.perform(post("/api/v1/risk/var/reports/annual-report-var/runs/" + period + "/narrative").header("Authorization", auth(user, "risk"))
+            return mvc.perform(post("/api/v1/risk/var/reports/fixture-annual-report/runs/" + period + "/narrative").header("Authorization", auth(user, "risk"))
                     .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("narrative", body.get("narrative")))));
         }
         Map<String, Object> decision = new java.util.LinkedHashMap<>();
@@ -242,7 +242,7 @@ class VarRegulatoryApiTest {
             decision.put("params", Map.of("step", body.get("step")));
         }
         String action = "return".equals(body.get("action")) ? "reject" : "approve";
-        return mvc.perform(post("/api/v1/approvals/var-report/annual-report-var:" + period + ":v" + body.getOrDefault("version", 1) + "/" + action)
+        return mvc.perform(post("/api/v1/approvals/var-report/fixture-annual-report:" + period + ":v" + body.getOrDefault("version", 1) + "/" + action)
                 .header("Authorization", auth(user, "risk")).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(decision)));
     }
 
@@ -326,7 +326,7 @@ class VarRegulatoryApiTest {
         refused(mvc.perform(get("/api/v1/risk/var/statistics").param("scope", "BANK").param("period", "last year").header("Authorization", rita)), 400);
 
         // a report run: generated, frozen with its checks and lineage
-        JsonNode run = ok(mvc.perform(post("/api/v1/risk/var/reports/annual-report-var/runs").param("period", range).header("Authorization", auth("rao", "risk"))));
+        JsonNode run = ok(mvc.perform(post("/api/v1/risk/var/reports/fixture-annual-report/runs").param("period", range).header("Authorization", auth("rao", "risk"))));
         assertThat(run.get("version").asInt()).isEqualTo(1);
         for (JsonNode c : run.get("checks")) {
             assertThat(c.get("status").asText()).as(c.toString()).isIn("pass", "note");
@@ -337,9 +337,9 @@ class VarRegulatoryApiTest {
         assertThat(run.get("rows").get(2).at("/cells/high/text").asText()).isEqualTo("n/m");
         assertThat(run.at("/signoff/state").asText()).isEqualTo("with maker");
         // files before the last approval: a draft only
-        refused(mvc.perform(get("/api/v1/risk/var/reports/annual-report-var/runs/" + range + "/file").param("format", "xlsx")
+        refused(mvc.perform(get("/api/v1/risk/var/reports/fixture-annual-report/runs/" + range + "/file").param("format", "xlsx")
                 .header("Authorization", rita)), 409);
-        mvc.perform(get("/api/v1/risk/var/reports/annual-report-var/runs/" + range + "/file").param("format", "pdf").param("draft", "true")
+        mvc.perform(get("/api/v1/risk/var/reports/fixture-annual-report/runs/" + range + "/file").param("format", "pdf").param("draft", "true")
                 .header("Authorization", rita)).andExpect(status().isOk());
         // maker, then the same person as checker is refused (four eyes), another checker, then the approver
         ok(sign("rao", range, Map.of("action", "narrative", "narrative", "The year in one line.")));
@@ -347,13 +347,13 @@ class VarRegulatoryApiTest {
         assertThat(refused(sign("rao", range, Map.of("action", "approve", "step", "checker")), 409).get("detail").asText()).contains("four eyes");
         ok(sign("chen", range, Map.of("action", "approve", "step", "checker", "comment", "checked")));
         assertThat(ok(sign("cro", range, Map.of("action", "approve", "step", "approver"))).path("status").asText()).isEqualTo("signed");
-        JsonNode done = ok(mvc.perform(get("/api/v1/risk/var/reports/annual-report-var/runs/" + range).header("Authorization", rita)));
+        JsonNode done = ok(mvc.perform(get("/api/v1/risk/var/reports/fixture-annual-report/runs/" + range).header("Authorization", rita)));
         assertThat(done.at("/signoff/state").asText()).isEqualTo("signed");
         assertThat(done.at("/signoff/narrative").asText()).isEqualTo("The year in one line.");
-        byte[] pdf = mvc.perform(get("/api/v1/risk/var/reports/annual-report-var/runs/" + range + "/file").param("format", "pdf")
+        byte[] pdf = mvc.perform(get("/api/v1/risk/var/reports/fixture-annual-report/runs/" + range + "/file").param("format", "pdf")
                 .header("Authorization", rita)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(pdf, 0, 4, java.nio.charset.StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
-        String csv = mvc.perform(get("/api/v1/risk/var/reports/annual-report-var/runs/" + range + "/file").param("format", "csv")
+        String csv = mvc.perform(get("/api/v1/risk/var/reports/fixture-annual-report/runs/" + range + "/file").param("format", "csv")
                 .header("Authorization", rita)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(csv).contains("Diversification").contains("Total");
 
@@ -368,16 +368,17 @@ class VarRegulatoryApiTest {
         today.put("nodes", nodes);
         today.put("resultVersion", 2);
         svc.official().putIndex(DAY, today, VarDate.USD);
-        JsonNode again = ok(mvc.perform(get("/api/v1/risk/var/reports/annual-report-var/runs/" + range).param("version", "1").header("Authorization", rita)));
+        JsonNode again = ok(mvc.perform(get("/api/v1/risk/var/reports/fixture-annual-report/runs/" + range).param("version", "1").header("Authorization", rita)));
         assertThat(again.get("rows").get(3).at("/cells/period-end/value").asDouble()).isCloseTo(officialToday, within(1e-6));
         // a period that starts before the records: the missing-records check fails, and blocks sign-off
         String longer = from.minusDays(30) + ".." + DAY;
-        JsonNode bad = ok(mvc.perform(post("/api/v1/risk/var/reports/annual-report-var/runs").param("period", longer).header("Authorization", rita)));
+        JsonNode bad = ok(mvc.perform(post("/api/v1/risk/var/reports/fixture-annual-report/runs").param("period", longer).header("Authorization", rita)));
         assertThat(bad.toString()).contains("\"status\":\"fail\"");
         assertThat(refused(sign("rao", longer, Map.of("action", "approve", "step", "maker", "comment", "x")), 409).get("detail").asText())
                 .contains("failed");
         JsonNode list = ok(mvc.perform(get("/api/v1/risk/var/reports").header("Authorization", rita)));
-        assertThat(list.get("reports")).hasSize(2);
+        assertThat(list.get("reports").findValuesAsText("report")).as("the fixture's two beside the module's own definitions")
+                .contains("fixture-annual-report", "fixture-backtesting-chart", "annual-report-var", "var-backtesting-chart");
     }
 
     @Test

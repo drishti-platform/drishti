@@ -78,7 +78,9 @@ public final class EngineFileSources {
                     add(env, anchor, fileName(site.path()), new FileSystemResource(site.path()), added);
                 }
                 if (dflt != null) {
-                    add(env, anchor, fileName(dflt.path()), new FileSystemResource(dflt.path()), added);
+                    // named as the shipped copy of an engine always was (class path resource [engines/<id>.yaml]): Admin, Engines says "shipped copy"
+                    add(env, anchor, "Config resource 'class path resource [engines/" + file + "]' via location 'optional:classpath:engines/" + file + "'",
+                            new FileSystemResource(dflt.path()), added);
                 }
             }
         }

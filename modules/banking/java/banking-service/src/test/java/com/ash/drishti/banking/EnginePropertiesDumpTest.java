@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -78,9 +79,11 @@ class EnginePropertiesDumpTest {
         }
         assertThat(env).isNotNull();
         TreeSet<String> keys = new TreeSet<>();
-        try (var files = Files.list(REPO.resolve("config/engines"))) {
-            for (Path f : files.filter(p -> p.toString().endsWith(".yaml")).toList()) {
-                flatten("", new org.yaml.snakeyaml.Yaml().load(Files.readString(f)), keys);
+        for (Path folder : List.of(REPO.resolve("config/engines"), REPO.resolve("modules/banking/engines"), REPO.resolve("modules/genomics/engines"))) {
+            try (var files = Files.list(folder)) {         // the site's engine files and each module's own
+                for (Path f : files.filter(p -> p.toString().endsWith(".yaml")).toList()) {
+                    flatten("", new org.yaml.snakeyaml.Yaml().load(Files.readString(f)), keys);
+                }
             }
         }
         Map<String, String> out = new TreeMap<>();

@@ -50,7 +50,7 @@ class BankingEngineCatalogueTest {
     }
 
     @Test
-    void itsEngineFilesAreShippedTwiceByteForByteAndTheConsoleCopyIsTheSame() throws Exception {
+    void itsEngineFilesAreShippedOnceInTheModuleAndTheConsoleKeepsNoCopy() throws Exception {
         Path jar = REPO.resolve("modules/banking/java/banking-service/src/main/resources");
         ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
         var catalogue = yaml.readTree(jar.resolve(EngineCatalogue.MODULE_RESOURCE).toFile()).path("engines");
@@ -58,8 +58,9 @@ class BankingEngineCatalogueTest {
         for (var n : catalogue) {
             String id = n.path("id").asText();
             String file = n.path("file").asText(id + ".yaml");
-            assertThat(Files.readAllBytes(REPO.resolve("config/engines").resolve(file))).as(file).isEqualTo(Files.readAllBytes(jar.resolve("engines").resolve(file)));
-            var doc = yaml.readTree(jar.resolve("engines").resolve(file).toFile());
+            assertThat(REPO.resolve("config/engines").resolve(file)).as(file + " is not in the site's folder").doesNotExist();
+            assertThat(jar.resolve("engines").resolve(file)).as(file + " rides in no jar: the module's own folder holds it").doesNotExist();
+            var doc = yaml.readTree(REPO.resolve("modules/banking/engines").resolve(file).toFile());
             assertThat(doc.path("drishti").path("engines").path(id).path("enabled").asText()).as(id)
                     .isEqualTo("${" + n.path("env").asText() + ":" + n.path("shipped").asBoolean() + "}");
         }

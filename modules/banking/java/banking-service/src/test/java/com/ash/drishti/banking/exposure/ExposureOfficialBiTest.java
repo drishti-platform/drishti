@@ -84,7 +84,7 @@ class ExposureOfficialBiTest {
             for (String f : files) {
                 Path dest = to.resolve(f.replace("../", ""));                  // the table layer's files under tables/, BI's report beside
                 Files.createDirectories(dest.getParent());
-                Files.copy(Path.of(TestRoots.repo(), "config", "bi",  f), dest, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(com.ash.drishti.server.TestRun.shippedBanking(f), dest, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);

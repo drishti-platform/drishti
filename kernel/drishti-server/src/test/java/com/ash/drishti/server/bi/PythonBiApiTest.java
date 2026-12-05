@@ -68,7 +68,7 @@ class PythonBiApiTest {
                     "python/banking/pnl-histogram.python.yaml", "reports/banking/python-desk-risk.report.yaml")) {
                 Path to = FOLDER.resolve(f.replace("../", ""));
                 Files.createDirectories(to.getParent());
-                Files.writeString(to, Files.readString(CONFIG.resolve(f)).replace("sample: true", "sample: false"));
+                Files.writeString(to, Files.readString(TestRun.shippedBanking(f)).replace("sample: true", "sample: false"));
             }
         } catch (IOException e) {
             throw new IllegalStateException(e);

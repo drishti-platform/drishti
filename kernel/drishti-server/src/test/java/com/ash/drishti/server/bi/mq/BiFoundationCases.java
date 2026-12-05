@@ -126,14 +126,27 @@ public final class BiFoundationCases {
      */
     record Shipped(Map<String, ModelView> models, Map<String, Dataset> direct, SampleLake lake, Map<String, String> problems) {}
 
+    /** A shipped folder and the same kind's folder in each module ({@code modules/<id>/<sub>}). */
+    static List<Path> withModules(Path site, String sub) throws IOException {
+        List<Path> out = new java.util.ArrayList<>(List.of(site));
+        try (Stream<Path> modules = Files.list(Path.of(TestRoots.repo(), "modules"))) {
+            modules.map(m -> m.resolve(sub)).filter(Files::isDirectory).sorted().forEach(out::add);
+        }
+        return out;
+    }
+
     static Shipped shipped() throws IOException {
         Map<String, String> datasets = new LinkedHashMap<>();
         Map<String, Dataset> direct = new TreeMap<>();
         Map<String, String> problems = new TreeMap<>();
         List<Path> files;
-        try (Stream<Path> s = Files.walk(TABLES)) {
-            files = s.filter(Files::isRegularFile).sorted().toList();
+        List<Path> found = new java.util.ArrayList<>();
+        for (Path dir : withModules(TABLES, "bi/tables")) {
+            try (Stream<Path> s = Files.walk(dir)) {
+                s.filter(Files::isRegularFile).forEach(found::add);
+            }
         }
+        files = found.stream().sorted().toList();
         for (Path f : files) {
             if (f.toString().endsWith(".table.yaml")) {
                 datasets.put(f.getFileName().toString(), Files.readString(f));
@@ -448,11 +461,13 @@ public final class BiFoundationCases {
     /** Every report of config/bi (on a model, on a dataset, and the boards: reports whose pages are walls of tiles), parsed. */
     static Map<String, Report> reports() throws IOException {
         Map<String, Report> out = new TreeMap<>();
-        try (Stream<Path> s = Files.walk(BI.resolve("reports"), 2)) {                  // and its domain folders
-            for (Path f : s.filter(p -> p.toString().endsWith(".report.yaml")).sorted().toList()) {
-                ReportParser.Result r = ReportParser.parse(Files.readString(f));
-                if (r.report() != null) {
-                    out.put(r.report().name(), r.report());
+        for (Path dir : withModules(BI.resolve("reports"), "bi/reports")) {            // and its domain folders, and the modules' own
+            try (Stream<Path> s = Files.walk(dir, 2)) {
+                for (Path f : s.filter(p -> p.toString().endsWith(".report.yaml")).sorted().toList()) {
+                    ReportParser.Result r = ReportParser.parse(Files.readString(f));
+                    if (r.report() != null) {
+                        out.put(r.report().name(), r.report());
+                    }
                 }
             }
         }

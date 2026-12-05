@@ -148,4 +148,15 @@ public final class TestRun {
             CONTEXTS.add(context);
         }
     }
+
+    /**
+     * A shipped banking BI or table file by the path it had under {@code config/bi} ({@code ../tables/banking/x.table.yaml},
+     * {@code reports/banking/x.report.yaml}, {@code python/banking/x.python.yaml}): the file in the banking module's folders
+     * ({@code modules/banking/bi/tables|reports|python}).
+     */
+    public static Path shippedBanking(String legacy) {
+        String name = legacy.substring(legacy.lastIndexOf('/') + 1);
+        String kind = legacy.startsWith("../tables/") ? "tables" : legacy.substring(0, legacy.indexOf('/'));
+        return Path.of(TestRoots.repo(), "modules", "banking", "bi", kind, name);
+    }
 }

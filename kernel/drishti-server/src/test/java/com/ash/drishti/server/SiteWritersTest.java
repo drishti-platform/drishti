@@ -68,7 +68,7 @@ class SiteWritersTest {
     @Test
     void anUploadedTableGoesToTheSiteLayerAndBothLayersAreRead() throws Exception {
         Path shipped = Files.createDirectories(release.resolve("tables/banking"));
-        Files.copy(Path.of(TestRoots.repo(), "config", "tables", "banking", "trading_risk_trades.table.yaml"), shipped.resolve("trading_risk_trades.table.yaml"));
+        Files.copy(Path.of(TestRoots.repo(), "modules", "banking", "bi", "tables", "trading_risk_trades.table.yaml"), shipped.resolve("trading_risk_trades.table.yaml"));
         Path mine = Files.createDirectories(site.resolve("tables/banking"));
         Files.writeString(mine.resolve("my_own.table.yaml"), Files.readString(shipped.resolve("trading_risk_trades.table.yaml"))
                 .replace("trading_risk_trades", "my_own"));

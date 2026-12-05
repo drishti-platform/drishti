@@ -54,7 +54,7 @@ class DeclaredMasksTest {
         assertThat(entitlements.raw(plain)).isTrue();                    // the installation's own masks: none for anyone
         assertThat(entitlements.rawPower(plain)).isFalse();
         assertThat(entitlements.rawPower(raw)).isTrue();
-        Dataset ds = Tables.dataset(Files.readString(Path.of(TestRoots.repo(), "config", "tables", "banking", "trading_risk_counterparties.table.yaml"))).dataset();
+        Dataset ds = Tables.dataset(Files.readString(Path.of(TestRoots.repo(), "modules", "banking", "bi", "tables", "trading_risk_counterparties.table.yaml"))).dataset();
         String table = ds.tables().keySet().iterator().next();
         assertThat(datasets.masks(plain, ds).masked(table, "NAME")).isTrue();
         assertThat(datasets.masks(plain, ds).masked(table, "RATING")).isTrue();

@@ -29,6 +29,29 @@ routes:
   - {id: gwas, path: "/gwas/{id}", page: showcase.html, function: GWAS, title: "Association"}
   - {id: protein, path: "/proteins/{id}", page: showcase.html, function: PROTEIN, title: "Protein workbench"}
   - {id: designs, path: "/designs/{id}", page: showcase.html, function: DESIGNS, title: "Design campaign"}
+api:                         # the endpoints its pages call, through the console's API proxy at /m/genomics/api/ (KERNEL_AND_MODULES.md section 9.5)
+  prefix: genomics
+  proxy:
+    - GET /variants
+    - GET /variants/{id}
+    - GET /genes
+    - GET /genes/{id}
+    - GET /genes/{id}/lollipop
+    - GET /cohorts
+    - GET /cohorts/{id}
+    - GET /cohorts/{id}/summary
+    - GET /cohorts/{id}/oncoprint
+    - GET /cohorts/{id}/samples/map
+    - GET /associations
+    - GET /showcase/status
+    - GET /proteins
+    - GET /proteins/{id}/dms
+    - GET /proteins/{id}/structure
+    - GET /proteins/{id}/residues/{pos}
+    - GET /proteins/{id}/designs
+    - GET /proteins/{id}/rounds
+    - GET /proteins/{id}/leaderboard
+    - GET /proteins/{id}/designs/{design}
 menus:                       # the module's own top menu (Genomics)
   - {label: "Variants", route: variants, icon: list-ul, desc: "Every variant in the genomics lake"}
   - {label: "Genes", route: genes, icon: diagram-2, desc: "Genes and their variants along the protein"}

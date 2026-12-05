@@ -44,6 +44,8 @@ from urllib.parse import quote
 
 import yaml
 
+from core import module_api
+
 LOG = logging.getLogger("drishti.console.module_parts")
 _REF = re.compile(r"{%-?\s*(?:extends|include|import|from)\s+['\"]([^'\"]+)['\"]")
 _PARAM = re.compile(r"{(\w+)}")
@@ -83,6 +85,7 @@ class Part:
     lenses: tuple = ()
     help: dict = field(default_factory=dict, hash=False, compare=False)
     source: str = "server"
+    api: object = None           # its declared API (``api:`` of plugin.yaml, core/module_api.py): the endpoints its pages may call, nothing else
     visuals: tuple = ()          # its own visual types (``visuals:`` of plugin.yaml): kinds its domain library registers (the custom-visual SDK)
 
     def visual_list(self) -> list[dict]:
@@ -283,7 +286,7 @@ class ModuleParts:
                         for x in plugin.get("visuals") or [] if isinstance(x, dict) and x.get("kind") and x.get("library") and x.get("file")
                         and (folder / "elements" / str(x["library"]) / str(x["file"])).is_file())
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,
-                          _help(mid, title, folder, manifest), source, visuals=visuals)
+                          _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), visuals=visuals)
 
     # ---- the checks (section 11: Elements are the console's; section 14.2.1: declarative only) ------------------------------------
     def kernel_hashes(self) -> frozenset[str]:
@@ -303,6 +306,7 @@ class ModuleParts:
         out = []
         if str(plugin.get("format")) != "2":
             out.append("console/plugin.yaml must be format: 2 (every route declared, under /m/" + mid + "/)")
+        out += module_api.problems(mid, plugin.get("api"))
         hashes = self.kernel_hashes()
         for sub in ("console", "elements"):
             root = folder / sub

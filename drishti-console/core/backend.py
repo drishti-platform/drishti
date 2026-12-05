@@ -220,12 +220,23 @@ class BackendClient:
     async def open_download(self, path: str, ident, read_timeout: float | None = None) -> httpx.Response:
         """A large answer opened for streaming (the compliance export's zip): the server's refusal is raised before a byte is read; the caller
         iterates ``aiter_bytes()`` and closes the response, so the body is never held whole in the console."""
-        headers = dict(ident.headers()) if ident is not None else {}
-        headers.update(asof.headers())
-        headers.update(edition.headers())                  # the person's lens: a download follows it as every other read does
+        return await self.open_stream("GET", path, ident, read_timeout=read_timeout)
+
+    async def open_stream(self, method: str, path: str, ident, *, params=None, content: bytes | None = None, headers: dict | None = None,
+                          read_timeout: float | None = None) -> httpx.Response:
+        """Any call opened for streaming, as the person (the one door of a module's API proxy and of the downloads): ``path`` after /api/v1,
+        ``params`` a mapping or a list of pairs (a repeated parameter stays repeated), ``content`` the request body (its media type in
+        ``headers``). The server's refusal is raised before a byte is read (a busy refusal keeps its ``Retry-After``); the caller iterates
+        ``aiter_bytes()`` and closes the response, so no answer is held whole in the console. Nothing is kept between calls."""
+        sent = dict(ident.headers()) if ident is not None else {}
+        sent.update(asof.headers())
+        sent.update(collab.headers())
+        sent.update(edition.headers())                     # the person's lens: a stream follows it as every other read does
+        sent.update(headers or {})
         try:
             timeout = httpx.Timeout(self._client.timeout.connect, read=read_timeout) if read_timeout else httpx.USE_CLIENT_DEFAULT
-            r = await self._client.send(self._client.build_request("GET", self._base() + "/api/v1" + path, headers=headers, timeout=timeout), stream=True)
+            r = await self._client.send(self._client.build_request(method, self._base() + "/api/v1" + path, headers=sent, params=params,
+                                                                   content=content, timeout=timeout), stream=True)
         except httpx.TimeoutException as e:
             raise BackendError(504, "DRS-1004", f"the server did not answer in time ({type(e).__name__})") from e
         except httpx.HTTPError as e:

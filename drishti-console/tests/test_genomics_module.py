@@ -62,15 +62,12 @@ def test_the_module_is_hosted_its_pages_use_elements_only_and_read_its_api(clien
     assert "<table" not in html and "<canvas" not in html and "<svg" not in html and "elements.grid(" in html
     go = client.get("/go?q=GENE%20TP53%20%3CGO%3E", follow_redirects=False)
     assert go.headers["location"] == "/m/genomics/genes/TP53"
-    asked = []
-
-    async def send(method, path, ident=None, **kw):
-        asked.append((method, path, kw.get("params")))
-        return {"GENE": "TP53", "variants": []}
-    monkeypatch.setattr(client.app.state.backend, "_send", send)
+    from module_api_fake import Calls, Upstream
+    calls = Calls(client.app.state.backend, monkeypatch, answer=lambda m, p: Upstream(b'{"GENE": "TP53", "variants": []}'))
     api = client.get("/m/genomics/api/genes/TP53?x=1")
     assert api.status_code == 200 and api.json()["GENE"] == "TP53"
-    assert asked == [("GET", "/genomics/genes/TP53", {"x": "1"})]
+    assert [(c[0], c[1], c[3]) for c in calls.sent] == [("GET", "/genomics/genes/TP53", [("x", "1")])]
+    assert client.get("/m/genomics/api/admin/secrets").status_code == 404 and len(calls.sent) == 1        # only what its plugin.yaml declares
 
 
 def test_its_visual_is_in_the_gallery_while_hosted_and_gone_when_removed(client, tmp_path, monkeypatch):

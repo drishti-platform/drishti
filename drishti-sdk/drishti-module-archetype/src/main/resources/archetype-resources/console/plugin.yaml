@@ -8,3 +8,6 @@ menus:                       # an entry of a top-bar menu (menu: a menu of the p
 home:
   cards:                     # Home's quick cards
     - {title: "Say hello", route: hello, params: {name: world}, cmd: "${artifactId.toUpperCase()} world"}
+api:                         # the endpoints its pages may call at /m/${artifactId}/api/..., forwarded to /api/v1/${artifactId}/... as the person (section 9.5); nothing else passes
+  proxy:
+    - GET /greeting/{name}

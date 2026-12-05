@@ -1546,8 +1546,14 @@ routes, read the raw request, set cookies or keep state (no mutable fields: an a
   **`/api/v1/<prefix>/<path>`** on **the kernel that owns the module** **as the person** (the console's `KernelClient` for that kernel, with
   that kernel's token only: [the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)), adds the request id and
   `Drishti-Module: <id>`, and streams the answer back (JSON, JSON Lines, Arrow, xlsx keep their media types).
-- **Only declared endpoints** pass: `api.proxy` in `plugin.yaml` lists method + path patterns (+ an optional permission); anything else is
-  404 at the console. Non-GET methods need the CSRF token. Timeouts and size limits come from `api.limits`.
+- **Only declared endpoints** pass: `api.proxy` in `plugin.yaml` lists `METHOD /path` lines (`{name}` is one path segment; a line may be a map with
+  `timeout`, `max-body` and `where`, a regular expression a named variable must match whole); anything else is 404 at the console, before the server
+  is asked. `api.prefix` names the server's `/api/v1/<prefix>/` (default: the module id), `api.limits` the read timeout and the body size. GET, POST,
+  PUT and DELETE; a write passes the console's same-origin check (every non-GET request) and its body is JSON (415 otherwise). The query and the body
+  go on as they came: a page sends the server's own parameter names, and the server checks every value. Streaming is by media type, never by module
+  code: JSON, JSON Lines, CSV, Arrow and xlsx keep their media types, `Content-Disposition` and status; a busy refusal keeps its `Retry-After`. A bad
+  `api:` block refuses the module's console part with the reason. One example (banking): `GET /var/scope` is called as `/m/banking/api/var/scope`
+  and forwarded to `/api/v1/risk/var/scope`.
 - The server applies its gates in order (module → function → permission → audit, section 4.5); the proxy adds nothing it could bypass.
 - The proxy keeps **no per-person state**: no cache unless keyed by person and module; it is the same code for every module
   (session-isolation rule).

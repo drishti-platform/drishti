@@ -238,3 +238,102 @@ routes:
   sutra: counterparty-risk/cpty-mtm
   function: CPMTM
   title: Counterparty MtM totals (derived from the trade valuations)
+# The endpoints its pages call, through the console's API proxy at /m/banking/api/<path>, forwarded to /api/v1/risk/<path> as the person
+# (KERNEL_AND_MODULES.md section 9.5). Anything not listed is 404 at the console; the server applies its gates (module, function, permission,
+# audit) to what is. A page sends the server's own parameter names.
+api:
+  prefix: risk
+  limits: {timeout: 60, max-body: 4194304}
+  proxy:
+    # VaR: the explorer, the lens, baskets, captures, what-if, the basket sheet, the scenario matrix, Explain's workbook
+    - GET /var/scope
+    - GET /var/scope/path
+    - GET /var/scope/history
+    - GET /var/scope/contributions
+    - GET /var/scope/currencies
+    - GET /var/currencies
+    - GET /var/tree
+    - GET /var/hints
+    - GET /var/status
+    - GET /var/official
+    - GET /var/compare
+    - GET /var/matrix
+    - GET /var/captures
+    - GET /var/captures/{id}
+    - GET /var/captures/{id}/csv
+    - GET /var/captures/{id}/jsonl
+    - POST /var/captures
+    - GET /var/baskets
+    - GET /var/baskets/{owner}/{name}
+    - POST /var/baskets
+    - DELETE /var/baskets/{owner}/{name}
+    - POST /var/what-if
+    - GET /var/basket/sheet
+    - POST /var/basket/sheet
+    - POST /var/basket/sheet.xlsx
+    - GET /var/explain.xlsx
+    - GET /var/intraday/streams
+    - POST /var/intraday/streams/{name}/apply
+    # VaR: the stress window, the system baskets, the regulatory reports
+    - GET /var/stress-window
+    - GET /var/stress-window/proposals
+    - GET /var/stress-window/proposals/{id}
+    - POST /var/stress-window/proposals
+    - GET /var/system-baskets
+    - GET /var/system-baskets/fields
+    - GET /var/system-baskets/{id}
+    - POST /var/system-baskets
+    - POST /var/system-baskets/{id}/retire
+    - GET /var/backtesting
+    - GET /var/statistics
+    - GET /var/reports
+    # a report's id and a period are held to their grammar here as well (FY2026, FY2026Q1, 2026-01-01..2026-03-31); a narrative to 16 KB
+    - {method: POST, path: "/var/reports/{report}/runs", where: {report: "[a-z0-9][a-z0-9-]{0,63}"}}
+    - {method: GET, path: "/var/reports/{report}/runs/{period}", where: &run {report: "[a-z0-9][a-z0-9-]{0,63}", period: "(?i:FY\\d{4}(Q[1-4])?|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})"}}
+    - {method: POST, path: "/var/reports/{report}/runs/{period}/narrative", max-body: 16384, where: *run}
+    - {method: GET, path: "/var/reports/{report}/runs/{period}/file", where: *run}
+    # Exposure and the pre-deal check
+    - GET /exposure/scope
+    - GET /exposure/scope/profile
+    - GET /exposure/scope/distribution
+    - GET /exposure/scope/contributions
+    - GET /exposure/tree
+    - GET /exposure/status
+    - GET /exposure/official
+    - GET /exposure/retention
+    - GET /exposure/compare
+    - GET /exposure/captures
+    - GET /exposure/captures/{id}
+    - GET /exposure/captures/{id}/csv
+    - GET /exposure/captures/{id}/jsonl
+    - POST /exposure/captures
+    - POST /exposure/predeal
+    # FRTB-SA, the sensitivities and the risk factors
+    - GET /frtb/sa
+    - GET /frtb/sa/explain
+    - GET /frtb/sa/contributions
+    - GET /frtb/playground
+    - GET /frtb/playground.xlsx
+    - GET /frtb/playground/template
+    - POST /frtb/playground/recipes
+    - GET /frtb/playground/recipes/{id}
+    - GET /sensitivities
+    - GET /risk-factors
+    # ISDA SIMM
+    - GET /simm
+    - GET /simm/netting-sets
+    - GET /simm/explain
+    - GET /simm/against
+    - GET /simm/versions
+    - GET /simm/playground
+    - GET /simm/playground.xlsx
+    - GET /simm/playground/template
+    - POST /simm/playground/recipes
+    - GET /simm/playground/recipes/{id}
+    # the MR cube beside the pivot
+    - GET /mr/versions
+    - {method: GET, path: /mr/sensitivities, timeout: 120}
+    - {method: POST, path: /mr/headline, timeout: 120}
+    - {method: POST, path: /mr/detail, timeout: 120}
+    - {method: POST, path: /mr/history, timeout: 120}
+    - {method: POST, path: /mr/what-if, timeout: 120}

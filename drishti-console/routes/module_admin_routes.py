@@ -23,6 +23,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
 from core.backend import BackendError
+from core.module_api import forward as module_api_forward
 from routes.common import ident, render
 
 router = APIRouter(include_in_schema=False)
@@ -95,20 +96,16 @@ async def hosted(request: Request):
                          "refused": s.refused}, headers={"Cache-Control": "no-store"})
 
 
-@router.get("/m/{module}/api/{rest:path}")
+@router.api_route("/m/{module}/api/{rest:path}", methods=["GET", "POST", "PUT", "DELETE"])
 async def module_api(request: Request, module: str, rest: str):
-    """A hosted module's own API for its pages (the ``api('<path>')`` of its templates): ``/m/<id>/api/<path>`` read from the server's
-    ``/api/v1/<id>/<path>`` as the person (GET only: a page reads rows, never a layout). Gone with the module: 404."""
+    """A hosted module's own API for its pages (the ``api('<path>')`` of its templates): ``/m/<id>/api/<path>`` forwarded to the server's
+    ``/api/v1/<prefix>/<path>`` as the person, for the endpoints its ``plugin.yaml`` declares (``api.proxy``) and no others; any method it
+    declares, a write checked as every console write is, the answer streamed (core/module_api.py, section 9.5). Gone with the module: 404."""
     p = _hosted(request, module)
     if p is None:
         return JSONResponse({"code": "DRS-1025", "detail": f"the module '{module}' is not on here"},
                             status_code=404, headers={"Cache-Control": "no-store"})
-    try:
-        answer = await request.app.state.backend._send("GET", f"/{quote(module, safe='')}/{rest}", ident(request),
-                                                       params=dict(request.query_params))
-    except BackendError as e:
-        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
-    return JSONResponse(answer, headers={"Cache-Control": "no-store"})
+    return await module_api_forward(request, module, p.api, rest, request.app.state.backend, ident(request))
 
 
 @router.get("/m/{module}/static/{version}/{rest:path}")

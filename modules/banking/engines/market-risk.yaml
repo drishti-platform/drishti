@@ -61,9 +61,9 @@ drishti:
       # the date's stamp look, its index, the node figures, the parametric node figures), with its parameters read from the same settings
       # (drishti.module.banking.var.window, all or N, the engine's words; .reporting-currency)
       triggers:
-        - { on: request }
-        - { on: start, ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes ] }
-        - { on: data-version, inputs: [ pnl-vector, scenario-pv, scenario-set, fx-scenario, var-limit ],
+        - { "on": request }
+        - { "on": start, ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes ] }
+        - { "on": data-version, inputs: [ pnl-vector, scenario-pv, scenario-set, fx-scenario, var-limit ],
             ask: [ prepare-words, prepare-index, prepare-nodes, prepare-pnodes ], quiet: 5s, max-wait: 60s }
       asks:
         # prepare-words: the scope words of the latest date, made ready at start and on new data

@@ -20,7 +20,7 @@ description: The trade table of the model trades-basic.
 sample: true
 endorsement: promoted
 tags: [sample, trading, tutorial]
-from: { kind: trade-valuation, connector: risk-store }
+from: { kind: trade-valuation }
 keys: [VALUATION_ID]
 columns:
   VALUATION_ID:    { path: "$.VALUATION_ID", type: string, role: key, key: true }

@@ -20,7 +20,7 @@ description: The trades table of the model trading-risk.
 sample: true
 endorsement: promoted
 tags: [sample, trading, counterparty-risk, cross-pack]
-from: { kind: trade-valuation, connector: risk-store }
+from: { kind: trade-valuation }
 keys: [VALUATION_ID]
 columns:
   VALUATION_ID:  { path: "$.VALUATION_ID", type: string, role: key, key: true }

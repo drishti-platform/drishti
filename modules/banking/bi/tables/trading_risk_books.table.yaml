@@ -20,7 +20,7 @@ description: The books table of the model trading-risk.
 sample: true
 endorsement: promoted
 tags: [sample, trading, counterparty-risk, cross-pack]
-from: { kind: book, connector: reference-store }
+from: { kind: book }
 columns:
   NAME:      { path: "$.NAME", type: string }
   DESK_NAME: { path: "$.DESK_NAME", type: string }

@@ -154,8 +154,8 @@
   ],
   "files": {
     "CHANGELOG.md": {
-      "bytes": 93769,
-      "integrity": "sha384-6cdS+4yfvuItelw8X2y+zCSaUnHCbXwSrxEyOet4gW8tYpl1Fsm5gTxWum0nLAmE"
+      "bytes": 94140,
+      "integrity": "sha384-m/IbDZu7xkQ6B8gNcBW/ogfsQDZkDfQCVtObgVvuVraXsuX6pRv8OdciBFxuJjd+"
     },
     "LICENSE": {
       "bytes": 3869,
@@ -1478,8 +1478,8 @@
       "integrity": "sha384-yhC5NMvfACMyxuXO07vITqIkjAREZMChoeXdt5gkz6roAEDdd+e1hJ/runOp0E8E"
     },
     "elements/drishti-views/drishti_views-pages.js": {
-      "bytes": 20499,
-      "integrity": "sha384-W4mQAtjmegxiaSEACZ/UHHhZ1fS4NgJVo/YuvP5lidqczR4kMEThwWjzfsSJdKOR"
+      "bytes": 20682,
+      "integrity": "sha384-h9IY9js01C6i00cv0lqJDgZ2Qf++DGi+wVi3u8d1eTK0jlztLWlr5/4zy+UXIPmH"
     },
     "elements/drishti-views/drishti_views-shell.css": {
       "bytes": 24617,
@@ -1602,8 +1602,8 @@
       "integrity": "sha384-mre5Xx7aSjbqpsRDpGXziPbhBb7nu8etOSw3g0S2S2jGr1ylti+ukIzrmKgQmc/C"
     },
     "elements/drishti-views/src/drishti_pages-alert.js": {
-      "bytes": 5070,
-      "integrity": "sha384-kr4/AyqXIQArUQyDrWfXt+f/ElANkA8/TiwJpN2qmLbkZ/7BbjV6G2YgLesg6Kp1"
+      "bytes": 5249,
+      "integrity": "sha384-9jO8ikKH92+JPeLkHp5KPg8vlvZ0Q+scSKVLlPHhPZUzVpQEourAUxFUFMNb8JIx"
     },
     "elements/drishti-views/src/drishti_pages-group.js": {
       "bytes": 2725,

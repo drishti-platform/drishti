@@ -2,8 +2,5 @@
  "a11y-landmark:navigation | Pages of BOOK",
  "actions:Make the search | False | ",
  "actions:Search | False | ",
- "controls:input:text | In words | False | False | False | ",
- "controls:input:text | Monitor name | False | False | False | BOOK search",
- "controls:input:text | Search | False | False | False | BOOK",
  "texts:Make the search"
 ]

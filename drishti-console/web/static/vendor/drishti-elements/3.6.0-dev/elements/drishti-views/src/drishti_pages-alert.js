@@ -46,6 +46,7 @@ export function alertEl(ctx, a, page, panel) {
       links.map((l) => h(doc, 'li', {}, [routeLink(ctx, l.link, String(l.label === null || l.label === undefined ? '' : l.label))]))));
   }
   if (panel && Array.isArray(panel.actions) && panel.actions.length) {      // a panel's actions are the alert's own buttons (Ask, Print), in its words
+    words.appendChild(doc.createTextNode(' '));       // the words and the buttons read apart in the status text ("... yet. Ask"), as a screen reader and a text extract take them
     const bar = h(doc, 'p', { cls: 'dv-alert-acts' });
     drawActions(ctx, panel, bar);
     words.appendChild(bar);

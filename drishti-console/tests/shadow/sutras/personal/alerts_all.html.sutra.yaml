@@ -49,7 +49,7 @@ panels:
   - id: platform
     kind: prose
     title: "Platform alerts"
-    text: "${$.platform_text}"
+    text: "${$.open_count} open\n\n${$.platform_text}"
   - id: open
     kind: table
     title: ""

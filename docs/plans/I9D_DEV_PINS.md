@@ -24,8 +24,8 @@ i9d tag each pin is replaced by the product's release (version, tag, docs folder
 
 | Product | Pinned as | Source | What it holds |
 |---|---|---|---|
-| Rachana | `1.5.0-i9d-SNAPSHOT` (`drishti.rachana.version` in the root `pom.xml`) | drishti-rachana, branch `i9d/domain-libs`, commit `1de8bd0e` (the jars in `i9d-m2` were installed at 17:42 to 17:43 on 2026-12-04, after that merge and before the next commit) | language 1.4 complete with level mixing (reference links, cell route links, anchors, `string`/`join`, host-kind placement), ViewModel contract 1.5, core library 1.5.0, the domain libraries, the `ViewBuilder` host seams (host `ScreenWire`, `Request.withLinked`, `withBinds`/`BindRunner`), the GenUI kit 0.3.0 (`describe_links`, RGK-135) |
-| Drishti Elements | `3.6.0-dev` (`drishti.elements.version`; `drishti-console/web/static/vendor/drishti-elements/3.6.0-dev/`) | drishti-elements, branch `i9d/elements-parity`, commit `3c883f8` | the painter of contract 1.5 (page, overlays, form answers, route links), the Shell, the icon library, the tree tools (`tableTools.tree`), parity fixes P1 to P7 |
+| Rachana | `1.5.0-i9d-SNAPSHOT` (`drishti.rachana.version` in the root `pom.xml`) | drishti-rachana, branch `i9d/domain-libs`, commit `3c480b0d` (the jars in `i9d-m2` were installed at 19:57 on 2026-12-04, after that commit: level 1.4 starting values, the `text` control, a control's `initial` and templated `label`, form fields' `initial`, `default` and `password`; `core/page-state` takes optional actions; before it the pin was `1de8bd0e`, then `8deebe2c`) | language 1.4 complete with level mixing (reference links, cell route links, anchors, `string`/`join`, host-kind placement), ViewModel contract 1.5, core library 1.5.0, the domain libraries, the `ViewBuilder` host seams (host `ScreenWire`, `Request.withLinked`, `withBinds`/`BindRunner`), the GenUI kit 0.3.0 (`describe_links`, RGK-135) |
+| Drishti Elements | `3.6.0-dev` (`drishti.elements.version`; `drishti-console/web/static/vendor/drishti-elements/3.6.0-dev/`) | drishti-elements, branch `i9d/elements-parity`, commit `4aa03d1` | the painter of contract 1.5 (page, overlays, form answers, route links), the Shell, the icon library, the tree tools (`tableTools.tree`), parity fixes P1 to P7 |
 
 ## How the Rachana jars were made
 
@@ -40,7 +40,7 @@ The poms of a clean clone of `1850faa2` (first built at `69adbb5d`, rebuilt at `
   `tools/docs/product_docs.py --ref rachana=50b88a87 --ref elements=0391ecd` (the documents are not re-read for these pins; the next docs wave does); Help, the docs corpus and the guides link those folders.
 - GenUI shared cases (`kernel/drishti-server/src/test/resources/genui/check_cases.json`, `ranking_cases.json`, `drishti_shapes.json`): the
   kit's files at `50b88a87` are the same as at v1.4.2 (compared), so nothing was copied; their source note names this pin.
-- Elements: the tree `tools/elements/cli.py dist` built in a fresh clone of `3c883f8` (VENDOR.md's procedure), Drishti's own libraries
+- Elements: the tree `tools/elements/cli.py dist` built in a fresh clone of `4aa03d1` (VENDOR.md's procedure), Drishti's own libraries
   (drishti-insight, drishti-risk) and the render folder (`render/3.6.0-dev/`) rebuilt against it; the module ranges say `>=3.6 <4`.
 
 ## Not moved by a dev pin

@@ -9,9 +9,9 @@ page:
   section: search
   breadcrumb: [ { label: Search } ]
 controls:
-  - { id: q, kind: search, label: Search, placement: strip }
+  - { id: q, kind: text, label: Search, placement: strip, initial: "$.q" }
   - { id: vs, kind: date, label: Compare with, placement: strip }
-  - { id: words, kind: search, label: In words, placement: strip }
+  - { id: words, kind: text, label: In words, placement: strip }
 panels:
   - id: schedule
     kind: prose
@@ -45,6 +45,6 @@ panels:
       title: Watch
       submit-label: Watch as a monitor
       fields:
-        - { id: name, label: Monitor name, required: true }
+        - { id: name, label: Monitor name, initial: "$.q + ' search'" }
     on:
       submit: [ { host: search.watch, with: { name: event.values.name, q: "$.q" } } ]

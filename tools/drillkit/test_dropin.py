@@ -32,6 +32,11 @@ class Helpers(unittest.TestCase):
             self.assertIn(key, D.API, key)
         self.assertEqual(len(D.PIN["engineRef"]), 40)
 
+    def test_the_pin_holds_the_host_api_and_the_jar_api_apart(self):
+        self.assertNotIn("engineApi", D.PIN)                           # one value did two jobs; they are two pins now
+        for key in ("hostApi", "jarApi"):
+            self.assertRegex(D.PIN[key], r"^\d+\.\d+(\.\d+)?$", key)
+
     def test_a_jar_built_for_another_api(self):
         with tempfile.TemporaryDirectory() as t:
             src, dst = Path(t) / "a.jar", Path(t) / "b.jar"

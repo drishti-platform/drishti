@@ -55,7 +55,7 @@ def test_an_absolute_root_loads_its_plugin(root):
     assert [p.id for p in modules.plugins() if p.id == "sample"] == ["sample"]
     p = modules.plugin("sample")
     assert p.folder == root / "sample"
-    assert modules.template_dirs()[-1] == root / "sample" / "templates" and modules.static_dirs()[-1] == root / "sample" / "static"
+    assert modules.template_dirs()[0] == root / "sample" / "templates" and modules.static_dirs()[0] == root / "sample" / "static"      # a configured root comes before the console's own plugins/
     import importlib
     assert importlib.import_module("plugins.sample.routes").router is not None      # the plugins package searches the root too
 
@@ -85,6 +85,8 @@ def test_no_shipped_framework_configuration_sets_the_setting():
     """The bridge is an application's: the framework's own files never fill ``plugins.dirs`` (the guard of the bridge)."""
     bad = []
     for f in list((CONSOLE / "config").glob("*.y*ml")) + list((CONSOLE.parent / "config").rglob("*.y*ml")):
+        if "fragments" in f.parts:
+            continue                                        # ui-kit fragment templates carry %{...} placeholders: not settings files
         data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
         block = data.get("plugins") if isinstance(data, dict) else None
         if isinstance(block, dict) and block.get("dirs"):

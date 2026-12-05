@@ -36,29 +36,32 @@ public class EditionConfiguration {
     }
 
     @Bean
-    public EditionContext editionContext(Edition edition, Environment env, com.ash.drishti.registry.AccessRegistry access) {
+    public EditionContext editionContext(Edition edition, Environment env, com.ash.drishti.registry.AccessRegistry access,
+            org.springframework.beans.factory.ObjectProvider<LensFiles> lensFiles) {
         // the lenses offered (LENSES.md): drishti.lenses, "default" being every lens of the modules that are on; a lens whose modules are
         // off, or a name nothing knows, is left out: never a failed start, but an ERROR in the log and a red line on Admin → Health
-        return new EditionContext(edition, new LensMemo(env, access));
+        return new EditionContext(edition, new LensMemo(env, access, lensFiles));
     }
 
     /** The lenses resolved once per state of the access registry (a module loaded, switched on or off); a new problem logged as an ERROR. */
     static final class LensMemo implements java.util.function.Supplier<LensOffer> {
         private final Environment env;
         private final com.ash.drishti.registry.AccessRegistry access;
+        private final org.springframework.beans.factory.ObjectProvider<LensFiles> lensFiles;
         private Object seen;
         private LensOffer offer;
 
-        LensMemo(Environment env, com.ash.drishti.registry.AccessRegistry access) {
+        LensMemo(Environment env, com.ash.drishti.registry.AccessRegistry access, org.springframework.beans.factory.ObjectProvider<LensFiles> lensFiles) {
             this.env = env;
             this.access = access;
+            this.lensFiles = lensFiles;
         }
 
         @Override
         public synchronized LensOffer get() {
             Object now = access.lenses();                              // a new list for each new state of the registry
             if (offer == null || now != seen) {
-                LensOffer next = lensOffer(env, access);
+                LensOffer next = lensOffer(env, access, lensFiles.getIfAvailable());
                 if (offer == null || !next.problems().equals(offer.problems())) {
                     next.problems().forEach(p -> System.getLogger(EditionConfiguration.class.getName()).log(System.Logger.Level.ERROR, p));
                 }
@@ -76,7 +79,7 @@ public class EditionConfiguration {
     }
 
     /** {@code drishti.lenses} against the access registry and the lens files (the one resolution's {@code lenses}). */
-    static LensOffer lensOffer(Environment env, com.ash.drishti.registry.AccessRegistry access) {
+    static LensOffer lensOffer(Environment env, com.ash.drishti.registry.AccessRegistry access, LensFiles lensFiles) {
         java.util.List<String> configured = Editions.lensNames(env);
         return LensOffer.of(configured, new LensOffer.Catalogue() {
             @Override
@@ -91,18 +94,18 @@ public class EditionConfiguration {
 
             @Override
             public java.util.List<String> files() {
-                return com.ash.drishti.server.console.ConsoleDistribution.resolvedLensFiles(env).keySet().stream().toList();
+                return lensFiles == null ? java.util.List.of() : lensFiles.files().keySet().stream().toList();
             }
 
             @Override
             public boolean fileModuleOn(String name) {
-                String module = com.ash.drishti.server.console.ConsoleDistribution.resolvedLensFiles(env).get(name);
+                String module = lensFiles == null ? null : lensFiles.files().get(name);
                 return module == null || module.isEmpty() || access.moduleOn(module);
             }
 
             @Override
             public boolean offDefault(String name) {
-                java.util.Map<String, Object> f = com.ash.drishti.server.console.ConsoleDistribution.resolvedLens(env, name);
+                java.util.Map<String, Object> f = lensFiles == null ? null : lensFiles.lens(name);
                 return f != null && "false".equalsIgnoreCase(String.valueOf(f.get("offered-by-default")));
             }
         });

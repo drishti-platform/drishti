@@ -100,6 +100,17 @@ from drishti_lake import filedate  # noqa: E402  (tools/lake/filedate.py: the lo
 REPLACE = "overwrite-dates"                      # the load rules' mode replace (lake build --mode): each date loaded replaced
 
 
+def system_pack(system: str) -> Path:
+    """The pack folder of a source system's trades (its connector trade-<system>), where the pack resolver finds it: the module that ships
+    the system brings it; none installed, the load stops saying so."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from resolved import pack_dir
+    folder = pack_dir(system)
+    if not (folder / "pack.yaml").is_file():
+        raise SystemExit(f"no pack '{system}' is installed (a module that ships the {system.upper()} source system brings it): its files cannot be loaded")
+    return folder
+
+
 def endur_files(folder: Path, system: str = "endur") -> tuple[list[tuple[str, Path]], list[str]]:
     """Your files for ``system``'s table trade_<system> by the load rules, oldest first: ([(business date, path)], problems). A plain
     file's date is its name's (none: the business today); a tar's are its folders (its newest given). A file the rules refuse, or of
@@ -406,7 +417,7 @@ def demo_all(a: argparse.Namespace, ap: argparse.ArgumentParser | None = None) -
             shutil.rmtree(into, ignore_errors=True)
         for day, path in files:                          # each file's dates from its name (a tar's from its folders): the load rules
             run([py, str(DRISHTI), "lake", "build", "--from", str(path),
-                 "--pack", str(ROOT / "modules" / "trading-systems" / "packs" / system), "--connector", f"trade-{system}", "--key", "TRADE_ID",
+                 "--pack", str(system_pack(system)), "--connector", f"trade-{system}", "--key", "TRADE_ID",
                  "--mode", REPLACE, "--lake", "demo", "--lake-root", str(into)], a.dry_run,     # the layout: config/lakes/demo.yaml
                 f"2/3 {path.name} ({day})", into / "trading" / f"trade_{system}")
         if iceberg:

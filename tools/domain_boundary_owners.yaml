@@ -1,0 +1,68 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# 
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+# 
+# PROPRIETARY AND CONFIDENTIAL.
+# 
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+# 
+# See the LICENSE file in the root of this repository for the full terms.
+
+# Which root files a domain owns (guard G14, tools/domain_boundary.py): globs from the repository root, "**" crosses folders. A file listed
+# here belongs in its module (modules/<id>/...), not in the framework's root; each is a line of the baseline until it moves.
+owners:
+  banking:
+    - config/**/banking/**
+    - config/modules/banking.yaml
+    - config/engines/var.yaml
+    - config/engines/exposure.yaml
+    - config/engines/sensitivities.yaml
+    - config/engines/frtb-sa.yaml
+    - config/engines/simm.yaml
+    - config/engines/mr-cube.yaml
+    - config/engines/ccr.yaml
+    - config/engines/market-risk.yaml
+    - config/lakes/risklake.yaml
+    - docs/guides/VAR_GUIDE.md
+    - docs/guides/EXPOSURE_GUIDE.md
+    - docs/guides/SIMM_GUIDE.md
+    - docs/guides/FRTB_SA_GUIDE.md
+    - docs/guides/REGULATORY_VAR_REPORTING.md
+    - docs/guides/BANK_DATA_GUIDE.md
+    - tools/frtbcli.py
+    - tools/expcli.py
+    - tools/simmcli.py
+    - tools/varcli.py
+    - tools/test_frtbcli.py
+    - tools/test_expcli.py
+    - tools/test_simmcli.py
+    - tools/test_varcli.py
+    - tools/pvgen/**
+    - tools/ccr/**
+    - drishti-console/plugins/banking/**
+    - drishti-console/tests/test_var*.py
+    - drishti-console/tests/test_pvar*.py
+    - drishti-console/tests/test_smat*.py
+    - drishti-console/tests/test_simm*.py
+    - drishti-console/tests/test_frtb*.py
+    - drishti-console/tests/test_mcube*.py
+    - drishti-console/tests/test_play*.py
+    - drishti-console/tests/test_exposure*.py
+    - drishti-console/tests/test_stress_window*.py
+    - drishti-console/tests/test_predeal*.py
+  trading-systems:
+    - config/homes/trading/**
+  genomics:
+    - config/**/genomics/**
+    - config/engines/genomics-workbench.yaml
+    - config/lakes/genomicslake.yaml
+    - config/feeds/clinvar.*
+    - config/feeds/ensembl.*
+    - tools/loaders/genomics/**
+    - tools/packgen/genomics/**
+    - tools/packgen/genomics_showcase/**
+    - tools/test_sdk_builds_genomics.py

@@ -218,6 +218,8 @@ SHADOW_HARNESS_JS = HARNESS_JS.replace("/static/render/", "/static-shadow/render
 LAB_HTML = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>lab</title><link rel="stylesheet" href="/render-test/page.css"></head><body>'
             '<div id="host"></div><script src="/render-test/csp.js"></script><script src="/render-test/entityhref.js"></script>'      # the page's published link map (Drishti.entityHref), as the console's pages have it
             '<script type="module" src="/render-test/lab.js"></script></body></html>')
+# a foreign host page: the same lab, but the page names no entity resolver of its own (no Drishti.entityHref): the library reads the server's published link map
+FOREIGN_HTML = LAB_HTML.replace('<script src="/render-test/entityhref.js"></script>', "")
 # the lab page: the library's module and its parts on window, every drishti:* event recorded, window.open counted (never called in place)
 LAB_JS = """
 import * as R from '%s';
@@ -239,8 +241,11 @@ class Site:
 
     def __init__(self):
         self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/entityhref.js": ENTITY_HREF_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shadow-harness.js": SHADOW_HARNESS_JS, "/render-test/shadowlib.html": shadow_library_html(), "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS, "/render-test/paint.html": paint_html(), "/render-test/paint.js": PAINT_PAGE_JS,
-                                     "/render-test/page.css": "body { margin: 0; }", "/render-test/lab.html": LAB_HTML, "/render-test/lab.js": LAB_JS}
+                                     "/render-test/page.css": "body { margin: 0; }", "/render-test/lab.html": LAB_HTML, "/render-test/foreign.html": FOREIGN_HTML, "/render-test/lab.js": LAB_JS}
         self.requests: list[str] = []
+        #: the server's link map as the embed route /embed/v2/links answers it for the reader (a test changes it); None: the server publishes none (404)
+        self.link_map: dict | None = {"links": 1, "version": "t1", "base": ORIGIN, "signIn": {"how": "page"},
+                                      "kinds": {"counterparty": {"address": "{base}/v/{kind}/{id}", "title": "Counterparty"}}}
 
     def add_vm(self, name: str, vm: dict):
         self.pages[f"/render-test/vm/{name}.json"] = json.dumps(vm)
@@ -258,6 +263,10 @@ class Site:
         if path == "/api/pivot/inline" and method == "POST":     # the pivot engine, stood in (Chart any table on the shown rows)
             from engine_standin import inline_answer
             return 200, json.dumps(inline_answer(post_json or {})), {**headers, "Content-Type": "application/json; charset=utf-8"}
+        if path == "/embed/v2/links":
+            if self.link_map is None:
+                return 404, json.dumps({"code": "DRS-9404", "detail": "no link map"}), {**headers, "Content-Type": "application/json"}
+            return 200, json.dumps(self.link_map), {**headers, "Content-Type": "application/json", "ETag": '"' + self.link_map["version"] + '"'}
         if path in self.pages or (path + "?" + u.query) in self.pages:
             path = path if path in self.pages else path + "?" + u.query
             body = self.pages[path]

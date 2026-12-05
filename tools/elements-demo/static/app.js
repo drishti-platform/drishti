@@ -20,9 +20,6 @@ const main = $('#main'), side = $('#side'), q = $('#q'), recent = $('#recent');
 const MNEMONIC = { trade: 'TRD', 'trade-valuation': 'TVAL', counterparty: 'CPTY' };       // the host's own habit: how it writes an entity in its search box
 let recents = [{ kind: 'trade-valuation', id: 'TVAL-1000008' }];   // a valuation: it ticks (a trade is static since 2.3.0)
 
-// the host's own map of where an entity opens (the renderer builds no address: a kind this host does not name is drawn as text); a followed link is the navigate event below
-window.Drishti = Object.assign(window.Drishti || {}, { entityHref: (kind, id) => (kind && id != null && String(id) !== '' ? '/v/' + encodeURIComponent(kind) + '/' + encodeURIComponent(String(id)) : null) });
-
 // the host's token provider: its own backend asks Drishti for a token for the signed-in user (server to server)
 D.configure({
   tokenProvider: async () => {

@@ -28,8 +28,8 @@ import * as GeoPart from '../../../vendor/drishti-elements/3.6.0-dev/elements/dr
 import { url as drishtiUrl, basePath } from '../../../vendor/drishti-elements/3.6.0-dev/elements/drishti-core/src/drishti_index.js';
 import { h, icon, str } from './drishti_dom.js';
 import * as assets from './drishti_assets.js';
-import { problem, fetchView, openStream, personFetch } from './drishti_net.js';
-import { aboutSheet, entityHref } from './drishti_about.js';
+import { problem, fetchView, openStream, personFetch, linkMapFor } from './drishti_net.js';
+import { aboutSheet, entityHref, hostResolves } from './drishti_about.js';
 import { signInFor, gate } from './drishti_signin.js';
 
 // The libraries the painter draws with, from this module graph (a library loaded by Elements' loader would link its sheets into the host page and run a second copy of
@@ -88,6 +88,8 @@ export class Screen {
     if (!container.hasAttribute('role')) { container.setAttribute('role', 'region'); }
     this.theme(o.theme);
     this.R = { server: o.server, designOn: !!o.designOn };          // what About this page reads
+    // the server's published link map, read once per screen with the first view (entity links of a host page that names no resolver of its own)
+    if (!hostResolves(o)) { this.links = linkMapFor(o); o._linkMap = this.R._linkMap = this.links.map; }
     this.onClick = (e) => this.click(e);
     this.onKey = (e) => { if (e.altKey && e.key === 'ArrowLeft' && this.stack.length) { e.preventDefault(); this.back(); } };
     this.root.addEventListener('click', this.onClick);
@@ -150,7 +152,7 @@ export class Screen {
 
   async paint(vm) {
     if (!vm || typeof vm !== 'object' || !Array.isArray(vm.panels)) { return this.fail(problem('DRS-9103', 'not a ViewModel: it has no panels list', 'Pass the JSON of GET /api/v1/views/{kind}/{id}, or {kind, id} to fetch it.')); }
-    await this.ready.catch(() => {});
+    await Promise.all([this.ready.catch(() => {}), this.linksLoaded()]);        // the link map is in before the first draw, whatever the source of the ViewModel
     this.vm = JSON.parse(JSON.stringify(vm));
     this.container.setAttribute('aria-label', this.o.label || str((vm.title || {}).id || (vm.ref || {}).id));
     if (!this.view) { this.mount(this.vm); await this.view.ready; } else { this.bar(); await this.view.update(this.vm); }
@@ -227,13 +229,19 @@ export class Screen {
     return this;
   }
 
+  /** The link map, read the first time (never throws: no map means links drawn as text); read again after a sign-in, as another person. */
+  linksLoaded() {
+    if (!this.links) { return Promise.resolve(); }
+    return this.linksRead || (this.linksRead = this.links.load());
+  }
+
   // ---- loading by reference, and in-place navigation ---------------------------------------------------------------------
   async load(ref, push) {
     const label = this.vm ? str((this.vm.title || {}).id || (this.vm.ref || {}).id) : '';
     const prev = this.vm;
     this.container.setAttribute('aria-busy', 'true');
     try {
-      const vm = await fetchView(this.o, ref);
+      const [vm] = await Promise.all([fetchView(this.o, ref), this.linksLoaded()]);
       if (push && prev) { this.stack.push({ vm: prev, label }); }
       await this.paint(vm);
       this.emit('loaded', { ref: vm.ref, generation: (vm.provenance || {}).generation || 0, depth: this.stack.length });
@@ -274,6 +282,7 @@ export class Screen {
     });
   }
   signed(what, d) {
+    if (this.links) { this.linksRead = null; this.links.map.map = null; this.links.map.etag = null; }      // another person's map next time: nothing of the last reader is kept
     if (what === 'signed-in') {
       this.emit('signed-in', { user: d.user || '', server: this.o.server });
       if (this.gating && this.pendingRef) { this.gating = false; this.load(this.pendingRef, false); }

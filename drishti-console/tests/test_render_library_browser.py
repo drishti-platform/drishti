@@ -203,6 +203,55 @@ def test_an_entity_link_opens_in_place_with_a_back_stack(lab, site):
     lab.wait_for_function("() => window.h.depth === 0")
 
 
+def _foreign(browser, site):
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/*", site.handle)
+    page.goto(H.ORIGIN + "/render-test/foreign.html")
+    page.wait_for_function("() => window.__lab === true")
+    assert page.evaluate("() => !(window.Drishti && window.Drishti.entityHref)"), "a foreign host page: it names no resolver"
+    return page, errors
+
+
+def test_a_foreign_host_page_gets_its_links_from_the_published_link_map(browser, site):
+    """Resolution order: the host option, the page's Drishti.entityHref, then the server's published map (/embed/v2/links, read once per view). No address is
+    written on the host page or in the library; a kind the map does not name stays text."""
+    _target(site)
+    page, errors = _foreign(browser, site)
+    try:
+        before = [u for u in site.requests if u.endswith("/embed/v2/links")]
+        render(page, "links-and-tones", {"live": False})
+        assert _cp(page).get_attribute("href") == H.ORIGIN + "/v/counterparty/CP-NORTHBRIDGE"
+        assert len([u for u in site.requests if u.endswith("/embed/v2/links")]) == len(before) + 1, "the map is read once with the first view"
+        _cp(page).click()                                                       # the link still opens in place
+        page.wait_for_function("() => window.h.depth === 1")
+        assert len([u for u in site.requests if u.endswith("/embed/v2/links")]) == len(before) + 1, "not again for the next view of the same screen"
+        site.link_map = {**site.link_map, "kinds": {}}                          # a server whose reader may open no kind
+        render(page, "links-and-tones", {"live": False})
+        assert _cp(page).count() == 0 and page.locator("#host .dv-title button.dv-link").count() == 1, "no entry: a button, no address"
+        site.link_map = None                                                    # a server that publishes none: the view still draws, links as text
+        render(page, "links-and-tones", {"live": False})
+        assert title(page) == "DEMO-BOND-1" and _cp(page).count() == 0
+        assert errors == []
+    finally:
+        site.link_map = {"links": 1, "version": "t1", "base": H.ORIGIN, "signIn": {"how": "page"},
+                         "kinds": {"counterparty": {"address": "{base}/v/{kind}/{id}", "title": "Counterparty"}}}
+        page.close()
+
+
+def test_the_host_s_own_resolver_is_asked_first_and_the_map_is_not_read(browser, site):
+    page, errors = _foreign(browser, site)
+    try:
+        before = len(site.requests)
+        page.evaluate("async () => { window.h = window.R.render(document.getElementById('host'), await window.vm('links-and-tones'), { live: false, entityHref: (l) => '/host/' + l.kind + '/' + l.id }); await window.h.ready; }")
+        H.settle(page)
+        assert _cp(page).get_attribute("href") == "/host/counterparty/CP-NORTHBRIDGE"
+        assert not [u for u in site.requests[before:] if u.endswith("/embed/v2/links")]
+    finally:
+        page.close()
+
+
 @pytest.mark.parametrize("mode", ["host", "cancelled", "new-window"])
 def test_the_host_may_take_navigation(browser, site, mode):
     _target(site)

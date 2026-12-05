@@ -90,7 +90,7 @@ public record EmbedProperties(Boolean enabled, String issuer, List<String> audie
         mask = mask == null || mask.isBlank() ? "always" : mask;
         scopes = scopes == null || scopes.isEmpty() ? Map.of(
                 VIEW, List.of("GET /api/v1/views/*/*", "GET /api/v1/views/*/*/stream",
-                        "GET /api/v1/embed/check", "POST /api/v1/command"),
+                        "GET /api/v1/embed/check", "GET /api/v1/rdp/links", "POST /api/v1/command"),
                 ABOUT, List.of("GET /api/v1/views/*/*/explain")) : Map.copyOf(scopes);
         limits = limits == null ? new Limits(null, null, null) : limits;
         allowWildcardOrigins = allowWildcardOrigins != null && allowWildcardOrigins;

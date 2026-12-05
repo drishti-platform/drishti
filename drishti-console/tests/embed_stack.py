@@ -189,7 +189,8 @@ def stack(request, tmp_path_factory):
                 work = tmp / "server"
                 work.mkdir()
                 env = clean_env(DRISHTI_PACKS=with_source_packs("trading,counterparty-risk,market-risk"), DRISHTI_SECURITY_ENABLED="true",
-                           DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL)
+                           DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_EMBED_ENABLED="true", DRISHTI_PUBLIC_URL=SERVER, DRISHTI_CONSOLE_URL=CONSOLE_URL,
+                           DRISHTI_LINKS_BASE=f"http://192.0.2.10:{CONSOLE_PORT}")      # the published link map needs a real address (never loopback): a documentation address, so an element's links resolve from it
                 s.procs["server"] = subprocess.Popen(java_cmd(java, ["-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=tmp / "jvm-tmp", cwd=work, env=env),
                                                      cwd=work, env=env, stdout=open(tmp / "server.log", "ab"), stderr=subprocess.STDOUT)
                 _wait(SERVER + "/actuator/health/readiness", 120)

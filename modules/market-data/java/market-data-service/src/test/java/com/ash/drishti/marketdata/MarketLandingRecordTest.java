@@ -128,7 +128,7 @@ class MarketLandingRecordTest {
         MarketStandIn kernel = new MarketStandIn(REPO, true);
         MarketLanding landing = new MarketLanding(kernel, new TestExecutors());
         Map<String, Object> q = part(kernel, new MarketLandingController(landing), RECORDED.get(0), "quality");
-        assertThat(q).containsEntry("businessDate", "2026-09-30").containsEntry("staleDays", 2)    // config/lenses/banking/market.yaml
+        assertThat(q).containsEntry("businessDate", "2026-09-30").containsEntry("staleDays", 2)    // modules/market-data/lenses/market.yaml
                 .containsEntry("checked", 14).containsEntry("clean", 8);
         assertThat(((Number) q.get("cleanPct")).doubleValue()).isCloseTo(57.1, within(0.05));
         Set<String> crit = ((List<Map<String, Object>>) q.get("critical")).stream().map(e -> e.get("id") + "/" + e.get("check")).collect(Collectors.toSet());

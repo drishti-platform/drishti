@@ -602,7 +602,7 @@ desk exposure, not of positive MtM (T17; TL2).
 #### 2.4.2 The lens menus in Trading (LX1)
 
 The mock-up, the choice of option A, its reasons and the phone form are in [section 1.4.4](#144-the-lens-menus-lx1). Trading's rows,
-all drawn from `menus.top` in [`trading.yaml`](../../config/lenses/banking/trading.yaml) by [`core/menus.py`](../../drishti-console/core/menus.py),
+all drawn from `menus.top` in [`trading.yaml`](../../modules/banking/lenses/trading.yaml) by [`core/menus.py`](../../drishti-console/core/menus.py),
 each item shown only when the lens keeps its command:
 
 | # | Panel | Contents | Status |
@@ -895,7 +895,7 @@ The mock-ups follow [the mock-up rules](#mock-ups); the lens menus mock-up (LX1)
 supports. **Code:** `market_landing.html`,
 `drishti_market-landing.js`,
 `drishti_market-landing.css`,
-[`MarketLanding.java`](../../modules/market-data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLanding.java), [`market.yaml`](../../config/lenses/banking/market.yaml).
+[`MarketLanding.java`](../../modules/market-data/java/market-data-service/src/main/java/com/ash/drishti/marketdata/MarketLanding.java), [`market.yaml`](../../modules/market-data/lenses/market.yaml).
 Curve names and shapes are the demo's; other figures illustrative.
 
 **Interactions.** Every tile, item and exception opens its command; Data exceptions opens C; hovering a move shows its dates and the
@@ -933,7 +933,7 @@ the Impact card (M18, M20; ML1). (4) Since (M19; ML11 after ML7).
 #### 3.4.2 The lens menus in Market (LX1)
 
 The mock-up, its choice and the phone form: [section 1.4.4](#144-the-lens-menus-lx1). Market's rows, drawn from `menus.top` in
-[`market.yaml`](../../config/lenses/banking/market.yaml) by [`core/menus.py`](../../drishti-console/core/menus.py), each item shown only
+[`market.yaml`](../../modules/market-data/lenses/market.yaml) by [`core/menus.py`](../../drishti-console/core/menus.py), each item shown only
 when the lens keeps its command:
 
 | # | Panel | Contents | Status |

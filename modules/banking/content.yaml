@@ -26,10 +26,6 @@ trim:
 copy:
 - from: ../../docs/guides/BANK_DATA_GUIDE.md
   to: guides/BANK_DATA_GUIDE.md
-- from: ../../config/lenses/banking/risk.yaml
-  to: lenses/risk.yaml
-- from: ../../config/lenses/banking/trading.yaml
-  to: lenses/trading.yaml
 - from: ../../docs/guides/VAR_GUIDE.md
   to: guides/VAR_GUIDE.md
 - from: ../../docs/guides/EXPOSURE_GUIDE.md

@@ -2449,7 +2449,7 @@ is useful with no finance at all. Not for the owner's demos.
 tables through the genomics pack's connector (the module opens no file; the genomics loader writes the lake); the cohorts are computed;
 `GENE TP53` draws the module's own visual, `genomics.lollipop`, a kind of drishti-chart's registry. Its `.dmod` passes C1 to C14. The file
 takes **none of the kernel's packs** (`kernel-packs: []`: no counterparty, book or desk) and offers one lens, **Research**
-(`config/lenses/genomics/research.yaml`); the module's words are its commands. `GenomicsDistributionServerTest` boots it on the thin
+(`modules/genomics/lenses/research.yaml`); the module's words are its commands. `GenomicsDistributionServerTest` boots it on the thin
 kernel with the package dropped into the modules folder; `test_genomics_walk_browser.py` walks it in a browser on the one server jar over a modules folder that holds the genomics package only.
 
 ### 20.5 What is shared, and what is not

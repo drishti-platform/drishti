@@ -785,9 +785,9 @@ The shipped lenses:
 
 | Lens | Id | Module | File | Modules it needs | Packs, by module |
 |---|---|---|---|---|---|
-| **Drishti Risk** | `risk` | banking | [`config/lenses/banking/risk.yaml`](../../config/lenses/banking/risk.yaml) | banking | core: core · banking: market-data, trading, counterparty-risk, market-risk |
-| **Drishti Trading** | `trading` | banking | [`config/lenses/banking/trading.yaml`](../../config/lenses/banking/trading.yaml) | banking | core: core · banking: market-data, trading, market-risk, counterparty-risk |
-| **Drishti Market** | `market` | banking | [`config/lenses/banking/market.yaml`](../../config/lenses/banking/market.yaml) | external-data, banking | core: core · banking: market-data |
+| **Drishti Risk** | `risk` | banking | [`modules/banking/lenses/risk.yaml`](../../modules/banking/lenses/risk.yaml) | banking | core: core · banking: market-data, trading, counterparty-risk, market-risk |
+| **Drishti Trading** | `trading` | banking | [`modules/banking/lenses/trading.yaml`](../../modules/banking/lenses/trading.yaml) | banking | core: core · banking: market-data, trading, market-risk, counterparty-risk |
+| **Drishti Market** | `market` | banking | [`modules/market-data/lenses/market.yaml`](../../modules/market-data/lenses/market.yaml) | external-data, banking | core: core · banking: market-data |
 | **Drishti World** | `world` | external-data | [`config/lenses/external-data/world.yaml`](../../config/lenses/external-data/world.yaml) | external-data | external-data: world-economy, us-equities, funds, official-news, gdelt-events · news-and-events: news-and-markets · core: gleif |
 | **Public sector** | `publicsector` | external-data | none: the registry entry | external-data | the public sector's six packs ([section 16.5](#165-public-sector)) |
 
@@ -1079,7 +1079,7 @@ console with another product name and fails on any visible "Drishti" left.
 Copy a shipped file into the folder of the module it belongs to (or into `config/lenses/` itself for a lens of no module) and edit it:
 
 ```bash
-cp config/lenses/banking/risk.yaml config/lenses/banking/my-desk.yaml
+cp modules/banking/lenses/risk.yaml config/lenses/banking/my-desk.yaml
 ```
 
 | Key | What it does |

@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Drishti Trading as a lens on a full instance (config/lenses/banking/trading.yaml; docs/guides/ADMIN_GUIDE.md › The design), as the product
+ * Drishti Trading as a lens on a full instance (modules/banking/lenses/trading.yaml; docs/guides/ADMIN_GUIDE.md › The design), as the product
  * owner's stack runs it ({@code drishti.lenses=risk,world,market,trading}): the lens and the person's View as choice ({@code tradingView})
  * are kept and read back by the real settings API. The lens arranges the person's Home and menus and hides nothing
  * (EditionTwoLensesServerTest).

@@ -49,7 +49,8 @@ class ConsoleAnswersRecordTest {
     void theRecordedBootstrapsAreTheServersAnswers() throws Exception {
         Path dir = REPO.resolve("config/distributions");
         Map<String, ModuleManifests.Entry> known = ModuleManifests.read(com.ash.drishti.api.resolution.ModuleHomes.source(REPO));
-        List<String> lenses = lensNames(REPO.resolve("config/lenses"));
+        var resources = com.ash.drishti.api.resolution.ConfigResolution.repository(REPO).resources();   // the lens files: the site's and every module's
+        List<String> lenses = lensNames(resources);
         Map<String, List<String>> mapping = EditionEnvironmentPostProcessor.featureMapping(dir, "console");
         ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
         RecordedAnswers rec = RecordedAnswers.under(REPO, "");
@@ -58,7 +59,7 @@ class ConsoleAnswersRecordTest {
                 Distribution d = Distributions.read(f, dir.resolve(Distributions.KERNEL), com.ash.drishti.api.resolution.ModuleHomes.source(REPO), REPO.resolve("config/packs"));
                 Map<String, Object> doc = new LinkedHashMap<>();
                 doc.put("schema", ConsoleAnswers.SCHEMA);
-                Map<String, Object> dist = ConsoleDistribution.of(d, REPO.resolve("config/lenses"), lenses, mapping);
+                Map<String, Object> dist = ConsoleDistribution.of(d, name -> resources.find("lenses", name + ".yaml") == null ? null : ConsoleDistribution.read(resources.find("lenses", name + ".yaml").path()), lenses, mapping);
                 @SuppressWarnings("unchecked")
                 Map<String, Object> l = (Map<String, Object>) dist.get("lenses");
                 l.put("offered", d.lenses());                    // the file's own; every lens's arrangement is kept for tests that offer others
@@ -136,11 +137,9 @@ class ConsoleAnswersRecordTest {
         return out;
     }
 
-    static List<String> lensNames(Path dir) throws Exception {
+    static List<String> lensNames(com.ash.drishti.api.resolution.ModuleResources.Result resources) {
         TreeSet<String> out = new TreeSet<>();
-        try (Stream<Path> s = Files.walk(dir, 2)) {
-            s.filter(p -> p.getFileName().toString().endsWith(".yaml")).forEach(p -> out.add(p.getFileName().toString().replace(".yaml", "")));
-        }
+        resources.all("lenses").forEach(l -> out.add(l.name().replace(".yaml", "")));
         return List.copyOf(out);
     }
 }

@@ -6699,7 +6699,7 @@ drishti:
     smat:
       max-days: 60          # the most business dates one matrix reads; more asked: this many, and the page says so
 
-# config/lenses/banking/risk.yaml and trading.yaml: SMAT on; market.yaml and world.yaml: off (the command answers DRS-4023)
+# modules/banking/lenses/risk.yaml and trading.yaml: SMAT on; market.yaml and world.yaml: off (the command answers DRS-4023)
 commands:
   words: { VAR: on, EXP: on, SMAT: on }
 ```
@@ -6811,7 +6811,7 @@ drishti:
       export-choices: [100, 500, 1000, 10000, 0]   # the export's drop-down (0: All)
       export-max-cells: 20000000     # the most cells one export holds on the server
 
-# config/lenses/banking/risk.yaml and trading.yaml: PLAY on; market.yaml and world.yaml: off (the command answers DRS-4023)
+# modules/banking/lenses/risk.yaml and trading.yaml: PLAY on; market.yaml and world.yaml: off (the command answers DRS-4023)
 commands:
   words: { VAR: on, SMAT: on, PLAY: on }
 ```

@@ -366,8 +366,8 @@ def schema_gaps(spec: dict, files: list[Path]) -> list[str]:
 # ---- every row ----------------------------------------------------------------------------------------------------------------
 
 def editions_files() -> list[Path]:
-    d = ROOT / "config" / "lenses"
-    return sorted(d.glob("*/*.yaml"))                                  # each lens in its module's folder
+    import module_layout
+    return module_layout.resource_files("lenses", "*.yaml") + module_layout.resource_files("lenses", "*/*.yaml")   # the site's folder and each module's
 
 
 def feature_rows() -> list[Row]:

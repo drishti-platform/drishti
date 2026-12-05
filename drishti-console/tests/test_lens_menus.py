@@ -18,6 +18,7 @@ Drishti keeps Views, Risk, BI, Build, Admin and Help. The modules' menus come fr
 when the distribution keeps its command."""
 from __future__ import annotations
 
+import module_layout
 import server_answers
 import re
 from urllib.parse import unquote
@@ -170,7 +171,7 @@ def test_every_lens_menu_exists_and_every_subject_item_runs_a_command():
     from core.menus import spec_of
     menus = {m["id"]: m for m in spec_of(CONSOLE, server_answers.installed())["menus"]}
     for name in ("risk", "trading", "market", "world"):
-        ed = Edition(name, yaml.safe_load(next((ROOT / "config" / "lenses").glob(f"*/{name}.yaml")).read_text(encoding="utf-8")), lens=True)
+        ed = Edition(name, yaml.safe_load(next(f for f in module_layout.resource_files("lenses", "**/*.yaml") if f.name == f"{name}.yaml").read_text(encoding="utf-8")), lens=True)
         top = ed.menu("top")
         assert top and top[0] == "views", name
         for mid in top:

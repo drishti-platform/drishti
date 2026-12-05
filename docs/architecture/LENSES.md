@@ -62,7 +62,7 @@ platform and the risk data behind the numbers: the CRO's "safe to quote" is the 
 ## 1. Risk lens
 
 **Built**, the first lens: "a one-stop shop to manage risk. VaR and Exposure first; liquidity, climate and more join as more lines
-here" ([`config/lenses/banking/risk.yaml`](../../config/lenses/banking/risk.yaml)). What it shows is in
+here" ([`modules/banking/lenses/risk.yaml`](../../modules/banking/lenses/risk.yaml)). What it shows is in
 [ADMIN_GUIDE.md section 16.1](../guides/ADMIN_GUIDE.md#161-drishti-risk); the engines behind it in [VAR_GUIDE.md](../guides/VAR_GUIDE.md) and
 [EXPOSURE_GUIDE.md](../guides/EXPOSURE_GUIDE.md). Risk is the engines' lens (read, compute, what-if, capture); governance (approve,
 escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
@@ -97,7 +97,7 @@ escalate, sign off) is the Oversight lens ([section 5](#5-oversight-lens)).
 ## 2. Trading lens
 
 **Built.** The first line of defence's lens: "for traders and desk heads: my books, my P&L, my VaR and limits, my counterparties, and
-'does this new trade fit?'" ([`config/lenses/banking/trading.yaml`](../../config/lenses/banking/trading.yaml)). The lens opens the trader's Home; how to set it up and run it: [ADMIN_GUIDE.md section 16.2](../guides/ADMIN_GUIDE.md#162-drishti-trading).
+'does this new trade fit?'" ([`modules/banking/lenses/trading.yaml`](../../modules/banking/lenses/trading.yaml)). The lens opens the trader's Home; how to set it up and run it: [ADMIN_GUIDE.md section 16.2](../guides/ADMIN_GUIDE.md#162-drishti-trading).
 The proposals below (TL1 to TL14) are candidates in the plan's
 Lens product candidates.
 
@@ -142,7 +142,7 @@ it is an approximation the answer does not yet quantify (TL8). Set-up: [ADMIN_GU
 
 #### 2.2.3 The lens is configuration
 
-What a trader sees is the lens file [`trading.yaml`](../../config/lenses/banking/trading.yaml) over the menus file
+What a trader sees is the lens file [`trading.yaml`](../../modules/banking/lenses/trading.yaml) over the menus file
 [`sitemap.yaml`](../../drishti-console/config/sitemap.yaml); no code draws a trading menu or hides a trading command.
 
 | Change | Status | Where |
@@ -156,7 +156,7 @@ What a trader sees is the lens file [`trading.yaml`](../../config/lenses/banking
 
 **Built.** "The bank's own market data in one product: curves, fixings, FX, volatility surfaces and cubes, credit curves, equities,
 inflation, commodities, bonds and correlations, the inputs that feed risk and valuations. No trades and no VaR"
-([`config/lenses/banking/market.yaml`](../../config/lenses/banking/market.yaml)). The lens opens the market-data analyst's Home; set-up and running: [ADMIN_GUIDE.md section 16.3](../guides/ADMIN_GUIDE.md#163-drishti-market); every kind and field: the
+([`modules/market-data/lenses/market.yaml`](../../modules/market-data/lenses/market.yaml)). The lens opens the market-data analyst's Home; set-up and running: [ADMIN_GUIDE.md section 16.3](../guides/ADMIN_GUIDE.md#163-drishti-market); every kind and field: the
 [market-data pack README](../../modules/market-data/packs/market-data/README.md). Proposals ML1 to ML11 are candidates in the plan's
 Lens product candidates.
 

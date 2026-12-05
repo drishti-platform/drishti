@@ -32,9 +32,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Proof 1 of i9e phase 0 (the resolution dump), before any file moves: the checkout's module resources, as the resolver answers them
+ * Proof 1 of i9e phase 0 (the resolution dump), before and after the file moves: the checkout's module resources, as the resolver answers them
  * ({@link ConfigResolution#repository}, the {@code resolve --json --root} document), are exactly the files each kind's readers read from
- * their folder today, walked here the way each reader walks it (DataFeeds, KernelLenses/EditionConfiguration, HomeCatalogue, BiFolder's
+ * their folder, the site's and each module's, walked here the way each reader walks it (DataFeeds, KernelLenses/EditionConfiguration, HomeCatalogue, BiFolder's
  * tables and BI kinds, the regulatory report definitions, the lake files, the engine files). The feed folder's notes ({@code *.md}) are the
  * one addition: they travel with their feed. After the moves the same {@code (kind, name)} set must come back with only the layer and the
  * path changed; {@link #DUMP} writes the dump when asked ({@code -Dresources.dump=<file>}) so the two can be compared.
@@ -49,15 +49,29 @@ class ModuleResourcesRepositoryTest {
         ConfigResolution r = ConfigResolution.repository(REPO);
         ModuleResources.Result res = r.resources();
         Path c = REPO.resolve("config");
-        Map<String, Set<Path>> readers = Map.of(
-                "feeds", list(c.resolve("feeds"), 1, f -> f.endsWith(".yaml") || f.endsWith(".md")),
-                "lenses", list(c.resolve("lenses"), 2, f -> f.endsWith(".yaml")),
-                "homes", list(c.resolve("homes"), Integer.MAX_VALUE, f -> f.endsWith(".home.yaml") || f.endsWith(".measures.yaml") || f.endsWith(".panels.yaml")),
-                "tables", domainFiles(c.resolve("tables"), f -> f.endsWith(".table.yaml") || f.endsWith(".model.yaml")),
-                "bi", bi(c.resolve("bi")),
-                "reports", list(c.resolve("reports"), 2, f -> f.endsWith(".yaml")),
-                "lakes", list(c.resolve("lakes"), 2, f -> f.endsWith(".yaml")),
-                "engines", list(c.resolve("engines"), 1, f -> f.endsWith(".yaml")));
+        Map<String, Set<Path>> readers = new java.util.LinkedHashMap<>();
+        readers.put("feeds", list(c.resolve("feeds"), 1, f -> f.endsWith(".yaml") || f.endsWith(".md")));
+        readers.put("lenses", list(c.resolve("lenses"), 2, f -> f.endsWith(".yaml")));
+        readers.put("homes", list(c.resolve("homes"), Integer.MAX_VALUE, f -> f.endsWith(".home.yaml") || f.endsWith(".measures.yaml") || f.endsWith(".panels.yaml")));
+        readers.put("tables", domainFiles(c.resolve("tables"), f -> f.endsWith(".table.yaml") || f.endsWith(".model.yaml")));
+        readers.put("bi", bi(c.resolve("bi")));
+        readers.put("reports", list(c.resolve("reports"), 2, f -> f.endsWith(".yaml")));
+        readers.put("lakes", list(c.resolve("lakes"), 2, f -> f.endsWith(".yaml")));
+        readers.put("engines", list(c.resolve("engines"), 1, f -> f.endsWith(".yaml")));
+        // the files that moved into the modules (i9e phase 0 R5): each module's folder of the kind, walked the same way
+        try (Stream<Path> modules = Files.list(REPO.resolve("modules"))) {
+            for (Path m : modules.filter(d -> Files.isRegularFile(d.resolve("module.yaml"))).sorted().toList()) {
+                readers.get("feeds").addAll(list(m.resolve("feeds"), 1, f -> f.endsWith(".yaml") || f.endsWith(".md")));
+                readers.get("lenses").addAll(list(m.resolve("lenses"), 2, f -> f.endsWith(".yaml")));
+                readers.get("homes").addAll(list(m.resolve("homes"), Integer.MAX_VALUE,
+                        f -> f.endsWith(".home.yaml") || f.endsWith(".measures.yaml") || f.endsWith(".panels.yaml")));
+                readers.get("tables").addAll(list(m.resolve("bi/tables"), 1, f -> f.endsWith(".table.yaml") || f.endsWith(".model.yaml")));
+                readers.get("bi").addAll(bi(m.resolve("bi")));
+                readers.get("reports").addAll(list(m.resolve("reports"), 2, f -> f.endsWith(".yaml")));
+                readers.get("lakes").addAll(list(m.resolve("lakes"), 2, f -> f.endsWith(".yaml")));
+                readers.get("engines").addAll(list(m.resolve("engines"), 1, f -> f.endsWith(".yaml")));
+            }
+        }
         assertThat(res.read().keySet()).containsExactlyInAnyOrderElementsOf(readers.keySet());
         for (Map.Entry<String, Set<Path>> e : readers.entrySet()) {
             Set<Path> given = res.all(e.getKey()).stream().map(ModuleResources.Located::path).collect(Collectors.toCollection(TreeSet::new));

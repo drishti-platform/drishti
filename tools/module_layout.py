@@ -48,3 +48,20 @@ def leftovers(modules: Path, path: Path = LAYOUT) -> list[str]:
         out += [f"modules/{d.name}/{p.name}: not part of the module layout, left out (an old build folder? delete it)"
                 for p in sorted(d.iterdir()) if p.name not in content | build]
     return out
+
+
+def resource_folders(kind: str, root: Path = ROOT, path: Path = LAYOUT) -> list[Path]:
+    """The folders of a module resource kind in a checkout (the ``resources:`` table of the same list): the site's default folder
+    (``config/<sub>``) first, then each module's ``modules/<id>/<module folder>``. For a tool or a test that reads files with no server running;
+    a running server asks the resolver (tools/resolved.py ``resources``)."""
+    spec = next(r for r in yaml.safe_load(path.read_text(encoding="utf-8"))["resources"] if r["kind"] == kind)
+    site = str(spec["site"]["default"]).split(":", 1)[1]
+    out = [root / "config" / site]
+    if (root / "modules").is_dir():
+        out += [m / spec["module"] for m in sorted((root / "modules").iterdir()) if (m / "module.yaml").is_file()]
+    return out
+
+
+def resource_files(kind: str, pattern: str = "**/*.yaml", root: Path = ROOT) -> list[Path]:
+    """The files of a module resource kind in a checkout, by a glob under each of its folders (:func:`resource_folders`), in path order."""
+    return sorted(f for d in resource_folders(kind, root) if d.is_dir() for f in d.glob(pattern) if f.is_file())

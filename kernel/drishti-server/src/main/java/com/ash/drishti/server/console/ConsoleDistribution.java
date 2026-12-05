@@ -251,7 +251,7 @@ public final class ConsoleDistribution {
         return out;
     }
 
-    private static Map<String, Object> read(Path f) {
+    public static Map<String, Object> read(Path f) {
         if (!Files.isRegularFile(f)) {
             return null;
         }

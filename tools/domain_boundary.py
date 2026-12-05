@@ -27,12 +27,19 @@ baseline is NEW (fix it, never add it), a baseline line no longer found is stale
     G19  no framework file (code, tests, docs, config, data) names a domain application of its own repository (FOREIGN below); the baseline is
          empty and stays so. CHANGELOG.md and RELEASE_NOTES.md, the history of what shipped, are the only files exempt
 
+    G20  the words of tools/domain_foreign_words.yaml (one list, reviewed there): tier 1 identity words and tier 2 measure words, counted
+         per scope (shipped, other) against ceilings in tools/domain_boundary.ceilings (G20.<tier>.<scope>=N). A count above its ceiling is
+         NEW, below it is STALE: the ceiling only goes down. Tier 1 and tier 2 shipped counts reach zero at the i9e drill (tier 2 in tests,
+         tools and design documents: zero in i9f); the vendored folders and the guard's own files are exempt
+
     python3 tools/domain_boundary.py            # check
     python3 tools/domain_boundary.py --write    # write the baseline from the tree (once, on purpose, in review; ceilings are edited by hand)
+    python3 tools/domain_boundary.py --write-g20  # write the G20 ceilings from today's counts (once, on purpose, in review)
 """
 from __future__ import annotations
 
 import fnmatch
+import functools
 import re
 import sys
 from pathlib import Path
@@ -48,6 +55,7 @@ OWNERS = HERE / "domain_boundary_owners.yaml"
 BASELINE = HERE / "domain_boundary.baseline"
 CEILINGS = HERE / "domain_boundary.ceilings"
 GUARDS = ("G14", "G15", "G16", "G17", "G18", "G19")
+WORDS = HERE / "domain_foreign_words.yaml"
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}
 MARK = ds.MARK
 
@@ -253,8 +261,14 @@ def g18() -> list[str]:
 # ---------------------------------------------------------------- G19
 
 #: the vocabulary of the applications that live in their own repositories (the framework is the mothership and names none of them)
-FOREIGN = re.compile(r"genomic|helixlab|genomicist", re.IGNORECASE)
-FOREIGN_EXEMPT = {"CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py"}
+@functools.lru_cache(maxsize=None)
+def _words() -> dict:
+    return yaml.safe_load(_read(WORDS)) or {}
+
+
+FOREIGN = re.compile("|".join(re.escape(w) for w in _words()["foreign"]["any_case"]), re.IGNORECASE)
+FOREIGN_EXEMPT = {"CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
+                 "tools/domain_foreign_words.yaml"}
 
 
 def _tracked() -> list[Path]:
@@ -282,6 +296,111 @@ def g19() -> list[str]:
         if n or FOREIGN.search(rel):
             found.append(f"G19 {rel} ({n})")
     return found
+
+
+# ---------------------------------------------------------------- G20
+
+def _word_rx(words: list[str], any_case: bool) -> re.Pattern | None:
+    """Whole-word matches (no letter or digit beside an alphanumeric edge of the word); longest first."""
+    if not words:
+        return None
+    parts = [("(?<![A-Za-z0-9])" if w[:1].isalnum() else "") + re.escape(w) + ("(?![A-Za-z0-9])" if w[-1:].isalnum() else "")
+             for w in sorted(words, key=len, reverse=True)]
+    return re.compile("|".join(parts), re.IGNORECASE if any_case else 0)
+
+
+def _pair(words: list[str], any_case: bool) -> tuple[re.Pattern, tuple[str, ...]] | None:
+    """A word list's regex with its lower-case words (a plain substring test first: most files name none of them)."""
+    rx = _word_rx(words, any_case)
+    return (rx, tuple(w.lower() for w in words)) if rx else None
+
+
+@functools.lru_cache(maxsize=None)
+def _g20_rxs() -> dict[str, dict[str, list]]:
+    """Per tier: the pairs for every file ("all") and, for tier 1 in data files, the bare identity word is left out ("text" = all files)."""
+    w = _words()
+    t1, t2 = w["tier1_identity"], w["tier2_measures"]
+    tier1_all = [p for p in (_pair(t1.get("as_written") or [], False), _pair(t1.get("any_case") or [], True)) if p]
+    tier1_bare = [p for p in [_pair(t1.get("any_case_outside_data") or [], True)] if p]
+    tier2_all = [p for p in (_pair(t2.get("as_written") or [], False), _pair(t2.get("any_case") or [], True)) if p]
+    return {"tier1": {"all": tier1_all, "text": tier1_all + tier1_bare},
+            "tier2": {"all": tier2_all, "text": tier2_all}}
+
+
+def g20_hits(text: str, data: bool = False) -> dict[str, int]:
+    """Matches of each tier in one text (overlapping matches of the same spans counted once). Data files skip the bare identity word."""
+    rxs = _g20_rxs()
+    low = text.lower()
+    out = {}
+    for tier in ("tier1", "tier2"):
+        pairs = rxs[tier]["all"] if (data or tier == "tier2") else rxs[tier]["text"]
+        spans: set[tuple[int, int]] = set()
+        for rx, words in pairs:
+            if any(x in low for x in words):
+                spans.update(m.span() for m in rx.finditer(text))
+        out[tier] = len(spans)
+    return out
+
+
+def _g20_scope(rel: str) -> str | None:
+    """"shipped", "other", or None (exempt)."""
+    w = _words()
+    if any(_glob_match(rel, pt) for pt in w.get("exempt") or []):
+        return None
+    if any(_glob_match(rel, pt) for pt in w.get("test_globs") or []):
+        return "other"
+    return "shipped" if any(_glob_match(rel, pt) for pt in w.get("shipped") or []) else "other"
+
+
+def g20_scan() -> list[tuple[str, str, str, int]]:
+    """(tier, scope, file, matches) for every tracked file that names a word."""
+    rows = []
+    for p in _tracked():
+        rel = p.relative_to(ROOT).as_posix()
+        if set(p.relative_to(ROOT).parts) & SKIP_DIRS:
+            continue
+        scope = _g20_scope(rel)
+        if scope is None or not p.is_file() or p.stat().st_size > 5_000_000:
+            continue
+        raw = p.read_bytes()
+        if b"\0" in raw[:4096]:
+            continue
+        text = raw.decode("utf-8", "ignore")
+        data = any(_glob_match(rel, pt) for pt in _words().get("data_files") or [])
+        for tier, n in g20_hits(text, data).items():
+            if n:
+                rows.append((tier, scope, rel, n))
+    return rows
+
+
+def g20_counts(rows=None) -> dict[str, dict[str, int]]:
+    rows = g20_scan() if rows is None else rows
+    out = {t: {"shipped": 0, "other": 0} for t in ("tier1", "tier2")}
+    for tier, scope, _rel, n in rows:
+        out[tier][scope] += n
+    return out
+
+
+def g20_problems(counts: dict[str, dict[str, int]], ceil: dict[str, int]) -> list[str]:
+    bad = []
+    for tier in ("tier1", "tier2"):
+        for scope in ("shipped", "other"):
+            key, n, c = f"G20.{tier}.{scope}", counts[tier][scope], ceil.get(f"G20.{tier}.{scope}")
+            if c is None:
+                bad.append(f"{key}: no ceiling in tools/domain_boundary.ceilings (run --write-g20 once, in review)")
+            elif n > c:
+                bad.append(f"NEW: {key} is {n}, its ceiling is {c} (reword the new mention, never raise the ceiling)")
+            elif n < c:
+                bad.append(f"STALE: {key} is {n}, its ceiling is {c} (lower the ceiling in tools/domain_boundary.ceilings)")
+    return bad
+
+
+def _write_g20_ceilings(counts: dict[str, dict[str, int]]) -> None:
+    keep = [l for l in _read(CEILINGS).splitlines() if not l.startswith("G20.")] if CEILINGS.exists() else []
+    while keep and not keep[-1].strip():
+        keep.pop()
+    keep += [""] + [f"G20.{t}.{s}={counts[t][s]}" for t in ("tier1", "tier2") for s in ("shipped", "other")]
+    CEILINGS.write_text("\n".join(keep) + "\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------- the baseline
@@ -329,9 +448,17 @@ def main(argv: list[str]) -> int:
         counts = {g: sum(1 for l in now if l.startswith(g + " ")) for g in GUARDS}
         print(f"wrote {BASELINE.relative_to(ROOT)}: " + ", ".join(f"{g}={n}" for g, n in counts.items()))
         return 0
+    if "--write-g20" in argv:
+        counts = g20_counts()
+        _write_g20_ceilings(counts)
+        print("wrote G20 ceilings: " + ", ".join(f"{t}.{s}={counts[t][s]}" for t in counts for s in counts[t]))
+        return 0
     bad = problems(now, baseline(), ceilings())
+    counts = g20_counts()
+    bad += g20_problems(counts, ceilings())
     for b in bad:
         print(b)
+    print("G20 " + ", ".join(f"{t}.{s}={counts[t][s]}" for t in counts for s in counts[t]))
     print(f"{len(now)} violations (baseline {len(baseline())})" if not bad else f"{len(bad)} problems")
     return 1 if bad else 0
 

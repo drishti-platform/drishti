@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Guards G14 to G19 (tools/domain_boundary.py): the tree holds no more domain in the framework's root than the baseline says, and the
+"""Guards G14 to G20 (tools/domain_boundary.py): the tree holds no more domain in the framework's root than the baseline says, and the
 baseline only shrinks (its ceilings are edited by hand, down)."""
 from __future__ import annotations
 
@@ -58,6 +58,58 @@ def test_the_vocabulary_comes_from_the_manifests():
     assert "frtb-sa" in v["banking"] and "mr-cube" in v["banking"]
     assert "var" not in v["banking"]
 
+
+
+def test_the_word_file_holds_the_plan_lists():
+    """G19 and G20 read their words from tools/domain_foreign_words.yaml (one list; nothing else names these words)."""
+    w = db._words()
+    t1, t2 = w["tier1_identity"], w["tier2_measures"]
+    assert {"Drishti Banking", "drishti.risk.", "risklake", "var-official", "Endur", "SwapOne"} <= set(t1["as_written"])
+    assert t1["any_case_outside_data"] == ["banking"]
+    assert {"VaR", "PVAR", "MCUBE"} <= set(t2["as_written"])
+    assert {"FRTB", "value at risk", "engines.frtb-sa", "var.route", "pre-deal"} <= set(t2["any_case"])
+    assert w["foreign"]["any_case"] == ["genomic", "helixlab", "genomicist"]
+
+
+def test_g20_matches_whole_words_and_respects_case():
+    assert db.g20_hits("the VaR engine")["tier2"] == 1
+    assert db.g20_hits("var x = 1; // JavaScript")["tier2"] == 0          # the word var of code is not VaR
+    assert db.g20_hits("an accrual of interest")["tier2"] == 0            # not CCR inside another word
+    assert db.g20_hits("the frtb engine")["tier2"] == 1                    # measure words: any case
+    assert db.g20_hits("engines.frtb-sa is on")["tier2"] == 1
+    assert db.g20_hits("Endur trades")["tier1"] == 1
+    assert db.g20_hits("ENDUR")["tier1"] == 0                              # identity words: as written
+    assert db.g20_hits("drishti.risk.jar")["tier1"] == 1                   # a word ending in a dot
+
+
+def test_g20_the_bare_banking_word_is_not_checked_in_data_files():
+    assert db.g20_hits("the banking sector series")["tier1"] == 1
+    assert db.g20_hits("the banking sector series", data=True)["tier1"] == 0
+    assert db.g20_hits("Drishti Banking", data=True)["tier1"] == 1
+
+
+def test_g20_scopes_and_exemptions():
+    assert db._g20_scope("kernel/drishti-server/src/main/java/A.java") == "shipped"
+    assert db._g20_scope("kernel/drishti-server/src/test/java/ATest.java") == "other"
+    assert db._g20_scope("modules/banking/module.yaml") == "shipped"
+    assert db._g20_scope("docs/guides/X.md") == "shipped"
+    assert db._g20_scope("docs/architecture/A.md") == "other"
+    assert db._g20_scope("tools/domain_boundary.py") is None
+    assert db._g20_scope("drishti-console/web/static/vendor/x.js") is None
+
+
+def test_g20_names_new_stale_and_a_missing_ceiling():
+    ceil = {f"G20.{t}.{s}": 5 for t in ("tier1", "tier2") for s in ("shipped", "other")}
+    ok = {"tier1": {"shipped": 5, "other": 5}, "tier2": {"shipped": 5, "other": 5}}
+    assert not db.g20_problems(ok, ceil)
+    assert any(b.startswith("NEW") for b in db.g20_problems({**ok, "tier1": {"shipped": 6, "other": 5}}, ceil))
+    assert any(b.startswith("STALE") for b in db.g20_problems({**ok, "tier2": {"shipped": 5, "other": 4}}, ceil))
+    assert any("no ceiling" in b for b in db.g20_problems(ok, {}))
+
+
+def test_the_tree_holds_no_more_identity_or_measure_words_than_the_ceilings():
+    bad = db.g20_problems(db.g20_counts(), db.ceilings())
+    assert not bad, "\n".join(bad)
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402

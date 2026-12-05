@@ -59,7 +59,7 @@ class PreparedDateTest {
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);
         Map<String, String> env = new LinkedHashMap<>();
-        env.put("DRISHTI_VAR_SYSTEM_BASKETS_SEED", "");
+        env.put("DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED", "");
         if (!tier.equals("mapped")) {
             env.put("DRISHTI_VAR_TIER", tier);
         }

@@ -217,7 +217,7 @@ def boot_and_check(record: bool, keep: bool) -> int:
     try:
         sh("docker", "run", "-d", "--network", "host", "--memory", "3g", "--name", server, "--label", LABEL,
            "-e", f"DRISHTI_PORT={sp}", "-e", "DRISHTI_DELTA_ROOT=/lake", "-e", "DRISHTI_DEMO_ENABLED=false", "-e", "DRISHTI_OFFLINE=true",
-           "-e", "DRISHTI_VAR_SYSTEM_BASKETS_SEED=true", "-e", "DRISHTI_PACKS=default",
+           "-e", "DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED=true", "-e", "DRISHTI_PACKS=default",
            "-v", f"{lk}:/lake:ro", f"drishti-server:{TAG}", stdout=subprocess.DEVNULL)
         base = f"http://127.0.0.1:{sp}"
         wait_for("liveness", lambda: get(base + "/actuator/health/liveness", 3)[0] == 200, 300, server)

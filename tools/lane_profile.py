@@ -317,7 +317,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
     out = {
         # the one lake, read only; the server's own results inside its folder
         "DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_BUSINESS_TODAY": AS_OF,
-        "DRISHTI_VAR_SYSTEM_BASKETS_SEED": "true",
+        "DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED": "true",
         "DRISHTI_VAR_HOT_DIR": str(data / "var" / "hot"), "DRISHTI_VAR_OFFICIAL_ROOT": str(data / "var" / "official"),
         "LAKE_VAR_OFFICIAL_ROOT": str(data / "var" / "official"), "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": str(data / "ccr" / "official"),
         "LAKE_CCR_OFFICIAL_ROOT": str(data / "ccr" / "official"),
@@ -343,7 +343,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         out.update({"DRISHTI_FLIGHT_ENABLED": "true", "DRISHTI_FLIGHT_PORT": "0", "DRISHTI_FLIGHT_TLS_CERT": str(work / "flight-tls" / "server.pem"),
                     "DRISHTI_FLIGHT_TLS_KEY": str(work / "flight-tls" / "server.key")})
     if profile == "var-all":
-        out["DRISHTI_VAR_SCENARIO_WINDOW"] = "all"
+        out["DRISHTI_MODULE_BANKING_VAR_WINDOW"] = "all"
     if profile == "in-tree":                         # the four risk route switches (var_stack.var_server's route="in-tree")
         out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE", "DRISHTI_SIMM_ROUTE")})
     return out
@@ -356,7 +356,7 @@ def args(work: Path) -> list[str]:
 
 #: the settings a not-yet-converted file may still pass to wb_live._stack(shared=True) and land on the common server: each is the
 #: profile's own value (var_stack.var_server's); anything else is refused
-SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLINE", "DRISHTI_VAR_SYSTEM_BASKETS_SEED", "DRISHTI_BUSINESS_TODAY",
+SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLINE", "DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED", "DRISHTI_BUSINESS_TODAY",
                    "DRISHTI_VAR_HOT_DIR", "DRISHTI_VAR_OFFICIAL_ROOT", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "LAKE_VAR_OFFICIAL_ROOT",
                    "LAKE_CCR_OFFICIAL_ROOT", "DRISHTI_SECURITY_ENABLED", "DRISHTI_TOKEN_SECRET"}
 
@@ -364,10 +364,10 @@ SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLIN
 def profile_of(extra_env: dict) -> str | None:
     """The profile a shared browser request's settings name: ``var-all`` for the VaR window ``all``, ``auth`` when every other setting is the
     profile's own; None when a setting is not the profile's (the file needs a server of its own)."""
-    rest = {k: v for k, v in extra_env.items() if k != "DRISHTI_VAR_SCENARIO_WINDOW"}
+    rest = {k: v for k, v in extra_env.items() if k != "DRISHTI_MODULE_BANKING_VAR_WINDOW"}
     if any(k not in SAME_AS_PROFILE for k in rest):
         return None
-    window = extra_env.get("DRISHTI_VAR_SCENARIO_WINDOW")
+    window = extra_env.get("DRISHTI_MODULE_BANKING_VAR_WINDOW")
     if window in (None, "250"):
         return "auth"
     return "var-all" if window == "all" else None

@@ -65,7 +65,10 @@ public final class SutraRegistry implements AutoCloseable {
     private record Snapshot(Map<String, NavigableMap<Integer, Sutra>> byName, Map<String, List<SutraProblem>> problems,
             Map<String, String> sources, Map<String, Path> fileOf, Map<String, Sutra> sections, Map<String, Path> sectionFiles) {}
 
-    private final SutraParser parser = com.ash.drishti.rachana.DrishtiRachana.parser();
+    /** The parser of the instance now, taken at each use: a module started after this registry adds host kinds that an older parser refuses (DRS-2021). */
+    private static SutraParser parser() {
+        return com.ash.drishti.rachana.DrishtiRachana.parser();
+    }
     private volatile RachanaProperties props;
     /** The expressions' checks on the instance now (a module's functions known while it runs). */
     private final java.util.function.Supplier<SutraExpressions> expressions;
@@ -185,7 +188,7 @@ public final class SutraRegistry implements AutoCloseable {
     }
 
     private Sutra save0(String yaml) throws IOException {
-        Sutra s = parser.parse(yaml, SutraParser.STUDIO, "studio");
+        Sutra s = parser().parse(yaml, SutraParser.STUDIO, "studio");
         List<SutraProblem> problems = expressions.get().check(s);
         if (!problems.isEmpty()) {
             throw new SutraException(DrishtiRachana.drs(problems));
@@ -215,7 +218,7 @@ public final class SutraRegistry implements AutoCloseable {
 
     /** Parses and checks {@code yaml} without saving it, for Studio previews. */
     public Sutra check(String yaml) {
-        Sutra s = parser.parse(yaml, SutraParser.STUDIO, "studio");
+        Sutra s = parser().parse(yaml, SutraParser.STUDIO, "studio");
         List<SutraProblem> problems = expressions.get().check(s);
         if (!problems.isEmpty()) {
             throw new SutraException(DrishtiRachana.drs(problems));
@@ -336,7 +339,7 @@ public final class SutraRegistry implements AutoCloseable {
             }
             if (fname.endsWith(".section.yaml")) {                     // a pack's section of a kind's page, not a Sutra
                 try {
-                    Sutra sec = parser.parse(Files.readString(f, StandardCharsets.UTF_8), fname, f.getParent() == null ? "" : f.getParent().getFileName().toString());
+                    Sutra sec = parser().parse(Files.readString(f, StandardCharsets.UTF_8), fname, f.getParent() == null ? "" : f.getParent().getFileName().toString());
                     List<SutraProblem> exprProblems = expressions.get().check(sec);
                     if (!exprProblems.isEmpty()) {
                         throw new SutraException(DrishtiRachana.drs(exprProblems));
@@ -364,7 +367,7 @@ public final class SutraRegistry implements AutoCloseable {
             try {
                 String domain = f.getParent() == null ? "" : f.getParent().getFileName().toString();
                 String text = Files.readString(f, StandardCharsets.UTF_8);
-                s = parser.parse(text, f.getFileName().toString(), domain);
+                s = parser().parse(text, f.getFileName().toString(), domain);
                 List<SutraProblem> exprProblems = expressions.get().check(s);
                 if (!exprProblems.isEmpty()) {
                     throw new SutraException(DrishtiRachana.drs(exprProblems));

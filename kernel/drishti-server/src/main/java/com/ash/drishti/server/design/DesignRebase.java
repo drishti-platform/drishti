@@ -50,7 +50,10 @@ public class DesignRebase {
 
     private final DesignService designs;
     private final SutraRegistry sutras;
-    private final OpApplier applier = new OpApplier(com.ash.drishti.rachana.DrishtiRachana.parser());
+    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
+    private OpApplier applier() {
+        return new OpApplier(com.ash.drishti.rachana.DrishtiRachana.parser());
+    }
 
     public DesignRebase(DesignService designs, SutraRegistry sutras) {
         this.designs = designs;
@@ -125,7 +128,7 @@ public class DesignRebase {
             problems.add(new OpProblem(-1, "log", "DRS-5025", "the step log is full (drishti.builder.designs.max-ops): older steps were dropped and"
                     + " cannot be replayed on " + newBase, 0));
         }
-        OpResult r = com.ash.drishti.rachana.DrishtiRachana.drs(applier.apply(baseText, flat));
+        OpResult r = com.ash.drishti.rachana.DrishtiRachana.drs(applier().apply(baseText, flat));
         Set<Integer> failed = new HashSet<>();
         for (OpProblem p : r.problems()) {
             failed.add(p.op());

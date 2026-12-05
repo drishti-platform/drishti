@@ -116,9 +116,13 @@ def profile_key(profile: str, jar: Path, lake: Path) -> str:
 
 
 @contextlib.contextmanager
-def slot(name: str, n: int, base: Path | None = None, poll: float = 1.0):
+def slot(name: str, n: int, base: Path | None = None, poll: float = 1.0, wait_s: float | None = None):
     """One of ``n`` slots ``name`` of the registry (``base``, else :func:`lane_dir` of a temporary default), held until the block ends: a
-    POSIX record lock on ``<base>/slots/<name>-<i>.lock`` (what Java's FileChannel.lock takes), so Python and Java share the count."""
+    POSIX record lock on ``<base>/slots/<name>-<i>.lock`` (what Java's FileChannel.lock takes), so Python and Java share the count.
+    A wait for a free slot ends after ``wait_s`` (default ``DRISHTI_SLOT_WAIT_S``, 1800) with a TimeoutError naming the slots: held for good by a
+    run that hung, they would otherwise block every later test for as long as that run lives."""
+    limit = float(os.environ.get("DRISHTI_SLOT_WAIT_S", "1800")) if wait_s is None else wait_s
+    began = time.monotonic()
     d = (base or lane_dir(Path(tempfile.gettempdir()) / "drishti-lane-servers")) / "slots"
     d.mkdir(parents=True, exist_ok=True)
     import fcntl
@@ -141,7 +145,9 @@ def slot(name: str, n: int, base: Path | None = None, poll: float = 1.0):
                 fcntl.lockf(fh, fcntl.LOCK_UN)
                 fh.close()
             return
-        time.sleep(poll)   # wait-ok: every slot is held; polling until one is let go
+        if limit and time.monotonic() - began > limit:
+            raise TimeoutError(f"no free '{name}' server slot in {limit:.0f}s: all {n} are held ({d}); a run that hung may still hold them")
+        time.sleep(poll)   # wait-ok: every slot is held; polling until one is let go (bounded above)
 
 
 def key_of(*parts) -> str:

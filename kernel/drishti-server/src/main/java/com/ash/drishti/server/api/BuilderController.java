@@ -86,7 +86,10 @@ public class BuilderController {
     private final Entitlements entitlements;
     private final ObjectMapper mapper;
     private final SampleCheckService checks;
-    private final OpApplier applier = new OpApplier(com.ash.drishti.rachana.DrishtiRachana.parser());
+    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
+    private OpApplier applier() {
+        return new OpApplier(com.ash.drishti.rachana.DrishtiRachana.parser());
+    }
 
     public BuilderController(ShapeService shapes, Entitlements entitlements, AutoDesigner designer, ViewPipeline pipeline,
             SutraRegistry sutras, com.ash.drishti.common.JsonCodec codec, SampleCheckService checks) {
@@ -176,7 +179,7 @@ public class BuilderController {
         if (!b.path("yaml").isTextual()) {
             throw bad("'yaml' is required: the Sutra text to edit");
         }
-        OpResult r = com.ash.drishti.rachana.DrishtiRachana.drs(applier.apply(b.get("yaml").asText(), ops(b)));
+        OpResult r = com.ash.drishti.rachana.DrishtiRachana.drs(applier().apply(b.get("yaml").asText(), ops(b)));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("yaml", r.yaml());
         out.put("problems", r.problems());

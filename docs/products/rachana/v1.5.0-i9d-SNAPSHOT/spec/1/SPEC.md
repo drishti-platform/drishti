@@ -617,7 +617,8 @@ until built, then [since 1.4]): 2.11.1 `args:`, 2.11.2 `page:`, 2.11.3 `group` w
 whole-page states, 2.11.7 icons and images, 2.11.8 route links, 2.11.9 table search, timeline order and message tables, 2.11.10
 `row-actions:`, 2.11.11 a cell's second line (`sub`), 2.11.12 `plural()`, 2.11.13 the form fields of level 1.4 and the form answer, 2.11.14
 host kinds (a module's kind manifest), 2.11.15 `requires` answered with a reason, 2.11.16 `brand.name`, 2.11.17 fragments at level 1.4
-(lower levels, structured parameters, optional keys, icons from values).
+(lower levels, structured parameters, optional keys, icons from values), 2.11.18 fragment authoring, 2.11.19 `string()`, `join()` and
+`string_agg()`; 2.11.8 also holds a column's route link and a route `anchor`.
 
 ### 2.12 Generated Sutras: what a model may write [since 1.4]
 
@@ -1119,7 +1120,7 @@ the list aggregate; with several arguments, the deprecated spelling of `least`/`
 `matches_case(t, re)`, `fmt(v, 'format')`, `text(v, 'excel-format')` (2); `mid(t, start, n)`, `replace(t, old,
 new)`, `regex_replace(t, re, by)` (3); `find(part, t, start?)`, `search(part, t, start?)`, `text_before(t, sep,
 n?)`, `text_after(t, sep, n?)`, `regex_extract(t, re, group?)` (2–3); `value(t, decimal_sep?, group_sep?)` (1–3); `pad(t, n, char?, side?)`
-(2–4); `concat(…)` (1–64); `plural(n, one, other?)` (2–3; level 1.4, 2.11.12).
+(2–4); `concat(…)` (1–64); `plural(n, one, other?)` (2–3; level 1.4, 2.11.12); `string(v)` (1) and `join(list, sep?)` (1–2) (level 1.4, 2.11.19).
 
 Rules: `contains`, `starts_with`, `ends_with`, `matches` ignore case; `matches_case`, `regex_*`, `replace`, `exact`
 do not. Regular expressions run on a linear-time engine: classes, groups `( )` and `(?: )`, alternation, `* + ? {n,m}`
@@ -1537,7 +1538,8 @@ bind: "$.mtm", fmt: signed0, tone: sign, emphasis: true, with $.mtm = 1209000
 
 **R-LINK.** A `link(id, kind?, label?)` value becomes `LinkView {kind, id, mnemonic?}` through the host's
 `LinkResolver`; without a kind the resolver may recognise the id; when it cannot, the cell has no `link`. A link the
-reader may not follow is removed by the host before the view is sent.
+reader may not follow is removed by the host before the view is sent. At level 1.4 a cell of a column the data host marks with `ref: {kind, id?}`
+(PROTOCOL 2) is such a value, and its reference travels with it through every operation that hands a value on (LEVEL-1.4 2.11.20).
 
 **R-PATH.** A cell's `path` is the first document path its expression reads (`$.legs[0].rate`), when the expression is
 rooted at `$`; table rows carry `<rows path>[<index in the data>]`. Paths are diagnostic and address live patches.

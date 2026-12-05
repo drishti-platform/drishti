@@ -36,7 +36,8 @@ Rachana plugin for sajhamcpserver, its two backends) is in the
 7. [When Ask answers something other than a board](#7-when-ask-answers-something-other-than-a-board)
 8. [Outside agents with a fixed token](#8-outside-agents-with-a-fixed-token)
 9. [Administration: audit, limits, cost cap, the card](#9-administration-audit-limits-cost-cap-the-card)
-10. [Troubleshooting](#10-troubleshooting)
+10. [Links, and what a generated screen may contain](#10-links-and-what-a-generated-screen-may-contain)
+11. [Troubleshooting](#11-troubleshooting)
 
 ## 1. What GenUI is, and what it is not
 
@@ -157,7 +158,7 @@ curl -s "$B/genui/boards/$BOARD/view" -H "Authorization: Bearer $TOKEN" # the vi
 The board's YAML is the Sutra itself, an ordinary one, for example:
 
 ```yaml
-rachana: 1.2
+rachana: 1.4
 sutra: var-by-desk
 version: 1
 doc: {summary: VaR by desk against limit}
@@ -264,10 +265,54 @@ agent's whole footprint: grant `genui:use` only to a token that should see the p
   that fails them **switches Ask off** (Ask then answers `switched-off`, in words that point to the server log, never a file path) and the reason is logged once at start-up at WARN. With no usable card or no model the console's probe says so and the command line offers no `ask`. Each answer's audit event carries the
   card's hash, so you can tell which card produced a view.
 - **Cluster.** Boards are one table of the identity database; the Ask limits, the one-question bound and the check's attempt counts (kept per person, a bounded list of Sutra names each, so one person's tries never reset another's) are per node, and so are the one-question bound, the AI policy's rate and cost counters and the board cap's count of boards made at the same moment on different nodes; boards, versions and expiry are the shared identity database's; every node answers for every board and one node records each expiry sweep.
-- **Links to Drishti pages.** A trade id, counterparty or book on a generated screen is a link to its Drishti page when its column names a kind (`ref` in the table's description, from `drishti.graph.fields`) and the reader may open that kind. Where the page opens is one setting: `drishti.links.entity` (`{base}/v/{kind}/{id}` unless you change it) over `drishti.links.base`, the console's address as other machines reach it (never `localhost` or `0.0.0.0`). Every board, the console and agents read the same published map (`GET /api/v1/rdp/links`, per reader), so changing the setting moves every link at the next paint. A kind the reader may not open is plain text. A person from another application signs in on Drishti's own page and returns to the record.
+- **Links to Drishti pages.** Where a record opens is one setting, `drishti.links.entity` over `drishti.links.base`; see [section 10](#10-links-and-what-a-generated-screen-may-contain).
 - **Where to link boards.** Set `drishti.genui.board-url` to `https://<console>/genui/boards/{id}` when agents run away from the server's own address.
 
-## 10. Troubleshooting
+## 10. Links, and what a generated screen may contain
+
+**What a model may write.** A generated Sutra describes the body of a screen, never the page around it. It is written at Rachana language level 1.4 and may use
+`group` (with `each`), `prose`, `alert` and `core/page-state`, `args:`, icons, row actions, a cell's second line (`sub`), `plural()`, `string()`, `join()`, the
+form fields of 1.4, `requires` and `brand.name`, beside the ordinary panels and fragments; the compiler checks them as it checks any Sutra. It may **not** write:
+
+| Refused | Code | Why |
+|---|---|---|
+| a `page:` block | `RGK-131` | the page belongs to the host that shows the answer |
+| a chrome mode (`page.chrome`) | `RGK-132` | the host decides its own chrome |
+| `overlays:`, or the effects `open` and `close` | `RGK-133` | a generated answer opens nothing over its host |
+| a panel kind that a module registers (`bi.report`, `pivot.workbench`, ...) | `RGK-134` | it would mount the host's own component |
+| a link, a link's kind or an address | `RGK-135` | links come only from the data; see below |
+
+The refusals do not depend on the level the Sutra declares, and a fragment it uses is checked the same way after it is expanded. A refused Sutra gets the
+code with its place in the text, and the model corrects it as it corrects any problem ([section 6](#6-rights-masks-and-what-is-refused-and-why)).
+
+**Links.** A trade id, a counterparty, a book or a desk on a generated screen opens its Drishti page when its column names a kind, and nobody writes the link:
+
+1. **The data names the kind.** A table's description (`GET $B/genui/tables/{name}`, or `GET $B/rdp/tables/{name}`) carries `ref: {kind}` on the columns that
+   hold ids of a kind the reader may open (the fields `drishti.graph.fields` names; for a label column, `ref: {kind, id}` names the sibling column that holds
+   the id). The model only reads `ref`; it never writes a kind.
+2. **The compiler makes the link.** In a Sutra of level 1.4 a cell of such a column is a link to the record, with no `link` key and no change to the fragment, even in a
+   fragment of an older level. The model maps the table's columns to the fragment as usual; a fragment that reads only the label column of a pair keeps its link because the
+   id column travels with it.
+3. **One setting says where it opens.** `drishti.links.entity` (a template of `{base}`, `{kind}` and `{id}` only, `{base}/v/{kind}/{id}` unless changed) over
+   `drishti.links.base`, the console's address as other machines reach it (never `localhost`, `127.0.0.1` or `0.0.0.0`; empty means this machine's primary address on
+   `drishti.links.console-port`). Both are in [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtilinks--entity-links-where-a-record-opens). Changing the template moves every link, in
+   every board, at the next paint.
+4. **Everyone reads the same map.** The server publishes the settings, per reader, as `GET $B/rdp/links`: `{links: 1, version, base, kinds: {kind: {address}}}`, only the kinds
+   this reader may open, with an `ETag` and `304`. The console, boards and outside agents build every address from it. A kind the map does not name is plain text, and a person
+   who arrives from another application signs in on Drishti's own page and returns to the record: no token is ever in an address.
+
+```bash
+curl -s $B/rdp/links -H "Authorization: Bearer $TOKEN"
+```
+
+**Outside agents.** The Rachana plug-in for sajhamcpserver gives an agent six tools: `describe_data` (which says which columns are links), `search_fragments`,
+`get_fragment`, `check_sutra`, `publish_ui` and `describe_links`. `describe_links` answers the map above (with `backend: drishti` it is Drishti's own, for the token's
+owner) and is for the host application and for debugging; the model has no use for addresses and never needs it. An agent that writes a link by hand, in any form,
+gets `RGK-135` from `check_sutra`: `link(...)` as a call, `link:` as a mapping with a kind, a link value with a `kind` and an `id`, an `href` that is not a literal
+`http`, `https`, `mailto` or `#` address, or an address built from a column. The fix is always the same: leave the link out and map the column; the data host's `ref` makes it.
+The token, its scopes and how to give it to the kit are in [section 8](#8-outside-agents-with-a-fixed-token).
+
+## 11. Troubleshooting
 
 | You see | Look at |
 |---|---|

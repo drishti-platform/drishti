@@ -2899,6 +2899,17 @@ The address itself when it is safe in an href (control characters and spaces aro
 
 Returns `?string`.
 
+#### `foreignAttrs(doc, href)`
+
+The anchor attributes an address needs: an address on another origin than the page opens in a new tab and carries no opener (target=_blank, rel="noopener noreferrer"); an address of this origin (or a relative one) gets none, so it stays in the same tab.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `doc` | `Document` |  |
+| `href` | `*` |  |
+
+Returns `Object&lt;string, string&gt;`.
+
 ### drishti_parse.js
 
 #### `parseNumberText(text, locale)`
@@ -10199,7 +10210,7 @@ The record panel.
 | Parameter | Type | Meaning |
 |---|---|---|
 | `host` | `HTMLElement` |  |
-| `o` | `{spec: Object, api: Object, row: Object, onSaved: function(Object): void, onClose: function(): void, copy: function(string): Promise&lt;void&gt;}` |  |
+| `o` | `{spec: Object, api: Object, row: Object, onSaved: function(Object): void, onClose: function(): void, hrefOf: function({kind: string, id: string}): ?string, copy: function(string): Promise&lt;void&gt;}` |  |
 
 ##### `RecordPanel.draw()`
 
@@ -13248,6 +13259,7 @@ Everything GridModel takes (columns, rows or datasource, serverPivot, explain, c
 | `channel` | `{subscribe: function(Object): function(): void}` | handlers hello, rows, resync, gone, error |
 | `[layout='wells']` | `('wells'\|'panel'\|'terminal')` |  |
 | `[navigate]` | `function(string): void` | where Pivot › goes (default: the page's address is set) |
+| `[hrefOf]` | `function({kind: string, id: string}): ?string` | the host's link hook: where a record of the declaration's kind opens (none: the record panel has no Open link) |
 | `[copy]` | `function(string): Promise&lt;void&gt;` | the clipboard (default: navigator.clipboard) |
 | `[snapshotRows=5000]` | `number` | the most rows held; a larger set is windowed |
 | `[onChart]` | `function({title: string, columns: Object[], rows: Object[]}): void` | when given, a Chart button hands the rows held (as the columns draw them) to it |
@@ -25517,6 +25529,16 @@ Draws a Cell: its text as the producer wrote it (a dash when it has none), its t
 
 Returns `HTMLElement`.
 
+#### `cellMask(cell)`
+
+The mask of a Cell (contract 1.3 Cell.masked: {"$masked": true, "reason"?}), or null for a Cell the reader may see.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `cell` | `*` |  |
+
+Returns `?Object`.
+
 #### `linkTo(ctx, link, content, label)`
 
 Draws a Link around a node: an address when the host's links.href answers one (a click still raises the cancelable link event), otherwise a button that asks the host (handle.open). A link is never followed by the painter on its own.
@@ -25532,7 +25554,7 @@ Returns `HTMLElement`.
 
 #### `iconInto(ctx, el, name)`
 
-An icon (contract 1.5: an icon name on a panel, action, tab or alert) put in an element, aria-hidden: the text beside it names the thing. The set is the pages part's, loaded the first time a view has an icon; a name it does not have draws none.
+An icon (contract 1.5: an icon name on a panel, action, tab or alert) put in an element, aria-hidden: the text beside it names the thing. The set is the icons part's (the one icon library), loaded the first time a view has an icon; a name it does not have draws none.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -25590,6 +25612,23 @@ The arrangement for a container width: narrow, medium, wide, or large (at least 
 Returns `string`.
 
 ### drishti_views-drawn.js
+
+#### `PRESENTS`
+
+The presentations of a table panel.
+
+#### `drawnCell(ctx, cell, how, where)`
+
+Draws a Cell the way a draw hint asks; a text that does not read is drawn as the plain cell.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `ctx` | `Object` | the paint's context |
+| `cell` | `Object` | the specification's Cell |
+| `how` | `string` | one of DRAWS |
+| `[where='table']` | `string` | table, tile or line (a chip in a line is a dot and its words) |
+
+Returns `HTMLElement`.
 
 #### `DRAWS`
 
@@ -25659,12 +25698,6 @@ A panel's draw hints as column places: {index: how} from {header label: how}.
 | `columns` | `string[]` | the table's header labels |
 
 Returns `Object&lt;number, string&gt;`.
-
-### drishti_views-present.js
-
-#### `PRESENTS`
-
-The presentations of a table panel.
 
 ### drishti_views-patch.js
 
@@ -26107,6 +26140,18 @@ A disabled action shows why in words (contract 1.5, ActionView.disabled): the ho
 | `why` | `(string\|boolean)` | the words |
 
 Returns `HTMLElement`: what to put in the bar: the button, or a wrapper with the button and the words.
+
+#### `drawActions(ctx, panel, into)`
+
+The buttons of a panel's header, in order (an empty list: none). Each fires its place (trigger action, mark = its place), after asking when it has a confirm; a button whose requires the host does not allow is disabled.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `ctx` | `Object` | the paint's context |
+| `panel` | `Object` |  |
+| `into` | `HTMLElement` | the element that holds them (emptied first) |
+
+Returns `void`.
 
 ### drishti_views-historical.js
 
@@ -27117,15 +27162,29 @@ Draws one panel of a dataset or flow kind: loads the kind's library and its shee
 
 Returns `Promise&lt;Object&gt;} {component, change(c), destroy()`.
 
+### drishti_dense.js
+
+#### `DENSE_PART`
+
+The part's name.
+
+#### `present(body, panel, ctx)`
+
+Draws a table panel as tiles, a line or chips.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `body` | `HTMLElement` | the frame's body |
+| `panel` | `Object` |  |
+| `ctx` | `Object` | the painter's context (its place names the presentation) |
+
+Returns `PresentView`: update(panel), dispose().
+
 ### drishti_pages.js
 
 #### `PAGES_PART`
 
 The part's name.
-
-#### `ICON_NAMES`
-
-The icon names the part draws: Rachana's closed set.
 
 #### `PAGE_KINDS`
 
@@ -27143,6 +27202,70 @@ Draws one panel of a page kind into its body.
 | `ctx` | `Object` | the painter's context |
 
 Returns `{dispose(): void}`.
+
+### drishti_icons.js
+
+#### `ICONS_PART`
+
+The part's name.
+
+#### `ICON_NAMES`
+
+Rachana's icon names (the closed set of language level 1.4 and its additions), sorted.
+
+#### `ICON_IDS`
+
+Every Bootstrap Icons id the part draws, sorted.
+
+#### `ICON_TABLE`
+
+Rachana icon name to Bootstrap Icons id: the one table.
+
+#### `iconId(name)`
+
+The Bootstrap Icons id a name draws as: a Rachana name's id, else the name itself when it is an id the part has; '' for neither.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` |  |
+
+Returns `string`.
+
+#### `hasIcon(name)`
+
+Whether the part draws a name.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` | a Rachana icon name or a Bootstrap Icons id |
+
+Returns `boolean`.
+
+#### `iconEl(name, doc)`
+
+An icon: an aria-hidden SVG one em square in the colour of the text beside it (fill: currentColor); null for a name the part does not have. The one API of every caller: the painter, the Shell and a host page.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `name` | `string` | a Rachana icon name (limit, breach, counterparty, gene) or a Bootstrap Icons id (gear-wide-connected) |
+| `[doc]` | `Document` | the document that will own it; default the global one |
+
+Returns `?SVGElement`.
+
+```js
+const ic = Drishti.elements.views_icons.iconEl('limit'); button.prepend(ic);
+```
+
+#### `icon(slot, name)`
+
+Draws an icon into an (aria-hidden) slot; a name the part does not have removes the slot, so the words beside it stand alone.
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `slot` | `HTMLElement` |  |
+| `name` | `string` |  |
+
+Returns `boolean`: whether the name is drawn.
 
 ### drishti_overlays.js
 
@@ -27415,12 +27538,12 @@ The `panel.data` of a `sequence` panel (`critical` is a boolean field).
 
 | Name | Type | Meaning |
 |---|---|---|
-| `model` | `Object` | the shell model the host's server built for this request: mode, path, brand, user, menus, section_tabs, rail, footer, public_nav, servers, packs, business_date, notices, themes and phone (the same JSON the host's own templates draw) |
+| `model` | `Object` | the shell model the host's server built for this request: mode, path, brand, user, menus, section_tabs, rail, section_label (the name of the tabs or the rail, as the host's own pages name them: "Administration"; default: Sections, Section), footer, public_nav, servers, packs, business_date, notices, themes and phone (the same JSON the host's own templates draw) |
 | `[page]` | `Object` | what the page asks of its chrome: ViewModel.page ({title, breadcrumb, section, notices, tools, chrome}) |
 | `[mode]` | `string` | the mode the request decided (full, bare, embed, print); wins over the page's ask and the model's |
 | `[routes]` | `Object&lt;string, string&gt;` | the host's addresses of the chrome's own tools, each a template of {name} words filled and encoded: home, command ({q}), asof ({date}, {known}, {path}), live and pause ({current}, {path}), approvals, bell, server ({id}), servers, signIn, signInHelp, enter; a tool with none is a button that raises its event |
 | `[fromParam]` | `string` | the query word that carries the page's address on the home link of someone signed in (none: no address) |
-| `[icon]` | `(string\|function(Document, string): ?Node)` | the model's icon names: a class prefix of the host's icon font ('bi bi-'), or a function; default: the pages part's icon set by the nearest name |
+| `[icon]` | `(string\|function(Document, string): ?Node)` | the model's icon names: a class prefix of the host's icon font ('bi bi-', kept as a fallback), or a function; default: the icons part (Bootstrap Icons drawn as SVG), by the name or the nearest name |
 | `[mark]` | `function(Document): Node` | the host's brand mark, drawn before the name when the model has no logo |
 | `[links]` | `{route: function(Object): ?string}` | a breadcrumb's RouteRef as an address (as the painter's links.route) |
 | `[allowed]` | `function(string): boolean` | answers a head tool's requires |
@@ -27519,7 +27642,7 @@ The `panel.data` of a `thread` panel, a dataset kind like `grid` (ViewModel cont
 | `[shadow=true]` | `boolean` | draw inside a shadow root (false: into the element itself, styled by the page's sheets) |
 | `[sheets]` | `CSSStyleSheet[]` | the host styles the view: these constructable sheets (Elements' tokens and the painter's and libraries' rules, as the host builds them) are adopted by the view's shadow root, or without one by the root the element is in (a host's shadow root or the document), and the painter links no stylesheet of its own or of a library: a host page whose style-src refuses links works |
 | `[engine]` | `function(): Promise&lt;Object&gt;` | loads the chart engine (ECharts) the host's way (its Trusted Types policy); default: the painter loads the vendored engine the first time a view has a chart (drishti-core's loadScript of drishti-chart's scripts) |
-| `[tableTools]` | `{filters: boolean, chart: boolean}` | filters: a funnel on each column heading of a table (its values with counts, Select all, a search, a condition on a number column such as "&gt; 1m"), filters that combine across columns; chart: Chart any table (a table's rows as shown, or a grid's range, opened as a chart in a dialog beside it: drishti-chart's openTableChart) |
+| `[tableTools]` | `{filters: boolean, chart: boolean, tree: boolean, menus: boolean}` | tree: a table whose rows have children is drawn as drishti-tree's table tree (the tree grid with the grid's column menus, or the org chart; a switch, a filter box that keeps the matching rows and their ancestors); menus: a menu on each column heading of a table (sort, hide, pin); filters: a funnel on each column heading of a table (its values with counts, Select all, a search, a condition on a number column such as "&gt; 1m"), filters that combine across columns; chart: Chart any table (a table's rows as shown, or a grid's range, opened as a chart in a dialog beside it: drishti-chart's openTableChart) |
 | `[density]` | `('comfortable'\|'compact'\|'terminal')` | the density of the view (default: the page's) |
 | `[messages]` | `Object&lt;string, string&gt;` | the painter's own words, over the bundled English ones |
 | `[header='full']` | `('full'\|'strip'\|'none')` | how much of the header is drawn |
@@ -27527,8 +27650,10 @@ The `panel.data` of a `thread` panel, a dataset kind like `grid` (ViewModel cont
 | `[validate='warn']` | `('off'\|'warn'\|'refuse')` | warn: paint and report the issues; refuse: do not paint an invalid view |
 | `[complete=false]` | `boolean` | fill the fields contract 1 requires and the producer left out (ref, provenance, timings, a title's pill ...) with null or the type's empty value before checking, on a copy: a view made by hand, or by a producer that sends the minimum, then draws without the console warning "has no ref" (the contract still requires them of a producer that claims to follow it) |
 | `[keys=false]` | `boolean` | the view's function keys answer the keyboard (inside the view) |
-| `[links]` | `{href: function(Object): ?string, resolveView: function(Object): *, pivot: ?function(string): ?string, sutra: ?function(string, string, ?Object): ?string}` | href: an address for a Link (else a link is a button that raises the link event); resolveView: a ViewModel, an address or a promise of either for a Link, painted in place with a back step Host hooks in the same object: pivot(source) answers an address, and a table that names its pivot source ({data.pivot.source}) draws a Pivot button to it; sutra(name, version, ref) answers an address, and a provenance "Layout" field "Sutra &lt;name&gt; v&lt;N&gt;" draws the Sutra as a link to it |
+| `[links]` | `{href: function(Object): ?string, resolveView: function(Object): *, pivot: ?function(string): ?string, help: ?function(Object): ?string, sutra: ?function(string, string, ?Object): ?string}` | href: an address for a Link (else a link is a button that raises the link event); resolveView: a ViewModel, an address or a promise of either for a Link, painted in place with a back step Host hooks in the same object: pivot(source) answers an address, and a table that names its pivot source ({data.pivot.source}) draws a Pivot button to it; sutra(name, version, ref) answers an address, and a provenance "Layout" field "Sutra &lt;name&gt; v&lt;N&gt;" draws the Sutra as a link to it; connector(name, ref) answers an address, and a provenance "Source" field "&lt;connector&gt;[, gen N]" draws the connector's name as a link to it |
 | `[fetch]` | `function(string, Object): Promise&lt;Response&gt;` | the host's fetch, for a view given by its address |
+| `[headingLevel=2]` | `number` | the level of the view's title (1 to 5); panels are one below it, sections and groups one more, never past 6 |
+| `[panelLevel]` | `number` | the level of every panel's title (2 to 6), for a host page whose own outline puts panels below its sections (a title h1, panels h3): a group's title (and a section's heading) then sits one level above its panels and the panels inside an untitled group or a section stay at this level, a titled group nests as ever (default: panels one below the title, a group nests one deeper) |
 | `[label]` | `string` | the region's accessible name (default: the title) |
 | `[locale]` | `string` | how times are printed (default: the page's) |
 | `[libraries]` | `Object&lt;string, Object&gt;` | the libraries a kind draws with, given by the host (drishti-chart, drishti-graph); else the ones on the page, else loaded by drishti-core's loader the first time a view has such a panel |

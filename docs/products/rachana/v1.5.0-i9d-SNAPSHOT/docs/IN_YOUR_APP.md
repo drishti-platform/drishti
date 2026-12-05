@@ -580,6 +580,38 @@ python3 tools/conformance/protocol_check.py --base http://127.0.0.1:8080/rdp/v1 
 Each case loads a fixture, sends its requests, reads the change stream and compares the answers; a results line per case and a
 summary are written, as for the language cases ([CONFORMANCE.md](../conformance/CONFORMANCE.md#the-runner-contract)).
 
+### 5. Publishing links to your pages
+
+A record id in a generated screen can open your page for it, with no address written in any Sutra, fragment or page: your host publishes
+**one link map**, and `<rachana-view>` builds every address from it ([PROTOCOL 4.1](../spec/1/PROTOCOL.md)).
+
+1. **Say which columns hold ids.** On the column of the table's schema: `ref: { kind: "trade" }`. When the column holds a label and a
+   sibling holds the id: `ref: { kind: "counterparty", id: "CPTY" }` (the column `CPTY_NAME` shows the name and opens the record `CPTY`).
+2. **Say where each kind opens.** Answer `GET {base}/links` and name it in the base document (`"links": "{base}/links"`):
+
+```json
+{ "links": 1, "version": "9c1e5d02a47b8f13", "base": "https://apps.example.com",
+  "signIn": { "how": "page" },
+  "kinds": { "trade": { "address": "{base}/v/trade/{id}", "title": "Trade" } } }
+```
+
+The template has only `{base}`, `{id}` and `{kind}`. The map is for the reader who asks: list only the kinds this reader may open (a kind
+left out is plain text on the screen) and leave `ref` off the same columns. Send `ETag: "<version>"` (a hash of the content) and
+`Cache-Control: private, max-age=300`; answer `304` to a matching `If-None-Match`.
+
+| Host | How it publishes |
+|---|---|
+| Python `DataHost` | `host.set_links(lambda caller: {"base": ..., "kinds": {...}})`; the host adds `links` and `version`, and sends the ETag and the 304 (the Flask and FastAPI adapters pass the request headers) |
+| JVM `ProtocolHost` | `host.links(caller -> Map.of("base", ..., "kinds", ...))`; `ProtocolHttp` sends the ETag and the 304 |
+| your own | the document above; `rachana conformance protocol` checks it with the `links` cases |
+
+**Nothing to configure in the page.** `<rachana-view>` reads the base document it already reads, fetches the map with the same headers, keeps
+it by ETag (a changed map is picked up at the next load or `refreshLinks()`, with no code change), fills the template (`{id}` is
+percent-encoded) and accepts an address only when it is `http(s)` and under the map's `base`. A kind that is not in the map, a host with no
+map or one that cannot be reached gives plain text, never a guessed address. `signIn` is passed to the host page (`rachana-view:links`);
+`{ how: "page" }` means the reader only navigates and your host sends an unsigned person to its own sign-in page and back. A token never
+goes in an address. A page that gives the element its own `linkResolver` is asked first.
+
 ## Command line and SDKs
 
 Rachana has one compiler, written in Java and built for JavaScript (TeaVM); Python runs the same JavaScript bundle on V8. Every answer
@@ -655,7 +687,7 @@ JSON.parse(rachana.check(JSON.stringify({ sutra: yamlText })));                 
 
 Attributes: `src`, `data` (the Data Protocol base), `elements` (the address of `drishti-elements.js`; a `worker` view imports the pack there to read tables with `rdpSource`; default the page's script tag for it), `runtime`, `formats`, `today`, `allow` (other data origins), `live`, `form`
 (`json`, `arrow` or `ndjson` rows), `libraries`. Properties: `sutra` (text instead of `src`), `record`, `controls`, `host` (the page's
-handling of `notify` and `host` effects), `linkResolver`, `fetch`, `files`. Events: `rachana-view:ready`, `rachana-view:change`,
+handling of `notify` and `host` effects), `linkResolver`, `fetch`, `files`. Events: `rachana-view:links` (the link map was read: `version`, `kinds`, `signIn`, `error`), `rachana-view:ready`, `rachana-view:change`,
 `rachana-view:error`, `rachana-view:write`. Three more things: the `worker` attribute binds the Sutra in a Web Worker (the page's main thread then only paints; the same ViewModel comes either way, and the view falls back to the main thread by itself when Workers are unavailable, `fetch` was given or wrapped, or `form="arrow"`); `as-of="2026-11-27"` (or an ISO instant, or the host's own position text) reads every table as of that point, the view is `historical` (no write, no live follow); `registerKind(name, def)` (exported by `rachana_view.js`, also `RachanaView.registerKind`) adds a panel kind of the host's own to the painter. The painter is Drishti Elements, vendored under `js/vendor/drishti-elements/3.5.1/`; it is also the one Data Protocol client (`rdpSource` of `drishti-data`: HTTP, Arrow, NDJSON, the bridge, the change stream), so a page loads `drishti-elements.js` with `drishti-data` before `rachana_view.js`.
 The full list is the header of [rachana_view.js](../js/packages/rachana/src/rachana_view.js).
 

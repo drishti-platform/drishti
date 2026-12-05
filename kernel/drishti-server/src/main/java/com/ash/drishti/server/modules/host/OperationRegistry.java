@@ -47,11 +47,11 @@ public class OperationRegistry {
     public record Entry(String module, String name, Object bean, Method method, String restMethod, String restPath) {
 
         /** The provider's request type. */
-        java.lang.reflect.Type request() {
+        public java.lang.reflect.Type request() {
             return method.getGenericParameterTypes()[1];
         }
 
-        String where() {
+        public String where() {
             return AopUtils.getTargetClass(bean).getName() + "." + method.getName();
         }
     }

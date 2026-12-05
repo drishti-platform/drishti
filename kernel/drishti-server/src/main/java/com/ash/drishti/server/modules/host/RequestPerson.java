@@ -38,7 +38,7 @@ public final class RequestPerson implements Person {
     private final List<String> scopes;
     private final BusinessDates dates;
 
-    RequestPerson(Principal principal, String display, boolean admin, String lens, AsOf asOf, List<String> scopes, BusinessDates dates) {
+    public RequestPerson(Principal principal, String display, boolean admin, String lens, AsOf asOf, List<String> scopes, BusinessDates dates) {
         this.principal = Objects.requireNonNull(principal, "principal");
         this.display = display == null ? "" : display;
         this.admin = admin;

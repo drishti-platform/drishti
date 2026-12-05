@@ -192,6 +192,11 @@ public class DiskBudget {
         return out;
     }
 
+    /** The usable bytes on the disk holding {@code p}, as this budget sees it (a test may give a small disk). */
+    public long usableBytes(Path p) {
+        return usable(p);
+    }
+
     /** The usable bytes on the disk holding {@code p} (its nearest existing ancestor). */
     public static long usable(Path p) {
         return com.ash.drishti.server.admission.DiskSpace.usable(p);

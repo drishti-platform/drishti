@@ -1,5 +1,4 @@
 # Upward references between capability modules (CapabilityDependencyGuardTest): file source>target count. Only shrinks.
-admission/Signals.java entitlements>lake-access 1
 caches/CachesConfiguration.java lake-access>bi 2
 caches/CachesConfiguration.java lake-access>pivot 3
 caches/ServerCaches.java lake-access>bi 1
@@ -11,7 +10,6 @@ design/DesignShip.java rachana-host>shell 1
 disk/DiskConfiguration.java lake-access>bi 6
 edition/EditionConfiguration.java entitlements>module-host 4
 edition/EditionConfiguration.java entitlements>shell 3
-engines/EngineAdminController.java cluster>lake-access 1
 engines/EngineAdminController.java cluster>module-host 1
 governance/SutraApprovals.java rachana-host>shell 1
 live/FormResults.java live-tables>shell 1

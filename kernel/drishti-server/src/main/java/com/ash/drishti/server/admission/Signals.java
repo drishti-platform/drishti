@@ -80,7 +80,7 @@ public interface Signals extends AutoCloseable {
     static Signals live(AtomicInteger inFlight, Path dataDir) {
         HeapAfterGc heap = new HeapAfterGc();
         heap.listen();
-        long max = com.ash.drishti.server.caches.MemoryBudget.heapBytes();
+        long max = com.ash.drishti.api.KernelMemory.heapBytes();
         LongSupplier disk = () -> com.ash.drishti.server.admission.DiskSpace.usable(dataDir);
         return new Signals() {
             @Override

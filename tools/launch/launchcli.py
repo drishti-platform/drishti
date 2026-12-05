@@ -300,6 +300,7 @@ def register(groups, add) -> None:
     bk.add_argument("--java-home", metavar="DIR", help="the JDK to build with (Java 21+)")
     bk.add_argument("--offline", action="store_true", help="Maven offline (-o)")
     bk.add_argument("--no-maven", action="store_true", help="no Maven: assemble from the jars and poms an earlier build left in target/ (the archetype's jar is then left out)")
+    bk.add_argument("--framework", action="store_true", help="the lockstep tier: every artifact of the reactor, with the test-jars, into repo/ (an application builds against this exact framework revision)")
     bk.add_argument("--out", metavar="DIR", help="write the SDK folder here instead of <home>/sdk")
     bk.add_argument("--dry-run", action="store_true", help="print the Maven command; build nothing")
     bk.set_defaults(func=cmd_build)

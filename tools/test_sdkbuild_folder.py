@@ -117,6 +117,42 @@ def test_the_local_repository_is_named_by_the_variable_then_maven_args_then_the_
     assert sdkbuild.local_maven_repository({}).name == "repository"
 
 
+def test_the_framework_tier_lists_the_reactor_without_the_application_and_the_packaging():
+    arts = {a for _, a, _ in sdkbuild.framework_artifacts(ROOT)}
+    assert {"drishti-parent", "drishti-server", "drishti-engine", "drishti-compute", "drishti-bicompute", "drishti-testkit",
+            "drishti-testroots", "drishti-module-runtime", "drishti-plugin-kafka"} <= arts
+    assert {a for _, a, _ in sdkbuild.ARTIFACTS} <= arts
+    assert not any(a in arts for a in ("drishti-it", "drishti-modules-it", "drishti-benchmarks"))
+    assert not any(rel.startswith(sdkbuild.FRAMEWORK_SKIP) for rel, _, _ in sdkbuild.framework_artifacts(ROOT))
+
+
+def test_the_framework_tier_copies_the_test_jars_that_the_modules_build(tmp_path):
+    root = tmp_path / "root"
+    (root / ".mvn").mkdir(parents=True)
+    (root / ".mvn" / "maven.config").write_text("-Drevision=1.2.3")
+    (root / "pom.xml").write_text("<project><modules><module>m/a</module><module>m/b</module><module>modules/x</module></modules>"
+                                  "<properties><drishti.rachana.version>1</drishti.rachana.version><drishti.lake.version>1</drishti.lake.version>"
+                                  "<drishti.tools.version>1</drishti.tools.version></properties></project>")
+    for rel, a in (("m/a", "aa"), ("m/b", "bb")):
+        (root / rel / "target").mkdir(parents=True)
+        (root / rel / "pom.xml").write_text(f"<project><artifactId>{a}</artifactId></project>")
+        (root / rel / "target" / f"{a}-1.2.3.jar").write_bytes(b"j")
+    (root / "m/b/target/bb-1.2.3-tests.jar").write_bytes(b"t")
+    (root / "drishti-sdk" / "drishti-module-parent").mkdir(parents=True)
+    (root / "drishti-sdk" / "drishti-module-parent" / "pom.xml").write_text("<project><properties/></project>")
+    (root / "tools").mkdir()
+    (root / "tools" / "sdk_harness.py").write_text("")
+    local = tmp_path / "m2"
+    for group, version in (("com.ash.rachana", "1"), ("com.ash.lake", "1"), ("com.ash.tools", "1")):
+        _installed(local, group, version)
+    written = sdkbuild.assemble(root, tmp_path / "sdk", None, lenient=True, local_repo=local, framework=True)
+    base = tmp_path / "sdk" / "repo" / "com" / "ash" / "drishti"
+    assert (base / "bb" / "1.2.3" / "bb-1.2.3-tests.jar").is_file()
+    assert (base / "aa" / "1.2.3" / "aa-1.2.3.jar").is_file()
+    assert not (base / "aa" / "1.2.3" / "aa-1.2.3-tests.jar").exists()
+    assert "README.md" in written and "lockstep" in (tmp_path / "sdk" / "README.md").read_text().lower()
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

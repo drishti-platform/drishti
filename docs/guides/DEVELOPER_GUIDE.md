@@ -269,6 +269,8 @@ the install's Maven wrapper; it runs `package`, never `install`, so nothing reac
 | `settings.xml` | a Maven settings file naming `repo/` by its absolute path: `mvn -s <Drishti folder>/sdk/settings.xml ...` finds the parent and the kernel API in a project that names no path |
 | `drishti-module-parent/pom.xml` | the parent pom, for a project that names it by `relativePath` (a sample project does) |
 
+**The framework tier (`build sdk --framework`).** An application repository that is more than a module (it compiles against framework classes beyond the kernel API and runs the framework's own test helpers) takes the framework at one exact revision. `python tools/drishti.py build sdk --framework` writes the same folder with every artifact of the reactor in `repo/` (the application modules, the packaging, the examples and the integration tests are left out), and the `-tests` jar of each module that builds one (`drishti-engine`, `drishti-server`); the folder's `README.md` marks everything beyond the seven artifacts above as *lockstep: exact version only*, with no API promise. The application's poms name the framework's parent at that one revision (`-Drevision=...`). The test-jars need no change to the reactor: those two modules' poms already build them at `package` (`-DskipTests` still builds the test classes), and the SDK copies them.
+
 The parent's own `<repositories>` entry reads `${drishti.home}/sdk/repo` (`-Ddrishti.home=<Drishti folder>` only: the parent never reads an environment variable, so a build never reads another install).
 **Quickstart with Maven: archetype → build → load.** Run these from the Drishti folder (the repository root, or the install folder of a release).
 

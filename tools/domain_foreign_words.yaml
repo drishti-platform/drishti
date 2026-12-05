@@ -1,0 +1,149 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The words the framework may not say, read by tools/domain_boundary.py. ONE list, reviewed here and nowhere else.
+#
+#   foreign          G19: the vocabulary of applications in their own repositories (substring, any case, zero everywhere)
+#   tier1_identity   G20 tier 1: identity words, at zero everywhere at the drill (baseline large until the moves land)
+#   tier2_measures   G20 tier 2: measure words, zero in everything that ships, shrinking baseline elsewhere (zero in i9f)
+#
+# Matching: a word is matched as a whole word (no letter or digit on either side), so "accrual" is not "CCR".
+# "as_written" words match only the exact spelling; "any_case" words match in any letter case.
+# "any_case_outside_data" words match in any case, except in data files (data_files below).
+#
+# Vendored product folders and the guard's own files are exempt (exempt below). Ceilings live in tools/domain_boundary.ceilings.
+
+foreign:
+  match: substring
+  any_case: [genomic, helixlab, genomicist]
+
+tier1_identity:
+  as_written:
+    - Drishti Banking
+    - drishti-banking
+    - Drishti Risk
+    - drishti-risk
+    - drishti.risk.
+    - DRISHTI_RISK
+    - com.ash.drishti.banking
+    - com.ash.drishti.trading
+    - modules/banking
+    - modules/trading-systems
+    - trading-systems
+    - plugins/banking
+    - plugins.banking
+    - drishti-compute-banking
+    - drishti-trading
+    - module-banking
+    - module_banking
+    - risklake
+    - var-official
+    - ccr-official
+    - market-risk
+    - counterparty-risk
+    - Endur
+    - Calypso
+    - Murex
+    - SwapOne
+  any_case: []
+  any_case_outside_data: [banking]
+
+tier2_measures:
+  as_written: [VaR, PVAR, SMAT, SWIN, FRSA, VRES, VLIM, MCUBE]
+  any_case:
+    - SVaR
+    - value at risk
+    - expected shortfall
+    - FRTB
+    - frtb
+    - SIMM
+    - simm
+    - SA-CCR
+    - sa-ccr
+    - CCR
+    - CVA
+    - PFE
+    - EPE
+    - ISDA
+    - Basel
+    - netting set
+    - netting-set
+    - nset
+    - pre-deal
+    - predeal
+    - mr-cube
+    - mcube
+    - smat
+    - pnl-vector
+    - scenario-pv
+    - var-result
+    - var-limit
+    - exposure-result
+    - exposure-path
+    - position-sensitivity
+    - stress-scenario
+    - margin-call
+    - collateral-balance
+    - engines.var
+    - engines.exposure
+    - engines.frtb-sa
+    - engines.simm
+    - engines.mr-cube
+    - var.route
+
+# Data files: the bare word "banking" is not checked there (external-data has "banking sector" series; pack samples are data).
+data_files:
+  - "**/*.jsonl"
+  - "**/*.jsonl.gz"
+  - "**/*.gz"
+  - "**/*.csv"
+  - "**/*.tsv"
+  - "**/testdata/**"
+  - "**/data/**"
+
+# Scopes of the G20 ceilings. A file is shipped when it matches a shipped glob and no test glob; every other tracked file (tests,
+# tools, examples, design documents, recorded answers) is counted under "other" with a ceiling that only goes down.
+shipped:
+  - "**/src/main/**"
+  - "drishti-console/core/**"
+  - "drishti-console/routes/**"
+  - "drishti-console/web/**"
+  - "drishti-console/config/**"
+  - "config/**"
+  - "deploy/**"
+  - "modules/**"
+  - "packaging/**"
+  - "docs/guides/**"
+  - "docs/tutorials/**"
+  - "docs/admin/**"
+  - "docs/loaders/**"
+  - "docs/connectors/**"
+  - "README.md"
+  - "HOW_IT_FITS.md"
+test_globs:
+  - "**/src/test/**"
+  - "**/tests/**"
+  - "**/test/**"
+  - "testing/**"
+  - "testdata/**"
+  - "**/test_*.py"
+
+# Never scanned: the history of what shipped, the guard's own files, and vendored product folders.
+exempt:
+  - CHANGELOG.md
+  - RELEASE_NOTES.md
+  - tools/domain_foreign_words.yaml
+  - tools/domain_boundary.py
+  - tools/test_domain_boundary.py
+  - "**/vendor/**"

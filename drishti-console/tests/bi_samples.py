@@ -20,9 +20,12 @@ from __future__ import annotations
 
 import re
 import shutil
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "tools"))
+import module_layout  # noqa: E402  (a shipped file is the site's or a module's: the folders of the module layout)
 SHIPPED = ROOT / "config" / "bi"
 TABLES = ROOT / "config" / "tables"
 
@@ -37,13 +40,22 @@ def _table_file(name: str) -> str:
 
 
 def shipped(kind: str, file: str) -> Path:
-    """A shipped BI file (``kind`` = reports, python, notebooks, ...) by its file name: at ``config/bi/<kind>/`` or in a domain folder under it
-    (``config/bi/reports/banking/`` since the domain split)."""
+    """A shipped BI file (``kind`` = reports, python, notebooks, ...) by its file name: at ``config/bi/<kind>/``, in a domain folder under it, or in
+    a module's ``bi/<kind>/`` (``modules/banking/bi/reports/``)."""
     top = SHIPPED / kind / file
     if top.exists():
         return top
-    found = sorted((SHIPPED / kind).glob(f"*/{file}"))
+    found = sorted((SHIPPED / kind).glob(f"*/{file}")) + module_layout.resource_files("bi", f"{kind}/{file}", ROOT)
     return found[0] if found else top
+
+
+def _source(rel: str) -> Path:
+    """A shipped file by its path under config/ (``tables/banking/x.table.yaml``): there, else the module that holds it (a table or model)."""
+    p = ROOT / "config" / rel
+    if p.exists() or not rel.startswith("tables/"):
+        return p
+    found = module_layout.resource_files("tables", rel.rsplit("/", 1)[-1], ROOT)
+    return found[0] if found else p
 
 
 def _model_file(name: str) -> str:
@@ -51,6 +63,9 @@ def _model_file(name: str) -> str:
     for domain in sorted(p.name for p in TABLES.iterdir() if p.is_dir()):
         if (TABLES / domain / f"{name}.model.yaml").exists():
             return f"tables/{domain}/{name}.model.yaml"
+    for f in module_layout.resource_files("tables", f"{name}.model.yaml", ROOT):      # a module's own: the stack's domain folder is the module's id
+        if f.is_relative_to(ROOT / "modules"):
+            return f"tables/{f.relative_to(ROOT / 'modules').parts[0]}/{name}.model.yaml"
     return f"tables/bi/{name}.model.yaml"
 
 
@@ -62,7 +77,7 @@ def copy_samples(bi_dir: Path, names) -> list[str]:
     def put(rel: str) -> str:
         if rel in copied:
             return (config / rel).read_text()
-        src, dst = ROOT / "config" / rel, config / rel
+        src, dst = _source(rel), config / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         if not (dst.exists() and dst.samefile(src)):        # a stack whose config links the committed tables already holds the file: never copy it onto itself
             shutil.copy(src, dst)
@@ -83,7 +98,7 @@ def copy_samples(bi_dir: Path, names) -> list[str]:
         """A table and, when it reads another (``from: { table: <name> }``), its base."""
         body = put("tables/" + _table_file(name))
         base = re.search(r"^from:\s*\{\s*table:\s*([A-Za-z0-9_.-]+)", body, flags=re.M)
-        if base and (TABLES / _table_file(base.group(1))).exists():
+        if base and _source("tables/" + _table_file(base.group(1))).exists():
             table(base.group(1))
         return body
 

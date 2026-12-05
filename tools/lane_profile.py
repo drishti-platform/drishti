@@ -100,7 +100,7 @@ CAST = {
 }
 
 
-#: the lane's copy of the trading-risk tables' row rules (config/tables/banking/trading_risk_*.table.yaml) also names the masked reader
+#: the lane's copy of the trading-risk tables' row rules (modules/banking/bi/tables/trading_risk_*.table.yaml) also names the masked reader
 MASKED_READER_RULES = ("role: [risk, analyst, admin", "role: [risk, analyst, risk-reader, admin")
 
 
@@ -201,14 +201,14 @@ FIXTURE_REPORT = "test-trades-overview"
 
 def _fixture_content(config: Path) -> None:
     """The model, its table and the report over test-valuations (copies of the shipped trades-basic and trades-overview, renamed)."""
-    shipped_table = (ROOT / "config" / "tables" / "banking" / "trades_basic_trade.table.yaml").read_text(encoding="utf-8")
+    shipped_table = (ROOT / "modules" / "banking" / "bi" / "tables" / "trades_basic_trade.table.yaml").read_text(encoding="utf-8")
     table = (shipped_table.replace("table: banking.trades_basic_trade", f"table: {FIXTURE_TABLE}")
              .replace("connector: risk-store", "connector: test-valuations"))
     assert FIXTURE_TABLE in table and "test-valuations" in table, "the shipped trades_basic_trade table changed: update lane_profile"
-    model = (ROOT / "config" / "tables" / "banking" / "trades-basic.model.yaml").read_text(encoding="utf-8")
+    model = (ROOT / "modules" / "banking" / "bi" / "tables" / "trades-basic.model.yaml").read_text(encoding="utf-8")
     model = model.replace("model: trades-basic", f"model: {FIXTURE_MODEL}").replace("table: banking.trades_basic_trade", f"table: {FIXTURE_TABLE}")
     assert f"table: {FIXTURE_TABLE}" in model, "the shipped trades-basic model changed: update lane_profile"
-    report = (ROOT / "config" / "bi" / "reports" / "banking" / "trades-overview.report.yaml").read_text(encoding="utf-8")
+    report = (ROOT / "modules" / "banking" / "bi" / "reports" / "trades-overview.report.yaml").read_text(encoding="utf-8")
     report = re.sub(r"^report: trades-overview\b", f"report: {FIXTURE_REPORT}", report, flags=re.M).replace("model: trades-basic@", f"model: {FIXTURE_MODEL}@")
     assert f"report: {FIXTURE_REPORT}" in report and f"model: {FIXTURE_MODEL}@" in report, "the shipped trades-overview report changed: update lane_profile"
     for rel, text in ((f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", table), (f"tables/bi/{FIXTURE_MODEL}.model.yaml", model),
@@ -252,10 +252,14 @@ def prepare(work: Path, lake: Path | None = None) -> None:
         if not dst.exists():
             shutil.copytree(ROOT / "config" / name, dst, symlinks=False)
     _fixture_content(config)
-    for f in (config / "tables" / "banking").glob("trading_risk_*.table.yaml"):
+    # the lane's masked reader: the banking module's own trading-risk tables, changed in the override folder at the module's path
+    # (KERNEL_AND_MODULES.md 18.10; the one rule: a site copy under the module's file name would be a clash and not read)
+    over = work / "overrides" / "banking" / "bi" / "tables"
+    over.mkdir(parents=True, exist_ok=True)
+    for f in sorted((ROOT / "modules" / "banking" / "bi" / "tables").glob("trading_risk_*.table.yaml")):
         text = f.read_text(encoding="utf-8")
         assert MASKED_READER_RULES[0] in text, f"the shipped row rules of {f.name} changed: update lane_profile"
-        f.write_text(text.replace(*MASKED_READER_RULES), encoding="utf-8")
+        (over / f.name).write_text(text.replace(*MASKED_READER_RULES), encoding="utf-8")
     lake = work / "test-lake"
     write_lake(lake)
     connectors = config / "connectors"
@@ -328,7 +332,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         # Studio saving and development file binding, their folders inside the server's own
         "DRISHTI_STUDIO_SAVE": "true", "DRISHTI_BUILDER_FILE_BINDING": "true", "DRISHTI_SUTRAS": str(work / "sutras"),
         "DRISHTI_BUILDER_DEV_DIR": str(work / "dev-sutras"),
-        "DRISHTI_BI_DIR": str(work / "config" / "bi"),
+        "DRISHTI_BI_DIR": str(work / "config" / "bi"), "DRISHTI_OVERRIDES_DIR": str(work / "overrides"),
         # the page walk's and the snapshots' set-up (the pristine phase): the data inbox on over an empty folder of the server's own (Admin ->
         # Data loads -> Inbox and Upload are its pages; nothing is dropped there), the Markets lens beside the four default ones
         "DRISHTI_DATALOAD_ENABLED": "true", "DRISHTI_DATALOAD_DIR": str(work / "dataload"),

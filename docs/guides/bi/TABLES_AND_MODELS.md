@@ -1101,7 +1101,7 @@ may read; `drishti.py bi model list` prints it; `drishti.py bi model describe tr
 ![the datasets page](../img/bi-datasets/datasets-list.png)
 
 Open **Trades, the basics**: its table with every column and type, the measures with their expressions, the security and the layers.
-`config/tables/banking/trades-basic.model.yaml` and `trades_basic_trade.table.yaml` explain each part in comments.
+`modules/banking/bi/tables/trades-basic.model.yaml` and `trades_basic_trade.table.yaml` explain each part in comments.
 
 ![the model page](../img/bi-datasets/dataset-basic.png)
 

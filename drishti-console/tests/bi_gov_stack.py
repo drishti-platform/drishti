@@ -90,9 +90,9 @@ pages:
 
 
 def _shipped_trades(kind: str) -> str:
-    """The shipped trades-basic table or model (config/tables/banking), as this desk's own: renamed gov-trades, without the sample marks."""
+    """The shipped trades-basic table or model (modules/banking/bi/tables), as this desk's own: renamed gov-trades, without the sample marks."""
     name = "trades_basic_trade.table.yaml" if kind == "table" else "trades-basic.model.yaml"
-    text = (ROOT / "config" / "tables" / "banking" / name).read_text()
+    text = (ROOT / "modules" / "banking" / "bi" / "tables" / name).read_text()
     text = text.replace("banking.trades_basic_trade", "bi.gov_trades_trade").replace("was: trades-basic-trade\n", "").replace("model: trades-basic", "model: gov-trades")
     text = text.replace('title: "Trades, the basics: trade"', "title: Trades table").replace('title: "Trades, the basics"', "title: Trades model")
     text = re.sub(r"^(sample: true|tags: \[sample.*\]|endorsement: promoted).*\n", "", text, flags=re.M)

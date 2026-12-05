@@ -4265,7 +4265,7 @@ No vectors and no trade or position rows are published; the capture itself keeps
 
 **In BI.** The published table is also the read-only kind `var-official` (`VOFF`) of the market-risk pack, served by the Delta
 connector `var-results` for BI and other readers (still no engine reads it; the guard allows only a read-only connector of computed
-kinds). The sample report **Market risk: VaR** (`config/bi/reports/banking/market-risk-var.report.yaml`, model `market-risk-var`;
+kinds). The sample report **Market risk: VaR** (`modules/banking/bi/reports/market-risk-var.report.yaml`, model `market-risk-var`;
 [TABLES_AND_MODELS.md](bi/TABLES_AND_MODELS.md)) shows the bank's VaR and ES, VaR by desk and by legal entity, the bank and a desk over time, and every node
 with its limit use, from the latest result version of each date; it never adds VaRs across nodes.
 

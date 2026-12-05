@@ -36,7 +36,7 @@ from bi_report_helpers import clean, open_report, sign_in  # noqa: E402
 from bi_report_stack import ROOT, trade  # noqa: E402
 
 DAY = "2026-10-08"
-SAMPLE = ROOT / "config/bi/reports/banking/python-desk-risk.report.yaml"
+SAMPLE = ROOT / "modules/banking/bi/reports/python-desk-risk.report.yaml"
 
 
 def variant(run: str) -> str:

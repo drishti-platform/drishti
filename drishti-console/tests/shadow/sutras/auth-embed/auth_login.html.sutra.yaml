@@ -20,7 +20,7 @@ panels:
       submit-label: Sign in
       fields:
         - { id: user, label: User, required: true }
-        - { id: password, label: Password, required: true }
+        - { id: password, label: Password, type: password, required: true }
     on:
       submit: [ { host: auth.sign-in, with: { values: event.values } } ]
   - id: back

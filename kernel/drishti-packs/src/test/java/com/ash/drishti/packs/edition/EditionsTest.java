@@ -31,7 +31,7 @@ import org.springframework.core.env.StandardEnvironment;
 
 /** The edition layer (docs/guides/ADMIN_GUIDE.md): the shipped risk edition file, the property layer and its place, the one default pack list. */
 @Tag("module")
-@Tag("module-genomics")
+@Tag("module-banking")
 class EditionsTest {
 
     static final String PRODUCT_DEFAULTS = "Config resource 'class path resource [application.yaml]' via location 'optional:classpath:/'";

@@ -14,7 +14,7 @@
 
 # Drishti All (docs/architecture/KERNEL_AND_MODULES.md section 20.6): every module, every lens, every engine, the neutral Drishti brand. The
 # default when no distribution is named, so an install without --distribution behaves exactly as before distributions existed; the
-# developer and QA distribution (the drill, the page walk and the tutorials run on it). Genomics stays out (a sample).
+# developer and QA distribution (the drill, the page walk and the tutorials run on it).
 format: 1
 distribution: drishti.all
 version: 1.0.0

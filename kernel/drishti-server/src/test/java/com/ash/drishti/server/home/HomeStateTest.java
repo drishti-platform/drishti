@@ -94,7 +94,7 @@ class HomeStateTest {
         assertEquals(ErrorCode.FORBIDDEN, refused.errorCode());
         HomeState s = HomeState.empty().apply("viewas", "trader", NOW, List.of(), List.of(), true, OFFERED);
         assertEquals("trader", s.viewAs());
-        assertThrows(DrishtiException.class, () -> HomeState.empty().apply("viewas", "genomicist", NOW, List.of(), List.of(), true, OFFERED));
+        assertThrows(DrishtiException.class, () -> HomeState.empty().apply("viewas", "not-offered-home", NOW, List.of(), List.of(), true, OFFERED));
         assertThrows(DrishtiException.class, () -> HomeState.empty().apply("viewas", "Not A Home", NOW, List.of(), List.of(), true, OFFERED));
         assertEquals("", s.apply("viewas", "", NOW, List.of(), List.of(), true, OFFERED).viewAs(), "empty goes back to the person's own Home");
     }

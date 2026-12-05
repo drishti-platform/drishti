@@ -732,7 +732,7 @@ class FakeBackend:
             return server_answers.admin_modules()
         if path == "/distributions":                         # the server's compiled distributions (recorded, tests/answers)
             rows = []
-            for name in ("all", "finance", "genomics", "risk"):
+            for name in ("all", "finance", "risk"):
                 d = dict(server_answers.bootstrap(name)["distribution"])
                 rows.append({**d, "start": name, "running": d["id"] == "drishti.all"})
             return {"distributions": rows, "problems": []}

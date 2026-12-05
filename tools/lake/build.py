@@ -430,8 +430,7 @@ def lake_layout(a, p: dict) -> None:
     if not lakeconfig.is_lake_name(name):
         return
     try:
-        # the domain given, else the pack's connector's: a kind with tables in several domains (protein: protein-engineering's, the
-        # genomics example pack's) is the connector's own, never refused as ambiguous
+        # the domain given, else the pack's connector's: a kind with tables in several domains (a kind that two domains share) is the connector's own, never refused as ambiguous
         t = lakeconfig.table(name, p["kind"] or a.kind, getattr(a, "domain", None) or p.get("lake_domain"), p.get("table"))
         lakeconfig.disagree("--partition-by", split(a.partition_by), t["partition-by"], t)
         lakeconfig.disagree("--promote", split(a.promote), t["promote"], t)

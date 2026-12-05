@@ -21,7 +21,7 @@ intended:
     why: "a pack README is generated whole; its intro moves from tools/packgen/**/*.intro.md into the pack's about.yaml (intro:)"
     paths: ["config/packs/core/*/config/about.yaml", "modules/*/packs/*/config/about.yaml", "tools/packgen/banking/about/*.yaml",
             "tools/packgen/world/about.yaml", "tools/packgen/world/intro.yaml", "tools/packgen/funds/intro.yaml", "tools/packgen/funds/fundsglossary.py",
-            "tools/packgen/genomics_showcase/intros.yaml", "tools/realdata/about.py", "tools/packgen/pack_from_jsonl.py",
+            "tools/realdata/about.py", "tools/packgen/pack_from_jsonl.py",
             "tools/packgen/common/readme.py", "tools/packgen/readme.py"]
   - decision: READMES
     why: "plan section 4.1: the module READMEs and the connector template READMEs are generated whole from their own YAML"
@@ -29,7 +29,7 @@ intended:
   - decision: D4
     why: "the example packs keep their YAML but carry no guide (their Help entry goes); set-up makes the data folders the placeholders kept"
     paths: ["examples/packs/*/config/help.yaml", "tools/launch/envsetup.py", "examples/packs/*/config/about.yaml", "tools/packgen/climate/about.yaml",
-            "tools/packgen/genomics/about.yaml", "tools/packgen/liquidity/about.yaml", "tools/packgen/oprisk/about.yaml", "tools/packgen/retail/about.yaml"]
+            "tools/packgen/liquidity/about.yaml", "tools/packgen/oprisk/about.yaml", "tools/packgen/retail/about.yaml"]
   - decision: D5
     why: "the gallery reads its sections of the examples README; Help > Developer reads a section of API_REFERENCE.md; Help redirects a merged page (help.yaml moved:)"
     paths: ["drishti-console/core/examples.py", "drishti-console/core/guides.py", "drishti-console/routes/help_routes.py",
@@ -40,7 +40,7 @@ intended:
   - decision: PACK_GUIDES
     why: "plan section 2, rows 9, 65-72: a pack has no guide; its facts are its README (with the generated Data contracts and Data retrieval) and contracts, its story a feature guide's section; the generators stop writing guides, Ask reads the README"
     paths: ["tools/packgen/banking/make_docs.py", "tools/packgen/gleif/make.py", "tools/packgen/us_equities/make.py", "tools/packgen/funds/make.py",
-            "tools/packgen/genomics_showcase/files.py", "tools/packgen/genomics_showcase/make.py", "tools/packgen/common/guide_data.py",
+            "tools/packgen/common/guide_data.py",
             "tools/packgen/common/packbuild.py", "tools/packgen/publicsector/make.py", "tools/testdata/publicsnap.py",
             "kernel/drishti-server/src/main/java/com/ash/drishti/server/explain/PackGuides.java"]
   - decision: GENERATED
@@ -54,8 +54,7 @@ intended:
     paths: ["compute/drishti-rachana/src/main/java/com/ash/drishti/rachana/about/AboutParser.java", "tools/docs/generate.py"]
   - decision: PACK_HELP
     why: "a shipped pack has no help.yaml since i7k: console.help goes from its pack.yaml (the generators write it only for an example pack) and the unused PackSpec.overview field goes"
-    paths: ["config/packs/*/*/pack.yaml", "modules/*/packs/*/pack.yaml", "tools/packgen/*/make.py", "tools/packgen/banking/make_packs.py",
-            "tools/packgen/genomics_showcase/files.py"]
+    paths: ["config/packs/*/*/pack.yaml", "modules/*/packs/*/pack.yaml", "tools/packgen/*/make.py", "tools/packgen/banking/make_packs.py"]
   - decision: I7M
     why: "i7m: the Help slugs of the five planned contracts that moved to docs/plans/contracts (under-construction registry)"
     paths: ["config/under-construction.yaml"]
@@ -105,7 +104,6 @@ intended:
             "examples/packs/finance/sutras/credit/*",
             "examples/packs/finance/sutras/fx/*",
             "examples/packs/finance/sutras/rates/*",
-            "examples/packs/genomics-fixture/sutras/genomics-and-biology/*",
             "examples/packs/logistics/sutras/*",
             "examples/packs/retail-banking/sutras/retail-banking/*",
             "kernel/drishti-api/src/main/java/com/ash/drishti/api/*",
@@ -150,8 +148,6 @@ intended:
             "modules/external-data/packs/world-development/sutras/*",
             "modules/external-data/packs/world-economy/sutras/economics/*",
             "modules/external-data/packs/world-economy/sutras/politics-and-society/*",
-            "modules/genomics/packs/genomics-showcase/sutras/*",
-            "modules/genomics/packs/protein-engineering/sutras/*",
             "modules/market-data/packs/market-data/sutras/market-data/*",
             "plugins/drishti-plugin-kafka/src/main/java/com/ash/drishti/plugin/kafka/*",
             "pom.xml",

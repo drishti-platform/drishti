@@ -130,9 +130,9 @@ def test_site_keys_the_new_catalogue_does_not_know_are_listed_never_changed(tmp_
 
 
 def test_modules_dropped_by_the_new_release_are_said(tmp_path):
-    old, new = release(tmp_path, "a", modules=("banking", "genomics")), release(tmp_path, "b", modules=("banking", "economy"))
+    old, new = release(tmp_path, "a", modules=("banking", "reports")), release(tmp_path, "b", modules=("banking", "economy"))
     t = text(U.check(str(new), str(old), py(tmp_path, "p"), run=fake_run(HAVE)))
-    assert "lacks: genomics" in t and "new in the release: economy" in t
+    assert "lacks: reports" in t and "new in the release: economy" in t
 
 
 def test_the_prefix_not_the_interpreter_file_decides_whether_two_pythons_are_one(tmp_path):
@@ -207,6 +207,6 @@ def test_a_binary_package_names_its_release_from_the_manifest(tmp_path):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

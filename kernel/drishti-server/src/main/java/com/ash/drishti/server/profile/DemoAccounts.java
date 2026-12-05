@@ -30,8 +30,6 @@ public final class DemoAccounts {
     public static final List<Account> ALL = List.of(
             new Account("drishti-dev-risk", "Demo Risk", "drishti-dev-risk123", "risk-trading", "Trades, market data and risk",
                     List.of("core", "trading", "market-data", "market-risk", "counterparty-risk"), List.of("bi")),
-            new Account("drishti-dev-genomics", "Demo Genomics", "drishti-dev-genomics123", "genomics-reader", "Genomics only",
-                    List.of("genomics", "genomics-showcase", "protein-engineering"), List.of()),
             new Account("drishti-dev-market", "Demo Market", "drishti-dev-market123", "market-data-reader", "Market data only",
                     List.of("market-data"), List.of()));
 

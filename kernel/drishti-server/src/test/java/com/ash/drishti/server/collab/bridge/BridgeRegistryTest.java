@@ -31,8 +31,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Which bridge is usable and why not, the allow-list, bad configuration refused at start, the routing table, and the admin listing. */
-@Tag("module")
-@Tag("module-genomics")
+@Tag("kernel")
 class BridgeRegistryTest {
 
     private static CollabProperties props(List<String> allow, CollabProperties.Webhook... hooks) {
@@ -95,7 +94,7 @@ class BridgeRegistryTest {
         BridgeRegistry r = new BridgeRegistry(props(List.of(), hook("a", "teams", "U", "", risk), hook("b", "slack", "U", "", kinds), hook("c", "teams", "U", "", ALL)),
                 k -> null);
         assertThat(r.matching("share", "trade", "market-risk")).extracting(BridgeRegistry.Bridge::name).containsExactly("a", "c");
-        assertThat(r.matching("share", "trade", "genomics")).extracting(BridgeRegistry.Bridge::name).containsExactly("c");
+        assertThat(r.matching("share", "trade", "sample-domain")).extracting(BridgeRegistry.Bridge::name).containsExactly("c");
         assertThat(r.matching("share", "trade", null)).extracting(BridgeRegistry.Bridge::name).containsExactly("c");
         assertThat(r.matching("comment", "limit", "x")).extracting(BridgeRegistry.Bridge::name).containsExactly("b", "c");
         assertThat(r.matching("comment", "sample", "x")).extracting(BridgeRegistry.Bridge::name).containsExactly("c");

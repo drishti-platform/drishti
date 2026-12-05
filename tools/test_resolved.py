@@ -41,7 +41,7 @@ def test_the_fingerprint_is_the_java_formula(tmp_path):
     want = hashlib.sha256(f"banking 1.0.0 {content}\n".encode()).hexdigest()
     assert resolved.modules_fingerprint(tmp_path) == want
     # the vector ModuleHomesTest.theFingerprintIsTheSha256OfTheIdentityLines holds: one package, one development folder
-    lines = "banking 1.0.0 " + "a" * 64 + "\ngenomics 0.1.0 development\n"
+    lines = "banking 1.0.0 " + "a" * 64 + "\ndemo-module 0.1.0 development\n"
     assert hashlib.sha256(lines.encode()).hexdigest() == "f7339103d32cab19ed228794976e07e9be7eb28dc4f104c10dceaba7d2cf2f29"
 
 
@@ -78,17 +78,17 @@ def test_the_module_resources_are_read_from_the_document():
                                                              "module": "banking", "origin": "module:banking"}]},
                                   "engines": {"var.yaml": [{"path": "/m/banking/engines/var.yaml", "layer": "module", "module": "banking"},
                                                            {"path": "/s/engines/var.yaml", "layer": "site", "module": None}]}},
-                         "off": {"feeds": {"clinvar.yaml": "genomics"}}, "upgrade": ["/s/lenses/banking/risk.yaml: identical: safe to delete"]}}
+                         "off": {"feeds": {"example.yaml": "demo-module"}}, "upgrade": ["/s/lenses/banking/risk.yaml: identical: safe to delete"]}}
     r = resolved.Resolution(doc).resources
     assert r.find("lenses", "risk.yaml").origin == "module:banking"
     assert [x.layer for x in r.all("engines")] == ["module", "site"]
     assert r.find("engines", "var.yaml").path == resolved.Path("/s/engines/var.yaml")
-    assert r.off["feeds"] == {"clinvar.yaml": "genomics"} and r.upgrade and r.dirs["lenses"][0] == resolved.Path("/s/lenses")
+    assert r.off["feeds"] == {"example.yaml": "demo-module"} and r.upgrade and r.dirs["lenses"][0] == resolved.Path("/s/lenses")
     assert r.find("lenses", "none.yaml") is None
 
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

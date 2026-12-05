@@ -16,8 +16,6 @@ modules/economy/packs/oecd/guides/oecd.md | Data contracts | docs/contracts/pack
 modules/economy/packs/official-news/guides/official-news.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated)
 modules/economy/packs/world-development/guides/world-development.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated)
 modules/economy/packs/world-economy/guides/world-economy.md | Data contracts | docs/contracts/packs/<pack>.md and the pack README (generated)
-modules/genomics/packs/genomics-showcase/guides/genomics-showcase.md | Data contracts | docs/contracts/packs/<pack>.md (generated)
-modules/genomics/packs/protein-engineering/guides/protein-engineering.md | Data contracts | docs/contracts/packs/<pack>.md (generated)
 modules/source-calypso/docs/guide.md | What the module ships | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
 modules/source-calypso/docs/guide.md | Bind it | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)
 modules/source-calypso/docs/guide.md | Load a file | modules/banking/guides/BANK_DATA_GUIDE.md, the same heading under Source Endur (the same steps with the system name changed)

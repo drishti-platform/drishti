@@ -21,4 +21,4 @@ A content module (no code): the `core` pack (counterparties, groups, issuers, ce
 | Functions | CORE, CPTY, GRP, ISS, CCP, LE, BOOK, DESK, TRDR, CAL, CLR; GLEIF, LEI, LEIG, LEIR, LEIC, LEIM |
 | Data it needs | `data/needs.yaml`: every kind, bound by the site to its own connectors |
 
-Drishti Risk, Drishti Finance and the module-less distributions that need parties list this module; Drishti Genomics does not.
+Drishti Risk, Drishti Finance and the module-less distributions that need parties list this module;

@@ -143,11 +143,11 @@ def test_a_pack_readme_has_its_intro_in_the_packs_about_yaml():
 # ------------------------------------------------------------------------------------------------ the loaders' READMEs
 
 LOADERS = ROOT / "tools" / "loaders"
-DAILY = ("mrloader", "external", "news", "genomics")          # the loaders run every day: the full set of sections, Windows and Linux commands
+DAILY = ("mrloader", "external", "news")          # the loaders run every day: the full set of sections, Windows and Linux commands
 SECTIONS = ("## What it loads", "## Prerequisites", "## How to check it worked", "## When something goes wrong")
 
 
-@pytest.mark.parametrize("folder", ["", "mrloader", "external", "news", "genomics", "common"])
+@pytest.mark.parametrize("folder", ["", "mrloader", "external", "news", "common"])
 def test_every_loader_folder_has_a_readme_with_the_license_header(folder):
     text = (LOADERS / folder / "README.md").read_text(encoding="utf-8")
     assert text.startswith("<!--") and "Ashutosh Sinha" in text.split("-->")[0], f"tools/loaders/{folder}/README.md: the copyright header"
@@ -165,13 +165,13 @@ def test_a_daily_loader_readme_has_the_operators_sections_and_both_operating_sys
 
 
 def test_every_feed_is_named_in_the_external_or_the_news_readme():
-    text = "".join((LOADERS / f / "README.md").read_text(encoding="utf-8") for f in ("external", "news", "genomics"))
+    text = "".join((LOADERS / f / "README.md").read_text(encoding="utf-8") for f in ("external", "news"))
     for f in module_layout.resource_files("feeds", "*.yaml", ROOT):
-        assert f"`{f.stem}`" in text, f"{f.relative_to(ROOT)}: name the feed in the README of its loader (external, news or genomics)"
+        assert f"`{f.stem}`" in text, f"{f.relative_to(ROOT)}: name the feed in the README of its loader (external or news)"
 
 
 def test_every_runnable_script_of_a_loader_is_named_in_its_readme():
-    for folder in ("mrloader", "external", "news", "genomics"):
+    for folder in ("mrloader", "external", "news"):
         text = (LOADERS / folder / "README.md").read_text(encoding="utf-8")
         for py in sorted((LOADERS / folder).glob("*.py")):
             body = py.read_text(encoding="utf-8")
@@ -182,6 +182,6 @@ def test_every_runnable_script_of_a_loader_is_named_in_its_readme():
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -63,7 +63,7 @@ public final class PackPaths {
     /** What the word {@value #DEFAULT_WORD} stands for: the distribution's packs, none for a distribution of no packs, else the default packs. */
     private static String defaults(Environment env) {
         if (Boolean.parseBoolean(env.getProperty(com.ash.drishti.packs.edition.Editions.SPEC + ".packs.none", "false"))) {
-            return "";                                         // a distribution of no packs (Drishti Genomics): none, not the default list
+            return "";                                         // a distribution of no packs: none, not the default list
         }
         java.util.List<String> edition = com.ash.drishti.packs.edition.Editions.of(env).packs();
         return edition.isEmpty() ? defaultEnabled(env) : String.join(",", edition);

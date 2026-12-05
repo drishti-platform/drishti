@@ -42,7 +42,6 @@
     <module>kernel/drishti-module-runtime</module>
     <module>drishti-sdk/drishti-module-parent</module>
     <module>drishti-sdk/drishti-module-archetype</module>
-    <module>modules/genomics</module>
     <module>compute/drishti-rachana</module>
     <module>compute/drishti-inference</module>
     <module>kernel/drishti-engine</module>

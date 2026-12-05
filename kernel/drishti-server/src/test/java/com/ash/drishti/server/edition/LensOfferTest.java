@@ -26,8 +26,7 @@ import org.junit.jupiter.api.Test;
  * The lenses offered follow the modules that are on ({@code drishti.lenses=default}), and a lens named that cannot be offered never stops
  * the start: it is left out with a problem in words (the ERROR line and Health's red line).
  */
-@Tag("module")
-@Tag("module-genomics")
+@Tag("kernel")
 class LensOfferTest {
 
     /**

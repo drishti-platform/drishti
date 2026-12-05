@@ -92,7 +92,6 @@ files:
   - {path: 'docs/architecture/FIGMA_INTEGRATION.md', class: move, lane: B}
   - {path: 'docs/architecture/FINANCIAL_CRIME.md', class: move, lane: B}
   - {path: 'docs/architecture/FUNCTION_CATALOGUE.md', class: keep, lane: B}
-  - {path: 'docs/architecture/GENOMICS_SHOWCASE.md', class: merge, lane: B}
   - {path: 'docs/architecture/HIGH_PERFORMANCE_NATIVE.md', class: move, lane: B}
   - {path: 'docs/architecture/IFRS9_ECL.md', class: move, lane: B}
   - {path: 'docs/architecture/KERNEL_AND_MODULES.md', class: keep, lane: B}
@@ -151,7 +150,6 @@ files:
   - {path: 'docs/contracts/packs/counterparty-risk.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/funds.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/gdelt-events.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
-  - {path: 'docs/contracts/packs/genomics-showcase.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/gleif.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/market-data.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/market-risk.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
@@ -159,7 +157,6 @@ files:
   - {path: 'docs/contracts/packs/news-and-markets.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/oecd.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/official-news.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
-  - {path: 'docs/contracts/packs/protein-engineering.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/trading.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/us-equities.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
   - {path: 'docs/contracts/packs/world-development.md', class: generate, lane: B, tool: 'tools/contracts.py docs'}
@@ -171,7 +168,6 @@ files:
   - {path: 'docs/contracts/samples/counterparty-risk.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/funds.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/gdelt-events.md', class: delete, lane: B}
-  - {path: 'docs/contracts/samples/genomics-showcase.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/gleif.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/market-data.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/market-risk.md', class: delete, lane: B}
@@ -179,7 +175,6 @@ files:
   - {path: 'docs/contracts/samples/news-and-markets.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/oecd.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/official-news.md', class: delete, lane: B}
-  - {path: 'docs/contracts/samples/protein-engineering.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/trades.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/us-equities.md', class: delete, lane: B}
   - {path: 'docs/contracts/samples/world-development.md', class: delete, lane: B}
@@ -240,15 +235,12 @@ files:
   - {path: 'docs/guides/examples/tree-table.md', class: merge, lane: A}
   - {path: 'docs/guides/loads/README.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-central-banks.md', class: keep, lane: A}
-  - {path: 'docs/guides/loads/load-clinvar.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-csv-counterparty.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-csv-limits-and-factors.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-csv-organisation.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-csv-sensitivities-and-pnl.md', class: keep, lane: A}
-  - {path: 'docs/guides/loads/load-ensembl-genes.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-funds.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-gdelt-events.md', class: keep, lane: A}
-  - {path: 'docs/guides/loads/load-genomics-files.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-gleif.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-market-data.md', class: keep, lane: A}
   - {path: 'docs/guides/loads/load-national-statistics.md', class: keep, lane: A}
@@ -274,7 +266,6 @@ files:
   - {path: 'docs/lenses/mockups/var-matured/README.md', class: merge, lane: B}
   - {path: 'docs/loaders/common.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
   - {path: 'docs/loaders/external.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
-  - {path: 'docs/loaders/genomics.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
   - {path: 'docs/loaders/index.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
   - {path: 'docs/loaders/mrloader.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
   - {path: 'docs/loaders/news.md', class: generate, lane: A, tool: 'tools/docs/loader_docs.py'}
@@ -373,7 +364,6 @@ files:
   - {path: 'examples/packs/compute-demo/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'examples/packs/finance/guides/getting-started.md', class: notdoc, lane: C}
   - {path: 'examples/packs/finance/guides/write-your-first-sutra.md', class: delete, lane: C}
-  - {path: 'examples/packs/genomics-fixture/guides/genomics.md', class: delete, lane: C}
   - {path: 'examples/packs/liquidity-risk/guides/liquidity-risk.md', class: delete, lane: C}
   - {path: 'examples/packs/logistics/guides/logistics.md', class: delete, lane: C}
   - {path: 'examples/packs/operational-risk/guides/operational-risk.md', class: delete, lane: C}
@@ -413,16 +403,6 @@ files:
   - {path: 'modules/external-data/packs/us-equities/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/external-data/packs/world-development/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/external-data/packs/world-economy/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/genomics/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
-  - {path: 'modules/genomics/docs/guide.md', class: keep, lane: A}
-  - {path: 'modules/genomics/docs/tutorial.md', class: merge, lane: A}
-  - {path: 'modules/genomics/feeds/clinvar.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
-  - {path: 'modules/genomics/feeds/ensembl.md', class: generate, lane: C, tool: 'tools/loaders/common/feedreadme.py'}
-  - {path: 'modules/genomics/packs/genomics-showcase/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/genomics/packs/genomics-showcase/guides/genomics-showcase.md', class: merge, lane: A}
-  - {path: 'modules/genomics/packs/genomics/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/genomics/packs/protein-engineering/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
-  - {path: 'modules/genomics/packs/protein-engineering/guides/protein-engineering.md', class: merge, lane: A}
   - {path: 'modules/market-data/docs/README.md', class: generate, lane: C, tool: 'tools/packgen (module manifest)'}
   - {path: 'modules/market-data/packs/market-data/README.md', class: generate, lane: C, tool: 'tools/packgen/readme.py'}
   - {path: 'modules/market-data/packs/market-data/guides/market-data-catalogue.md', class: merge, lane: A}
@@ -469,7 +449,6 @@ files:
   - {path: 'tools/loaders/README.md', class: note, lane: C}
   - {path: 'tools/loaders/common/README.md', class: note, lane: C}
   - {path: 'tools/loaders/external/README.md', class: note, lane: C}
-  - {path: 'tools/loaders/genomics/README.md', class: note, lane: C}
   - {path: 'tools/loaders/mrloader/README.md', class: note, lane: C}
   - {path: 'tools/loaders/news/README.md', class: note, lane: C}
   - {path: 'tools/mrloader/README.md', class: merge, lane: A}

@@ -93,7 +93,7 @@ public final class Distributions {
         }
         String shortName = n.startsWith("drishti.") ? n.substring("drishti.".length()) : n;
         if (!SHORT.matcher(shortName).matches()) {
-            throw new IllegalStateException("distribution '" + n + "' is not a distribution name (risk, finance, public-sector, genomics, all) or a file path");
+            throw new IllegalStateException("distribution '" + n + "' is not a distribution name (risk, finance, public-sector, all) or a file path");
         }
         return dir.resolve("drishti." + shortName + ".yaml");
     }
@@ -158,7 +158,7 @@ public final class Distributions {
     public static Distribution read(Path file, Path kernelFile, com.ash.drishti.api.resolution.ModuleHomes homes, Path packsDir) {
         if (!Files.isRegularFile(file)) {
             throw new IllegalStateException("no distribution file " + file.toAbsolutePath().normalize() + " (set " + DIR
-                    + " / DRISHTI_DISTRIBUTIONS_DIR to the folder of the distribution files, or name one of: risk, finance, public-sector, genomics, all)");
+                    + " / DRISHTI_DISTRIBUTIONS_DIR to the folder of the distribution files, or name one of: risk, finance, public-sector, all)");
         }
         JsonNode spec = tree(file);
         JsonNode kernel = Files.isRegularFile(kernelFile) ? tree(kernelFile).path("kernel") : YAML.createObjectNode();
@@ -192,7 +192,7 @@ public final class Distributions {
             }
         }
         List<String> modules = new ArrayList<>(ModuleManifests.withRequired(listed, known));   // a listed module brings the ones it requires
-        // a distribution may name the kernel's packs it takes (kernel-packs:; Drishti Genomics takes none: no counterparty or book anywhere)
+        // a distribution may name the kernel's packs it takes (kernel-packs:; a distribution may take none)
         Set<String> packs = new LinkedHashSet<>(texts(spec.has("kernel-packs") ? spec.path("kernel-packs") : kernel.path("packs")));
         Set<String> commands = commands(packsDir, packs);                 // the kernel's own packs' commands; a module's come from its manifest
         Map<String, String> domains = new LinkedHashMap<>();
@@ -220,7 +220,7 @@ public final class Distributions {
         ed.put("title", title);
         ed.put("distribution", true);
         if (packs.isEmpty()) {
-            ed.putObject("packs").put("none", true);                   // a distribution of no packs (Genomics) loads none, not the default list
+            ed.putObject("packs").put("none", true);                   // a distribution of no packs loads none, not the default list
         } else {
             ArrayNode pe = ed.putObject("packs").putArray("enabled");
             packs.forEach(pe::add);
@@ -243,6 +243,9 @@ public final class Distributions {
         }
         if (spec.path("home").isObject()) {
             ed.set("home", spec.path("home").deepCopy());
+        }
+        if (spec.path("homes").isObject()) {
+            ed.set("homes", spec.path("homes").deepCopy());              // homes.roles: the roles the distribution's own Homes open
         }
         ObjectNode help = ed.putObject("help");
         ArrayNode knowledge = help.putArray("knowledge");

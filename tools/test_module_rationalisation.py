@@ -111,7 +111,7 @@ def test_the_distributions_name_the_new_modules_only():
     risk = yaml.safe_load((ROOT / "config" / "distributions" / "drishti.risk.yaml").read_text(encoding="utf-8"))
     ids = [m["id"] for m in risk["modules"]]
     assert ids == ["banking", "market-data", "reference-data", "trading-systems"]
-    for name in ("finance", "public-sector", "genomics"):
+    for name in ("finance", "public-sector"):
         d = yaml.safe_load((ROOT / "config" / "distributions" / f"drishti.{name}.yaml").read_text(encoding="utf-8"))
         assert not {"trading", "trading-systems", *(f"source-{s}" for s in SOURCES)} & {m["id"] for m in d.get("modules", []) if isinstance(m, dict)}
 

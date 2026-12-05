@@ -62,7 +62,7 @@ menus:
           - { id: alerts, href: /alerts, icon: bell, label: Alerts, desc: "Alerts raised for you (acknowledge, snooze, resolve) and your alert rules", match: /alerts, requires: [feature:alerts] }
           - { id: approvals, href: /approvals, icon: patch-check, label: Approvals, desc: "Everything waiting for your four eyes, of every kind, due soon on top", match: /approvals }
   # Domains: every menu a module brings (Blotter, Positions, Risk, Markets, Economies, Companies ...) as a column of one menu; none is
-  # listed here (core/menus.py draws them from the manifests). With one domain active the menu is named after it (Risk, Genomics).
+  # listed here (core/menus.py draws them from the manifests). With one domain active the menu is named after it (Risk, Finance).
   - id: domains
     label: Domains
     icon: compass

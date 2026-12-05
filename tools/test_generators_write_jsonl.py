@@ -195,14 +195,6 @@ class RunTheGenerators(unittest.TestCase):
                            cwd=ROOT, capture_output=True, text=True, timeout=300, env={**os.environ, "DRISHTI_DATA_DIR": str(self.d)})
         self.assertNotEqual(r.returncode, 0, "several kinds and days in one plain file")
 
-    def test_a_pack_generator_writes_jsonl_samples_and_sutra_cases(self):
-        self.run_tool("tools/packgen/genomics/make.py", env={"DRISHTI_PACKS_OUT": str(self.d / "packs")})
-        pack = next(self.d.glob("packs/*/genomics-fixture"))             # written in its domain's folder, <out>/<domain>/genomics-fixture
-        self.assert_jsonl(pack / "samples", 3)
-        self.assertTrue((pack / "samples" / "catalog.jsonl").is_file())
-        if (pack / "tests").is_dir():
-            self.assert_jsonl(pack / "tests")
-
     def test_the_writers_of_samples_and_cases(self):
         sys.path.insert(0, str(ROOT / "tools" / "packgen" / "common"))
         import packsamples
@@ -218,6 +210,6 @@ if __name__ == "__main__":
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

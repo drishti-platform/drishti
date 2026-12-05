@@ -36,8 +36,8 @@ def test_every_rule_row_matches_and_totals_are_the_plans():
     rows, unmatched = corpus.build()
     assert unmatched == []
     n = corpus.counts(rows)
-    assert len(rows) == 476                       # main's 410, i8's eight documents, the six tools/loaders READMEs and their six generated Help pages (docs/loaders), the 24 load guides (docs/guides/loads) and three more generated pages (the table catalogue), the production standard and the genomics pack README, and two kept documents of i9c, and four i9d plan documents (deleted at the tag), the views guide and three more product documents (Rachana's two guides and its level 1.4 specification)
-    assert (n["merge"], n["delete"], n["generate"], n["move"], n["rename"], n["connector"]) == (106, 68, 107, 5, 2, 22)
+    assert len(rows) == 455                       # main's 410, i8's eight documents, the six tools/loaders READMEs and their six generated Help pages (docs/loaders), the 24 load guides (docs/guides/loads) and three more generated pages (the table catalogue), the production standard and the genomics pack README, and two kept documents of i9c, and four i9d plan documents (deleted at the tag), the views guide and three more product documents (Rachana's two guides and its level 1.4 specification)
+    assert (n["merge"], n["delete"], n["generate"], n["move"], n["rename"], n["connector"]) == (102, 65, 98, 5, 2, 22)
     assert len({r[0] for r in rows}) == len(rows)
 
 
@@ -167,6 +167,6 @@ def test_the_numbering_pending_list_is_honest():
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

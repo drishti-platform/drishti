@@ -102,9 +102,6 @@ def test_every_shipped_feed_file_parses_and_names_its_class():
         assert s.licence.url.startswith("http"), s.name
         assert module_layout.resource_file("lakes", f"{s.lake}.yaml", ROOT).is_file(), f"{s.name}: lake {s.lake} has no config/lakes file"
         for d in s.datasets.values():
-            if d.pack == "genomics":        # a kinds-only domain: its contracts folder, no pack.yaml (loaded as a new table of the domain)
-                assert (ROOT / "modules" / "genomics" / "packs" / "genomics" / "contracts" / f"{d.kind}.yaml").is_file(), f"{s.name}: kind {d.kind}"
-                continue
             assert (FB.K.pack_dir(d.pack) / "pack.yaml").is_file(), f"{s.name}: pack {d.pack}"
 
 
@@ -366,6 +363,6 @@ def test_every_feed_has_its_generated_readme():
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

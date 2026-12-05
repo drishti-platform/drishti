@@ -32,8 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
  * and the site's copy reported; the engine files merged key over key in the order module default, site; a module that is off brings
  * nothing; the upgrade report says identical or different.
  */
-@Tag("module")
-@Tag("module-genomics")
+@Tag("kernel")
 class ModuleResourcesTest {
 
     @TempDir

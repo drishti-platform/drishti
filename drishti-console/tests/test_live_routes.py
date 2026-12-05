@@ -155,7 +155,7 @@ def test_a_set_of_a_module_this_distribution_lacks_answers_a_plain_page_not_a_40
     serve(backend, monkeypatch, calls)
     state = client.app.state.editions.modules                         # this app's own state (core/modules.py State), the one its requests read
     before = state.loaded, state.parts
-    state.loaded = frozenset({"core", "genomics"})                   # the server's about: the trading module is not loaded
+    state.loaded = frozenset({"core", "sample-domain"})                   # the server's about: the trading module is not loaded
     state.parts = None                                                # and no module part hosted here (a hosted trading part would count as on)
     try:
         page = client.get("/live/trade-gone")
@@ -173,6 +173,6 @@ def test_signed_out_a_blotter_is_behind_sign_in_and_returns_to_itself():
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -24,8 +24,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The boot result's plain value: its rules, its identity lines and the fingerprint two nodes compare. */
-@Tag("module")
-@Tag("module-genomics")
+@Tag("kernel")
 class ModuleHomesTest {
 
     private static final String A = "a".repeat(64);

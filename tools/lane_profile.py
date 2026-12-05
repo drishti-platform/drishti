@@ -129,8 +129,7 @@ DESK_NAME = "Ash"
 
 def user_body(name: str, roles: list[str], desk: str) -> dict:
     """A seeded user: the BI people see the BI packs (PACKS); a worker's desk user, an administrator as the one desk user of sign-in off was,
-    is given no pack list, so it sees the server's default packs (every pack that is on: a desk user opens every page, the world's and the
-    genomics' too)."""
+    is given no pack list, so it sees the server's default packs (every pack that is on: a desk user opens every page, the world's too)."""
     body = {"username": name, "displayName": name.capitalize() if name in CAST else DESK_NAME, "email": f"{name}@desk.test", "desk": desk,
             "roles": roles, "password": PASSWORD, "mustChangePassword": False}
     if name in CAST:
@@ -218,12 +217,12 @@ def _fixture_content(config: Path) -> None:
 
 
 #: the shared lake's lakes of their own beside its ``delta/`` (config/lakes: ${drishti.data.dir}/delta/<name>)
-OWN_LAKES = ("worldlake", "newslake", "genomicslake")
+OWN_LAKES = ("worldlake", "newslake")
 
 
 def lake_parts(work: Path, lake: Path) -> None:
     """The shared lake as the server reads it: the connector files its build wrote (every pack's store over ``lake``: the funds, the
-    companies, the world's, the news, the genomics'...) in ``config/connectors``, each pointed at the lake where it is now, and the lakes of
+    companies, the world's, the news...) in ``config/connectors``, each pointed at the lake where it is now, and the lakes of
     their own (OWN_LAKES) linked where config/lakes looks for them, in the server's data folder. The cache is never written."""
     folder = Path(lake).parent
     connectors = work / "config" / "connectors"

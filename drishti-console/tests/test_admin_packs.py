@@ -119,8 +119,8 @@ def test_deploy_routes_do_not_shadow_the_existing_pack_actions(client, backend, 
     calls = []
     with_admin(backend, monkeypatch, calls)
     client.post("/admin/api/packs/trading", json={"enabled": False})            # the switch
-    client.post("/admin/api/packs/genomics/load")                               # the load
-    assert [(m, p) for m, p, b, q in calls] == [("PUT", "/packs/trading"), ("POST", "/packs/genomics/load")]
+    client.post("/admin/api/packs/sample-domain/load")                               # the load
+    assert [(m, p) for m, p, b, q in calls] == [("PUT", "/packs/trading"), ("POST", "/packs/sample-domain/load")]
 
 
 def test_the_packs_list_shows_sutra_problems_connectors_the_change_time_and_polls(client, backend, monkeypatch):
@@ -166,6 +166,6 @@ def test_a_non_admin_is_told_the_power_that_page_needs(client, backend, monkeypa
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

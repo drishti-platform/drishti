@@ -37,9 +37,6 @@ data/testdata/
   official-news, gdelt-events/<kind>/                                   REAL public data, live-run snapshots, loaded into newslake
   us-equities/<kind>/           REAL public data: the index companies, their filings and financial facts (SEC EDGAR, Wikidata, GLEIF)
   gleif/<kind>/                 REAL public data: LEI records, ownership groups, relationships, countries, identifiers (GLEIF, CC0)
-  genomics/<kind>/              SYNTHETIC: the genomics module's own variants, samples and genes (its sample files as the genomics loader reads them), loaded into genomicslake
-  genomics-showcase/<kind>/     SYNTHETIC: the genomics module's showcase, a cohort of 1,500 invented patients (100,000 rows, seeded)
-  protein-engineering/<kind>/   SYNTHETIC: an invented protein, its scan and a design campaign (100,000 rows, seeded)
 ```
 
 Written by `tools/testdata/make_testdata.py` (deterministic; `--check` says whether the files are current), guarded by
@@ -337,7 +334,7 @@ Guarded by `tools/testdata/test_capture_market.py` (a stub server, never the int
 ## Public data: every public pack's snapshot, one table
 
 The packs that carry published public data (us-equities, funds, gleif, the economy module's world-economy, news-and-markets and six
-public-sector packs, the genomics showcase) follow the one pattern of everything here: **the data is not kept in the pack**. It is one gzipped
+public-sector packs) follow the one pattern of everything here: **the data is not kept in the pack**. It is one gzipped
 JSON Lines snapshot per kind, `<pack>/<kind>/<kind>.<date>.jsonl.gz` (a large kind a tar of parts), named by the load rules and listed in
 `testdata.yaml` with its key, the lake it is written to, source, retrieval date, documents and size. `drishti.py lake demo` loads it into the
 pack's lake and the pack's Delta connector reads it; a pack's `samples/` folder keeps only a few reference documents for its README
@@ -372,23 +369,6 @@ and the docs (`tools/testdata/test_public_data_pattern.py` guards that nothing i
 | `funds` | `fund` | `funds/fund/fund.tar` | 200 | SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds) | 2026-11-27 | `python3 tools/drishti.py feed run funds --snapshot` |
 | `funds` | `fund-holder` | `funds/fund-holder/fund-holder.tar` | 2,454 | SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds) | 2026-11-27 | `python3 tools/drishti.py feed run funds --snapshot` |
 | `funds` | `index-funds` | `funds/index-funds/index-funds.2026-11-27.jsonl.gz` | 4 | SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds) | 2026-11-27 | `python3 tools/drishti.py feed run funds --snapshot` |
-| `genomics-showcase` | `study-gene` | `genomics-showcase/study-gene/study-gene.2026-11-16.jsonl.gz` | 2,000 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `genomics-showcase` | `study-sample` | `genomics-showcase/study-sample/study-sample.2026-11-16.jsonl.gz` | 1,500 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `genomics-showcase` | `study-variant` | `genomics-showcase/study-variant/study-variant.2026-11-16.jsonl.gz` | 12,000 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `genomics-showcase` | `variant-call` | `genomics-showcase/variant-call/variant-call.2026-11-16.jsonl.gz` | 45,000 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `genomics-showcase` | `association` | `genomics-showcase/association/association.2026-11-16.jsonl.gz` | 36,000 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `genomics-showcase` | `cnv-segment` | `genomics-showcase/cnv-segment/cnv-segment.2026-11-16.jsonl.gz` | 3,000 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `genomics-showcase` | `pathway-gene` | `genomics-showcase/pathway-gene/pathway-gene.2026-11-16.jsonl.gz` | 500 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `genomics` | `variant` | `genomics/variant/variant.2026-11-16.jsonl.gz` | 120 | the module's synthetic samples read by the genomics loader's readers (python3 tools/packgen/genomics_module/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_module/make.py` |
-| `genomics` | `sample` | `genomics/sample/sample.2026-11-16.jsonl.gz` | 24 | the module's synthetic samples read by the genomics loader's readers (python3 tools/packgen/genomics_module/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_module/make.py` |
-| `genomics` | `gene` | `genomics/gene/gene.2026-11-16.jsonl.gz` | 8 | the module's synthetic samples read by the genomics loader's readers (python3 tools/packgen/genomics_module/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_module/make.py` |
-| `protein-engineering` | `protein` | `protein-engineering/protein/protein.2026-11-16.jsonl.gz` | 4 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `protein-engineering` | `residue` | `protein-engineering/residue/residue.2026-11-16.jsonl.gz` | 1,196 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `protein-engineering` | `residue-contact` | `protein-engineering/residue-contact/residue-contact.2026-11-16.jsonl.gz` | 5,952 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `protein-engineering` | `dms-score` | `protein-engineering/dms-score/dms-score.2026-11-16.jsonl.gz` | 47,840 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `protein-engineering` | `design` | `protein-engineering/design/design.2026-11-16.jsonl.gz` | 12,000 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `protein-engineering` | `design-mutation` | `protein-engineering/design-mutation/design-mutation.2026-11-16.jsonl.gz` | 33,000 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
-| `protein-engineering` | `design-round` | `protein-engineering/design-round/design-round.2026-11-16.jsonl.gz` | 8 | the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py) | 2026-11-16 | `python3 tools/packgen/genomics_showcase/make.py` |
 | `central-banks` | `central-bank` | `central-banks/central-bank/central-bank.2026-11-27.jsonl.gz` | 2 | FRED (Federal Reserve Bank of St. Louis; needs DRISHTI_FRED_API_KEY) and the Bank of Canada Valet API (drishti.py feed run central-banks --snapshot) | 2026-11-27 | `python3 tools/drishti.py feed run central-banks --snapshot` |
 | `central-banks` | `rate-series` | `central-banks/rate-series/rate-series.2026-11-27.jsonl.gz` | 5 | FRED (Federal Reserve Bank of St. Louis; needs DRISHTI_FRED_API_KEY) and the Bank of Canada Valet API (drishti.py feed run central-banks --snapshot) | 2026-11-27 | `python3 tools/drishti.py feed run central-banks --snapshot` |
 | `national-statistics` | `statistics-series` | `national-statistics/statistics-series/statistics-series.2026-11-27.jsonl.gz` | 7 | Statistics Canada Web Data Service (drishti.py feed run national-statistics --snapshot) | 2026-11-27 | `python3 tools/drishti.py feed run national-statistics --snapshot` |

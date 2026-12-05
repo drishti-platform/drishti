@@ -58,21 +58,6 @@ PACKS: dict[str, dict] = {
     "funds": {"connector": "funds-store",
               "source": "SEC Form N-PORT, Form N-CEN and risk/return summary data sets, SEC and Nasdaq Trader ticker files, GLEIF (drishti.py feed run funds)",
               "keys": {"fund": "TICKER", "fund-holder": "TICKER", "index-funds": "INDEX"}, "part-bytes": 1_200_000},
-    # the genomics module's showcase (modules/genomics/docs/guide.md): synthetic, seeded, so the date is the generator's own
-    "genomics-showcase": {"connector": "genomics-showcase-store", "captured": "2026-11-16",
-                          "source": "the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py)",
-                          "keys": {"study-gene": "GENE", "study-sample": "SAMPLE_ID", "study-variant": "VARIANT_ID",
-                                   "variant-call": "CALL_ID", "association": "ASSOC_ID", "cnv-segment": "SEGMENT_ID",
-                                   "pathway-gene": "PATHWAY_GENE_ID"}},
-    # the genomics module's own tables (variant, sample, gene) from its synthetic sample files, in the genomics lake the genomics loader fills
-    "genomics": {"connector": "genomics-store", "lake": "genomicslake", "dates": "last", "captured": "2026-11-16",
-                 "source": "the module's synthetic samples read by the genomics loader's readers (python3 tools/packgen/genomics_module/make.py)",
-                 "keys": {"variant": "VARIANT_ID", "sample": "SAMPLE_ID", "gene": "GENE"}},
-    "protein-engineering": {"connector": "protein-engineering-store", "captured": "2026-11-16",
-                            "source": "the seeded synthetic generator (python3 tools/packgen/genomics_showcase/make.py)",
-                            "keys": {"protein": "PROTEIN", "residue": "RESIDUE_ID", "residue-contact": "CONTACT_ID",
-                                     "dms-score": "SCORE_ID", "design": "DESIGN_ID", "design-mutation": "DESIGN_MUTATION_ID",
-                                     "design-round": "ROUND_ID"}},
     # the economy module's public-sector packs (docs/guides/WORLD_DATA_GUIDE.md): each read from its own lake (worldlake, newslake), where its
     # feed loads it daily; the demo lake build loads the snapshot there once (dates: last), the connectors read it as of the newest load
     "central-banks": {"connector": "centralbank-store", "lake": "worldlake", "dates": "last", "feed": "central-banks",
@@ -310,7 +295,6 @@ def update_manifest(testdata: Path) -> None:
 #: how each snapshot is refreshed (the last column of data/testdata/README.md's table), for the packs that no feed names in PACKS
 REFRESH = {"us-equities": "python3 tools/drishti.py feed run us-equities --snapshot", "gleif": "python3 tools/drishti.py feed run gleif --snapshot",
            "funds": "python3 tools/drishti.py feed run funds --snapshot",
-           "genomics-showcase": "python3 tools/packgen/genomics_showcase/make.py", "genomics": "python3 tools/packgen/genomics_module/make.py", "protein-engineering": "python3 tools/packgen/genomics_showcase/make.py",
            "news-and-markets": "python3 tools/drishti.py testdata capture-market (quote, news); python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py (lists)"}
 TABLE_BEGIN, TABLE_END = "<!-- BEGIN public-data table (tools/testdata/publicsnap.py) -->", "<!-- END public-data table -->"
 

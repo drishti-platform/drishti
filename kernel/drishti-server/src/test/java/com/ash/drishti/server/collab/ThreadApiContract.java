@@ -140,7 +140,7 @@ abstract class ThreadApiContract {
     // ---- mentions and the cross-pack rule ------------------------------------------------------------------------------
 
     @Test
-    void aMentionReachesOnlyPeopleWhoMayReachTheKindAndAGenomicsStyleUserGetsNothing() throws Exception {
+    void aMentionReachesOnlyPeopleWhoMayReachTheKindAndASampleDomainStyleUserGetsNothing() throws Exception {
         long ravi0 = unread("ravi", "trader"), rng0 = unread("rng", "risk"), sam0 = unread("sam", "ops"), dkim0 = unread("dkim", "risk");
         JsonNode res = body(startOn("ann", "risk", "trade", TRADE, panelThread("@rng @ravi @sam is the cashflow leg right? @risk please look"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.threadId").value(org.hamcrest.Matchers.startsWith("th_")))

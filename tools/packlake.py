@@ -42,7 +42,7 @@ READING_KEYS = ("type-ahead", "search")   # the layout keys that stay with the c
 #: the bulk kinds: read by their keys and never searched by name, so a lake connector does not hold their ids in the search index
 #: (the Delta connector indexes a kind only when its layout says ``type-ahead`` or ``search: true``)
 BULK_KINDS = frozenset({"pnl-vector", "scenario-pv", "exposure-path", "trade-valuation", "frtb-sensitivity", "position-sensitivity",
-                         # row-per-measurement kinds of the genomics packs: read by their keys, never searched by name
+                         # row-per-measurement kinds of the packs: read by their keys, never searched by name
                          "residue-contact", "dms-score", "design-mutation", "variant-call", "association", "cnv-segment", "pathway-gene"})
 ENTRY_KEYS = {"columns": "promote", "vectors": "vectors", "sort-by": "sort-by", "file-rows": "file-rows", "row-group-rows": "row-group-rows",
               "flatten": "flatten"}

@@ -244,15 +244,15 @@
       "text" : "economy 2.9.11.i9 carries jackson-databind 2.17.2 (lib/jackson-databind-2.17.2.jar); the kernel's jackson-databind 2.18.2 is used instead. Remove the jar from the module and compile against the kernel's (scope provided)."
     } ]
   }, {
-    "id" : "genomics",
-    "title" : "Genomics",
-    "domain" : "genomics",
+    "id" : "sample-domain",
+    "title" : "Sample domain",
+    "domain" : "sample-domain",
     "installed" : true,
     "licensed" : true,
     "enabled" : false,
     "on" : false,
     "reason" : "switched off by an administrator",
-    "switchSource" : "config/modules/genomics.yaml",
+    "switchSource" : "config/modules/sample-domain.yaml",
     "loaded" : false,
     "restartNeeded" : false,
     "version" : "0.3.0",
@@ -265,7 +265,7 @@
       "drishti-b" : [ ],
       "drishti-c" : [ ]
     },
-    "file" : "genomics-0.3.0.dmod",
+    "file" : "sample-domain-0.3.0.dmod",
     "majority" : "bb0764f1b5b3d4265714e6324abc2754798a6d17eeb757abce85b642f9657347",
     "differs" : false,
     "cells" : [ {

@@ -50,7 +50,7 @@ def admin_pages() -> list[str]:
 
 
 def bootstrap(name: str = "all", lenses=None) -> dict:
-    """The installation's answer of distribution ``name`` (``all``, ``risk``, ``finance``, ``genomics``). ``lenses``: the lenses the server
+    """The installation's answer of distribution ``name`` (``all``, ``risk``, ``finance``). ``lenses``: the lenses the server
     offers (its ``drishti.lenses``), else the distribution's own; each with the arrangement the server read from its file."""
     doc = json.loads(_recorded(name))
     d = doc["distribution"]

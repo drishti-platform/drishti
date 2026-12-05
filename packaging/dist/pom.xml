@@ -27,11 +27,10 @@
   <artifactId>drishti-modules</artifactId>
   <packaging>pom</packaging>
   <name>drishti-modules</name>
-  <description>The product's first-party modules as packages (docs/architecture/KERNEL_AND_MODULES.md section 3.3, KERNEL_AND_MODULES.md): all twelve
-    modules (banking with its code and its kernel-internals allowance, stamped with the kernel build of this build; market-data, trading and
-    genomics with their jars; external-data, news-and-events from their folders), each packed by the one packer
+  <description>The product's first-party modules as packages (docs/architecture/KERNEL_AND_MODULES.md section 3.3, KERNEL_AND_MODULES.md): all the first-party
+    modules (banking with its code and its kernel-internals allowance, stamped with the kernel build of this build; market-data, trading with their jars; external-data, news-and-events from their folders), each packed by the one packer
     (ModuleCli module pack, Java) into target/dmod/ID-VERSION.dmod, and first-party.yaml (their ids and hash-list hashes).
-    Banking, market-data, trading and genomics (the modules with a server part) go through the fourteen conformance checks (ModuleCli verify) as part of the build.
+    Banking, market-data and trading (the modules with a server part) go through the fourteen conformance checks (ModuleCli verify) as part of the build.
     Nothing here goes into the server jar: at package the packages are installed into the modules folder (drishti.home.modules, default
     the repository's modules/), unless -Ddrishti.install.skip=true (the properties are the parent pom's).
     Each is stamped for the kernel build of drishti.kernel.jar: the exec jar of this reactor by default, the jar in lib/ with -Pmodules-only.</description>
@@ -53,8 +52,6 @@
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-compute-banking</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-trading</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-market-data</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
-    <!-- the genomics sample ships with the product too (its server part: the showcase API its pages call) -->
-    <dependency><groupId>org.helixlab</groupId><artifactId>genomics</artifactId><version>0.1.0</version><scope>provided</scope></dependency>
   </dependencies>
   <build>
     <plugins>
@@ -74,7 +71,6 @@
                 <artifactItem><groupId>com.ash.drishti</groupId><artifactId>drishti-compute-banking</artifactId><version>${project.version}</version></artifactItem>
                 <artifactItem><groupId>com.ash.drishti</groupId><artifactId>drishti-trading</artifactId><version>${project.version}</version></artifactItem>
                 <artifactItem><groupId>com.ash.drishti</groupId><artifactId>drishti-market-data</artifactId><version>${project.version}</version></artifactItem>
-                <artifactItem><groupId>org.helixlab</groupId><artifactId>genomics</artifactId><version>0.1.0</version></artifactItem>
               </artifactItems>
             </configuration>
           </execution>
@@ -115,17 +111,6 @@
             <configuration>
               <arguments>
                 <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/trading-systems</argument><argument>--jar</argument><argument>${drishti.jars}/drishti-trading.jar</argument>
-                <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
-              </arguments>
-            </configuration>
-          </execution>
-          <execution>
-            <id>pack-genomics</id>
-            <phase>process-classes</phase>
-            <goals><goal>java</goal></goals>
-            <configuration>
-              <arguments>
-                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/genomics</argument><argument>--jar</argument><argument>${drishti.jars}/genomics.jar</argument>
                 <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
               </arguments>
             </configuration>
@@ -208,18 +193,6 @@
               <skip>${skipTests}</skip>
               <arguments>
                 <argument>module</argument><argument>verify</argument><argument>${drishti.dmods}/trading-systems-1.0.0.dmod</argument><argument>--conformance</argument>
-                <argument>--first-party</argument><argument>${drishti.dmods}/first-party.yaml</argument>
-              </arguments>
-            </configuration>
-          </execution>
-          <execution>
-            <id>check-genomics</id>
-            <phase>test</phase>
-            <goals><goal>java</goal></goals>
-            <configuration>
-              <skip>${skipTests}</skip>
-              <arguments>
-                <argument>module</argument><argument>verify</argument><argument>${drishti.dmods}/genomics-0.1.0.dmod</argument><argument>--conformance</argument>
                 <argument>--first-party</argument><argument>${drishti.dmods}/first-party.yaml</argument>
               </arguments>
             </configuration>

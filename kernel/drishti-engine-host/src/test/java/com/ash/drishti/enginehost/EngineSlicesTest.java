@@ -35,8 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * pool are scaled, explicit {@code memory-mb} over it is off in words ({@code ENG-1016}, T-S2-4). The fault engines hold bytes on
  * {@code hold:<bytes>}.
  */
-@Tag("module")
-@Tag("module-genomics")
+@Tag("kernel")
 class EngineSlicesTest {
 
     static final long MB = 1L << 20;

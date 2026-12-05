@@ -56,13 +56,3 @@ owners:
     - drishti-console/tests/test_predeal*.py
   trading-systems:
     - config/homes/trading/**
-  genomics:
-    - config/**/genomics/**
-    - config/engines/genomics-workbench.yaml
-    - config/lakes/genomicslake.yaml
-    - config/feeds/clinvar.*
-    - config/feeds/ensembl.*
-    - tools/loaders/genomics/**
-    - tools/packgen/genomics/**
-    - tools/packgen/genomics_showcase/**
-    - tools/test_sdk_builds_genomics.py

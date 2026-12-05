@@ -45,7 +45,6 @@ moved:
   counterparty-risk: docs-guides-exposure-guide
   funds: world-data-guide
   gdelt-events: world-data-guide
-  genomics-showcase: module-genomics-1
   gleif: world-data-guide
   market-data: bank-data-guide
   market-data-catalogue: bank-data-guide
@@ -54,7 +53,6 @@ moved:
   news-and-markets: world-data-guide
   oecd: world-data-guide
   official-news: world-data-guide
-  protein-engineering: module-genomics-1
   trading: bank-data-guide
   trading-products: bank-data-guide
   us-equities: world-data-guide
@@ -208,9 +206,6 @@ sections:
               { slug: load-official-news, doc: guides/loads/load-official-news.md, title: "Load official press releases", icon: upload, summary: "The daily press-release feed of central banks and regulators: command, schedule, missed days, checks and internal-only publishers." },
               { slug: load-news-and-markets, doc: guides/loads/load-news-and-markets.md, title: "Load news and quotes (internal)", icon: upload, summary: "The daily Google News and Yahoo quotes feed, internal use only: command, schedule, checks and the licence." },
               { slug: load-gdelt-events, doc: guides/loads/load-gdelt-events.md, title: "Load GDELT world events", icon: upload, summary: "The daily GDELT events feed: command, schedule, why the newest day may be missing, checks and the citation." },
-              { slug: load-clinvar, doc: guides/loads/load-clinvar.md, title: "Load ClinVar variants", icon: upload, summary: "The daily ClinVar feed of a gene panel: command, another panel, schedule, checks and licence." },
-              { slug: load-ensembl-genes, doc: guides/loads/load-ensembl-genes.md, title: "Load Ensembl genes", icon: upload, summary: "The daily Ensembl gene annotation feed: command, schedule, checks and licence." },
-              { slug: load-genomics-files, doc: guides/loads/load-genomics-files.md, title: "Load your own VCF, gene and sample files", icon: upload, summary: "Drop VCF, gene, sample and cohort files in one folder and load them with one command: naming and date rules, rejects, schedule, late days and checks." },
           ] }
       - title: "Run"
         guides:
@@ -227,11 +222,10 @@ sections:
     groups:
       - title: "Loading data daily"
         guides:
-          - { slug: loaders, domain: core, doc: loaders/index.md, title: "Loaders: which one do I use?", icon: cloud-download, summary: "The loader packages in one page: the bank's own files (mrloader), public data from the internet (external, news), genomics, and the one engine behind them; which to use, the same commands on Linux and Windows, how to check a day's load." }
+          - { slug: loaders, domain: core, doc: loaders/index.md, title: "Loaders: which one do I use?", icon: cloud-download, summary: "The loader packages in one page: the bank's own files (mrloader), public data from the internet (external, news), and the one engine behind them; which to use, the same commands on Linux and Windows, how to check a day's load." }
           - { slug: loaders-mrloader, domain: core, doc: loaders/mrloader.md, title: "Loaders: the bank's files (mrloader)", icon: upload, summary: "PVF scenario PVs, the daily scenario set and FX and the CSV datasets of VaR and exposure: the commands, the daily routine and what a refused file says." }
           - { slug: loaders-external, domain: core, doc: loaders/external.md, title: "Loaders: public data (external)", icon: globe, summary: "GLEIF, funds, US equities, central banks, national statistics, OECD, official market data and the world economy: what each feed pulls, its daily routine, scheduling, the committed demo snapshots and what to do when something goes wrong." }
           - { slug: loaders-news, domain: core, doc: loaders/news.md, title: "Loaders: news and events (news)", icon: newspaper, summary: "Official press releases, news and quotes and GDELT world events: what the three feeds load, their licences and how to run them." }
-          - { slug: loaders-genomics, domain: core, doc: loaders/genomics.md, title: "Loaders: genomics", icon: diagram-3, summary: "Public genomics sources and your own genomics files." }
           - { slug: loaders-common, domain: core, doc: loaders/common.md, title: "Loaders: the feed engine (common)", icon: gear, summary: "The one engine behind the external and news feeds: the feed file, a run, state, the ledger and how a new feed is added; for developers." }
       - title: "Programming"
         guides:

@@ -169,8 +169,6 @@ generators:
          what: "the exposure engine's inputs into data/testdata/counterparty-risk/<kind>/, as an upstream exposure simulator would deliver them, from the committed netting sets (EXPOSURE_GUIDE.md)" }
   news-reference: { run: "python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py", label: "hand-written reference data",
                     what: "hand-written reference data (topics and listed companies) into the pack's samples/" }
-  genomics-showcase: { run: "python3 tools/packgen/genomics_showcase/make.py", check: "python3 tools/packgen/genomics_showcase/make.py --check",
-                       what: "the genomics module's showcase, 200,000 invented rows from one seed (a cohort of 1,500 patients, an invented gene and protein, a design campaign) into data/testdata/genomics-showcase/<kind>/ and data/testdata/protein-engineering/<kind>/" }
   compute-demo: { run: "python3 examples/packs/compute-demo/tools/make_samples.py",
                   what: "synthetic P&L strips (a seeded random walk) into the pack's samples/" }
 
@@ -254,10 +252,6 @@ packs:
       index-funds: { external: [sec-nport, sec-rr] }
   compute-demo:
     default: { generator: compute-demo }
-  genomics-showcase:
-    default: { generator: genomics-showcase }
-  protein-engineering:
-    default: { generator: genomics-showcase }
   # the public-sector module's packs: filled by their feeds (`feed`) into worldlake or newslake; samples/ holds a few documents for the
   # renderer's tests, never served beside the lake (demo and real never mix)
   world-development:

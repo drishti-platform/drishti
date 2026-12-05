@@ -85,7 +85,7 @@ def module_manifests() -> dict[str, dict]:
     return out
 
 
-def vocabulary(domain_modules: tuple[str, ...] = ("banking", "genomics", "trading-systems")) -> dict[str, set[str]]:
+def vocabulary(domain_modules: tuple[str, ...] = ("banking", "trading-systems")) -> dict[str, set[str]]:
     """Each domain module's words, read from its manifest: engine ids, connectors, packs, hyphenated kinds, function words (4+ letters)."""
     out: dict[str, set[str]] = {}
     for mid, m in module_manifests().items():
@@ -146,7 +146,7 @@ def g15() -> list[str]:
         if m.split("/")[1] in domain:
             found.append(f"G15 pom.xml: <module>{m}</module>")
     dist = _read(ROOT / "packaging" / "dist" / "pom.xml")
-    for aid in ("drishti-banking", "drishti-compute-banking", "drishti-market-data", "drishti-trading", "genomics"):
+    for aid in ("drishti-banking", "drishti-compute-banking", "drishti-market-data", "drishti-trading"):
         n = len(re.findall(rf"<artifactId>{re.escape(aid)}</artifactId>", dist))
         if aid != "drishti-market-data" and n:
             found.append(f"G15 packaging/dist/pom.xml: artifact {aid} ({n})")
@@ -161,7 +161,7 @@ def g15() -> list[str]:
 
 def g16() -> list[str]:
     found = []
-    arts = ("drishti-banking", "drishti-compute-banking", "drishti-trading", "drishti-market-data", "genomics")
+    arts = ("drishti-banking", "drishti-compute-banking", "drishti-trading", "drishti-market-data")
     for sub in ("kernel", "compute", "net", "lake", "plugins"):
         for p in sorted((ROOT / sub).rglob("pom.xml")):
             if set(p.relative_to(ROOT).parts) & SKIP_DIRS:

@@ -49,7 +49,7 @@ def test_every_owner_pattern_is_real():
 
 def test_the_vocabulary_comes_from_the_manifests():
     v = db.vocabulary()
-    assert "frtb-sa" in v["banking"] and "mr-cube" in v["banking"] and "GWAS" in v["genomics"]
+    assert "frtb-sa" in v["banking"] and "mr-cube" in v["banking"]
     assert "var" not in v["banking"]
 
 

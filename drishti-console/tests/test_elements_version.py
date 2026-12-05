@@ -30,7 +30,7 @@ STATIC = ROOT / "drishti-console" / "web" / "static"
 MANIFEST = STATIC / "elements" / "drishti_elements.json"
 RAW = json.loads(MANIFEST.read_text(encoding="utf-8"))
 VERSION = elements_pin.VERSION
-LIBS = "core|inputs|grid|chart|data|insight|renderer|risk|designer|graph|tree|genomics"
+LIBS = "core|inputs|grid|chart|data|insight|renderer|risk|designer|graph|tree"
 NAMED = re.compile(r"\bdrishti-(?:%s) (\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)" % LIBS)
 RENDER_PATH = re.compile(r"render/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/")
 PINNED_PATH = re.compile(r"vendor/drishti-elements/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/")
@@ -99,6 +99,6 @@ def test_every_module_range_follows_the_one_version():
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

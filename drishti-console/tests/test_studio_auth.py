@@ -198,16 +198,16 @@ def test_packs_page_loads_and_unloads(client, backend):
         if path == "/packs":
             return [{"name": "trading", "title": "Trading", "description": "", "version": "1", "loaded": True, "added": True, "enabled": True,
                      "extends": [], "requiredBy": [], "kinds": ["trade"], "connectors": [], "mnemonics": ["TRD"]},
-                    {"name": "genomics", "title": "Genomics", "description": "", "version": "1", "loaded": False, "enabled": False}]
+                    {"name": "sample-domain", "title": "Sample domain", "description": "", "version": "1", "loaded": False, "enabled": False}]
         if path == "/registry":
             return {"url": "", "configured": False, "packs": []}
         return {"name": path.split("/")[2], "added": [], "restarting": True, "note": "The server restarts in place now."}
     backend.admin = admin
     page = client.get("/admin/packs").text
     assert 'data-load="load"' in page and 'data-load="unload"' in page
-    assert client.post("/admin/api/packs/genomics/load").json()["restarting"] is True
-    assert ("POST", "/packs/genomics/load") in calls
-    assert client.post("/admin/api/packs/genomics/explode").status_code == 400
+    assert client.post("/admin/api/packs/sample-domain/load").json()["restarting"] is True
+    assert ("POST", "/packs/sample-domain/load") in calls
+    assert client.post("/admin/api/packs/sample-domain/explode").status_code == 400
 
 
 
@@ -297,6 +297,6 @@ def test_the_new_sutra_template_has_a_title_id():
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

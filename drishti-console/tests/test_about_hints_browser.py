@@ -26,7 +26,7 @@ from wb_live import lane_stack
 
 @pytest.fixture(scope="module")
 def live_console(tmp_path_factory):
-    """The lane's common server and its console: the stress results and the genomics variants of the shared lake, every pack on."""
+    """The lane's common server and its console: the stress results of the shared lake, every pack on."""
     yield lane_stack(tmp_path_factory)
 
 VIEW = "/v/stress-result/STR-GFC2008-RATES"

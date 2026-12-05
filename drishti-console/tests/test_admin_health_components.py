@@ -29,7 +29,7 @@ COMPONENTS = [
      "checkedAt": "2026-11-30T09:14:00Z"},
     {"type": "connector", "name": "trades-live", "status": "DEGRADED", "reasons": ["live updates paused: broker not reachable at h:9092; retrying"],
      "checkedAt": "2026-11-30T09:14:01Z"},
-    {"type": "module", "name": "genomics", "status": "SUSPENDED", "reasons": ["suspended by an administrator"], "checkedAt": "2026-11-30T09:14:02Z"},
+    {"type": "module", "name": "sample-domain", "status": "SUSPENDED", "reasons": ["suspended by an administrator"], "checkedAt": "2026-11-30T09:14:02Z"},
     {"type": "pack", "name": "core", "status": "UP", "reasons": [], "checkedAt": "2026-11-30T09:14:03Z"},
 ]
 
@@ -54,7 +54,7 @@ def test_the_components_table_lists_the_four_types_worst_first_with_their_reason
     flat = _flat(page)
     assert "data-health-components" in page and "Components" in flat
     rows = re.findall(r'data-component="([a-z]+)/([^"]+)" data-status="([A-Z]+)"', page)
-    assert rows == [("engine", "market-risk", "DEGRADED"), ("connector", "trades-live", "DEGRADED"), ("module", "genomics", "SUSPENDED"),
+    assert rows == [("engine", "market-risk", "DEGRADED"), ("connector", "trades-live", "DEGRADED"), ("module", "sample-domain", "SUSPENDED"),
                     ("pack", "core", "UP")]
     assert {t for t, _, _ in rows} == {"engine", "connector", "module", "pack"}
     assert "linear algebra: Java path serves, OpenBLAS not bound" in flat          # a DEGRADED engine shows its reason
@@ -78,6 +78,6 @@ def test_a_server_without_components_shows_no_table(client, backend, monkeypatch
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

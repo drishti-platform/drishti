@@ -31,6 +31,6 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 public @interface ModuleApi {
 
-    /** The namespace: {@code genomics} for {@code /api/v1/genomics/**}. */
+    /** The namespace: {@code <module>} for {@code /api/v1/<module>/**}. */
     String value();
 }

@@ -89,10 +89,17 @@ public final class EditionEnvironmentPostProcessor implements EnvironmentPostPro
                 packs.add(p.asText().strip());
             }
         });
-        if (!packs.isEmpty() || spec.path("packs").path("none").asBoolean(false)) {   // a distribution of no packs (Genomics) has none
+        if (!packs.isEmpty() || spec.path("packs").path("none").asBoolean(false)) {   // a distribution of no packs has none
             props.put("drishti.packs.enabled", preset(env, "drishti.packs.enabled", String.join(",", packs)));
         }
         spec.path("branding").fields().forEachRemaining(e -> props.put("drishti.branding." + e.getKey(), preset(env, "drishti.branding." + e.getKey(), e.getValue().asText())));
+        spec.path("homes").path("roles").fields().forEachRemaining(e -> {   // role -> the Homes it opens, first the default (the distribution's own roles)
+            int i = 0;
+            for (JsonNode h : e.getValue()) {
+                String key = "drishti.homes.roles." + e.getKey() + "[" + i++ + "]";
+                props.put(key, preset(env, key, h.asText().strip()));
+            }
+        });
         Map<String, List<String>> mapping = featureMapping(Distributions.dir(env), "server");   // kernel.yaml's features: beside the files
         spec.path("features").fields().forEachRemaining(e -> {
             String value = e.getValue().asText().strip();

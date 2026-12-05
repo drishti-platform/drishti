@@ -538,7 +538,7 @@ _CODE = re.compile(r"\bDRS-\d{4}\b")
 def codes_in_code() -> frozenset[str]:
     found = set()
     for p in tracked():
-        # tools/packgen/genomics makes up drug ids that look like codes (DRS-4471); generators raise no codes
+        # a packgen makes up drug ids that look like codes (DRS-4471); generators raise no codes
         if "/src/test/" in p or "/tests/" in p or p.startswith(("tools/test_", "tools/packgen/", "docs/", "drishti-console/web/static/vendor/")) or p.endswith(".md"):
             continue
         if p.endswith((".java", ".py", ".js", ".html", ".yaml")):

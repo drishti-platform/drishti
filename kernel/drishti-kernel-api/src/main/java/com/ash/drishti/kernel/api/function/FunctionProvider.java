@@ -27,7 +27,7 @@ import java.util.function.Function;
  */
 public interface FunctionProvider {
 
-    /** Who provides them, as the catalogue and a refusal name it ({@code the genomics module}). */
+    /** Who provides them, as the catalogue and a refusal name it ({@code the market-data module}). */
     String source();
 
     /** The functions, each name once. */

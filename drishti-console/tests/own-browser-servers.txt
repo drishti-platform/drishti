@@ -3,7 +3,6 @@
 # allow-listed); "not yet converted:" = a file still to move onto the lane's common server (the replan's group in brackets). The guard fails
 # a file that starts its own server and is not here, a stale entry, and more entries than the ceiling; the ceiling only goes down.
 ceiling: 39
-test_about_hints_variant_browser.py own: the example genomics fixture pack on and the genomics module off at start (its variant pages); the file's other tests are on the lane's common server
 test_admin_artifacts_browser.py own: disables and uninstalls packs, connectors and BI files (artifact_stack)
 test_admin_net_stack_browser.py own: a Drishti*net cluster of three servers, drain and undrain (NetStack)
 test_alerts_browser.py own: SMTP mail host fixed at start, alert tick 1 s, connector rescan 1 s, trades appended to the lake (AlertsStack)
@@ -24,7 +23,6 @@ test_editors_browser.py own: it counts, lists, copies, saves and deletes objects
 test_embed_frameworks_browser.py own: a LiveStack with embedding, the public and console URLs fixed at start, an embed app and a host process (no other file shares that set-up)
 test_engines_browser.py own: its own engines folder (DRISHTI_ENGINES_DIR), switched live
 test_exposure_explorer_engine_browser.py not yet converted (group 5): engine_stack (the risk engine's own process)
-test_genomics_walk_browser.py own: the genomics distribution (another modules home)
 test_news_browser.py own: news feeds fixed at start (news_stack)
 test_pack_designer_browser.py own: deploys packs into its server's config (work=, sign-in); a deployed pack is a pack every file would see
 test_public_sector_browser.py own: the public-sector feeds run on recorded fixtures into a scratch worldlake and newslake (decided own)

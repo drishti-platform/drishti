@@ -48,7 +48,6 @@ moved:
   - {from: 'docs/architecture/ELEMENTS_IN_DRISHTI.md', to: 'docs/architecture/THIN_CONSOLE_DESIGN.md', how: merge}
   - {from: 'docs/architecture/FIGMA_INTEGRATION.md', to: 'docs/plans/FIGMA_INTEGRATION.md', how: move}
   - {from: 'docs/architecture/FINANCIAL_CRIME.md', to: 'docs/plans/FINANCIAL_CRIME.md', how: move}
-  - {from: 'docs/architecture/GENOMICS_SHOWCASE.md', to: 'modules/genomics/docs/guide.md', how: merge}
   - {from: 'docs/architecture/HIGH_PERFORMANCE_NATIVE.md', to: 'docs/plans/HIGH_PERFORMANCE_NATIVE.md', how: move}
   - {from: 'docs/architecture/IFRS9_ECL.md', to: 'docs/plans/IFRS9_ECL.md', how: move}
   - {from: 'docs/architecture/SHARED_SCREENS.md', to: 'docs/architecture/THIN_CONSOLE_DESIGN.md', how: merge}
@@ -85,7 +84,6 @@ moved:
   - {from: 'docs/contracts/samples/counterparty-risk.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/funds.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/gdelt-events.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'docs/contracts/samples/genomics-showcase.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/gleif.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/market-data.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/market-risk.md', to: '', how: delete, note: 'deleted outright'}
@@ -93,7 +91,6 @@ moved:
   - {from: 'docs/contracts/samples/news-and-markets.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/oecd.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/official-news.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'docs/contracts/samples/protein-engineering.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/trades.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/us-equities.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'docs/contracts/samples/world-development.md', to: '', how: delete, note: 'deleted outright'}
@@ -144,7 +141,6 @@ moved:
   - {from: 'drishti-console/web/guides/sharing-and-discussion.md', to: 'docs/guides/USER_GUIDE.md', how: merge}
   - {from: 'examples/packs/climate-risk/guides/climate-risk.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/finance/guides/write-your-first-sutra.md', to: '', how: delete, note: 'deleted outright'}
-  - {from: 'examples/packs/genomics-fixture/guides/genomics.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/liquidity-risk/guides/liquidity-risk.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/logistics/guides/logistics.md', to: '', how: delete, note: 'deleted outright'}
   - {from: 'examples/packs/operational-risk/guides/operational-risk.md', to: '', how: delete, note: 'deleted outright'}
@@ -164,9 +160,6 @@ moved:
   - {from: 'modules/economy/packs/official-news/guides/official-news.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/economy/packs/world-development/guides/world-development.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
   - {from: 'modules/economy/packs/world-economy/guides/world-economy.md', to: 'docs/guides/WORLD_DATA_GUIDE.md', how: merge}
-  - {from: 'modules/genomics/docs/tutorial.md', to: 'modules/genomics/docs/guide.md', how: merge}
-  - {from: 'modules/genomics/packs/genomics-showcase/guides/genomics-showcase.md', to: 'modules/genomics/docs/guide.md', how: merge}
-  - {from: 'modules/genomics/packs/protein-engineering/guides/protein-engineering.md', to: 'modules/genomics/docs/guide.md', how: merge}
   - {from: 'modules/market-data/packs/market-data/guides/market-data-catalogue.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/market-data/packs/market-data/guides/market-data.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
   - {from: 'modules/source-calypso/docs/guide.md', to: 'modules/banking/guides/BANK_DATA_GUIDE.md', how: merge}
@@ -211,7 +204,6 @@ moved:
   - {from: 'docs/contracts/samples/counterparty-risk.md', to: 'docs/contracts/packs/counterparty-risk.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-counterparty-risk-<leaf>'}
   - {from: 'docs/contracts/samples/funds.md', to: 'docs/contracts/packs/funds.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-funds-<leaf>'}
   - {from: 'docs/contracts/samples/gdelt-events.md', to: 'docs/contracts/packs/gdelt-events.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-gdelt-events-<leaf>'}
-  - {from: 'docs/contracts/samples/genomics-showcase.md', to: 'docs/contracts/packs/genomics-showcase.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-genomics-showcase-<leaf>'}
   - {from: 'docs/contracts/samples/gleif.md', to: 'docs/contracts/packs/gleif.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-gleif-<leaf>'}
   - {from: 'docs/contracts/samples/market-data.md', to: 'docs/contracts/packs/market-data.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-market-data-<leaf>'}
   - {from: 'docs/contracts/samples/market-risk.md', to: 'docs/contracts/packs/market-risk.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-market-risk-<leaf>'}
@@ -219,12 +211,10 @@ moved:
   - {from: 'docs/contracts/samples/news-and-markets.md', to: 'docs/contracts/packs/news-and-markets.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-news-and-markets-<leaf>'}
   - {from: 'docs/contracts/samples/oecd.md', to: 'docs/contracts/packs/oecd.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-oecd-<leaf>'}
   - {from: 'docs/contracts/samples/official-news.md', to: 'docs/contracts/packs/official-news.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-official-news-<leaf>'}
-  - {from: 'docs/contracts/samples/protein-engineering.md', to: 'docs/contracts/packs/protein-engineering.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-protein-engineering-<leaf>'}
   - {from: 'docs/contracts/samples/trades.md', to: 'docs/contracts/packs/trading.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-trades-<leaf>'}
   - {from: 'docs/contracts/samples/us-equities.md', to: 'docs/contracts/packs/us-equities.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-us-equities-<leaf>'}
   - {from: 'docs/contracts/samples/world-development.md', to: 'docs/contracts/packs/world-development.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-world-development-<leaf>'}
   - {from: 'docs/contracts/samples/world-economy.md', to: 'docs/contracts/packs/world-economy.md', how: redirect, note: 'section <leaf> is now <pack>.md#example-world-economy-<leaf>'}
-  - {from: 'docs/architecture/GENOMICS_SHOWCASE.md#the-genomics-showcase-one-protein-read-and-rewritten', to: 'modules/genomics/docs/guide.md#the-design-of-the-showcase', how: redirect}
   - {from: 'help:pvf-loading', to: 'help:bank-data-guide', how: merge, note: 'Help slug; help.yaml moved: redirects the old address'}
   - {from: 'help:bi-report-models', to: 'help:bi-tables-models#models-and-datasets-for-reports', how: merge, note: 'Help slug'}
   - {from: 'help:bi-and-power-bi', to: 'help:bi-guide#drishti-bi-and-power-bi-compared', how: merge, note: 'Help slug'}
@@ -247,8 +237,6 @@ moved:
   - {from: 'modules/economy/packs/official-news/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   - {from: 'modules/economy/packs/world-development/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   - {from: 'modules/economy/packs/world-economy/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
-  - {from: 'modules/genomics/packs/genomics-showcase/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
-  - {from: 'modules/genomics/packs/protein-engineering/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   - {from: 'modules/market-data/packs/market-data/config/help.yaml', to: '', how: delete, note: 'the pack guide entry went with the guide (Help shows the generated README)'}
   # lane C (i7m: the 12 not-built computed-measure contracts live under docs/plans/contracts/)
   - {from: 'docs/contracts/CVA.md', to: 'docs/plans/contracts/CVA.md', how: move, note: 'planned, not built'}
@@ -288,11 +276,9 @@ moved:
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#8-as-built-the-backend-phase-1-of-the-split', to: 'docs/architecture/KERNEL_AND_MODULES.md#198-the-backend', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#9-related', to: 'docs/architecture/KERNEL_AND_MODULES.md#199-related', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#10-row-rules', to: 'docs/architecture/KERNEL_AND_MODULES.md#1910-row-rules', how: redirect, note: 'renumbered'}
-  - {from: 'docs/architecture/KERNEL_AND_MODULES.md#drishti-distributions-drishti-risk-drishti-finance-drishti-genomics-drishti-all', to: 'docs/architecture/KERNEL_AND_MODULES.md#20-drishti-distributions-drishti-risk-drishti-finance-drishti-genomics-drishti-all', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#1-the-three-at-a-glance', to: 'docs/architecture/KERNEL_AND_MODULES.md#201-the-three-at-a-glance', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#2-drishti-risk-traders-and-risk-analysts', to: 'docs/architecture/KERNEL_AND_MODULES.md#202-drishti-risk-traders-and-risk-analysts', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#3-drishti-finance-investment-research-and-economics', to: 'docs/architecture/KERNEL_AND_MODULES.md#203-drishti-finance-investment-research-and-economics', how: redirect, note: 'renumbered'}
-  - {from: 'docs/architecture/KERNEL_AND_MODULES.md#4-drishti-genomics-sample', to: 'docs/architecture/KERNEL_AND_MODULES.md#204-drishti-genomics-sample', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#5-what-is-shared-and-what-is-not', to: 'docs/architecture/KERNEL_AND_MODULES.md#205-what-is-shared-and-what-is-not', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#6-drishti-all', to: 'docs/architecture/KERNEL_AND_MODULES.md#206-drishti-all', how: redirect, note: 'renumbered'}
   - {from: 'docs/architecture/KERNEL_AND_MODULES.md#7-starting-a-particular-distribution', to: 'docs/architecture/KERNEL_AND_MODULES.md#207-starting-a-particular-distribution', how: redirect, note: 'renumbered'}

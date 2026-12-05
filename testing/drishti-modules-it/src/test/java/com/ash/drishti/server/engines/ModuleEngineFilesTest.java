@@ -52,7 +52,6 @@ class ModuleEngineFilesTest {
     void eachModuleHoldsItsEnginesFilesInItsOwnFolder() throws Exception {
         assertThat(names(REPO.resolve("modules/banking/engines"))).containsExactlyInAnyOrder("ccr.yaml", "exposure.yaml", "frtb-sa.yaml", "market-risk.yaml",
                 "mr-cube.yaml", "sensitivities.yaml", "simm.yaml", "var.yaml");
-        assertThat(names(REPO.resolve("modules/genomics/engines"))).containsExactly("genomics-workbench.yaml");
     }
 
     private static List<String> names(Path dir) throws Exception {

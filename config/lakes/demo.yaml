@@ -111,90 +111,6 @@ tables:
     contract: lei-mapping@1
     promote: [IDENTIFIER, TYPE, ENTITY_LEI, ENTITY_NAME]
     id: IDENTIFIER
-  genomics-showcase.study-gene:
-    uri: "${lake.root}/genomics-showcase/study-gene"
-    format: delta
-    contract: study-gene@1
-    promote: [GENE, CHROM, START, END, ROLE, PROTEIN_LENGTH, DRIVER, ALTERED_SAMPLES]
-    id: GENE
-  genomics-showcase.study-sample:
-    uri: "${lake.root}/genomics-showcase/study-sample"
-    format: delta
-    contract: study-sample@1
-    promote: [SAMPLE_ID, COHORT, TUMOUR_TYPE, STAGE, RESPONSE, TOXICITY, RELAPSE, CLUSTER]
-    id: SAMPLE_ID
-  genomics-showcase.study-variant:
-    uri: "${lake.root}/genomics-showcase/study-variant"
-    format: delta
-    contract: study-variant@1
-    promote: [VARIANT_ID, GENE, CHROM, POS, CONSEQUENCE, IMPACT, PROTEIN_POS, CARRIERS]
-    id: VARIANT_ID
-  genomics-showcase.variant-call:
-    uri: "${lake.root}/genomics-showcase/variant-call"
-    format: delta
-    contract: variant-call@1
-    promote: [CALL_ID, SAMPLE_ID, VARIANT_ID, GENE, GENOTYPE, VAF]
-    id: CALL_ID
-  genomics-showcase.association:
-    uri: "${lake.root}/genomics-showcase/association"
-    format: delta
-    contract: association@1
-    promote: [TRAIT, CHROM, VARIANT_ID, GENE, NEG_LOG10_P, BETA]
-    id: ASSOC_ID
-  genomics-showcase.cnv-segment:
-    uri: "${lake.root}/genomics-showcase/cnv-segment"
-    format: delta
-    contract: cnv-segment@1
-    promote: [SEGMENT_ID, SAMPLE_ID, CHROM, CALL, GENE]
-    id: SEGMENT_ID
-  genomics-showcase.pathway-gene:
-    uri: "${lake.root}/genomics-showcase/pathway-gene"
-    format: delta
-    contract: pathway-gene@1
-    promote: [PATHWAY_GENE_ID, PATHWAY, GENE, ROLE_IN_PATHWAY]
-    id: PATHWAY_GENE_ID
-  protein-engineering.protein:
-    uri: "${lake.root}/protein-engineering/protein"
-    format: delta
-    contract: protein@1
-    promote: [PROTEIN, GENE, NAME, LENGTH, FAMILY, DESIGN_ROUNDS]
-    id: PROTEIN
-  protein-engineering.residue:
-    uri: "${lake.root}/protein-engineering/residue"
-    format: delta
-    contract: residue@1
-    promote: [RESIDUE_ID, PROTEIN, POS, SECONDARY, ACTIVE_SITE]
-    id: RESIDUE_ID
-  protein-engineering.residue-contact:
-    uri: "${lake.root}/protein-engineering/residue-contact"
-    format: delta
-    contract: residue-contact@1
-    promote: [CONTACT_ID, PROTEIN, POS_A, POS_B]
-    id: CONTACT_ID
-  protein-engineering.dms-score:
-    uri: "${lake.root}/protein-engineering/dms-score"
-    format: delta
-    contract: dms-score@1
-    promote: [SCORE_ID, PROTEIN, POS, AA, ASSAY, SCORE]
-    id: SCORE_ID
-  protein-engineering.design:
-    uri: "${lake.root}/protein-engineering/design"
-    format: delta
-    contract: design@1
-    promote: [DESIGN_ID, PROTEIN, ROUND, ACTIVITY, STATUS]
-    id: DESIGN_ID
-  protein-engineering.design-mutation:
-    uri: "${lake.root}/protein-engineering/design-mutation"
-    format: delta
-    contract: design-mutation@1
-    promote: [DESIGN_MUTATION_ID, DESIGN_ID, PROTEIN, ROUND, POS]
-    id: DESIGN_MUTATION_ID
-  protein-engineering.design-round:
-    uri: "${lake.root}/protein-engineering/design-round"
-    format: delta
-    contract: design-round@1
-    promote: [ROUND_ID, PROTEIN, ROUND, METHOD]
-    id: ROUND_ID
   market.ir-curve: {uri: "${lake.root}/market/ir-curve", format: delta, contract: ir-curve@1, id: CURVE_ID}
   market.repo-curve: {uri: "${lake.root}/market/repo-curve", format: delta, contract: repo-curve@1, id: CURVE_ID}
   market.fx-spot: {uri: "${lake.root}/market/fx-spot", format: delta, contract: fx-spot@1, id: PAIR}
@@ -425,14 +341,6 @@ tables:
   climate.climate-stress: {uri: "${lake.root}/climate/climate-stress", format: delta}
   climate.physical-asset: {uri: "${lake.root}/climate/physical-asset", format: delta}
   climate.taxonomy-alignment: {uri: "${lake.root}/climate/taxonomy-alignment", format: delta}
-  genomics.gene: {uri: "${lake.root}/genomics/gene", format: delta}
-  genomics.variant: {uri: "${lake.root}/genomics/variant", format: delta}
-  genomics.protein: {uri: "${lake.root}/genomics/protein", format: delta, contract: protein@1}
-  genomics.pathway: {uri: "${lake.root}/genomics/pathway", format: delta}
-  genomics.sample: {uri: "${lake.root}/genomics/sample", format: delta}
-  genomics.sequencing-run: {uri: "${lake.root}/genomics/sequencing-run", format: delta}
-  genomics.expression-study: {uri: "${lake.root}/genomics/expression-study", format: delta}
-  genomics.clinical-trial: {uri: "${lake.root}/genomics/clinical-trial", format: delta}
   liquidity.lcr: {uri: "${lake.root}/liquidity/lcr", format: delta}
   liquidity.nsfr: {uri: "${lake.root}/liquidity/nsfr", format: delta}
   liquidity.maturity-ladder: {uri: "${lake.root}/liquidity/maturity-ladder", format: delta}

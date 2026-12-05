@@ -47,7 +47,6 @@ GL = "docs/guides/"
 BG = "modules/banking/guides/"                      # the banking module's own guides
 BANK = BG + "BANK_DATA_GUIDE.md"
 WORLD = GL + "WORLD_DATA_GUIDE.md"
-GEN = "modules/genomics/docs/guide.md"
 KM = "docs/architecture/KERNEL_AND_MODULES.md"
 TC = "docs/architecture/THIN_CONSOLE_DESIGN.md"
 
@@ -92,7 +91,6 @@ R: list[tuple[str, str, str, str, str]] = [
      "move", "B", "docs/plans/{name}", ""),
     (r"docs/architecture/DOCS_PLAN\.md", "delete", "B", "", ""),
     (r"docs/architecture/(ELEMENTS_IN_DRISHTI|SHARED_SCREENS)\.md", "merge", "B", TC, ""),
-    (r"docs/architecture/GENOMICS_SHOWCASE\.md", "merge", "B", GEN, ""),
     (r"docs/architecture/DECISIONS\.md", "keep", "B", "", ""),
     (r"docs/contracts/CSV_FORMATS\.md", "generate", "B", "", "tools/loaders/mrloader/kind_docs.py"),
     (r"docs/architecture/adr/README\.md", "rename", "B", "docs/architecture/DECISIONS.md", ""),
@@ -153,9 +151,6 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"modules/banking/packs/market-risk/guides/[^/]+\.md", "merge", "A", BG + "VAR_GUIDE.md", ""),
     (r"modules/(banking/packs/trading|market-data/packs/market-data)/guides/[^/]+\.md", "merge", "A", BANK, ""),
     (r"modules/(external-data|news-and-events|capital-markets|economy)/packs/[^/]+/guides/[^/]+\.md", "merge", "A", WORLD, ""),
-    (r"modules/genomics/docs/guide\.md", "keep", "A", "", ""),
-    (r"modules/genomics/docs/tutorial\.md", "merge", "A", GEN, ""),
-    (r"modules/genomics/packs/[^/]+/guides/[^/]+\.md", "merge", "A", GEN, ""),
     (r"modules/(source-[^/]+|trading)/docs/guide\.md", "merge", "A", BANK, ""),
     (r"plugins/drishti-connectors/src/test/resources/RECORDED\.md", "notdoc", "C", "", ""),
     (r"plugins/drishti-plugin-[^/]+/README\.md", "connector", "C", "", ""),

@@ -69,7 +69,7 @@ def test_the_tag_is_the_versions():
 
 def test_every_pom_takes_the_version_from_the_one_file():
     """Every pom of the product (group com.ash.drishti) takes ${revision}; the Elements WebJar carries the Elements train's version, and a
-    module of another publisher (org.helixlab's genomics) or a stand-alone example its own."""
+    module of another publisher (another publisher's) or a stand-alone example its own."""
     wrong = []
     for f in tracked():
         if not f.endswith("pom.xml") or "archetype-resources" in f:
@@ -106,6 +106,6 @@ def test_no_other_file_carries_the_product_version():
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

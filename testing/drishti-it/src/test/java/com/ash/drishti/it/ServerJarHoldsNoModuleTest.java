@@ -31,8 +31,7 @@ import org.junit.jupiter.api.Test;
  * no class of a module's package ({@code com/ash/drishti/<module>/}): a module is a package beside the jar, never inside it. The jar is
  * the one {@code -Ddrishti.exec.jar=FILE} names (the pom sets it: the exec jar of this reactor, built before this project).
  */
-@Tag("module")
-@Tag("module-genomics")
+@Tag("kernel")
 class ServerJarHoldsNoModuleTest {
 
     /** The module packages a class of the kernel's jar must never be in. */

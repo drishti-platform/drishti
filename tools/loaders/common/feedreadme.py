@@ -53,7 +53,7 @@ HEADER = """<!--
 
 
 def _folder(pack: str) -> Path:
-    """A pack's folder: the resolver's, else modules/<module>/packs/<pack> (a pack of contracts only, genomics, has no pack.yaml to resolve by)."""
+    """A pack's folder: the resolver's, else modules/<module>/packs/<pack> (a pack of contracts only has no pack.yaml to resolve by)."""
     d = FB.K.pack_dir(pack)
     return d if d.exists() else next(iter(sorted(ROOT.glob(f"modules/*/packs/{pack}"))), d)
 
@@ -65,7 +65,7 @@ def _where(pack: str) -> str:
 
 
 def contract_file(pack: str, kind: str) -> Path:
-    """The kind's contract file: <kind>.contract.yaml, or <kind>.yaml (the genomics module's contracts, generator source: the module's own)."""
+    """The kind's contract file: <kind>.contract.yaml, or <kind>.yaml (a module's contracts, generator source: the module's own)."""
     folder = _folder(pack) / "contracts"
     return next((f for f in (folder / f"{kind}.contract.yaml", folder / f"{kind}.yaml") if f.is_file()), folder / f"{kind}.contract.yaml")
 

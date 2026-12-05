@@ -43,8 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * any person, no folder and no secret in it; the person's answer with their packs and no folder; a pack's console contributions and only
  * the files they list.
  */
-@Tag("module")
-@Tag("module-genomics")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.packs.enabled=core,gleif", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.enabled=false",
         "drishti.var.official.enabled=false", "drishti.var.official.on-start=false", "drishti.ccr.exposure.official.enabled=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
@@ -248,7 +247,7 @@ class ConsoleAnswersServerTest {
         JsonNode all = ok(get("/api/v1/admin/distributions").header("Authorization", admin));
         List<String> ids = new ArrayList<>();
         all.path("distributions").forEach(r -> ids.add(r.path("id").asText()));
-        assertThat(ids).contains("drishti.all", "drishti.finance", "drishti.risk", "drishti.genomics");
+        assertThat(ids).contains("drishti.all", "drishti.finance", "drishti.risk");
     }
 
     @Test

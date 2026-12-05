@@ -607,7 +607,7 @@ public final class PackReloader implements AutoCloseable {
         String again = problem(loader, all);
         if (again == null) {
             // several packs clash with what runs (a site's pack against every pack of a module): one at a time none fits, all together none is
-            // kept. An innocent pack (genomics beside a clashing core) must not pay for them: each is put back in turn when the rest still fits
+            // kept. An innocent pack (one beside a clashing core) must not pay for them: each is put back in turn when the rest still fits
             for (String n : suspects) {
                 Set<String> without = new LinkedHashSet<>(out);
                 without.remove(n);

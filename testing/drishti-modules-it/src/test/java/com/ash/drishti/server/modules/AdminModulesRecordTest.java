@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
  * capitalmarkets stale, source-swapone refused, library copies in market-data and economy. {@code -Ddrishti.record=true} writes it again.
  */
 @Tag("module")
-@Tag("module-genomics")
+@Tag("module-trading-systems")
 class AdminModulesRecordTest {
 
     static final Path REPO = Path.of(com.ash.lake.tck.TestRoots.repo());
@@ -70,7 +70,7 @@ class AdminModulesRecordTest {
         rows.add(ModuleAdminController.switchRow(on("banking", "Banking", "risk"), true));
         rows.add(ModuleAdminController.switchRow(on("capitalmarkets", "Capital markets", "risk"), false));
         rows.add(ModuleAdminController.switchRow(on("economy", "Economy", "public-sector"), true));
-        rows.add(ModuleAdminController.switchRow(off("genomics", "Genomics", "genomics"), false));
+        rows.add(ModuleAdminController.switchRow(off("sample-domain", "Sample domain", "sample-domain"), false));
         rows.add(ModuleAdminController.switchRow(on("market-data", "Market data", "risk"), true));
         rows.add(ModuleAdminController.switchRow(off("source-calypso", "Calypso", "sources"), false));
         rows.add(ModuleAdminController.switchRow(on("source-endur", "Endur", "sources"), true));
@@ -106,7 +106,7 @@ class AdminModulesRecordTest {
         out.add(withProblem(loaded("economy", List.of("api", "console")), new Digest.Problem("library", "warning", "economy " + KERNEL
                 + " carries jackson-databind 2.17.2 (lib/jackson-databind-2.17.2.jar); the kernel's jackson-databind 2.18.2 is used instead. "
                 + "Remove the jar from the module and compile against the kernel's (scope provided).")));
-        out.add(new Digest.ModuleEntry("genomics", "0.3.0", sha("genomics"), "third-party", "off", List.of(), List.of()));
+        out.add(new Digest.ModuleEntry("sample-domain", "0.3.0", sha("sample-domain"), "third-party", "off", List.of(), List.of()));
         out.add(withProblem(loaded("market-data", List.of("api", "console")), new Digest.Problem("library", "warning", "market-data " + KERNEL
                 + " carries guava 32.1.3-jre (lib/guava-32.1.3-jre.jar); the kernel's guava 33.4.0-jre is used instead. "
                 + "Remove the jar from the module and compile against the kernel's (scope provided).")));

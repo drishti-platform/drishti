@@ -49,7 +49,7 @@ public final class Contributions {
      *
      * @param module   the module's id
      * @param surface  its kind
-     * @param name     what it is, in words ({@code engine var-historical}, {@code /m/genomics/variants})
+     * @param name     what it is, in words ({@code engine var-historical}, {@code /m/market-data/quotes})
      * @param loader   the class loader of the object registered, or null for content
      * @param withdraw the action that removes it (idempotent)
      */

@@ -129,7 +129,7 @@ final class BridgeHarness implements AutoCloseable {
             readers.add(p);
             return !p.roles().contains("raw-reader");
         });
-        when(packs.ownerOf(any())).thenAnswer(inv -> "trade".equals(inv.getArgument(0)) ? "market-risk" : "genomics-pack");
+        when(packs.ownerOf(any())).thenAnswer(inv -> "trade".equals(inv.getArgument(0)) ? "market-risk" : "sample-pack");
     }
 
     /** Configures one bridge; call before {@link #build()}. */

@@ -143,7 +143,7 @@ def test_a_content_module_carries_its_content_and_no_code(mid, tmp_path):
         assert not [n for n, t in shipped_text.items() if re.search(r"imf|weo", t, re.I)], "a shipped sample names the IMF"
 
 
-@pytest.mark.parametrize("mid", ["market-data", "trading-systems", "banking", "genomics"])
+@pytest.mark.parametrize("mid", ["market-data", "trading-systems", "banking"])
 def test_a_module_with_a_server_part_is_not_packed_without_its_jar(mid, tmp_path):
     assert manifest(mid).get("java") is not None
     with pytest.raises(LaunchError, match="neither in the folder nor given"):
@@ -170,7 +170,7 @@ def test_every_module_with_a_java_block_is_shipped_or_listed_as_not_shipped_with
     assert not missing, f"{missing}: has a java: block but packaging/dist does not pack it (add pack-<module> there, or list it in NOT_SHIPPED with the reason)"
     assert all(NOT_SHIPPED[m].strip() for m in NOT_SHIPPED)
     assert not (set(NOT_SHIPPED) & shipped), "listed as not shipped, but packaged"
-    assert {"banking", "market-data", "trading-systems", "genomics"} <= shipped
+    assert {"banking", "market-data", "trading-systems"} <= shipped
 
 
 def test_packaging_dist_packs_every_module_folder():
@@ -180,13 +180,13 @@ def test_packaging_dist_packs_every_module_folder():
 
 def test_dist_pom_has_a_check_for_every_module_with_a_server_part():
     pom = (ROOT / "packaging/dist/pom.xml").read_text(encoding="utf-8")
-    for mid in ("banking", "market-data", "trading-systems", "genomics"):
+    for mid in ("banking", "market-data", "trading-systems"):
         assert f"<id>check-{mid}</id>" in pom, mid
     assert "ModuleTool" not in pom and "drishti-module-tool" not in pom
 
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -340,7 +340,7 @@ def audit_one(page: dict, s: Scan | None = None) -> list[str]:
     if not page["files"]:
         return []
     if page["pack"] not in {m["pack"] for m in C.mnemonics(PACKS)}:
-        return []        # a module's own pack (genomics) has no commands: its contracts are the module's light format (conformance checks them)
+        return []        # a module's own pack has no commands: its contracts are the module's light format (conformance checks them)
     c = contract(page["pack"], page["kind"])
     if not c:
         return [f"{page['name']}: no contract"]

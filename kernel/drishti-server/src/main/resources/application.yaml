@@ -126,11 +126,11 @@ management:
 
 drishti:
   # The profile (docs/admin/PRODUCTION_STANDARD.md): production (safe defaults; the start is refused while anything unsafe is set), demo (the
-  # development administrator and three demo users, never on a shared server), or blank: development, today's open defaults.
+  # development administrator and two demo users, never on a shared server), or blank: development, today's open defaults.
   profile: ${DRISHTI_PROFILE:}
   production:
     tls: ${DRISHTI_PRODUCTION_TLS:}   # production only: proxy (a proxy in front ends TLS) or blank with server.ssl enabled; plain HTTP stated nowhere is refused
-  # The distribution (docs/architecture/KERNEL_AND_MODULES.md): risk, finance, genomics or all, or the path of a site's own file; it names
+  # The distribution (docs/architecture/KERNEL_AND_MODULES.md): risk, finance or all, or the path of a site's own file; it names
   # config/distributions/drishti.<name>.yaml (brand, theme, modules, lenses, Home, Help) and is the one way to make the product. Blank:
   # Drishti All, exactly as before. Also --distribution=<name> on the command line (drishti.py start server --distribution <name>).
   distribution: ${DRISHTI_DISTRIBUTION:}
@@ -1054,9 +1054,6 @@ drishti:
       analyst: [quant]   # an analyst opens the quant's Home
       risk-trading: [risk-manager, trader]   # the demo user drishti-dev-risk (demo profile): the risk manager's Home first, the trader's second
       economist: [economist]   # the economist's Home
-      genomicist: [genomicist]   # the genomicist's Home (the genomics module)
-      geneticist: [genomicist]   # a geneticist opens the genomicist's Home
-      genomics-reader: [genomicist]   # the demo user drishti-dev-genomics (demo profile): the genomicist's Home
       market-data-reader: [market-data]   # the demo user drishti-dev-market (demo profile): the market-data Home (Calm layout, the market cards)
   trading:                           # the Trading landings' figures (the trading module's server part, /api/v1/trading/landing; LENSES.md › The design)
     people: {}                       # user: {trader: TRDR-…} or {desk: DESK-…, role: desk-head}: "my" scope, over the lens's trading.people (a name in both: this)
@@ -1116,7 +1113,7 @@ drishti:
     seed-username: ${DRISHTI_SEED_USERNAME:drishti-dev-admin}
     # the first administrator's password; only this built-in default shows the default password warning
     seed-password: ${DRISHTI_SEED_PASSWORD:drishti-dev-admin123}
-    # Under the demo profile three demo users (drishti-dev-risk, drishti-dev-genomics, drishti-dev-market) are created beside the development admin, with the same
+    # Under the demo profile three demo users (drishti-dev-risk, drishti-dev-market) are created beside the development admin, with the same
     # empty-store rule and the same default-password warning. true: also outside the demo profile; false: not even there. Never in production.
     seed-demo-users: ${DRISHTI_SEED_DEMO_USERS:}
     seed-roles: [admin]  # the first administrator's roles
@@ -1240,7 +1237,7 @@ drishti:
     # Site settings below always override what a pack contributes.
     dir: ${DRISHTI_PACKS_DIR:${drishti.config.dir}/packs}
     # Further pack folders, comma-separated, looked in after dir: examples/packs holds the retired example packs (finance,
-    # genomics, logistics, retail-banking, climate-risk, operational-risk, liquidity-risk); name one in enabled to load it.
+    # logistics, retail-banking, climate-risk, operational-risk, liquidity-risk); name one in enabled to load it.
     extra-dirs: ${DRISHTI_PACKS_EXTRA_DIRS:}
     # Packs loaded from Admin → Packs are listed here (drishti.packs.added) and read at every start; see spring.config.import.
     overlay: ${DRISHTI_PACKS_OVERLAY:${drishti.data.dir}/packs/added.yaml}

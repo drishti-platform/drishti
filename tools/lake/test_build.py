@@ -313,7 +313,7 @@ class BuildTest(unittest.TestCase):
         self.assertTrue((self.lake / "book" / "deal" / "_delta_log").is_dir())
 
     def test_a_kind_with_tables_in_two_domains_writes_the_pack_connectors_table(self):
-        """A lake file with the kind in two domains (protein: protein-engineering's table and the genomics example pack's): the load of a
+        """A lake file with the kind in two domains (a shared kind): the load of a
         pack whose connector names its domain picks that domain's entry, never refused as ambiguous."""
         from unittest import mock
         lakes = self.root / "lakes"
@@ -511,6 +511,6 @@ class IdsAreTextTest(unittest.TestCase):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_genomics']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

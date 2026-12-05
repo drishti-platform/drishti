@@ -38,8 +38,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * area re-flowed; the large picture names the same areas; the painter hints (dense, tiles, line, chips, drawn cells) are written; nothing in
  * the template or the kernel's panels names a domain.
  */
-@Tag("module")
-@Tag("module-genomics")
+@Tag("kernel")
 class HomeTemplateTest {
 
     @TempDir Path data;

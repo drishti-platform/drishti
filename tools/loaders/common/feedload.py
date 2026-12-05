@@ -61,7 +61,7 @@ def inbox_dir(given: str | None = None) -> Path:
 
 
 def has_pack(name: str) -> bool:
-    """Whether the dataset's pack is a pack (has a pack.yaml). A dataset of a kinds-only domain (the genomics module's contracts folder
+    """Whether the dataset's pack is a pack (has a pack.yaml). A dataset of a kinds-only domain (a module's contracts folder
     holds contracts and no pack.yaml) is loaded as a new table of that domain (``lake build --new-table --domain <pack>``) and its lake
     file lists the table itself."""
     try:

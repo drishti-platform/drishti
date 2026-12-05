@@ -47,10 +47,6 @@ Commands are shown for Linux (`python3.13 tools/drishti.py ...`) and Windows (`p
 | Official press releases | [load-official-news.md](load-official-news.md) | `drishti.py feed run official-news` | daily 19:00 |
 | News and quotes (internal only) | [load-news-and-markets.md](load-news-and-markets.md) | `drishti.py feed run news-and-markets` | daily 07:30 |
 | GDELT world events | [load-gdelt-events.md](load-gdelt-events.md) | `drishti.py feed run gdelt-events` | daily 04:30 |
-| **Genomics** | | | |
-| ClinVar variants | [load-clinvar.md](load-clinvar.md) | `drishti.py feed run clinvar` | daily 06:00 |
-| Ensembl genes | [load-ensembl-genes.md](load-ensembl-genes.md) | `drishti.py feed run ensembl` | daily 06:10 |
-| Your own VCF, gene and sample files | [load-genomics-files.md](load-genomics-files.md) | `genomics_run.py` | after your files land |
 
 ## Set up once, for every page
 

@@ -48,10 +48,10 @@ class ViewCopiesTest {
     @Test
     void theRecordsAreAsTheCopiesKnowThem() {
         assertThat(PanelData.Row.class.getRecordComponents()).hasSize(11);
-        assertThat(PanelData.Table.class.getRecordComponents()).hasSize(11);
+        assertThat(PanelData.Table.class.getRecordComponents()).hasSize(13);
         assertThat(ViewModel.Cell.class.getRecordComponents()).hasSize(12);
-        assertThat(ViewModel.PanelView.class.getRecordComponents()).hasSize(24);
-        assertThat(ViewModel.class.getRecordComponents()).hasSize(22);
+        assertThat(ViewModel.PanelView.class.getRecordComponents()).hasSize(25);
+        assertThat(ViewModel.class.getRecordComponents()).hasSize(23);
     }
 
     @Test
@@ -79,18 +79,30 @@ class ViewCopiesTest {
     @Test
     void aDeniedPanelKeepsItsActionsAndTheRestOfItsHeader() throws Exception {
         ViewModel.PanelView pv = new ViewModel.PanelView("p", "table", "T", null, null, null, false, null, null, null, false, 2, 3, null, null, null, null,
-                null, null, ACTIONS, null, "load", "select", "icon");
+                null, null, ACTIONS, null, "load", "select", "icon", Map.of("role", "navigation", "label", "Pages"));
         ViewModel.PanelView copy = ViewCopies.withDenied(pv, "not active");
         assertThat(copy.denied()).isEqualTo("not active");
+        assertThat(copy.landmark()).isEqualTo(pv.landmark());
         sameExcept(pv, copy, "denied");
     }
 
     @Test
     void aRetouchedViewKeepsItsPageState() throws Exception {
         ViewModel v = new ViewModel(new ViewModel.Ref("k", "i"), null, new ViewModel.TitleView(null, "i", null), new ArrayList<>(), List.of(), List.of(), null,
-                null, null, null, null, "1.5", null, null, null, null, null, false, null, null, null, new PanelData.Alert("alert", "warn", null, "t", null, null, null, null));
+                null, null, null, null, "1.5", null, null, null, null, null, false, null, null, null, new PanelData.Alert("alert", "warn", null, "t", null, null, null, null),
+                List.of(Map.of("label", "Search")));
         ViewModel copy = ViewCopies.withPanels(v, List.of());
         assertThat(copy.pageState()).isNotNull();
+        assertThat(copy.submit()).isEqualTo(List.of(Map.of("label", "Search")));
         sameExcept(v, copy, "panels");
+    }
+
+    @Test
+    void aTableCopiedForItsRowsKeepsItsCaptionAndItsDeclaredRowActions() throws Exception {
+        PanelData.Table t = new PanelData.Table(List.of("A"), List.of(false), List.of(), null, null, true, null, null, null, null, null, "Users", true);
+        PanelData.Table copy = ViewCopies.withRows(t, List.of());
+        assertThat(copy.caption()).isEqualTo("Users");
+        assertThat(copy.rowActions()).isTrue();
+        sameExcept(t, copy, "rows");
     }
 }

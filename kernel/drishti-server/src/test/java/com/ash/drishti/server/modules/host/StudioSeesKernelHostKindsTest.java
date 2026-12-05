@@ -60,4 +60,24 @@ class StudioSeesKernelHostKindsTest {
             }
         }
     }
+
+    @Test
+    void aStoredSutraThatPlacesAKernelKindParsesOnceTheKindsJoin(@TempDir Path dir) throws Exception {
+        DrishtiRachana.reset();
+        java.nio.file.Files.writeString(dir.resolve("tool-surface.v1.sutra.yaml"), SUTRA);
+        RachanaProperties props = new RachanaProperties(List.of(dir.toString()), false, Duration.ofMillis(50), null, null, null, null, null, null, null);
+        try (SutraRegistry registry = new SutraRegistry(props, LiveCompiler.of(new com.ash.rachana.el.ElCompiler()))) {
+            assertThat(registry.problems()).as("the initial load runs before the kinds join").isNotEmpty();
+            assertThat(registry.get("tool-surface", 1)).isEmpty();
+            KernelHostKinds kinds = new KernelHostKinds();
+            kinds.join();
+            try {
+                assertThat(registry.problems()).isEmpty();
+                assertThat(registry.get("tool-surface", 1)).isPresent();
+            } finally {
+                kinds.leave();
+            }
+            assertThat(registry.problems()).as("and a problem again when the kinds leave (the last good Sutra stays served)").isNotEmpty();
+        }
+    }
 }

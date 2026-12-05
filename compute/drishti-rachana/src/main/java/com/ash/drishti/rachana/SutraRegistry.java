@@ -88,10 +88,13 @@ public final class SutraRegistry implements AutoCloseable {
         this.props = props;
         this.expressions = compiler.follow(SutraExpressions::new);
         reload();
+        this.kindListener = DrishtiRachana.onHostKindsChanged(this::reload);   // a stored Sutra that places a kind of the kernel or a module parses once the kind has joined
         if (props.hotReload()) {
             startWatching();
         }
     }
+
+    private final Runnable kindListener;
 
     public Optional<Sutra> get(String name, int version) {
         NavigableMap<Integer, Sutra> versions = snapshot.byName().get(name);
@@ -609,6 +612,7 @@ public final class SutraRegistry implements AutoCloseable {
 
     @Override
     public void close() {
+        kindListener.run();
         releaseRegistrations();
         DrishtiRachana.releaseBlocks(this);
         if (watchThread != null) {

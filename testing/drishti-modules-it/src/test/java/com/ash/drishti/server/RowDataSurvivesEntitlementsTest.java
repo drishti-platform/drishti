@@ -46,11 +46,11 @@ class RowDataSurvivesEntitlementsTest {
         ViewModel.Cell cell = ViewModel.Cell.of("Trade", "T-1").withSub("second line").withMark("ev1", set, on);
         PanelData.Row child = new PanelData.Row(List.of(cell), false, "$.t[0].c", null, null, null, null, "ev2", set, on, actions);
         PanelData.Row row = new PanelData.Row(List.of(cell), true, "$.t[0]", List.of(child), "pick", "crumb", null, "ev0", set, on, actions);
-        PanelData.Table table = new PanelData.Table(List.of("Trade"), List.of(false), List.of(row), null, null, true, null, null, null, null, null);
+        PanelData.Table table = new PanelData.Table(List.of("Trade"), List.of(false), List.of(row), null, null, true, null, null, null, null, null, "Trades of the book", true);
         ViewModel.PanelView pv = new ViewModel.PanelView("t", "table", "Trades", null, null, null, false, null, table, null, false, null, null, null, null,
-                null, null, null, null, actions, null, null, null, null);
+                null, null, null, null, actions, null, null, null, null, Map.of("role", "region", "label", "Trades"));
         ViewModel v = new ViewModel(new ViewModel.Ref("trade", "T-1"), null, new ViewModel.TitleView(null, "T-1", null), List.of(), List.of(pv), List.of(),
-                null, null, null, null, null, "1.5", null, null, null, null, null, false, null, null, null, null);
+                null, null, null, null, null, "1.5", null, null, null, null, null, false, null, null, null, null, List.of(Map.of("label", "Filter")));
 
         ViewModel out = entitlements.restrict(new Principal("someone", List.of("*"), null), v);
 
@@ -64,5 +64,9 @@ class RowDataSurvivesEntitlementsTest {
         assertThat(r.cells().get(0).ev()).isEqualTo("ev1");
         assertThat(r.children().get(0).actions()).isEqualTo(actions);
         assertThat(out.panels().get(0).actions()).isEqualTo(actions);
+        assertThat(out.panels().get(0).landmark()).isEqualTo(Map.of("role", "region", "label", "Trades"));   // a landmark, a caption, the declared row actions and the submit buttons survive too
+        assertThat(t.caption()).isEqualTo("Trades of the book");
+        assertThat(t.rowActions()).isTrue();
+        assertThat(out.submit()).isEqualTo(List.of(Map.of("label", "Filter")));
     }
 }

@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * The one way the host copies a built view when it retouches part of it (a link the reader may not follow, the node that answered, an edit note, a
  * column filter): every other member of the view travels as Core built it. A copy that named the old thirteen members dropped what Core added since
- * (datasets, state, mask reasons, the point read, page arguments, the page, overlays, a whole-page state), which then never reached the reader.
+ * (datasets, state, mask reasons, the point read, page arguments, the page, overlays, a whole-page state, the submit buttons), which then never reached the reader.
  */
 public final class ViewCopies {
 
@@ -31,7 +31,7 @@ public final class ViewCopies {
     /** {@code v} with its title, panels and keys replaced and everything else as built. */
     public static ViewModel retouched(ViewModel v, ViewModel.TitleView title, List<ViewModel.PanelView> panels, List<ViewModel.KeyView> keys) {
         return new ViewModel(v.ref(), v.mnemonic(), title, v.strip(), panels, keys, v.provenance(), v.timings(), v.controls(), v.selects(), v.layout(),
-                v.contract(), v.phone(), v.datasets(), v.state(), v.maskReasons(), v.asOf(), v.historical(), v.args(), v.page(), v.overlays(), v.pageState());
+                v.contract(), v.phone(), v.datasets(), v.state(), v.maskReasons(), v.asOf(), v.historical(), v.args(), v.page(), v.overlays(), v.pageState(), v.submit());
     }
 
     /** {@code v} with its panels replaced. */
@@ -56,12 +56,12 @@ public final class ViewCopies {
     public static ViewModel.PanelView withDenied(ViewModel.PanelView pv, String denied) {
         return new ViewModel.PanelView(pv.id(), pv.kind(), pv.title(), pv.code(), pv.key(), pv.area(), pv.inferred(), pv.explanation(), pv.data(),
                 pv.error(), pv.empty(), pv.span(), pv.height(), denied, pv.wire(), pv.refresh(), pv.form(), pv.provenance(), pv.compute(), pv.actions(),
-                pv.notices(), pv.load(), pv.select(), pv.icon());
+                pv.notices(), pv.load(), pv.select(), pv.icon(), pv.landmark());
     }
 
     /** {@code t} with other rows and everything else as built: the one place a table is copied for its rows (a new member of {@code Table} is named here, and in the size check of the test). */
     public static PanelData.Table withRows(PanelData.Table t, List<PanelData.Row> rows) {
         return new PanelData.Table(t.columns(), t.numeric(), rows, t.total(), t.more(), t.search(), t.pivot(), t.expand(), t.levels(), t.root(),
-                t.emptyLabel());
+                t.emptyLabel(), t.caption(), t.rowActions());
     }
 }

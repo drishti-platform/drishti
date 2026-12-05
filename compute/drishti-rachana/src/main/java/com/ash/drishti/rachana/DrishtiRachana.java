@@ -273,12 +273,29 @@ public final class DrishtiRachana {
             kinds.forEach(k -> HOST_KINDS.put(k.kind(), k));
             changed();
         }
+        hostKindsChanged();                                   // outside the lock: a registry reloading takes its own
         return () -> {
             synchronized (LOCK) {
                 kinds.forEach(k -> HOST_KINDS.remove(k.kind(), k));
                 changed();
             }
+            hostKindsChanged();
         };
+    }
+
+    private static final java.util.List<Runnable> KIND_LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Calls {@code listener} after host kinds join or leave the profile (a registry that read its stored Sutras before the kinds joined reads them
+     * again: a Sutra that places {@code bi.report} parses only once the kind is known). The returned action takes the listener away.
+     */
+    public static Runnable onHostKindsChanged(Runnable listener) {
+        KIND_LISTENERS.add(listener);
+        return () -> KIND_LISTENERS.remove(listener);
+    }
+
+    private static void hostKindsChanged() {
+        KIND_LISTENERS.forEach(Runnable::run);
     }
 
     /** The host kinds the started modules declare, in the order they joined. */

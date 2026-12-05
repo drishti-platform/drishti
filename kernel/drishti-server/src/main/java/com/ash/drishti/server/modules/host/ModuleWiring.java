@@ -262,7 +262,7 @@ public final class ModuleWiring {
         if (module.context() == null || module.context().getParent() == null) {
             return;
         }
-        module.context().getParent().getBeanProvider(com.ash.drishti.server.kernelapi.OperationRegistry.class).ifAvailable(r -> {
+        module.context().getParent().getBeanProvider(com.ash.drishti.server.modules.host.OperationRegistry.class).ifAvailable(r -> {
             Runnable w = r.register(module.id(), module.context());
             contributions.add(module.id(), Contributions.Surface.ROUTE, "operations of " + module.id(), null, w);
         });

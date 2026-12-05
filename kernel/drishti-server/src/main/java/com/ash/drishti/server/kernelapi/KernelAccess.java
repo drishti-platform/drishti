@@ -18,6 +18,7 @@ package com.ash.drishti.server.kernelapi;
 import com.ash.drishti.api.DataNode;
 import com.ash.drishti.kernel.api.services.Access;
 import com.ash.drishti.kernel.api.services.Person;
+import com.ash.drishti.server.modules.host.RequestPerson;
 import com.ash.drishti.server.security.Entitlements;
 import java.util.Map;
 import org.springframework.stereotype.Component;

@@ -15,7 +15,6 @@ design/DesignShip.java rachana-host>shell 1
 disk/DiskConfiguration.java lake-access>bi 6
 edition/EditionConfiguration.java entitlements>module-host 4
 edition/EditionConfiguration.java entitlements>shell 3
-enginehost/KernelEngines.java module-host>assembly 1
 engines/EngineAdminController.java cluster>lake-access 1
 engines/EngineAdminController.java cluster>module-host 1
 facts/HomeFactFetcher.java rachana-host>shell 2
@@ -25,7 +24,6 @@ live/DrishtiLiveTables.java live-tables>shell 2
 live/FormResults.java live-tables>pivot 1
 live/FormResults.java live-tables>shell 2
 modules/host/ModuleBridge.java module-host>pivot 1
-modules/host/ModuleWiring.java module-host>assembly 1
 net/DigestService.java cluster>lake-access 1
 net/DigestService.java cluster>shell 1
 net/NetConfiguration.java cluster>bi 7

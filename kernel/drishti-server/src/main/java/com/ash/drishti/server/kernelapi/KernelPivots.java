@@ -21,6 +21,7 @@ import com.ash.drishti.kernel.api.services.InlineRequest;
 import com.ash.drishti.kernel.api.services.Person;
 import com.ash.drishti.kernel.api.services.Pivots;
 import com.ash.drishti.module.runtime.InlinePivotFigures;
+import com.ash.drishti.server.modules.host.RequestPerson;
 import com.ash.drishti.server.pivot.PivotInline;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

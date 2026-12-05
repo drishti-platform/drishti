@@ -67,7 +67,7 @@ public class KernelEngines implements Engines {
 
     @Override
     public EngineAnswer ask(Person p, String engine, List<String> outputs, Map<String, Object> params, Map<String, String> snapshot) {
-        return ask(com.ash.drishti.server.kernelapi.RequestPerson.of(p).principal(), engine, outputs, params, snapshot);
+        return ask(com.ash.drishti.server.modules.host.RequestPerson.of(p).principal(), engine, outputs, params, snapshot);
     }
 
     @Override

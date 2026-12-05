@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.kernelapi;
+package com.ash.drishti.server.modules.host;
 
 import com.ash.drishti.api.AsOf;
 import com.ash.drishti.engine.time.BusinessDates;

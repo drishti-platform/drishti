@@ -303,6 +303,31 @@ class VarMatrixApiTest {
     }
 
     @Test
+    void theCsvAndJsonLinesFilesAreMadeByTheServerFromTheSameAnswerAndTheSamePersonsView() throws Exception {
+        JsonNode m = ask("id", "T1", "days", "3");
+        String auth = "Bearer " + tokens.mint("rita", List.of("risk"), 300);
+        var csv = mvc.perform(get("/api/v1/risk/var/matrix.csv").param("id", "T1").param("days", "3").param("asOf", D2.toString()).header("Authorization", auth))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(csv.getContentType()).startsWith("text/csv");
+        assertThat(csv.getHeader("Content-Disposition")).isEqualTo("attachment; filename=\"scenario-matrix-TRD-T1-" + D2 + ".csv\"");
+        List<String> lines = csv.getContentAsString().lines().toList();
+        assertThat(lines.get(0)).startsWith("scenario,").endsWith("," + D2);
+        assertThat(lines).anyMatch(l -> l.startsWith("source,")).anyMatch(l -> l.startsWith("gap,")).anyMatch(l -> l.startsWith("VaR rank (k),"));
+        assertThat(lines.get(1).split(",", -1)[0]).isEqualTo(m.get("rows").get(0).get("scenario").asText());
+        var jsonl = mvc.perform(get("/api/v1/risk/var/matrix.jsonl").param("id", "T1").param("days", "3").param("asOf", D2.toString())
+                .header("Authorization", auth)).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(jsonl.getContentType()).startsWith("application/x-ndjson");
+        List<String> recs = jsonl.getContentAsString().lines().toList();
+        assertThat(recs).hasSize(m.get("rows").size() + m.get("dates").size());
+        JsonNode first = json.readTree(recs.get(0));
+        assertThat(first.get("record").asText()).isEqualTo("row");
+        assertThat(first.get("values").get(D2.toString()).asDouble()).isEqualTo(m.get("rows").get(0).get(D2.toString()).asDouble());
+        // a person who may not see the node gets the same refusal as the JSON answer
+        mvc.perform(get("/api/v1/risk/var/matrix.csv").param("id", "NO-SUCH-THING").param("asOf", D2.toString()).header("Authorization", auth))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void aRecordTheEngineWouldRefuseIsAGapWithItsCode() {
         VarLoader.ScenarioSet set = new VarLoader.ScenarioSet("HS-3", List.of(LocalDate.parse("2026-09-01"), LocalDate.parse("2026-09-02"),
                 LocalDate.parse("2026-09-03")), List.of(LocalDate.parse("2026-09-01"), LocalDate.parse("2026-09-02"), LocalDate.parse("2026-09-03")));

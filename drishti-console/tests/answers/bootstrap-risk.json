@@ -5,11 +5,6 @@
       "module" : "banking",
       "pack" : "counterparty-risk"
     },
-    "ASSOC" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
     "BND" : {
       "loaded" : true,
       "module" : "market-data",
@@ -80,11 +75,6 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "CNV" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
     "CO" : {
       "loaded" : false,
       "module" : "news-and-events",
@@ -94,11 +84,6 @@
       "loaded" : true,
       "module" : "banking",
       "pack" : "counterparty-risk"
-    },
-    "CONTACT" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
     },
     "CORE" : {
       "loaded" : true,
@@ -150,11 +135,6 @@
       "module" : "banking",
       "pack" : "counterparty-risk"
     },
-    "DESIGN" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
     "DESK" : {
       "loaded" : true,
       "module" : "reference-data",
@@ -165,25 +145,10 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "DMS" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
-    "DMUT" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
     "DPNL" : {
       "loaded" : true,
       "module" : "banking",
       "pack" : "market-risk"
-    },
-    "DROUND" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
     },
     "ECG" : {
       "loaded" : false,
@@ -304,11 +269,6 @@
       "loaded" : false,
       "module" : "news-and-events",
       "pack" : "gdelt-events"
-    },
-    "GENOMICS" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics"
     },
     "GLEIF" : {
       "loaded" : true,
@@ -490,11 +450,6 @@
       "module" : "external-data",
       "pack" : "world-economy"
     },
-    "PATHWAY" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
     "PNL" : {
       "loaded" : true,
       "module" : "banking",
@@ -530,16 +485,6 @@
       "module" : "news-and-events",
       "pack" : "official-news"
     },
-    "PROT" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
-    "PROTENG" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
     "PTRD" : {
       "loaded" : true,
       "module" : "trading-systems",
@@ -570,11 +515,6 @@
       "module" : "market-data",
       "pack" : "market-data"
     },
-    "RESIDUE" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "protein-engineering"
-    },
     "RFAC" : {
       "loaded" : true,
       "module" : "banking",
@@ -594,11 +534,6 @@
       "loaded" : true,
       "module" : "banking",
       "pack" : "market-risk"
-    },
-    "SGENE" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
     },
     "SIC" : {
       "loaded" : false,
@@ -625,11 +560,6 @@
       "module" : "banking",
       "pack" : "market-risk"
     },
-    "SSAMPLE" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
-    },
     "SSET" : {
       "loaded" : true,
       "module" : "banking",
@@ -649,11 +579,6 @@
       "loaded" : true,
       "module" : "banking",
       "pack" : "market-risk"
-    },
-    "SVARIANT" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
     },
     "SWPO" : {
       "loaded" : true,
@@ -699,11 +624,6 @@
       "loaded" : false,
       "module" : "external-data",
       "pack" : "us-equities"
-    },
-    "VCALL" : {
-      "loaded" : false,
-      "module" : "genomics",
-      "pack" : "genomics-showcase"
     },
     "VLIM" : {
       "loaded" : true,
@@ -822,8 +742,6 @@
           "CBNK" : "off",
           "CBSER" : "off",
           "CO" : "off",
-          "COHORT" : "off",
-          "DESIGNS" : "off",
           "ECG" : "off",
           "ECON" : "off",
           "EDGAR" : "off",
@@ -836,8 +754,6 @@
           "FUNDS" : "off",
           "GDELT" : "off",
           "GDLT" : "off",
-          "GENE" : "off",
-          "GWAS" : "off",
           "HELD" : "off",
           "IDX" : "off",
           "JUR" : "off",
@@ -854,7 +770,6 @@
           "PARTY" : "off",
           "PREL" : "off",
           "PRESS" : "off",
-          "PROTEIN" : "off",
           "PXH" : "off",
           "QUOTE" : "off",
           "REGE" : "off",
@@ -866,7 +781,6 @@
           "TRACK" : "off",
           "USEQ" : "off",
           "USEQS" : "off",
-          "VARIANT" : "off",
           "WDEV" : "off",
           "WDI" : "off",
           "WDIS" : "off",
@@ -936,18 +850,6 @@
           },
           "offered-by-default" : false,
           "title" : "Drishti Markets"
-        },
-        "research" : {
-          "description" : "Variants, genes, samples and cohorts from VCF files, with BI on top",
-          "edition" : "research",
-          "menus" : {
-            "footer" : [ "help", "about", "release-notes" ],
-            "help" : [ "help-centre", "install", "about" ],
-            "placeholder" : "GENE TP53, COHORT COH-A, VARIANT HX-A001 …  then <GO>",
-            "top" : [ "genomics", "views", "bi", "admin", "help" ],
-            "views" : [ "terminal", "search", "forms", "functions", "datamap", "data", "reports", "workspaces", "monitors", "alerts" ]
-          },
-          "title" : "Drishti Research"
         },
         "risk" : {
           "description" : "VaR and counterparty exposure, from your own pricing data, in one place",
@@ -1931,21 +1833,6 @@
     "title" : "External data",
     "version" : null,
     "words" : [ "WRLD", "ECON", "MACRO", "FCST", "LABR", "FISC", "ECG", "REGE", "JUR", "PARTY", "OFFC", "ELEC", "REGN", "SOCI", "WDEV", "WDI", "WDIS", "CBNK", "CBANK", "CBSER", "STCAN", "NSTAT", "OECDP", "OECD", "OECDS", "USEQS", "USEQ", "IDX", "SIC", "EDGAR", "FILING", "FACT", "PXH", "FUNDS", "FUND", "HELD", "TRACK" ]
-  }, {
-    "console-menus" : [ ],
-    "docs" : [ "genomics" ],
-    "domain" : "genomics",
-    "domain-label" : "",
-    "features" : [ ],
-    "id" : "genomics",
-    "loaded" : true,
-    "menus" : [ "genomics" ],
-    "packs" : [ "genomics", "genomics-showcase", "protein-engineering" ],
-    "requires" : [ ],
-    "state" : null,
-    "title" : "Genomics",
-    "version" : null,
-    "words" : [ "VARIANT", "GENE", "COHORT", "GWAS", "PROTEIN", "DESIGNS" ]
   }, {
     "console-menus" : [ {
       "columns" : [ {

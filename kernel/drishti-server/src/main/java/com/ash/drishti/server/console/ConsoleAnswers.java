@@ -192,7 +192,7 @@ public class ConsoleAnswers {
         Map<String, Object> about = edition.instance().about();       // null: Drishti All
         Map<String, com.ash.drishti.packs.distribution.ModuleManifests.Entry> known = known();
         com.ash.drishti.packs.distribution.Distribution d = distribution(named, known);
-        dist.putAll(ConsoleDistribution.of(d, lensesDir(), edition.lensNames(),
+        dist.putAll(ConsoleDistribution.of(d, ConsoleDistribution::resolvedLens, edition.lensNames(),
                 com.ash.drishti.packs.edition.EditionEnvironmentPostProcessor.featureMapping(
                         com.ash.drishti.packs.distribution.Distributions.dir(env), "console")));
         dist.put("about", named == null ? about : null);
@@ -332,7 +332,7 @@ public class ConsoleAnswers {
             String name = f.getFileName().toString().replaceAll("^drishti\\.|\\.yaml$", "");
             try {
                 com.ash.drishti.packs.distribution.Distribution dist = distribution(name, known());
-                Map<String, Object> d = new LinkedHashMap<>(ConsoleDistribution.of(dist, lensesDir(), dist.lenses(), Map.of()));
+                Map<String, Object> d = new LinkedHashMap<>(ConsoleDistribution.of(dist, ConsoleDistribution::resolvedLens, dist.lenses(), Map.of()));
                 d.put("running", running.equals(d.get("id")));
                 d.put("start", name);
                 rows.add(d);
@@ -341,11 +341,6 @@ public class ConsoleAnswers {
             }
         }
         return Map.of("distributions", rows, "problems", problems);
-    }
-
-    /** The folder of the lens files ({@code drishti.lenses-dir}, else {@code config/lenses}). */
-    private java.nio.file.Path lensesDir() {
-        return com.ash.drishti.api.Roots.anchored(env.getProperty("drishti.lenses-dir", com.ash.drishti.api.Roots.config("lenses")));
     }
 
     private Map<String, com.ash.drishti.packs.distribution.ModuleManifests.Entry> known() {

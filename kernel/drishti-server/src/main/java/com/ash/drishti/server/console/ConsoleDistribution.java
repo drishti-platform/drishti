@@ -69,6 +69,12 @@ public final class ConsoleDistribution {
      * @param mapping  {@code kernel.yaml}'s {@code features:} for the console side: feature to console keys
      */
     public static Map<String, Object> of(Distribution d, Path lensesDir, List<String> offered, Map<String, List<String>> mapping) {
+        return of(d, name -> lens(lensesDir, name), offered, mapping);
+    }
+
+    /** As above, the lens files read through the one resolution ({@link #resolvedLens}). */
+    public static Map<String, Object> of(Distribution d, java.util.function.Function<String, Map<String, Object>> lens, List<String> offered,
+            Map<String, List<String>> mapping) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", d.id());
         out.put("name", d.shortName());
@@ -95,7 +101,7 @@ public final class ConsoleDistribution {
         lenses.put("offered", offered);
         Map<String, Object> specs = new LinkedHashMap<>();
         for (String name : offered) {
-            Map<String, Object> spec = lens(lensesDir, name);
+            Map<String, Object> spec = lens.apply(name);
             if (spec != null) {
                 specs.put(name, spec);
             }
@@ -223,6 +229,30 @@ public final class ConsoleDistribution {
             }
             f = sub.stream().sorted().map(p -> p.resolve(name + ".yaml")).filter(Files::isRegularFile).findFirst().orElse(f);
         }
+        return read(f);
+    }
+
+    /** A lens's file as the one resolution has it ({@code resources().find("lenses", <lens>.yaml)}: the site's, a module's that is on, the kernel's). */
+    public static Map<String, Object> resolvedLens(String name) {
+        if (name == null || !LENS.matcher(name).matches()) {
+            return null;
+        }
+        return com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline().resources().find("lenses", name + ".yaml")
+                .map(l -> read(l.path())).orElse(null);
+    }
+
+    /** Every lens file of the one resolution: the lens, to the module whose folder holds it (its owner folder; empty for none). */
+    public static Map<String, String> resolvedLensFiles() {
+        Map<String, String> out = new java.util.TreeMap<>();
+        for (com.ash.drishti.api.resolution.ModuleResources.Located l : com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline()
+                .resources().all("lenses")) {
+            String owner = l.module() != null ? l.module() : l.rel().contains("/") ? l.rel().substring(0, l.rel().indexOf('/')) : "";
+            out.putIfAbsent(l.name().replaceAll("\\.yaml$", ""), owner);
+        }
+        return out;
+    }
+
+    private static Map<String, Object> read(Path f) {
         if (!Files.isRegularFile(f)) {
             return null;
         }

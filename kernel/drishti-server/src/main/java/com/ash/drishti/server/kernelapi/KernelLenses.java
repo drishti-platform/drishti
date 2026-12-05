@@ -20,7 +20,7 @@ import java.util.Map;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
-/** {@link Lenses}: a lens's file as the server reads it ({@code drishti.lenses-dir}, else {@code config/lenses}), and a block of it. */
+/** {@link Lenses}: a lens's file as the server reads it (the one resolution's {@code lenses}), and a block of it. */
 @Component
 public class KernelLenses implements Lenses {
 
@@ -35,8 +35,7 @@ public class KernelLenses implements Lenses {
         if (name == null || name.isBlank()) {
             return Map.of();
         }
-        Map<String, Object> spec = com.ash.drishti.server.console.ConsoleDistribution.lens(com.ash.drishti.api.Roots.anchored(
-                env.getProperty("drishti.lenses-dir", com.ash.drishti.api.Roots.config("lenses"))), name.strip());
+        Map<String, Object> spec = com.ash.drishti.server.console.ConsoleDistribution.resolvedLens(name.strip());
         return spec == null ? Map.of() : spec;
     }
 

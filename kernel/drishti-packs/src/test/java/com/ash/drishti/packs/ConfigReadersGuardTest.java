@@ -47,7 +47,8 @@ class ConfigReadersGuardTest {
             Pattern.compile("ModuleDirs\\.of\\("),                                   // every module folder, on or off (the boot's ModuleHomes is the one list)
             Pattern.compile("resolve\\(\"connectors\"\\)\\.resolve\\(\"(delta|kafka|iceberg)\\.yaml\"\\)"),
             // module resources (i9e phase 0 R3): a kind's files come from ConfigResolution.resources(), never from the kind's own folder
-            Pattern.compile("drishti\\.feeds\\.config|Roots\\.config\\(\"feeds\"\\)"));
+            Pattern.compile("drishti\\.feeds\\.config|Roots\\.config\\(\"feeds\"\\)"),
+            Pattern.compile("drishti\\.lenses-dir|Roots\\.config\\(\"lenses\"\\)")));
 
     /** The resolver itself and the readers that take a folder they were given. */
     static final List<String> ALLOWED = List.of("/api/resolution/", "/api/PackFolders.java", "/packs/PackLoader.java");

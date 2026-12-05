@@ -75,27 +75,8 @@ public class EditionConfiguration {
         return e -> System.getLogger(EditionConfiguration.class.getName()).log(System.Logger.Level.INFO, "lenses offered: {0}", context.lensNames());
     }
 
-    /** The lens files: {lens: the module folder it is in ("" at the top of the folder)}, in name order. */
-    static java.util.Map<String, String> lensFiles(java.nio.file.Path dir) {
-        java.util.Map<String, String> out = new java.util.TreeMap<>();
-        if (dir == null || !java.nio.file.Files.isDirectory(dir)) {
-            return out;
-        }
-        // a linked folder is followed (a site whose config/lenses, or one module's folder in it, is a link to the shipped files)
-        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.walk(dir, 2, java.nio.file.FileVisitOption.FOLLOW_LINKS)) {
-            s.filter(f -> f.getFileName().toString().endsWith(".yaml") && java.nio.file.Files.isRegularFile(f)).forEach(f -> {
-                String lens = f.getFileName().toString().replaceAll("\\.yaml$", "");
-                out.putIfAbsent(lens, f.getParent().equals(dir) ? "" : f.getParent().getFileName().toString());
-            });
-        } catch (java.io.IOException e) {
-            return out;
-        }
-        return out;
-    }
-
-    /** {@code drishti.lenses} against the access registry and the lens files ({@code drishti.lenses-dir}, else {@code config/lenses}). */
+    /** {@code drishti.lenses} against the access registry and the lens files (the one resolution's {@code lenses}). */
     static LensOffer lensOffer(Environment env, com.ash.drishti.registry.AccessRegistry access) {
-        java.nio.file.Path dir = com.ash.drishti.api.Roots.anchored(env.getProperty("drishti.lenses-dir", com.ash.drishti.api.Roots.config("lenses")));
         java.util.List<String> configured = Editions.lensNames(env);
         return LensOffer.of(configured, new LensOffer.Catalogue() {
             @Override
@@ -110,18 +91,18 @@ public class EditionConfiguration {
 
             @Override
             public java.util.List<String> files() {
-                return lensFiles(dir).keySet().stream().toList();
+                return com.ash.drishti.server.console.ConsoleDistribution.resolvedLensFiles().keySet().stream().toList();
             }
 
             @Override
             public boolean fileModuleOn(String name) {
-                String module = lensFiles(dir).get(name);
+                String module = com.ash.drishti.server.console.ConsoleDistribution.resolvedLensFiles().get(name);
                 return module == null || module.isEmpty() || access.moduleOn(module);
             }
 
             @Override
             public boolean offDefault(String name) {
-                java.util.Map<String, Object> f = com.ash.drishti.server.console.ConsoleDistribution.lens(dir, name);
+                java.util.Map<String, Object> f = com.ash.drishti.server.console.ConsoleDistribution.resolvedLens(name);
                 return f != null && "false".equalsIgnoreCase(String.valueOf(f.get("offered-by-default")));
             }
         });

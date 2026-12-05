@@ -82,7 +82,7 @@ intended:
     paths: ["compute/drishti-rachana/*",
             "compute/drishti-rachana/src/main/java/com/ash/drishti/rachana/*",
             "config/engines/*",
-            "config/homes/banking/*",
+            "modules/banking/homes/*",
             "config/homes/external-data/*",
             "examples/packs/compute-demo/sutras/*",
             "modules/reference-data/packs/core/sutras/collateral-and-margin/*",

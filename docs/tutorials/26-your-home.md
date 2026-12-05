@@ -116,7 +116,7 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/
 Read the risk manager's:
 
 ```bash
-sed -n 18,40p config/homes/banking/risk-manager.home.yaml
+sed -n 18,40p modules/banking/homes/risk-manager.home.yaml
 sed -n 17,28p config/homes/core/operations.measures.yaml
 ```
 

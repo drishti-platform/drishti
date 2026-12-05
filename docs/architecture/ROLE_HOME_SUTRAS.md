@@ -148,7 +148,7 @@ layouts:
 
 **The panel library** is the `*.panels.yaml` files beside the Homes: the kernel's in `config/homes/core/core.panels.yaml` (status, kpis, exceptions,
 needs, changes, watchlist, health, table-days, load-log, components, checks, nodes, calendar, news, activity, launch: they name no domain) and each module's own
-(`config/homes/banking/banking.panels.yaml`: desk-limits, book-limits, exposure, backtest, stress, margin-calls, model-runs; the trading module's `config/homes/trading/`: positions,
+(`modules/banking/homes/banking.panels.yaml`: desk-limits, book-limits, exposure, backtest, stress, margin-calls, model-runs; the trading module's `config/homes/trading/`: positions,
 book-pnl, movers, blotter, traders; market data's: market-moves, market-groups, market-curve, market-freshness; genomics': gwas-top, clinvar, cohorts, genomics-loads, genomics-needs; the economist's: indicators).
 A panel name is unique across the libraries, and a library names only its own domain (a test refuses a domain word in the kernel's). A panel is a Sutra panel (a `table`, its rows clicking
 through to their command: `place.open`, such as `VAR DESK {DESK}`, filled by the server from the row and set as the row's host effect `open`), the home tables it reads, an optional mnemonic it `requires`, and how the painter shows it

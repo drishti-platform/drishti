@@ -947,7 +947,7 @@ The command line suggests
 `VAR BANK`, `VRES DESK:RATES`, `EXP CPTY:CP-ALDERSHOT`; the registry's chips add `VAR DESK RATES`, `EXP BANK`, `VLIM` and `VOFF`, and its
 cards open the bank's and the rates desk's VaR, VaR results by desk and a counterparty's exposure.
 
-**Its Home** is the risk manager's Home (`risk-manager`, `config/homes/banking/risk-manager.home.yaml`): the lens file names it with `home: { home: risk-manager }`; it opens on `/home` (the person menu). The Home is built from the Home template over the home tables ([section 15.1](#151-configuring-role-homes)): VaR and
+**Its Home** is the risk manager's Home (`risk-manager`, `modules/banking/homes/risk-manager.home.yaml`): the lens file names it with `home: { home: risk-manager }`; it opens on `/home` (the person menu). The Home is built from the Home template over the home tables ([section 15.1](#151-configuring-role-homes)): VaR and
 exposure against their limits, what needs you, what changed.
 
 ### 16.2 Drishti Trading
@@ -965,7 +965,7 @@ out.
 `SMAT BOOK BOOK-RATES-1 20` opens the scenario matrix: the book's scenarios across its last 20 business dates
 ([VAR_GUIDE.md section 3.9](VAR_GUIDE.md#39-the-scenario-matrix-smat)).
 
-**Its Home** is the trader's Home (`trader`, `config/homes/banking/trader.home.yaml`): the lens file names it with `home: { home: trader }`. Positions and P&L, the
+**Its Home** is the trader's Home (`trader`, `modules/banking/homes/trader.home.yaml`): the lens file names it with `home: { home: trader }`. Positions and P&L, the
 pre-deal check form and the market tiles are panels of that Home; their tables (`home_positions`, `home_pnl_days`, `home_market_tiles`) are served by the module that
 owns the data and show their own empty words until it does.
 

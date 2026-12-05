@@ -64,8 +64,14 @@ class RoleHomesTest {
         return Path.of(System.getProperty("lake.repo.root")).resolve("config/homes");   // the repository's root, absolute (TestPathsGuardTest)
     }
 
+    /** The Home files of the checkout, as the one resolution has them: the site's folder and every module's (the Homes of a module live in it). */
+    static java.util.function.Supplier<List<Path>> shipped() {
+        var r = com.ash.drishti.api.resolution.ConfigResolution.repository(homes().getParent().getParent());
+        return () -> r.resources().all("homes").stream().map(com.ash.drishti.api.resolution.ModuleResources.Located::path).sorted().toList();
+    }
+
     HomeCatalogue catalogue() {
-        return new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), ROLES, "17:00", 30));
+        return new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), ROLES, "17:00", 30), shipped());
     }
 
     @Test
@@ -84,7 +90,7 @@ class RoleHomesTest {
         order.put("quant", List.of("quant"));
         order.put("economist", List.of("economist"));
         order.put("trader", List.of("trader"));
-        HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), order, "17:00", 30));
+        HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, homes().toString(), data.toString(), order, "17:00", 30), shipped());
         List<List<String>> arrivals = List.of(List.of("trader", "economist", "quant"), List.of("economist", "quant", "trader"), List.of("quant", "trader", "economist"));
         List<String> admin = c.offered(new Principal("a", List.of("admin")), true, m -> true, m -> true).stream().map(HomeDefinition::name).toList();
         assertEquals(admin, c.all().stream().map(HomeDefinition::name).toList());   // an administrator: the Homes in the files' order
@@ -281,7 +287,7 @@ class RoleHomesTest {
         Files.createSymbolicLink(link, homes());
         HomeCatalogue c = new HomeCatalogue(new HomeProperties(true, link.toString(), data.toString(), ROLES, "17:00", 30));
         assertEquals(Map.of(), c.faults());
-        assertEquals(12, c.all().size());
+        assertEquals(5, c.all().size());
     }
 
     @Test

@@ -42,7 +42,7 @@ class HomeTemplateTest {
     @TempDir Path data;
 
     HomeCatalogue catalogue() {
-        return new HomeCatalogue(new HomeProperties(true, RoleHomesTest.homes().toString(), data.toString(), RoleHomesTest.ROLES, "17:00", 30));
+        return new HomeCatalogue(new HomeProperties(true, RoleHomesTest.homes().toString(), data.toString(), RoleHomesTest.ROLES, "17:00", 30), RoleHomesTest.shipped());
     }
 
     @ParameterizedTest

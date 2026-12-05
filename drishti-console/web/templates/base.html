@@ -25,7 +25,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="{{ SH.brand.product }}">
   <link rel="manifest" href="{{ BASE }}/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="{{ (SH.brand.apple_touch_icon or ('/static/img/icons/drishti_apple-touch-icon.png?v=' ~ ASSET_V)) | u }}">
+  <link rel="apple-touch-icon" href="{{ (SH.brand.apple_touch_icon or (BRAND_ASSETS.apple_touch_icon ~ '?v=' ~ ASSET_V)) | u }}">
   <meta name="copyright" content="{{ SH.brand.copyright }}">
   <meta name="description" content="{{ SH.brand.product }} — {{ SH.brand.tagline }}">
   <meta name="drishti-live" content="{{ LIVE_WHO }}">
@@ -36,7 +36,7 @@
   <meta name="drishti-modules" content="{{ page_modules(request) | join(' ') if request is defined else '' }}">{# the domain modules this person's page may load libraries of (the Elements loader, core/modules.py) #}
   <title>{% block title %}{{ PRODUCT }}{% endblock %}</title>
   {% if SH.brand.favicon %}<link rel="icon" href="{{ SH.brand.favicon | u }}">{% else %}<link rel="icon" href="{{ BASE }}/favicon.ico" sizes="16x16 32x32 48x48">
-  <link rel="icon" type="image/svg+xml" href="{{ BASE }}/static/img/icons/drishti_favicon.svg?v={{ ASSET_V }}">{% endif %}
+  <link rel="icon" type="image/svg+xml" href="{{ BASE }}{{ BRAND_ASSETS.favicon_svg }}?v={{ ASSET_V }}">{% endif %}
   <script src="{{ BASE }}/static/js/drishti_theme-init.js?v={{ ASSET_V }}"></script>
   <script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-core/drishti_core.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_elements-host.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-data/drishti_data.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-events/drishti_events.js?v={{ ASSET_V }}"></script>{# Drishti Elements' core, in the head so every script of the page finds it: formats, theme, API client, bus, a11y, resize handles (data-resize), keys, dialogs, toasts; the loader of the other libraries #}
   <link rel="stylesheet" href="{{ BASE }}/static/vendor/bootstrap/css/bootstrap.min.css?v={{ ASSET_V }}">

@@ -56,7 +56,7 @@ class BindingResolverTest {
 
         @Override
         public Set<String> connectors() {
-            return Set.of("trade-endur", "risk-store", "demo", "lake-a", "var-positions");
+            return Set.of("trade-alpha", "risk-store", "demo", "lake-a", "var-positions");
         }
 
         @Override
@@ -96,7 +96,7 @@ class BindingResolverTest {
     }
 
     private static Source real(String name) {
-        return new Source(name, "delta", "risklake", false, false);
+        return new Source(name, "delta", "samplelake", false, false);
     }
 
     private static Source demo() {
@@ -106,7 +106,7 @@ class BindingResolverTest {
     private static DataNeeds needs() {
         List<DataNeeds.Need> n = new java.util.ArrayList<>();
         Map<String, String> computed = new HashMap<>();
-        DataNeeds.read(Map.of("module", "banking", "needs", List.of(
+        DataNeeds.read(Map.of("module", "sample", "needs", List.of(
                 Map.of("kind", "trade", "use", List.of("read"), "required", true, "used-by", List.of("TRD", "VRES")),
                 Map.of("kind", "scenario-pv", "use", List.of("read"), "any-of", "A", "used-by", List.of("VRES", "POS")),
                 Map.of("kind", "pnl-vector", "use", List.of("read"), "any-of", "A", "used-by", List.of("VRES", "POS")),
@@ -119,17 +119,17 @@ class BindingResolverTest {
     @Test
     void firstHitWinsInTheDesignedOrder() {
         Fake f = new Fake();
-        f.sources.put("trade", List.of(real("trade-endur"), real("lake-a")));
+        f.sources.put("trade", List.of(real("trade-alpha"), real("lake-a")));
         f.sources.put("scenario-pv", List.of(real("risk-store"), demo()));
         f.sources.put("pnl-vector", List.of(real("lake-a")));
         f.sources.put("var-limit", List.of(demo()));
         f.routes.put("scenario-pv", "risk-store");
-        Bindings site = Bindings.parse(Map.of("bindings", Map.of("trade", Map.of("read", List.of("trade-endur")))));
+        Bindings site = Bindings.parse(Map.of("bindings", Map.of("trade", Map.of("read", List.of("trade-alpha")))));
 
         BindingResolver.Result r = BindingResolver.resolve(site, needs(), f);
         assertThat(r.kinds().get("trade").origin()).isEqualTo(Origin.SITE);
         assertThat(r.kinds().get("trade").state()).isEqualTo(BindingState.BOUND);
-        assertThat(r.kinds().get("trade").read()).containsExactly("trade-endur");
+        assertThat(r.kinds().get("trade").read()).containsExactly("trade-alpha");
         assertThat(r.kinds().get("scenario-pv").origin()).as("the distribution's default: the pack's route").isEqualTo(Origin.DEFAULT);
         assertThat(r.kinds().get("pnl-vector").state()).as("a connector declares it, nobody bound it: no click").isEqualTo(BindingState.BOUND);
         assertThat(r.kinds().get("pnl-vector").origin()).isEqualTo(Origin.DEFAULT);
@@ -143,7 +143,7 @@ class BindingResolverTest {
     @Test
     void anUnboundRequiredNeedSwitchesOffOnlyItsFunctions() {
         Fake f = new Fake();
-        f.sources.put("trade", List.of(real("trade-endur")));
+        f.sources.put("trade", List.of(real("trade-alpha")));
         BindingResolver.Result r = BindingResolver.resolve(Bindings.NONE, needs(), f);
         assertThat(r.off()).containsOnlyKeys("VRES", "POS", "DPNL");          // the any-of group has no member; trade is served
         assertThat(r.off().get("VRES")).contains("scenario-pv or pnl-vector").contains("ask your data administrator");
@@ -161,7 +161,7 @@ class BindingResolverTest {
                 return Set.of("trade", "var-limit", "position");          // the packs of scenario-pv, pnl-vector and desk-pnl are not loaded
             }
         };
-        f.sources.put("trade", List.of(real("trade-endur")));
+        f.sources.put("trade", List.of(real("trade-alpha")));
         BindingResolver.Result r = BindingResolver.resolve(Bindings.NONE, needs(), f);
         assertThat(r.off()).isEmpty();
         assertThat(r.kinds().get("desk-pnl").state()).as("Health still says so").isEqualTo(BindingState.UNBOUND);
@@ -185,7 +185,7 @@ class BindingResolverTest {
     @Test
     void staleMismatchAndABindingToWhatIsNotRunning() {
         Fake f = new Fake();
-        f.sources.put("trade", List.of(real("trade-endur")));
+        f.sources.put("trade", List.of(real("trade-alpha")));
         f.sources.put("scenario-pv", List.of(real("risk-store")));
         f.latest.put("trade", TODAY.minusDays(6));
         f.mismatch.put("scenario-pv", "BASE_PV missing");

@@ -105,12 +105,12 @@ class PackLoaderTest {
 
     @Test
     void aPackNameInTwoDomainFoldersIsRefusedNamingBothNeverOneOfThem(@TempDir Path dir, @TempDir Path installed) throws Exception {
-        write(dir.resolve("banking"), "twin", "kinds: [a]\n");
+        write(dir.resolve("sample"), "twin", "kinds: [a]\n");
         write(dir.resolve("economy"), "twin", "kinds: [b]\n");
-        write(dir.resolve("banking"), "single", "kinds: [c]\n");
+        write(dir.resolve("sample"), "single", "kinds: [c]\n");
         PackLoader l = new PackLoader();
         assertThatThrownBy(() -> l.load(dir, List.of("twin"))).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("is in two folders").hasMessageContaining(dir.resolve("banking").resolve("twin").toString())
+                .hasMessageContaining("is in two folders").hasMessageContaining(dir.resolve("sample").resolve("twin").toString())
                 .hasMessageContaining(dir.resolve("economy").resolve("twin").toString());
         assertThatThrownBy(() -> l.readOne(com.ash.drishti.api.PackFolders.roots(dir), "twin")).hasMessageContaining("neither is read");
         assertThatThrownBy(() -> com.ash.drishti.api.PackFolders.of(dir, "twin")).hasMessageContaining("is in two folders");
@@ -221,7 +221,7 @@ class PackLoaderTest {
 
     @Test
     void aPackBringsItsIncludedPacksAndANameWithADashIsOff(@TempDir Path dir) throws Exception {
-        String[] sources = {"endur", "calypso", "murex", "ici", "swapone", "wss"};
+        String[] sources = {"alpha", "beta", "gamma", "ici", "delta", "wss"};
         for (String n : sources) {
             Files.createDirectories(dir.resolve(n));
             Files.writeString(dir.resolve(n).resolve("pack.yaml"), "pack: " + n + "\nkinds: [" + n + "-trade]\n");
@@ -230,13 +230,13 @@ class PackLoaderTest {
         Files.writeString(dir.resolve("trading").resolve("pack.yaml"),
                 "pack: trading\nincludes: [" + String.join(", ", sources) + "]\nkinds: [trade]\n");
         PackLoader l = new PackLoader();
-        assertThat(l.load(dir, List.of("trading"))).extracting(Pack::name).hasSize(7).contains("trading", "endur", "wss");
+        assertThat(l.load(dir, List.of("trading"))).extracting(Pack::name).hasSize(7).contains("trading", "alpha", "wss");
         assertThat(l.load(dir, List.of("trading", "-wss"))).extracting(Pack::name).hasSize(6).doesNotContain("wss");
         // an include nothing has: reported by name, the others (and the pack itself) still load
-        Files.writeString(dir.resolve("trading").resolve("pack.yaml"), "pack: trading\nincludes: [endur, zz-nowhere]\nkinds: [trade]\n");
+        Files.writeString(dir.resolve("trading").resolve("pack.yaml"), "pack: trading\nincludes: [alpha, zz-nowhere]\nkinds: [trade]\n");
         Map<String, String> failed = new java.util.LinkedHashMap<>();
         List<Pack> got = l.loadEach(PackLoader.byFolders(List.of(dir)), List.of("trading"), failed, null);
-        assertThat(got).extracting(Pack::name).containsExactlyInAnyOrder("trading", "endur");
+        assertThat(got).extracting(Pack::name).containsExactlyInAnyOrder("trading", "alpha");
         assertThat(failed).containsKey("zz-nowhere");
     }
 }

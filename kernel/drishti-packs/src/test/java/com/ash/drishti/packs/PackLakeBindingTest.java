@@ -39,7 +39,7 @@ class PackLakeBindingTest {
 
     @AfterEach
     void clear() {
-        System.clearProperty("pack.market-risk.lake");
+        System.clearProperty("pack.sample-pack.lake");
     }
 
     private static Map<String, Object> template(String lake) {
@@ -48,18 +48,18 @@ class PackLakeBindingTest {
 
     @Test
     void onePacksDemoLakeTemplatesMoveAndNothingElse() {
-        System.setProperty("pack.market-risk.lake", "risk");
-        assertThat(settings(ConnectorLayers.packBound("market-risk", template("demo")))).containsEntry("lake", "risk").containsEntry("engine", "native");
-        assertThat(settings(ConnectorLayers.packBound("counterparty-risk", template("demo")))).containsEntry("lake", "demo");
-        assertThat(settings(ConnectorLayers.packBound("market-risk", template("var-official")))).containsEntry("lake", "var-official");
+        System.setProperty("pack.sample-pack.lake", "risk");
+        assertThat(settings(ConnectorLayers.packBound("sample-pack", template("demo")))).containsEntry("lake", "risk").containsEntry("engine", "native");
+        assertThat(settings(ConnectorLayers.packBound("sample-partner", template("demo")))).containsEntry("lake", "demo");
+        assertThat(settings(ConnectorLayers.packBound("sample-pack", template("sample-official")))).containsEntry("lake", "sample-official");
         Map<String, Object> noLake = Map.of("plugin", "kafka", "settings", Map.of("broker", "default"));
-        assertThat(ConnectorLayers.packBound("market-risk", noLake)).isSameAs(noLake);
+        assertThat(ConnectorLayers.packBound("sample-pack", noLake)).isSameAs(noLake);
     }
 
     @Test
     void withoutABindingTheTemplateIsAsGiven() {
         Map<String, Object> t = template("demo");
-        assertThat(ConnectorLayers.packBound("market-risk", t)).isSameAs(t);
+        assertThat(ConnectorLayers.packBound("sample-pack", t)).isSameAs(t);
     }
 
     @SuppressWarnings("unchecked")

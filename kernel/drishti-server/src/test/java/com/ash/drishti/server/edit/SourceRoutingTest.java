@@ -44,11 +44,10 @@ import org.junit.jupiter.api.Test;
  * Write-back routing when several trading systems feed one kind (DATA_LAKE_GUIDE.md, "Several source systems"): a blotter edit goes to the
  * write path of the system the record came from (its connector's where or set), never another system's.
  */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class SourceRoutingTest {
 
-    /** One shared table: two Endur trades, one Calypso trade, one SwapOne trade without SOURCE_SYSTEM (its connector stamps it). */
+    /** One shared table: two Alpha trades, one Beta trade, one Delta trade without SOURCE_SYSTEM (its connector stamps it). */
     public static final class Shared implements SourcePlugin {
         private String table;
 
@@ -65,9 +64,9 @@ class SourceRoutingTest {
         @Override
         public Optional<EntityDocument> fetch(EntityRef ref) {
             Map<String, Object> row = switch (table + "/" + ref.id()) {
-                case "trades/E1" -> Map.of("TRADE_ID", "E1", "SOURCE_SYSTEM", "ENDUR");
-                case "trades/C1" -> Map.of("TRADE_ID", "C1", "SOURCE_SYSTEM", "CALYPSO");
-                case "swapone/S1" -> Map.of("TRADE_ID", "S1");
+                case "trades/E1" -> Map.of("TRADE_ID", "E1", "SOURCE_SYSTEM", "ALPHA");
+                case "trades/C1" -> Map.of("TRADE_ID", "C1", "SOURCE_SYSTEM", "BETA");
+                case "delta/S1" -> Map.of("TRADE_ID", "S1");
                 default -> null;
             };
             return row == null ? Optional.empty() : Optional.of(new EntityDocument(ref, DataNode.of(row), new Provenance("x", 1, Instant.now(), false)));
@@ -76,35 +75,35 @@ class SourceRoutingTest {
 
     private static SourceRouter router() {
         var cfg = new LinkedHashMap<String, SourcesProperties.ConnectorSettings>();
-        cfg.put("trade-endur", new SourcesProperties.ConnectorSettings("shared", true, List.of("trade"), Map.of("where", "SOURCE_SYSTEM = 'ENDUR'")));
-        cfg.put("trade-endur-api", new SourcesProperties.ConnectorSettings("shared", true, List.of("trade"), Map.of("table", "none",
-                "set.SOURCE_SYSTEM", "ENDUR")));
-        cfg.put("trade-calypso", new SourcesProperties.ConnectorSettings("shared", true, List.of("trade"), Map.of("where", "SOURCE_SYSTEM = 'CALYPSO'")));
-        cfg.put("trade-swapone", new SourcesProperties.ConnectorSettings("shared", true, List.of("trade"), Map.of("table", "swapone",
-                "set.SOURCE_SYSTEM", "SWAPONE")));
+        cfg.put("trade-alpha", new SourcesProperties.ConnectorSettings("shared", true, List.of("trade"), Map.of("where", "SOURCE_SYSTEM = 'ALPHA'")));
+        cfg.put("trade-alpha-api", new SourcesProperties.ConnectorSettings("shared", true, List.of("trade"), Map.of("table", "none",
+                "set.SOURCE_SYSTEM", "ALPHA")));
+        cfg.put("trade-beta", new SourcesProperties.ConnectorSettings("shared", true, List.of("trade"), Map.of("where", "SOURCE_SYSTEM = 'BETA'")));
+        cfg.put("trade-delta", new SourcesProperties.ConnectorSettings("shared", true, List.of("trade"), Map.of("table", "delta",
+                "set.SOURCE_SYSTEM", "DELTA")));
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(2), null, cfg);
         SourceRouter r = new SourceRouter(new SourceRegistry(List.of(new Shared()), props, new JsonCodec()), props, Executors.newVirtualThreadPerTaskExecutor());
-        r.bind(Map.of("trade", List.of("trade-endur", "trade-calypso", "trade-swapone")));
+        r.bind(Map.of("trade", List.of("trade-alpha", "trade-beta", "trade-delta")));
         return r;
     }
 
     @Test
     void anEditGoesToTheSystemTheRecordCameFromNeverAnother() {
         SourceRoute route = EditConfiguration.sourceRoute(router(), () -> null);
-        assertThat(route.systemOf("trade", "E1")).contains("ENDUR");
-        assertThat(route.systemOf("trade", "C1")).contains("CALYPSO");
-        assertThat(route.systemOf("trade", "S1")).as("stamped by its connector's set").contains("SWAPONE");
-        assertThat(route.connectorsOf("ENDUR")).containsExactly("trade-endur", "trade-endur-api");
+        assertThat(route.systemOf("trade", "E1")).contains("ALPHA");
+        assertThat(route.systemOf("trade", "C1")).contains("BETA");
+        assertThat(route.systemOf("trade", "S1")).as("stamped by its connector's set").contains("DELTA");
+        assertThat(route.connectorsOf("ALPHA")).containsExactly("trade-alpha", "trade-alpha-api");
 
-        // only trade-endur-api and trade-calypso carry the command amend-trade
-        EditService.Commands commands = (c, cmd, kind) -> Set.of("trade-endur-api", "trade-calypso").contains(c) ? Optional.empty()
+        // only trade-alpha-api and trade-beta carry the command amend-trade
+        EditService.Commands commands = (c, cmd, kind) -> Set.of("trade-alpha-api", "trade-beta").contains(c) ? Optional.empty()
                 : Optional.of(c + " has no command " + cmd);
-        assertThat(EditService.routed(route, commands, "trade", "ENDUR", "trade-calypso", "amend-trade"))
-                .as("a form naming another system's connector is routed to the record's own").isEqualTo("trade-endur-api");
-        assertThat(EditService.routed(route, commands, "trade", "CALYPSO", null, "amend-trade")).isEqualTo("trade-calypso");
-        assertThat(EditService.routed(route, commands, "trade", "ENDUR", "trade-endur", "amend-trade"))
-                .as("the form's connector when it is the record's system's").isEqualTo("trade-endur");
-        assertThat(EditService.routed(route, commands, "trade", "SWAPONE", "trade-calypso", "amend-trade"))
+        assertThat(EditService.routed(route, commands, "trade", "ALPHA", "trade-beta", "amend-trade"))
+                .as("a form naming another system's connector is routed to the record's own").isEqualTo("trade-alpha-api");
+        assertThat(EditService.routed(route, commands, "trade", "BETA", null, "amend-trade")).isEqualTo("trade-beta");
+        assertThat(EditService.routed(route, commands, "trade", "ALPHA", "trade-alpha", "amend-trade"))
+                .as("the form's connector when it is the record's system's").isEqualTo("trade-alpha");
+        assertThat(EditService.routed(route, commands, "trade", "DELTA", "trade-beta", "amend-trade"))
                 .as("no write path of its own: refused, never another system's").isNull();
     }
 }

@@ -58,13 +58,13 @@ class AccessRegistryTest {
         access = dir.resolve("config/access");
         write(jar.resolve(YamlAccessStore.MANIFEST), """
                 module:
-                  id: banking
-                  domain: banking
-                  title: Banking and risk
+                  id: sample
+                  domain: sample
+                  title: Sample and risk
                   contributes:
-                    packages: [com.example.banking]
+                    packages: [com.example.sample]
                     engines: [var, exposure]
-                    packs: [market-risk]
+                    packs: [sample-pack]
                     connectors: [var-engine]
                     api: [/api/v1/risk]
                     functions:
@@ -74,7 +74,7 @@ class AccessRegistryTest {
                 """);
         write(jar.resolve(YamlAccessStore.LENSES), """
                 lenses:
-                  - {id: risk, title: Risk, modules: [banking], functions: [VAR, EXP, TRD], home: /home/risk}
+                  - {id: risk, title: Risk, modules: [sample], functions: [VAR, EXP, TRD], home: /home/risk}
                   - {id: world, title: World, modules: [economy]}
                   - {id: cio, title: CIO, modules: []}
                 """);
@@ -97,9 +97,9 @@ class AccessRegistryTest {
         EmbeddedAccessRegistry r = registry();
         assertThat(r.licence().development()).isTrue();
         assertThat(r.moduleOn("core")).isTrue();
-        assertThat(r.moduleOn("banking")).isTrue();
+        assertThat(r.moduleOn("sample")).isTrue();
         assertThat(r.moduleOn("economy")).isTrue();
-        assertThat(r.modules()).extracting(ModuleState::id).containsExactly("core", "banking", "economy");
+        assertThat(r.modules()).extracting(ModuleState::id).containsExactly("core", "sample", "economy");
         assertThat(r.lenses()).extracting(Lens::id).containsExactly("risk", "world", "cio");
         assertThat(r.words()).containsExactlyInAnyOrder("VAR", "EXP", "PREDEAL");
         assertThat(r.warnings()).isEmpty();
@@ -107,18 +107,18 @@ class AccessRegistryTest {
 
     @Test
     void moduleOffTakesItsClassesEnginesPacksConnectorsApiWordsAndLensesWithIt() throws IOException {
-        write(modules.resolve("banking.yaml"), "enabled: false\n");
+        write(modules.resolve("sample.yaml"), "enabled: false\n");
         EmbeddedAccessRegistry r = registry();
-        assertThat(r.moduleOn("banking")).isFalse();
-        assertThat(r.module("banking").orElseThrow().reason()).contains("switched off").contains("config/modules/banking.yaml");
-        assertThat(r.classOn("com.example.banking.var.VarService")).isFalse();
+        assertThat(r.moduleOn("sample")).isFalse();
+        assertThat(r.module("sample").orElseThrow().reason()).contains("switched off").contains("config/modules/sample.yaml");
+        assertThat(r.classOn("com.example.sample.var.VarService")).isFalse();
         assertThat(r.classOn("com.example.core.Thing")).isTrue();
-        assertThat(r.moduleOfEngine("var")).contains("banking");
-        assertThat(r.moduleOfApi("/api/v1/risk/var/explorer")).contains("banking");
+        assertThat(r.moduleOfEngine("var")).contains("sample");
+        assertThat(r.moduleOfApi("/api/v1/risk/var/explorer")).contains("sample");
         assertThat(r.moduleOfApi("/api/v1/riskier")).isEmpty();
-        assertThat(r.moduleOfConnector("var-engine")).contains("banking");
-        assertThat(r.packOn("market-risk", "banking")).isFalse();
-        assertThat(r.packOn("trading", "banking")).isFalse();          // by its domain: no module of the domain is on
+        assertThat(r.moduleOfConnector("var-engine")).contains("sample");
+        assertThat(r.packOn("sample-pack", "sample")).isFalse();
+        assertThat(r.packOn("trading", "sample")).isFalse();          // by its domain: no module of the domain is on
         assertThat(r.packOn("core", "")).isTrue();
         assertThat(r.packOn("world-economy", "economy")).isTrue();
         assertThat(r.packOn("own", "health")).isTrue();               // a domain no module declares loads as the core's
@@ -128,11 +128,11 @@ class AccessRegistryTest {
 
     @Test
     void theSettingWinsOverTheSiteFile() throws IOException {
-        write(modules.resolve("banking.yaml"), "enabled: false\n");
-        overrides.put("banking", true);
+        write(modules.resolve("sample.yaml"), "enabled: false\n");
+        overrides.put("sample", true);
         EmbeddedAccessRegistry r = registry();
-        assertThat(r.moduleOn("banking")).isTrue();
-        assertThat(r.module("banking").orElseThrow().switchSource()).isEqualTo("setting drishti.modules.banking.enabled");
+        assertThat(r.moduleOn("sample")).isTrue();
+        assertThat(r.module("sample").orElseThrow().switchSource()).isEqualTo("setting drishti.modules.sample.enabled");
     }
 
     @Test
@@ -146,8 +146,8 @@ class AccessRegistryTest {
         EmbeddedAccessRegistry r = registry();
         assertThat(r.licence().development()).isFalse();
         assertThat(r.licence().signed()).isFalse();
-        assertThat(r.moduleOn("banking")).isFalse();
-        assertThat(r.module("banking").orElseThrow().reason()).contains("not licensed").contains("does not include the module 'banking'");
+        assertThat(r.moduleOn("sample")).isFalse();
+        assertThat(r.module("sample").orElseThrow().reason()).contains("not licensed").contains("does not include the module 'sample'");
         assertThat(r.moduleOn("economy")).isTrue();
 
         write(access.resolve("licence.yaml"), "licence: {customer: A bank, modules: ['*'], valid-to: 2026-01-31}\n");
@@ -159,11 +159,11 @@ class AccessRegistryTest {
 
     @Test
     void aModuleWhoseRequirementIsOffIsOff() throws IOException {
-        write(modules.resolve("aml.yaml"), "id: aml\ncode: false\nrequires: [banking]\n");
-        write(modules.resolve("banking.yaml"), "enabled: false\n");
+        write(modules.resolve("aml.yaml"), "id: aml\ncode: false\nrequires: [sample]\n");
+        write(modules.resolve("sample.yaml"), "enabled: false\n");
         EmbeddedAccessRegistry r = registry();
         assertThat(r.moduleOn("aml")).isFalse();
-        assertThat(r.module("aml").orElseThrow().reason()).contains("needs the module 'banking'");
+        assertThat(r.module("aml").orElseThrow().reason()).contains("needs the module 'sample'");
     }
 
     @Test
@@ -176,15 +176,15 @@ class AccessRegistryTest {
     }
 
     @Test
-    void theShippedBankingFileNamesTheModuleAndTheJarStillWins() throws IOException {
-        // config/modules/banking.yaml names the module: without its jar, banking is known and not installed (its domain's packs stay off);
+    void aSiteModuleFileNamesTheModuleAndTheJarStillWins() throws IOException {
+        // config/modules/sample.yaml names the module: without its jar, sample is known and not installed (its domain's packs stay off);
         // with the jar (here the test manifest on the class path), the jar's manifest is the module and the file only switches it
-        String shipped = java.nio.file.Files.readString(Path.of(TestRoots.repo(), "config", "modules", "banking.yaml"));
-        write(modules.resolve("banking.yaml"), shipped);
+        String shipped = "enabled: true\nmodule: { id: sample, domain: sample, title: Sample }\n";   // the file a site keeps for the module
+        write(modules.resolve("sample.yaml"), shipped);
         EmbeddedAccessRegistry r = registry();
-        assertThat(r.module("banking").orElseThrow().installed()).isTrue();
-        assertThat(r.moduleOn("banking")).isTrue();
-        write(modules.resolve("gov.yaml"), shipped.replace("id: banking, domain: banking", "id: gov, domain: gov"));
+        assertThat(r.module("sample").orElseThrow().installed()).isTrue();
+        assertThat(r.moduleOn("sample")).isTrue();
+        write(modules.resolve("gov.yaml"), shipped.replace("id: sample, domain: sample", "id: gov, domain: gov"));
         r = registry();
         assertThat(r.module("gov").orElseThrow().reason()).contains("not installed");
         assertThat(r.packOn("budget", "gov")).isFalse();
@@ -233,72 +233,72 @@ class AccessRegistryTest {
 
     @Test
     void theSwitchLedgerDecidesBelowTheLaunchSettingAndAboveTheFilesAndNothingIsWritten() throws IOException {
-        write(modules.resolve("banking.yaml"), "enabled: true\n");
+        write(modules.resolve("sample.yaml"), "enabled: true\n");
         Map<String, SwitchSnapshot.Entry> ledger = new HashMap<>();
         EmbeddedAccessRegistry r = registry();
         r.liveLedger(ledger::get);
         AtomicInteger heard = new AtomicInteger();
         r.onChange(heard::incrementAndGet);
-        assertThat(r.moduleOn("banking")).isTrue();
-        assertThat(r.ledgerEntry("banking")).isEmpty();
+        assertThat(r.moduleOn("sample")).isTrue();
+        assertThat(r.ledgerEntry("sample")).isEmpty();
 
-        ledger.put("banking", entry("banking", false));                       // Admin recorded it off for the cluster
+        ledger.put("sample", entry("sample", false));                       // Admin recorded it off for the cluster
         r.refresh();
-        assertThat(r.moduleOn("banking")).isFalse();
-        assertThat(r.module("banking").orElseThrow().switchSource()).isEqualTo("switch ledger");
-        assertThat(r.module("banking").orElseThrow().reason()).isEqualTo("switched off (switch ledger)");
-        assertThat(r.ledgerEntry("banking")).hasValueSatisfying(e -> assertThat(e.on()).isFalse());
+        assertThat(r.moduleOn("sample")).isFalse();
+        assertThat(r.module("sample").orElseThrow().switchSource()).isEqualTo("switch ledger");
+        assertThat(r.module("sample").orElseThrow().reason()).isEqualTo("switched off (switch ledger)");
+        assertThat(r.ledgerEntry("sample")).hasValueSatisfying(e -> assertThat(e.on()).isFalse());
         assertThat(heard.get()).isEqualTo(1);
-        assertThat(Files.readString(modules.resolve("banking.yaml"))).isEqualTo("enabled: true\n");   // the file is never written
+        assertThat(Files.readString(modules.resolve("sample.yaml"))).isEqualTo("enabled: true\n");   // the file is never written
 
-        ledger.put("banking", entry("banking", null));                        // a reset has no opinion: the file decides again
+        ledger.put("sample", entry("sample", null));                        // a reset has no opinion: the file decides again
         r.refresh();
-        assertThat(r.moduleOn("banking")).isTrue();
-        assertThat(r.module("banking").orElseThrow().switchSource()).isEqualTo("config/modules/banking.yaml");
+        assertThat(r.moduleOn("sample")).isTrue();
+        assertThat(r.module("sample").orElseThrow().switchSource()).isEqualTo("config/modules/sample.yaml");
 
-        ledger.put("banking", entry("banking", false));
-        overrides.put("banking", true);                                       // a launch setting wins over the ledger (decision O2)
+        ledger.put("sample", entry("sample", false));
+        overrides.put("sample", true);                                       // a launch setting wins over the ledger (decision O2)
         r.refresh();
-        assertThat(r.moduleOn("banking")).isTrue();
-        assertThat(r.module("banking").orElseThrow().switchSource()).isEqualTo("setting drishti.modules.banking.enabled");
+        assertThat(r.moduleOn("sample")).isTrue();
+        assertThat(r.module("sample").orElseThrow().switchSource()).isEqualTo("setting drishti.modules.sample.enabled");
 
         EmbeddedAccessRegistry fromFile = registry();                         // the same setting in a configuration file: below the ledger
         fromFile.startLedger(id -> false, ledger::get);
-        assertThat(fromFile.moduleOn("banking")).isFalse();
-        assertThat(fromFile.module("banking").orElseThrow().switchSource()).isEqualTo("switch ledger");
+        assertThat(fromFile.moduleOn("sample")).isFalse();
+        assertThat(fromFile.module("sample").orElseThrow().switchSource()).isEqualTo("switch ledger");
         fromFile.startLedger(id -> true, id -> null);                         // joined once: a second start's ledger changes nothing
-        assertThat(fromFile.moduleOn("banking")).isFalse();
+        assertThat(fromFile.moduleOn("sample")).isFalse();
     }
 
     @Test
     void aHandEditOfAModulesFileUnderALedgerEntryIsNotApplied() throws IOException {
-        write(modules.resolve("banking.yaml"), "enabled: true\n");
+        write(modules.resolve("sample.yaml"), "enabled: true\n");
         EmbeddedAccessRegistry r = registry();
-        r.liveLedger(id -> "banking".equals(id) ? entry("banking", true) : null);
+        r.liveLedger(id -> "sample".equals(id) ? entry("sample", true) : null);
         java.util.List<EmbeddedAccessRegistry.FileEdit> told = new java.util.ArrayList<>();
         r.onFileEditNotApplied(told::add);
 
-        write(modules.resolve("banking.yaml"), "enabled: false\n");
+        write(modules.resolve("sample.yaml"), "enabled: false\n");
         r.refresh();
-        assertThat(r.moduleOn("banking")).isTrue();                           // the ledger's entry stays in force
+        assertThat(r.moduleOn("sample")).isTrue();                           // the ledger's entry stays in force
         assertThat(told).singleElement().satisfies(e -> {
-            assertThat(e.module()).isEqualTo("banking");
+            assertThat(e.module()).isEqualTo("sample");
             assertThat(e.fileOn()).isFalse();
             assertThat(e.entry().on()).isTrue();
         });
 
-        write(modules.resolve("banking.yaml"), "enabled: true\n");          // an edit that agrees with the entry: nothing to tell
+        write(modules.resolve("sample.yaml"), "enabled: true\n");          // an edit that agrees with the entry: nothing to tell
         r.refresh();
         assertThat(told).hasSize(1);
     }
 
     @Test
     void aBadFileIsAWarningNeverFatal() throws IOException {
-        write(modules.resolve("banking.yaml"), "enabled: [unclosed\n");
+        write(modules.resolve("sample.yaml"), "enabled: [unclosed\n");
         write(access.resolve("lenses.yaml"), "lenses:\n  - {title: no id}\n");
         EmbeddedAccessRegistry r = registry();
-        assertThat(r.moduleOn("banking")).isTrue();
-        assertThat(r.warnings()).anyMatch(w -> w.contains("banking.yaml")).anyMatch(w -> w.contains("without an id"));
+        assertThat(r.moduleOn("sample")).isTrue();
+        assertThat(r.warnings()).anyMatch(w -> w.contains("sample.yaml")).anyMatch(w -> w.contains("without an id"));
     }
 
     @Test
@@ -319,7 +319,7 @@ class AccessRegistryTest {
         EmbeddedAccessRegistry r = registry();
         Map<String, Boolean> ledger = new HashMap<>();
         r.functionSwitches(ledger::get);
-        assertThat(r.moduleOfFunction("var")).contains("banking");
+        assertThat(r.moduleOfFunction("var")).contains("sample");
         assertThat(r.moduleOfFunction("BI")).isEmpty();                       // a word no module declares is the core's
         assertThat(r.functionOfApi("/api/v1/risk/var/explorer")).contains("VAR");
         assertThat(r.functionOfApi("/api/v1/risk/exposure.xlsx")).contains("EXP");
@@ -336,10 +336,10 @@ class AccessRegistryTest {
         assertThat(r.functionAllowed(anyone, "VAR")).isFalse();
         assertThat(r.functionOn("EXP")).isTrue();
 
-        write(modules.resolve("banking.yaml"), "enabled: false\n");
+        write(modules.resolve("sample.yaml"), "enabled: false\n");
         r.refresh();
         assertThat(r.functionOn("EXP")).isFalse();
-        assertThat(r.functionOffReason("EXP")).get().asString().contains("module 'banking' is off");
+        assertThat(r.functionOffReason("EXP")).get().asString().contains("module 'sample' is off");
         assertThat(r.functionOn("BI")).isTrue();
     }
 
@@ -356,7 +356,7 @@ class AccessRegistryTest {
         ledger.put("EXP", false);                                              // switched off by an administrator: that reason wins
         assertThat(r.dataGateReason("EXP")).isEmpty();
         ledger.remove("EXP");
-        write(modules.resolve("banking.yaml"), "enabled: false\n");          // its module off: gone, not waiting
+        write(modules.resolve("sample.yaml"), "enabled: false\n");          // its module off: gone, not waiting
         r.refresh();
         assertThat(r.dataGateReason("EXP")).isEmpty();
     }

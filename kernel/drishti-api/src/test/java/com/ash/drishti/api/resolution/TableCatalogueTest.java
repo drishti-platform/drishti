@@ -24,32 +24,31 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The one join of a table's location: a lake's root, domain and folder, as the plugins and the loaders have always met them. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class TableCatalogueTest {
 
     @Test
     void anObjectStoreLocationIsJoinedAsWrittenWithNoTrailingSlash() {
-        assertEquals("s3://bank-lake/curated/trading/trade_murex", TableCatalogue.locate("s3://bank-lake/curated/", "trading", "trade_murex"));
+        assertEquals("s3://bank-lake/curated/trading/trade_gamma", TableCatalogue.locate("s3://bank-lake/curated/", "trading", "trade_gamma"));
         assertEquals("mem://feeds/news/headline", TableCatalogue.locate("mem://feeds", "news", "headline"));
     }
 
     @Test
     void aLocalLocationIsAbsoluteAndNormalised() {
-        assertEquals(Path.of("/data/delta/risklake/risk/pnl").toAbsolutePath().toString(), TableCatalogue.locate("/data/delta/risklake/", "risk", "pnl"));
+        assertEquals(Path.of("/data/delta/samplelake/risk/pnl").toAbsolutePath().toString(), TableCatalogue.locate("/data/delta/samplelake/", "risk", "pnl"));
         assertEquals(Path.of("/data/x").toAbsolutePath().toString(), TableCatalogue.locate("/data/a/..", "x", ""));
         assertEquals(Path.of("/data/feeds/news").toAbsolutePath().toString(), TableCatalogue.locateLocal("/data/feeds", "news").toString());
     }
 
     @Test
     void joinKeepsWhatItIsGivenAndABlankDomainPutsTheFolderUnderTheRoot() {
-        assertEquals("file:/data/risk-results/var-official", TableCatalogue.join("file:/data/", "risk-results", "var-official"));
+        assertEquals("file:/data/risk-results/sample-official", TableCatalogue.join("file:/data/", "risk-results", "sample-official"));
         assertEquals("/r/t", TableCatalogue.join("/r", "", "t"));
     }
 
     @Test
     void aConnectorsExpandedSettingsGiveTheTableAndSayHowItWasFound() {
-        TableCatalogue.Resolved r = TableCatalogue.of("trading.trade_murex", "trade",
+        TableCatalogue.Resolved r = TableCatalogue.of("trading.trade_gamma", "trade",
                 Map.of("root", "s3://fo-data", "domain", "mx", "table.trade", "trades_v7"), "delta", "trade@1", true);
         assertEquals("s3://fo-data/mx/trades_v7", r.uri());
         assertEquals("configured", r.how());

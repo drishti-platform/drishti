@@ -66,7 +66,7 @@ class ExternalLakeTest {
                 format: delta
                 root: %s
                 tables:
-                  risk.pnl-murex:
+                  risk.pnl-gamma:
                     kind: pnl-vector
                     uri: %s
                     format: delta
@@ -113,16 +113,16 @@ class ExternalLakeTest {
 
         // the registry: each symbolic name carries its uri, format and contract; the one without a uri is a fallback
         Lake lake = lakes.get("bank");
-        assertThat(lake.location(lake.require("risk", "pnl-vector", "pnl-murex"))).isEqualTo(deltaTable.toString());
+        assertThat(lake.location(lake.require("risk", "pnl-vector", "pnl-gamma"))).isEqualTo(deltaTable.toString());
         assertThat(lake.location(lake.require("risk", "pnl-vector", "pnl-mart"))).isEqualTo(iceTable.toString());
         assertThat(lake.require("risk", "pnl-vector", "pnl-mart").format()).isEqualTo("iceberg");
         assertThat(lake.require("risk", "pnl-vector", "pnl-mart").contract()).isEqualTo("pnl-vector@1");
         Map<String, Object> hows = new TreeMap<>();
         lake.tables().values().forEach(t -> hows.put(t.name(), t.describe().get("how")));
-        assertThat(hows).containsEntry("risk.pnl-murex", "configured").containsEntry("risk.pnl-mart", "configured").containsEntry("market.curve", "fallback");
+        assertThat(hows).containsEntry("risk.pnl-gamma", "configured").containsEntry("risk.pnl-mart", "configured").containsEntry("market.curve", "fallback");
 
         // the connectors: expanded from the lake file alone, no root, domain or folder written by hand
-        Map<String, String> ds = settings(lakes, "delta", "risk.pnl-murex", tmp.resolve("cache-d"));
+        Map<String, String> ds = settings(lakes, "delta", "risk.pnl-gamma", tmp.resolve("cache-d"));
         Map<String, String> is = settings(lakes, "iceberg", "risk.pnl-mart", tmp.resolve("cache-i"));
         assertThat(ds).containsEntry("root", deltaTable.getParent().getParent().toString()).containsEntry("domain", "2019")
                 .containsEntry("table.pnl-vector", "mx_trades_v7");

@@ -103,7 +103,7 @@ class SwitchLedgerReaderTest {
         LedgerContexts.open(db, tmp).close();                                          // the schema, as the server makes it
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
             long t = Instant.parse("2026-11-30T10:00:00Z").toEpochMilli();
-            s.execute("INSERT INTO drishti_switch VALUES ('module:market-risk:*','module','market-risk','*',0,'','ann'," + (t << 16) + ",'n-a'," + t + ")");
+            s.execute("INSERT INTO drishti_switch VALUES ('module:sample-pack:*','module','sample-pack','*',0,'','ann'," + (t << 16) + ",'n-a'," + t + ")");
             s.execute("INSERT INTO drishti_switch VALUES ('module:credit:*','module','credit','*',-1,'reset','ann'," + (t << 16) + ",'n-a'," + t + ")");
             s.execute("INSERT INTO drishti_switch VALUES ('engine:blas:n-0123456789','engine','blas','n-0123456789',0,'','ann',"
                     + (t << 16) + ",'n-a'," + t + ")");
@@ -111,7 +111,7 @@ class SwitchLedgerReaderTest {
                     + (t << 16) + ",'n-a'," + t + ")");
         }
         SwitchSnapshot s = SwitchLedgerReader.read("jdbc:sqlite:" + db, "", "", "n-0123456789");
-        assertThat(s.module("market-risk")).isFalse();
+        assertThat(s.module("sample-pack")).isFalse();
         assertThat(s.all(SwitchSnapshot.MODULE, "credit")).get().extracting(SwitchSnapshot.Entry::reset).isEqualTo(true);
         assertThat(s.module("credit")).isNull();
         assertThat(s.engine("blas")).as("this node's entry, not the other node's").isFalse();

@@ -105,9 +105,9 @@ class PackLifecyclesTest {
     }
 
     static final Pack CORE = pack("core", List.of("book"), List.of(), List.of("ref-lake"), null);
-    static final Pack RISK = pack("market-risk", List.of("var-result", "scenario-pv"), List.of("core"), List.of("scenario-lake", "ref-lake"),
+    static final Pack RISK = pack("sample-pack", List.of("var-result", "scenario-pv"), List.of("core"), List.of("scenario-lake", "ref-lake"),
             Map.of("engines", List.of(Map.of("engine", "var", "outputs", List.of("headline")), Map.of("engine", "frtb", "optional", true))));
-    static final Pack DESK = pack("desk-views", List.of("desk-view"), List.of("market-risk"), List.of(), null);
+    static final Pack DESK = pack("desk-views", List.of("desk-view"), List.of("sample-pack"), List.of(), null);
 
     PackRegistry registry = PackRegistry.of(List.of(CORE, RISK, DESK));
     Recorded actions = new Recorded(registry);
@@ -130,34 +130,34 @@ class PackLifecyclesTest {
     @Test
     void thePacksTheServerBootedAreRunning() {
         assertThat(lc.state("core")).isEqualTo(LifecycleState.RUNNING);
-        assertThat(lc.state("market-risk")).isEqualTo(LifecycleState.RUNNING);
+        assertThat(lc.state("sample-pack")).isEqualTo(LifecycleState.RUNNING);
         assertThat(lc.state("not-a-pack")).isEqualTo(LifecycleState.NEW);
         lc.requireServing("var-result");
         lc.requireServing("a-kind-no-pack-owns");
-        assertThat(lc.stats("market-risk").total().requests()).isEqualTo(1);
+        assertThat(lc.stats("sample-pack").total().requests()).isEqualTo(1);
     }
 
     @Test
     void aSuspendedPackAnswersSuspendedAndResumeServesAgainUnchanged() {
-        List<String> along = lc.suspend("market-risk", "ops");
-        assertThat(along).as("desk-views extends it: suspended first").containsExactly("desk-views", "market-risk");
+        List<String> along = lc.suspend("sample-pack", "ops");
+        assertThat(along).as("desk-views extends it: suspended first").containsExactly("desk-views", "sample-pack");
         assertThatThrownBy(() -> lc.requireServing("var-result")).isInstanceOf(ComponentSuspended.class)
-                .hasMessageContaining("pack market-risk is suspended").hasMessageContaining("by ops");
+                .hasMessageContaining("pack sample-pack is suspended").hasMessageContaining("by ops");
         assertThatThrownBy(() -> lc.requireServing("desk-view")).isInstanceOf(ComponentSuspended.class);
         lc.requireServing("book");                                               // its parent serves on
         assertThat(actions.connectorState).as("only the connector no other pack uses").containsExactly(Map.entry("scenario-lake", "SUSPENDED"));
-        assertThat(registry.packs()).as("nothing unregistered").extracting(Pack::name).containsExactly("core", "market-risk", "desk-views");
+        assertThat(registry.packs()).as("nothing unregistered").extracting(Pack::name).containsExactly("core", "sample-pack", "desk-views");
         long version = registry.version();
 
-        List<String> back = lc.resume("market-risk", "ops");
-        assertThat(back).containsExactly("market-risk", "desk-views");
+        List<String> back = lc.resume("sample-pack", "ops");
+        assertThat(back).containsExactly("sample-pack", "desk-views");
         lc.requireServing("var-result");
         lc.requireServing("desk-view");
         assertThat(actions.connectorState).containsEntry("scenario-lake", "RUNNING");
         assertThat(registry.version()).as("nothing reloaded").isEqualTo(version);
-        assertThat(actions.log).doesNotContain("load market-risk", "unload market-risk");
-        assertThat(lc.stats("market-risk").total().refusals()).isEqualTo(1);
-        assertThat(events).filteredOn(e -> e.name().equals("market-risk")).extracting(LifecycleEvent::auditAction)
+        assertThat(actions.log).doesNotContain("load sample-pack", "unload sample-pack");
+        assertThat(lc.stats("sample-pack").total().refusals()).isEqualTo(1);
+        assertThat(events).filteredOn(e -> e.name().equals("sample-pack")).extracting(LifecycleEvent::auditAction)
                 .containsExactly("pack-init", "pack-start", "pack-suspend", "pack-resume");
     }
 
@@ -166,10 +166,10 @@ class PackLifecyclesTest {
         assertThat(lc.follow("desk-views", false, "admin")).containsExactly("desk-views");
         assertThat(lc.state("desk-views")).isEqualTo(LifecycleState.SUSPENDED);
         assertThat(lc.follow("desk-views", false, "admin")).as("already off: unchanged").isEmpty();
-        assertThat(lc.follow("market-risk", false, "admin")).containsExactly("market-risk");
-        assertThat(actions.connectorState).as("scenario-lake only market-risk uses; ref-lake core uses too").containsExactly(Map.entry("scenario-lake", "SUSPENDED"));
+        assertThat(lc.follow("sample-pack", false, "admin")).containsExactly("sample-pack");
+        assertThat(actions.connectorState).as("scenario-lake only sample-pack uses; ref-lake core uses too").containsExactly(Map.entry("scenario-lake", "SUSPENDED"));
         assertThatThrownBy(() -> lc.requireServing("var-result")).isInstanceOf(ComponentSuspended.class);
-        assertThat(lc.follow("market-risk", true, "admin")).containsExactly("market-risk");
+        assertThat(lc.follow("sample-pack", true, "admin")).containsExactly("sample-pack");
         assertThat(actions.connectorState).containsEntry("scenario-lake", "RUNNING");
         lc.requireServing("var-result");
         assertThat(lc.state("desk-views")).as("a pack that extends it keeps its own switch").isEqualTo(LifecycleState.SUSPENDED);
@@ -190,11 +190,11 @@ class PackLifecyclesTest {
     @Test
     void shutdownIsRefusedWhileAPackDependsOnItUnlessTheCascadeIsAsked() {
         assertThatThrownBy(() -> lc.shutdown("core", "ops", false)).isInstanceOf(LifecycleRefused.class)
-                .hasMessageContaining("pack:market-risk").hasMessageContaining("ask for the cascade");
+                .hasMessageContaining("pack:sample-pack").hasMessageContaining("ask for the cascade");
         assertThat(lc.state("core")).isEqualTo(LifecycleState.RUNNING);
         List<String> done = lc.shutdown("core", "ops", true);
-        assertThat(done).as("dependants first").containsExactly("desk-views", "market-risk", "core");
-        assertThat(actions.log).containsSubsequence("unload desk-views", "unload market-risk", "unload core");
+        assertThat(done).as("dependants first").containsExactly("desk-views", "sample-pack", "core");
+        assertThat(actions.log).containsSubsequence("unload desk-views", "unload sample-pack", "unload core");
     }
 
     @Test
@@ -242,27 +242,27 @@ class PackLifecyclesTest {
 
     @Test
     void healthRollsUpTheConnectorsAndEnginesItNeeds() {
-        assertThat(lc.health("market-risk").state()).isEqualTo(Health.State.UP);
+        assertThat(lc.health("sample-pack").state()).isEqualTo(Health.State.UP);
         actions.connectorState.put("scenario-lake", "SUSPENDED");
-        Health h = lc.health("market-risk");
+        Health h = lc.health("sample-pack");
         assertThat(h.state()).isEqualTo(Health.State.DEGRADED);
         assertThat(h.reasons()).containsExactly("needs connector:scenario-lake, which is suspended (suspended by ops)");
         assertThat(lc.health("desk-views").state()).as("its parent is degraded: so is it, naming it").isEqualTo(Health.State.DEGRADED);
         actions.connectorState.put("scenario-lake", "RUNNING");
         engineHealth.put("frtb", Health.down(Instant.now(), "off"));
-        assertThat(lc.health("market-risk").state()).as("frtb is optional").isEqualTo(Health.State.UP);
+        assertThat(lc.health("sample-pack").state()).as("frtb is optional").isEqualTo(Health.State.UP);
         engineHealth.put("var", Health.down(Instant.now(), "off"));
-        assertThat(lc.health("market-risk").reasons()).containsExactly("needs engine:var, which is down (off)");
-        lc.suspend("market-risk", "ops");
-        assertThat(lc.health("market-risk").state()).isEqualTo(Health.State.SUSPENDED);
+        assertThat(lc.health("sample-pack").reasons()).containsExactly("needs engine:var, which is down (off)");
+        lc.suspend("sample-pack", "ops");
+        assertThat(lc.health("sample-pack").state()).isEqualTo(Health.State.SUSPENDED);
     }
 
     @Test
     void theGraphIsBuiltFromWhatThePacksAlreadyDeclare() {
         var g = lc.graph();
-        assertThat(g.dependencies("pack:market-risk")).extracting(d -> d.to() + " " + d.edge() + (d.optional() ? " optional" : ""))
+        assertThat(g.dependencies("pack:sample-pack")).extracting(d -> d.to() + " " + d.edge() + (d.optional() ? " optional" : ""))
                 .containsExactly("pack:core EXTENDS", "connector:scenario-lake USES", "connector:ref-lake USES", "engine:var USES", "engine:frtb USES optional");
         assertThat(g.startOrder(List.of("pack:desk-views"))).containsExactly("connector:ref-lake", "pack:core", "connector:scenario-lake", "engine:var",
-                "engine:frtb", "pack:market-risk", "pack:desk-views");
+                "engine:frtb", "pack:sample-pack", "pack:desk-views");
     }
 }

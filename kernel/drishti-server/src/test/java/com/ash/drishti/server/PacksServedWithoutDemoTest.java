@@ -48,16 +48,16 @@ class PacksServedWithoutDemoTest {
     static final Path PACKS = Path.of(TestRoots.repo(), "config", "packs");
     static final Path TESTDATA = Path.of(TestRoots.repo(), "data", "testdata");
     static final Path FEEDS = Path.of(TestRoots.repo(), "config", "feeds");
-    /** price-history: internal-only prices, off as shipped. The published official results (var-official, exposure-official-cpty) are
+    /** price-history: internal-only prices, off as shipped. The published official results (sample-official, exposure-official-cpty) are
      *  written by the server's own official captures into risk-results, never delivered as test data (VAR_GUIDE.md section 19).
      *  pnl-vector: the bank's alternative to scenario-pv, served by risk-store; the demo ships scenario PVs at position grain instead
      *  (its sample is the pack's samples/pnl-vector.jsonl; the generator's trade-grain flag still writes it). */
-    static final Set<String> EXEMPT = Set.of("us-equities/price-history", "market-risk/var-official", "counterparty-risk/exposure-official-cpty",
-            "market-risk/pnl-vector",
+    static final Set<String> EXEMPT = Set.of("us-equities/price-history", "sample-pack/sample-official", "sample-partner/exposure-official-cpty",
+            "sample-pack/pnl-vector",
             // the seeded synthetic history: demo-only by decision (i9a D1), written by the server's own seeding into its own table, never test data
-            "market-risk/var-official-synthetic",
-            // SIMM's licensed parameter files: a site loads the version it licenses, nothing is shipped (DRISHTI_RISK: SIMM inputs)
-            "counterparty-risk/simm-parameters");
+            "sample-pack/sample-official-synthetic",
+            // SIMM's licensed parameter files: a site loads the version it licenses, nothing is shipped (DOMAIN_APP: SIMM inputs)
+            "sample-partner/simm-parameters");
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
     @Test
@@ -86,7 +86,7 @@ class PacksServedWithoutDemoTest {
                     com.fasterxml.jackson.databind.node.ObjectNode conns = p.path("connectors").isObject() ? ((com.fasterxml.jackson.databind.node.ObjectNode) p.path("connectors")).deepCopy()
                             : YAML.createObjectNode();
                     repo.templatesForKinds(List.of(kind)).forEach((n, t) -> conns.putIfAbsent(n, YAML.valueToTree(t)));
-                    every.forEach((n, c) -> conns.putIfAbsent(n, c));   // a source pack's connectors of this kind (endur's trade-endur: kind trade)
+                    every.forEach((n, c) -> conns.putIfAbsent(n, c));   // a source pack's connectors of this kind (alpha's trade-alpha: kind trade)
                     if (!EXEMPT.contains(pack + "/" + kind) && !served(pack, kind, conns, datasets, fed)) {
                         unserved.add(pack + "/" + kind);
                     }

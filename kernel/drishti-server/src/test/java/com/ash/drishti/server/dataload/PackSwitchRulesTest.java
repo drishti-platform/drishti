@@ -25,8 +25,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The pack switch reaches loading (docs/plans/MODULE_RATIONALISATION.md, gap G3): a rule of a pack that is off is not matched. */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class PackSwitchRulesTest {
 
     private static Rule rule(String module, String pack) {
@@ -35,10 +34,10 @@ class PackSwitchRulesTest {
 
     @Test
     void aRuleOfAPackThatIsOffIsDroppedAndTheOthersStay() {
-        List<Rule> all = List.of(rule("source-murex", "murex"), rule("source-endur", "endur"), rule("banking", "trading"), rule("kernel", null),
+        List<Rule> all = List.of(rule("source-gamma", "gamma"), rule("source-alpha", "alpha"), rule("sample", "trading"), rule("kernel", null),
                 rule("other", "not-installed-here"));
-        List<Rule> kept = DataLoadConfiguration.followPackSwitch(all, () -> List.of("murex", "endur", "trading"), p -> !p.equals("murex"));
-        assertThat(kept).extracting(r -> r.rule().get("name")).containsExactly("x-endur", "x-trading", "x", "x-not-installed-here");
+        List<Rule> kept = DataLoadConfiguration.followPackSwitch(all, () -> List.of("gamma", "alpha", "trading"), p -> !p.equals("gamma"));
+        assertThat(kept).extracting(r -> r.rule().get("name")).containsExactly("x-alpha", "x-trading", "x", "x-not-installed-here");
         assertThat(DataLoadConfiguration.followPackSwitch(all, null, null)).as("no pack switch known: every rule").isEqualTo(all);
     }
 }

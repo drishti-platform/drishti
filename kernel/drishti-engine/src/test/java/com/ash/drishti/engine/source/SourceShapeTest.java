@@ -210,16 +210,16 @@ class SourceShapeTest {
         TABLES.clear();
         FEEDS.clear();
         Map<String, Map<String, Object>> shared = new ConcurrentHashMap<>();
-        shared.put("E1", row("TRADE_ID", "E1", "SOURCE_SYSTEM", "ENDUR", "DESK", "RATES-NY", "NOTIONAL", 100.0));
-        shared.put("E2", row("TRADE_ID", "E2", "SOURCE_SYSTEM", "ENDUR", "DESK", "FX-LDN", "NOTIONAL", 200.0));
-        shared.put("C1", row("TRADE_ID", "C1", "SOURCE_SYSTEM", "CALYPSO", "DESK", "RATES-NY", "NOTIONAL", 300.0));
+        shared.put("E1", row("TRADE_ID", "E1", "SOURCE_SYSTEM", "ALPHA", "DESK", "RATES-NY", "NOTIONAL", 100.0));
+        shared.put("E2", row("TRADE_ID", "E2", "SOURCE_SYSTEM", "ALPHA", "DESK", "FX-LDN", "NOTIONAL", 200.0));
+        shared.put("C1", row("TRADE_ID", "C1", "SOURCE_SYSTEM", "BETA", "DESK", "RATES-NY", "NOTIONAL", 300.0));
         TABLES.put("trades", shared);
-        Map<String, Map<String, Object>> endur = new ConcurrentHashMap<>();
-        endur.put("E9", row("TRAN_NUM", "E9", "PORTFOLIO", "RATES-NY", "NOTIONAL_AMT", "1,500")); // native names, no SOURCE_SYSTEM
-        TABLES.put("trade_endur", endur);
+        Map<String, Map<String, Object>> alpha = new ConcurrentHashMap<>();
+        alpha.put("E9", row("TRAN_NUM", "E9", "PORTFOLIO", "RATES-NY", "NOTIONAL_AMT", "1,500")); // native names, no SOURCE_SYSTEM
+        TABLES.put("trade_alpha", alpha);
         Map<String, Map<String, Object>> swap = new ConcurrentHashMap<>();
         swap.put("S1", row("TRADE_ID", "S1", "DESK", "FX-LDN", "NOTIONAL", 50.0));
-        TABLES.put("trade_swapone", swap);
+        TABLES.put("trade_delta", swap);
     }
 
     private SourceRouter router(Map<String, Map<String, String>> connectors) {
@@ -253,8 +253,8 @@ class SourceShapeTest {
 
     private SourceRouter sharedSplit() {
         Map<String, Map<String, String>> c = new LinkedHashMap<>();
-        c.put("trade-endur", settings("table", "trades", "union", "true", "where", "SOURCE_SYSTEM = 'ENDUR'"));
-        c.put("trade-calypso", settings("table", "trades", "union", "true", "where", "SOURCE_SYSTEM = 'CALYPSO'"));
+        c.put("trade-alpha", settings("table", "trades", "union", "true", "where", "SOURCE_SYSTEM = 'ALPHA'"));
+        c.put("trade-beta", settings("table", "trades", "union", "true", "where", "SOURCE_SYSTEM = 'BETA'"));
         return router(c);
     }
 
@@ -288,8 +288,8 @@ class SourceShapeTest {
         SourceRouter r = sharedSplit();
         assertThat(all(r).keySet()).containsExactly("C1", "E1", "E2");
         EntityDocument c1 = r.fetch(EntityRef.of("trade", "C1")).get();
-        assertThat(c1.provenance().source()).as("the record came from the Calypso connector").isEqualTo("trade-calypso");
-        assertThat(r.fetch(EntityRef.of("trade", "E1")).get().provenance().source()).isEqualTo("trade-endur");
+        assertThat(c1.provenance().source()).as("the record came from the Beta connector").isEqualTo("trade-beta");
+        assertThat(r.fetch(EntityRef.of("trade", "E1")).get().provenance().source()).isEqualTo("trade-alpha");
         assertThat(r.search("trade", "1", 10, Duration.ofSeconds(2)).stream().map(h -> h.ref().id()).toList())
                 .as("each hit once, from its own system's connector").containsExactlyInAnyOrder("E1", "C1");
         ColumnSet cs = r.columns("trade", List.of("TRADE_ID", "SOURCE_SYSTEM", "NOTIONAL"), AsOf.LATEST, Duration.ofSeconds(2)).orElseThrow();
@@ -297,9 +297,9 @@ class SourceShapeTest {
         for (int i = 0; i < cs.size(); i++) {
             bySystem.merge(String.valueOf(cs.value("SOURCE_SYSTEM", i)), cs.value("NOTIONAL", i), (a, b) -> (Double) a + (Double) b);
         }
-        assertThat(bySystem).containsEntry("ENDUR", 300.0).containsEntry("CALYPSO", 300.0).hasSize(2);
-        assertThat(r.registry().shape("trade-endur").orElseThrow().where().pushdown())
-                .as("pushed down for partition and file pruning").containsExactly(new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.EQ, List.of("ENDUR")));
+        assertThat(bySystem).containsEntry("ALPHA", 300.0).containsEntry("BETA", 300.0).hasSize(2);
+        assertThat(r.registry().shape("trade-alpha").orElseThrow().where().pushdown())
+                .as("pushed down for partition and file pruning").containsExactly(new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.EQ, List.of("ALPHA")));
     }
 
     @Test
@@ -308,29 +308,29 @@ class SourceShapeTest {
         SourceRouter r = sharedSplit();
         assertThat(all(r).keySet()).containsExactly("C1", "E1", "E2");
         assertThat(r.columns("trade", List.of("TRADE_ID", "SOURCE_SYSTEM", "NOTIONAL"), AsOf.LATEST, Duration.ofSeconds(2)).orElseThrow().size()).isEqualTo(3);
-        ScanRequest.Filter endur = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.EQ, List.of("ENDUR"));
-        ScanRequest.Filter calypso = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.EQ, List.of("CALYPSO"));
-        assertThat(Store.WHERES).as("documents and columns, each connector its own where").contains(List.of(endur), List.of(calypso));
+        ScanRequest.Filter alpha = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.EQ, List.of("ALPHA"));
+        ScanRequest.Filter beta = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.EQ, List.of("BETA"));
+        assertThat(Store.WHERES).as("documents and columns, each connector its own where").contains(List.of(alpha), List.of(beta));
         assertThat(Store.WHERES).allSatisfy(w -> assertThat(w).hasSize(1));
     }
 
     @Test
     void separateTablesWithSetStampingAndMapRenames() throws Exception {
         Files.createDirectories(tmp.resolve("mappings"));
-        Files.writeString(tmp.resolve("mappings/endur-trade.yaml"), "format: 1\nfields:\n  TRAN_NUM: TRADE_ID\n  PORTFOLIO: DESK\n"
+        Files.writeString(tmp.resolve("mappings/alpha-trade.yaml"), "format: 1\nfields:\n  TRAN_NUM: TRADE_ID\n  PORTFOLIO: DESK\n"
                 + "  NOTIONAL_AMT: { to: NOTIONAL, cast: number }\n");
         Map<String, Map<String, String>> c = new LinkedHashMap<>();
-        c.put("trade-endur", settings("table", "trade_endur", "union", "true", "set.SOURCE_SYSTEM", "ENDUR", "map", "mappings/endur-trade.yaml"));
-        c.put("trade-swapone", settings("table", "trade_swapone", "union", "true", "set.SOURCE_SYSTEM", "SWAPONE"));
+        c.put("trade-alpha", settings("table", "trade_alpha", "union", "true", "set.SOURCE_SYSTEM", "ALPHA", "map", "mappings/alpha-trade.yaml"));
+        c.put("trade-delta", settings("table", "trade_delta", "union", "true", "set.SOURCE_SYSTEM", "DELTA"));
         SourceRouter r = router(c);
         Map<String, Map<String, Object>> rows = all(r);
         assertThat(rows.get("E9")).containsEntry("TRADE_ID", "E9").containsEntry("DESK", "RATES-NY").containsEntry("NOTIONAL", 1500.0)
-                .containsEntry("SOURCE_SYSTEM", "ENDUR").doesNotContainKeys("TRAN_NUM", "PORTFOLIO", "NOTIONAL_AMT");
-        assertThat(rows.get("S1")).containsEntry("SOURCE_SYSTEM", "SWAPONE");
-        assertThat(r.registry().fetchNative("trade-endur", EntityRef.of("trade", "E9"), null).orElseThrow().data().unwrap())
-                .as("Raw JSON: the source's native record, before map").isEqualTo(TABLES.get("trade_endur").get("E9"));
+                .containsEntry("SOURCE_SYSTEM", "ALPHA").doesNotContainKeys("TRAN_NUM", "PORTFOLIO", "NOTIONAL_AMT");
+        assertThat(rows.get("S1")).containsEntry("SOURCE_SYSTEM", "DELTA");
+        assertThat(r.registry().fetchNative("trade-alpha", EntityRef.of("trade", "E9"), null).orElseThrow().data().unwrap())
+                .as("Raw JSON: the source's native record, before map").isEqualTo(TABLES.get("trade_alpha").get("E9"));
         assertThat(r.registry().systems().allowed()).isEmpty();
-        assertThat(r.registry().connectorsBySystem()).containsEntry("ENDUR", List.of("trade-endur")).containsEntry("SWAPONE", List.of("trade-swapone"));
+        assertThat(r.registry().connectorsBySystem()).containsEntry("ALPHA", List.of("trade-alpha")).containsEntry("DELTA", List.of("trade-delta"));
         ColumnSet cs = r.columns("trade", List.of("TRADE_ID", "SOURCE_SYSTEM", "DESK"), AsOf.LATEST, Duration.ofSeconds(2)).orElseThrow();
         assertThat(cs.size()).isEqualTo(2);
         assertThat(r.columnar("trade")).contains("TRADE_ID", "DESK", "SOURCE_SYSTEM");
@@ -339,19 +339,19 @@ class SourceShapeTest {
     @Test
     void theSourceDesignersMapFormReadsTheSame() throws Exception {
         // canonical: {from: native, cast, values: {native value: canonical value}} or canonical: {value: constant}; set: and keep: of the file
-        Files.writeString(tmp.resolve("endur-designer.yaml"), "fields:\n  TRADE_ID: { from: TRAN_NUM }\n  DESK: { from: PORTFOLIO, values: { RATES-NY: "
-                + "RATES-NEW-YORK } }\n  NOTIONAL: { from: NOTIONAL_AMT, cast: number }\n  ASSET_CLASS: { value: RATES }\nset:\n  SOURCE_SYSTEM: ENDUR\n"
+        Files.writeString(tmp.resolve("alpha-designer.yaml"), "fields:\n  TRADE_ID: { from: TRAN_NUM }\n  DESK: { from: PORTFOLIO, values: { RATES-NY: "
+                + "RATES-NEW-YORK } }\n  NOTIONAL: { from: NOTIONAL_AMT, cast: number }\n  ASSET_CLASS: { value: RATES }\nset:\n  SOURCE_SYSTEM: ALPHA\n"
                 + "keep: false\n");
         Map<String, Map<String, String>> c = new LinkedHashMap<>();
-        c.put("trade-endur", settings("table", "trade_endur", "map", "endur-designer.yaml"));
+        c.put("trade-alpha", settings("table", "trade_alpha", "map", "alpha-designer.yaml"));
         SourceRouter r = router(c);
         assertThat(r.registry().failures()).isEmpty();
         assertThat(all(r).get("E9")).containsExactlyInAnyOrderEntriesOf(Map.of("TRADE_ID", "E9", "DESK", "RATES-NEW-YORK", "NOTIONAL", 1500.0,
-                "ASSET_CLASS", "RATES", "SOURCE_SYSTEM", "ENDUR"));
-        assertThat(r.registry().shape("trade-endur").orElseThrow().system()).contains("ENDUR");
+                "ASSET_CLASS", "RATES", "SOURCE_SYSTEM", "ALPHA"));
+        assertThat(r.registry().shape("trade-alpha").orElseThrow().system()).contains("ALPHA");
         ColumnSet cs = r.columns("trade", List.of("TRADE_ID", "DESK", "ASSET_CLASS", "SOURCE_SYSTEM"), AsOf.LATEST, Duration.ofSeconds(2)).orElseThrow();
         assertThat(List.of(cs.value("TRADE_ID", 0), cs.value("DESK", 0), cs.value("ASSET_CLASS", 0), cs.value("SOURCE_SYSTEM", 0)))
-                .containsExactly("E9", "RATES-NEW-YORK", "RATES", "ENDUR");
+                .containsExactly("E9", "RATES-NEW-YORK", "RATES", "ALPHA");
     }
 
     @Test
@@ -361,9 +361,9 @@ class SourceShapeTest {
         Subscription s = r.subscribeKind("trade", d -> got.add(d.ref().id() + "@" + d.provenance().source()));
         assertThat(FEEDS.get("trades")).hasSize(2);
         for (Consumer<EntityDocument> feed : FEEDS.get("trades")) {   // one message of each system on the shared topic, seen by both
-            feed.accept(new EntityDocument(EntityRef.of("trade", "E7"), DataNode.of(row("TRADE_ID", "E7", "SOURCE_SYSTEM", "ENDUR")),
+            feed.accept(new EntityDocument(EntityRef.of("trade", "E7"), DataNode.of(row("TRADE_ID", "E7", "SOURCE_SYSTEM", "ALPHA")),
                     new Provenance("k", 2, Instant.now(), true)));
-            feed.accept(new EntityDocument(EntityRef.of("trade", "C7"), DataNode.of(row("TRADE_ID", "C7", "SOURCE_SYSTEM", "CALYPSO")),
+            feed.accept(new EntityDocument(EntityRef.of("trade", "C7"), DataNode.of(row("TRADE_ID", "C7", "SOURCE_SYSTEM", "BETA")),
                     new Provenance("k", 2, Instant.now(), true)));
         }
         assertThat(got).as("each message once, through its own system's connector").containsExactlyInAnyOrder("E7@k", "C7@k");
@@ -375,32 +375,32 @@ class SourceShapeTest {
         SourceRouter r = sharedSplit();
         SourceSystems systems = r.registry().systems();
         String fresh = r.dataVersion("trade", AsOf.LATEST).orElse("");
-        systems.installed(List.of(new SourceSystems.System("ENDUR", "source-endur", Set.of("trade"), true),
-                new SourceSystems.System("CALYPSO", "source-calypso", Set.of("trade"), true)));
-        assertThat(systems.allowed()).containsExactly("CALYPSO", "ENDUR");
+        systems.installed(List.of(new SourceSystems.System("ALPHA", "source-alpha", Set.of("trade"), true),
+                new SourceSystems.System("BETA", "source-beta", Set.of("trade"), true)));
+        assertThat(systems.allowed()).containsExactly("BETA", "ALPHA");
         assertThat(r.dataVersion("trade", AsOf.LATEST).orElse("")).as("the systems registered at start, every one on: no version moved "
                 + "(an engine's session opened before is not stale)").isEqualTo(fresh);
         List<String> got = new CopyOnWriteArrayList<>();
         r.subscribeKind("trade", d -> got.add(d.ref().id()));
         String before = r.dataVersion("trade", AsOf.LATEST).orElse("");
 
-        assertThat(systems.switchTo("ENDUR", false)).isTrue();
+        assertThat(systems.switchTo("ALPHA", false)).isTrue();
         assertThat(all(r).keySet()).containsExactly("C1");
         assertThat(r.fetch(EntityRef.of("trade", "E1")).handle((d, e) -> d).join()).isNull();
         assertThat(r.search("trade", "1", 10, Duration.ofSeconds(2)).stream().map(h -> h.ref().id()).toList()).containsExactly("C1");
         assertThat(r.columns("trade", List.of("TRADE_ID"), AsOf.LATEST, Duration.ofSeconds(2)).orElseThrow().size()).isEqualTo(1);
-        assertThat(r.excluded("trade")).containsExactly("ENDUR");
+        assertThat(r.excluded("trade")).containsExactly("ALPHA");
         assertThat(r.excluded("scenario-pv")).as("a kind no source system feeds (VaR's scenario PVs) excludes nothing").isEmpty();
         assertThat(r.dataVersion("trade", AsOf.LATEST).orElse("")).as("a set paged from the store reads again").isNotEqualTo(before);
-        FEEDS.get("trades").forEach(f -> f.accept(new EntityDocument(EntityRef.of("trade", "E8"), DataNode.of(row("SOURCE_SYSTEM", "ENDUR")),
+        FEEDS.get("trades").forEach(f -> f.accept(new EntityDocument(EntityRef.of("trade", "E8"), DataNode.of(row("SOURCE_SYSTEM", "ALPHA")),
                 new Provenance("k", 3, Instant.now(), true))));
         assertThat(got).as("its live feed stops").isEmpty();
 
-        systems.switchTo("CALYPSO", false);
+        systems.switchTo("BETA", false);
         assertThat(all(r)).as("every system off: the kind is empty, with no error").isEmpty();
 
-        systems.switchTo("ENDUR", true);
-        systems.switchTo("CALYPSO", true);
+        systems.switchTo("ALPHA", true);
+        systems.switchTo("BETA", true);
         assertThat(all(r).keySet()).containsExactly("C1", "E1", "E2");
         assertThat(r.dataVersion("trade", AsOf.LATEST).orElse("")).as("every system on again: the version of the same rows").isEqualTo(before);
         assertThat(r.excluded("trade")).isEmpty();
@@ -411,7 +411,7 @@ class SourceShapeTest {
         Map<String, Map<String, String>> c = new LinkedHashMap<>();
         c.put("trade-all", settings("table", "trades"));
         SourceRouter r = router(c);
-        r.registry().systems().installed(List.of(new SourceSystems.System("ENDUR", "source-endur", Set.of("trade"), false)));
+        r.registry().systems().installed(List.of(new SourceSystems.System("ALPHA", "source-alpha", Set.of("trade"), false)));
         assertThat(all(r).keySet()).containsExactly("C1");
     }
 
@@ -484,11 +484,11 @@ class SourceShapeTest {
         assertThat(q.test(DataNode.of(row("BOOK", "B2", "MATURITY", "2030-01-01", "FLAG", false)))).isTrue();
         assertThat(q.test(DataNode.of(row("BOOK", "B9", "NOTIONAL", 2_000_000, "MATURITY", "2030-01-01")))).isTrue();
         assertThat(q.test(DataNode.of(row("BOOK", "B2")))).isFalse();
-        assertThat(RowPredicate.parse("SOURCE_SYSTEM <> 'ENDUR'").test(DataNode.of(row("SOURCE_SYSTEM", "CALYPSO")))).isTrue();
-        assertThat(RowPredicate.parse("SOURCE_SYSTEM = 'ENDUR'").fixes("SOURCE_SYSTEM")).contains("ENDUR");
-        assertThat(RowPredicate.parse("SOURCE_SYSTEM = 'ENDUR'").fields()).containsExactly("SOURCE_SYSTEM");
-        assertThat(RowPredicate.parse("SOURCE_SYSTEM = 'ENDUR'").test(DataNode.of(new LinkedHashMap<>(Map.of("SOURCE_SYSTEM", "ENDUR"))))).isTrue();
-        assertThatThrownBy(() -> RowPredicate.parse("SOURCE_SYSTEM = 'ENDUR")).hasMessageContaining("quote");
+        assertThat(RowPredicate.parse("SOURCE_SYSTEM <> 'ALPHA'").test(DataNode.of(row("SOURCE_SYSTEM", "BETA")))).isTrue();
+        assertThat(RowPredicate.parse("SOURCE_SYSTEM = 'ALPHA'").fixes("SOURCE_SYSTEM")).contains("ALPHA");
+        assertThat(RowPredicate.parse("SOURCE_SYSTEM = 'ALPHA'").fields()).containsExactly("SOURCE_SYSTEM");
+        assertThat(RowPredicate.parse("SOURCE_SYSTEM = 'ALPHA'").test(DataNode.of(new LinkedHashMap<>(Map.of("SOURCE_SYSTEM", "ALPHA"))))).isTrue();
+        assertThatThrownBy(() -> RowPredicate.parse("SOURCE_SYSTEM = 'ALPHA")).hasMessageContaining("quote");
     }
 
     @Test

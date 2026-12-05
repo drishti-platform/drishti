@@ -46,7 +46,7 @@ class PackGuidesTest {
             """;
 
     private static final String README = """
-            # The market-risk pack
+            # The sample-pack pack
 
             ## What it is
 
@@ -72,8 +72,8 @@ class PackGuidesTest {
             """;
 
     private PackGuides guides(boolean withReadme) throws Exception {
-        Path pack = Files.createDirectories(dir.resolve("market-risk"));
-        Files.writeString(pack.resolve("pack.yaml"), "pack: market-risk\n");
+        Path pack = Files.createDirectories(dir.resolve("sample-pack"));
+        Files.writeString(pack.resolve("pack.yaml"), "pack: sample-pack\n");
         Path about = Files.createDirectories(pack.resolve("config")).resolve("about.yaml");
         Files.writeString(about, ABOUT);
         if (withReadme) {
@@ -81,24 +81,24 @@ class PackGuidesTest {
         } else {
             Files.deleteIfExists(pack.resolve("README.md"));
         }
-        AboutProperties props = new AboutProperties(List.of(new AboutProperties.PackSource("market-risk", "Market risk", about.toString(), null,
-                List.of("scenario-pv", "risk-factor"), List.of("market-risk"))), null, null);
+        AboutProperties props = new AboutProperties(List.of(new AboutProperties.PackSource("sample-pack", "Market risk", about.toString(), null,
+                List.of("scenario-pv", "risk-factor"), List.of("sample-pack"))), null, null);
         return new PackGuides(new AboutCatalog(props, LiveCompiler.current()), props);
     }
 
     @Test
     void theKindsSectionOfThePacksReadmeUpToTheNextKind() throws Exception {
-        String s = guides(true).sectionFor("market-risk", "scenario-pv", "SPV").orElseThrow();
+        String s = guides(true).sectionFor("sample-pack", "scenario-pv", "SPV").orElseThrow();
         assertThat(s).startsWith("### `scenario-pv`").contains("One row per trade, date and scenario.", "| `PV` | number |")
-                .doesNotContain("pnl-vector").doesNotContain("Data contracts").doesNotContain("# The market-risk pack");
+                .doesNotContain("pnl-vector").doesNotContain("Data contracts").doesNotContain("# The sample-pack pack");
     }
 
     @Test
     void aKindWithoutItsOwnHeadingGetsTheWholeReadmeAndAPackWithoutOneNothing() throws Exception {
-        assertThat(guides(true).sectionFor("market-risk", "risk-factor", "RFAC").orElseThrow()).startsWith("# The market-risk pack");
-        assertThat(guides(false).sectionFor("market-risk", "scenario-pv", "SPV")).isEmpty();
+        assertThat(guides(true).sectionFor("sample-pack", "risk-factor", "RFAC").orElseThrow()).startsWith("# The sample-pack pack");
+        assertThat(guides(false).sectionFor("sample-pack", "scenario-pv", "SPV")).isEmpty();
         assertThat(guides(true).sectionFor("other-pack", "scenario-pv", "SPV")).isEmpty();
-        assertThat(guides(true).sectionFor("market-risk", "no-such-kind", "X")).isEmpty();
+        assertThat(guides(true).sectionFor("sample-pack", "no-such-kind", "X")).isEmpty();
     }
 
     @Test

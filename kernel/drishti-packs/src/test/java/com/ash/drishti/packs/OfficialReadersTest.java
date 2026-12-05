@@ -38,10 +38,10 @@ import org.springframework.core.env.StandardEnvironment;
 @Tag("module-banking")
 class OfficialReadersTest {
 
-    private static final String PACK = "pack: risk\nkinds: [var-official, exposure-official-cpty, pnl-vector]\nroutes:\n"
-            + "  var-official: var-results\n  exposure-official-cpty: exposure-results\n  pnl-vector: risk-store\nconnectors:\n"
-            + "  var-results:\n    plugin: delta\n    kinds: [var-official]\n    settings:\n      root: ${DRISHTI_DELTA_ROOT:./data/delta}\n"
-            + "      domain: risk-results\n      layout:\n        var-official:\n          columns: [HIERARCHY, NODE_ID]\n"
+    private static final String PACK = "pack: risk\nkinds: [sample-official, exposure-official-cpty, pnl-vector]\nroutes:\n"
+            + "  sample-official: var-results\n  exposure-official-cpty: exposure-results\n  pnl-vector: risk-store\nconnectors:\n"
+            + "  var-results:\n    plugin: delta\n    kinds: [sample-official]\n    settings:\n      root: ${DRISHTI_DELTA_ROOT:./data/delta}\n"
+            + "      domain: risk-results\n      layout:\n        sample-official:\n          columns: [HIERARCHY, NODE_ID]\n"
             + "  exposure-results:\n    plugin: delta\n    kinds: [exposure-official-cpty]\n    settings:\n      root: ${DRISHTI_DELTA_ROOT:./data/delta}\n"
             + "      domain: risk-results\n"
             + "  risk-store:\n    plugin: delta\n    kinds: [pnl-vector]\n    settings:\n      root: ./data/delta\n      domain: risk\n";
@@ -72,7 +72,7 @@ class OfficialReadersTest {
         assertThat(v.plugin()).isEqualTo("iceberg");
         assertThat(v.settings()).containsEntry("root", "${drishti.var.official.root:${DRISHTI_DELTA_ROOT:./data/delta}}")
                 .containsEntry("engine", "native").containsEntry("domain", "risk-results")
-                .containsEntry("s3.region", "${drishti.var.official.storage.s3.region}").containsKey("layout.var-official.columns");
+                .containsEntry("s3.region", "${drishti.var.official.storage.s3.region}").containsKey("layout.sample-official.columns");
         assertThat(effective(t, files, "exposure-results").plugin()).as("the exposure format is its own").isEqualTo("delta");
         assertThat(effective(t, files, "risk-store").plugin()).isEqualTo("delta");
         Map<String, ConnectorLayers.Template> back = ConnectorLayers.templates(packs, server(Map.of()));   // the format back to Delta
@@ -98,9 +98,9 @@ class OfficialReadersTest {
 
     @Test
     void onlyAReadOnlyDeltaReaderOfOfficialKindsIsAdjusted() {
-        Map<String, Object> reader = Map.of("plugin", "delta", "kinds", List.of("var-official"), "settings", Map.of("domain", "risk-results"));
+        Map<String, Object> reader = Map.of("plugin", "delta", "kinds", List.of("sample-official"), "settings", Map.of("domain", "risk-results"));
         Map<String, Object> other = Map.of("plugin", "delta", "kinds", List.of("pnl-vector"), "settings", Map.of("domain", "risk"));
-        Map<String, Object> notReader = Map.of("plugin", "delta", "kinds", List.of("var-official"), "settings", Map.of("domain", "risk"));
+        Map<String, Object> notReader = Map.of("plugin", "delta", "kinds", List.of("sample-official"), "settings", Map.of("domain", "risk"));
         UnaryOperator<Map<String, Object>> ice = server(Map.of("drishti.var.official.format", "ICEBERG"));
         assertThat(ice.apply(reader).get("plugin")).isEqualTo("iceberg");
         assertThat(ice.apply(other)).isSameAs(other);
@@ -111,17 +111,17 @@ class OfficialReadersTest {
     @Test
     @SuppressWarnings("unchecked")
     void aReaderInTheLakeFormBecomesIcebergAndKeepsItsLake() {
-        // the lake form (docs/guides/DATA_LAKE_GUIDE.md): modules/banking/lakes/var-official.yaml takes its root, format and storage from the
+        // the lake form (docs/guides/DATA_LAKE_GUIDE.md): modules/sample/lakes/sample-official.yaml takes its root, format and storage from the
         // publisher's settings, so the reader only changes plugin; nothing of the root is written into it
-        Map<String, Object> reader = new java.util.LinkedHashMap<>(Map.of("plugin", "delta", "kinds", List.of("var-official"),
-                "settings", Map.of("lake", "var-official", "lake-tables", "risk-results.var-official")));
+        Map<String, Object> reader = new java.util.LinkedHashMap<>(Map.of("plugin", "delta", "kinds", List.of("sample-official"),
+                "settings", Map.of("lake", "sample-official", "lake-tables", "risk-results.sample-official")));
         Map<String, Object> iceberg = server(Map.of("drishti.var.official.format", "iceberg")).apply(reader);
         assertThat(iceberg.get("plugin")).isEqualTo("iceberg");
-        assertThat((Map<String, Object>) iceberg.get("settings")).containsEntry("lake", "var-official").containsEntry("engine", "native")
+        assertThat((Map<String, Object>) iceberg.get("settings")).containsEntry("lake", "sample-official").containsEntry("engine", "native")
                 .doesNotContainKey("root").doesNotContainKey("domain");
         assertThat(server(Map.of("drishti.var.official.format", "delta")).apply(reader)).isSameAs(reader);
         Map<String, Object> exposure = new java.util.LinkedHashMap<>(Map.of("plugin", "delta", "kinds", List.of("exposure-official-cpty"),
-                "settings", Map.of("lake", "ccr-official")));
+                "settings", Map.of("lake", "partner-official")));
         assertThat(server(Map.of("drishti.ccr.exposure.official.format", "iceberg")).apply(exposure).get("plugin")).isEqualTo("iceberg");
     }
 }

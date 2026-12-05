@@ -34,14 +34,14 @@ class BindingsTest {
     @Test
     void parsesAndRendersTheFile(@TempDir Path dir) {
         Bindings b = Bindings.parse(Map.of("format", 1, "bindings", Map.of(
-                "trade", Map.of("read", List.of("trade-endur", "trade-calypso"), "union", true, "live", "trade-kafka"),
-                "var-official", Map.of("write", Map.of("lake", "risklake", "table", "banking.var-official")),
+                "trade", Map.of("read", List.of("trade-alpha", "trade-beta"), "union", true, "live", "trade-kafka"),
+                "sample-official", Map.of("write", Map.of("lake", "samplelake", "table", "sample.sample-official")),
                 "pnl-vector", Map.of("demo", true))));
         BindingsFile f = new BindingsFile(dir.resolve("bindings.yaml"), dir.resolve("data/admin/bindings.yaml"));
         f.write(b);
         Bindings again = f.read();
         assertThat(again).isEqualTo(b);
-        assertThat(again.of("trade").orElseThrow().connectors()).containsExactly("trade-endur", "trade-calypso", "trade-kafka");
+        assertThat(again.of("trade").orElseThrow().connectors()).containsExactly("trade-alpha", "trade-beta", "trade-kafka");
         assertThat(again.readOrder()).containsOnlyKeys("trade");
         assertThat(again.kindsOf("trade-kafka")).containsExactly("trade");
         f.write(again.with("pnl-vector", null));
@@ -52,15 +52,15 @@ class BindingsTest {
 
     @Test
     void severalLiveConnectorsPerKindAndOneStillAccepted() {
-        Bindings.Binding two = Bindings.binding("trade", Map.of("read", List.of("trade-endur", "trade-calypso"), "union", true,
-                "live", List.of("trade-endur-kafka", "trade-calypso-kafka")));
-        assertThat(two.live()).containsExactly("trade-endur-kafka", "trade-calypso-kafka");
-        assertThat(two.connectors()).containsExactly("trade-endur", "trade-calypso", "trade-endur-kafka", "trade-calypso-kafka");
-        assertThat(two.toMap().get("live")).isEqualTo(List.of("trade-endur-kafka", "trade-calypso-kafka"));
+        Bindings.Binding two = Bindings.binding("trade", Map.of("read", List.of("trade-alpha", "trade-beta"), "union", true,
+                "live", List.of("trade-alpha-kafka", "trade-beta-kafka")));
+        assertThat(two.live()).containsExactly("trade-alpha-kafka", "trade-beta-kafka");
+        assertThat(two.connectors()).containsExactly("trade-alpha", "trade-beta", "trade-alpha-kafka", "trade-beta-kafka");
+        assertThat(two.toMap().get("live")).isEqualTo(List.of("trade-alpha-kafka", "trade-beta-kafka"));
         Bindings.Binding one = Bindings.binding("trade", Map.of("live", "trade-kafka"));
         assertThat(one.live()).containsExactly("trade-kafka");
         assertThat(one.toMap().get("live")).as("one connector is written as a name").isEqualTo("trade-kafka");
-        assertThat(new Bindings(Map.of("trade", two)).kindsOf("trade-calypso-kafka")).containsExactly("trade");
+        assertThat(new Bindings(Map.of("trade", two)).kindsOf("trade-beta-kafka")).containsExactly("trade");
         assertThatThrownBy(() -> Bindings.binding("trade", Map.of("live", List.of("k", "k")))).hasMessageContaining("named twice in 'live'");
     }
 
@@ -75,7 +75,7 @@ class BindingsTest {
         assertThatThrownBy(() -> Bindings.binding("trade", Map.of("read", List.of("a"), "demo", true))).hasMessageContaining("demo or real");
         assertThatThrownBy(() -> Bindings.binding("trade", Map.of("read", List.of("a"), "union", true))).hasMessageContaining("two or more");
         assertThatThrownBy(() -> Bindings.binding("trade", Map.of())).hasMessageContaining("names nothing");
-        assertThatThrownBy(() -> Bindings.binding("trade", Map.of("write", Map.of("lake", "risklake")))).hasMessageContaining("lake and a table");
+        assertThatThrownBy(() -> Bindings.binding("trade", Map.of("write", Map.of("lake", "samplelake")))).hasMessageContaining("lake and a table");
         assertThatThrownBy(() -> Bindings.parse(Map.of("format", 2))).hasMessageContaining("format 2");
         assertThatThrownBy(() -> Bindings.parse(Map.of("connectors", Map.of()))).hasMessageContaining("unknown key");
     }
@@ -83,12 +83,12 @@ class BindingsTest {
     @Test
     void aWritePathIsBoundBySourceSystemOrForEverySystem() {
         Bindings b = Bindings.parse(Map.of("bindings", Map.of(
-                "trade", Map.of("write", Map.of("connectors", Map.of("endur", "trade-endur-live", "MUREX", "trade-murex-live"))),
+                "trade", Map.of("write", Map.of("connectors", Map.of("alpha", "trade-alpha-live", "GAMMA", "trade-gamma-live"))),
                 "position", Map.of("write", Map.of("connector", "positions-out")))));
         Bindings.Binding t = b.of("trade").orElseThrow();
-        assertThat(t.writeConnector("ENDUR")).contains("trade-endur-live");
-        assertThat(t.writeConnector("murex")).contains("trade-murex-live");
-        assertThat(t.writeConnector("CALYPSO")).isEmpty();
+        assertThat(t.writeConnector("ALPHA")).contains("trade-alpha-live");
+        assertThat(t.writeConnector("gamma")).contains("trade-gamma-live");
+        assertThat(t.writeConnector("BETA")).isEmpty();
         assertThat(t.read()).isEmpty();                                                   // the read is left to what is declared
         assertThat(b.of("position").orElseThrow().writeConnector("ANY")).contains("positions-out");
         assertThat(Bindings.parse(Map.of("bindings", b.toMap().get("bindings"))).of("trade").orElseThrow().writeTo()).isEqualTo(t.writeTo());

@@ -47,15 +47,14 @@ import org.junit.jupiter.api.io.TempDir;
  * Delta table, an Iceberg table and a JSON Lines folder, and one connector of each kind, with the same three options, reads the same
  * records: a shared table split by {@code where}, a table of native names mapped by {@code map} with {@code set} stamping the system.
  */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class SourceShapeParityTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 11, 3);
     static final List<String> SHARED = List.of(
-            "{\"TRADE_ID\":\"E1\",\"SOURCE_SYSTEM\":\"ENDUR\",\"DESK\":\"RATES-NY\",\"NOTIONAL\":100}",
-            "{\"TRADE_ID\":\"E2\",\"SOURCE_SYSTEM\":\"ENDUR\",\"DESK\":\"FX-LDN\",\"NOTIONAL\":200}",
-            "{\"TRADE_ID\":\"C1\",\"SOURCE_SYSTEM\":\"CALYPSO\",\"DESK\":\"RATES-NY\",\"NOTIONAL\":300}");
+            "{\"TRADE_ID\":\"E1\",\"SOURCE_SYSTEM\":\"ALPHA\",\"DESK\":\"RATES-NY\",\"NOTIONAL\":100}",
+            "{\"TRADE_ID\":\"E2\",\"SOURCE_SYSTEM\":\"ALPHA\",\"DESK\":\"FX-LDN\",\"NOTIONAL\":200}",
+            "{\"TRADE_ID\":\"C1\",\"SOURCE_SYSTEM\":\"BETA\",\"DESK\":\"RATES-NY\",\"NOTIONAL\":300}");
     static final List<String> NATIVE = List.of("{\"TRAN_NUM\":\"S1\",\"PORTFOLIO\":\"FX-LDN\",\"NOTIONAL_AMT\":1500}");
 
     @TempDir
@@ -81,15 +80,15 @@ class SourceShapeParityTest {
 
     private Map<String, Map<String, Object>> read(String store, Path lake) throws Exception {
         Files.createDirectories(tmp.resolve("mappings"));
-        Files.writeString(tmp.resolve("mappings/swapone-trade.yaml"), "format: 1\nfields:\n  TRAN_NUM: TRADE_ID\n  PORTFOLIO: DESK\n"
+        Files.writeString(tmp.resolve("mappings/delta-trade.yaml"), "format: 1\nfields:\n  TRAN_NUM: TRADE_ID\n  PORTFOLIO: DESK\n"
                 + "  NOTIONAL_AMT: { to: NOTIONAL, cast: number }\n");
         String plugin = store;
         Map<String, Map<String, String>> connectors = new LinkedHashMap<>();
-        for (String[] c : new String[][] {{"trade-endur", "ENDUR"}, {"trade-calypso", "CALYPSO"}}) {
+        for (String[] c : new String[][] {{"trade-alpha", "ALPHA"}, {"trade-beta", "BETA"}}) {
             connectors.put(c[0], settings(store, lake, c[0], "table.trade", "trades_shared", "where", "SOURCE_SYSTEM = '" + c[1] + "'"));
         }
-        connectors.put("trade-swapone", settings(store, lake, "trade-swapone", "table.trade", "trade_native", "set.SOURCE_SYSTEM", "SWAPONE", "map",
-                "mappings/swapone-trade.yaml"));
+        connectors.put("trade-delta", settings(store, lake, "trade-delta", "table.trade", "trade_native", "set.SOURCE_SYSTEM", "DELTA", "map",
+                "mappings/delta-trade.yaml"));
         var cfg = new LinkedHashMap<String, SourcesProperties.ConnectorSettings>();
         connectors.forEach((n, s) -> cfg.put(n, new SourcesProperties.ConnectorSettings(plugin, true, List.of("trade"), s)));
         var props = new SourcesProperties(Map.of(), null, Map.of(), Duration.ofSeconds(5), null, cfg, tmp.toString(), null, null, null);
@@ -143,8 +142,8 @@ class SourceShapeParityTest {
         Map<String, Map<String, Object>> delta = byStore.get("delta");
         assertThat(delta.keySet()).containsExactly("C1", "E1", "E2", "S1");
         assertThat(delta.get("S1")).containsEntry("TRADE_ID", "S1").containsEntry("DESK", "FX-LDN").containsEntry("NOTIONAL", 1500.0)
-                .containsEntry("SOURCE_SYSTEM", "SWAPONE").doesNotContainKeys("TRAN_NUM", "PORTFOLIO", "NOTIONAL_AMT");
-        assertThat(delta.get("E1")).containsEntry("SOURCE_SYSTEM", "ENDUR");
+                .containsEntry("SOURCE_SYSTEM", "DELTA").doesNotContainKeys("TRAN_NUM", "PORTFOLIO", "NOTIONAL_AMT");
+        assertThat(delta.get("E1")).containsEntry("SOURCE_SYSTEM", "ALPHA");
         assertThat(byStore.get("iceberg")).as("Iceberg reads the rows Delta does").isEqualTo(delta);
         assertThat(byStore.get("file")).as("the files store reads the rows Delta does").isEqualTo(delta);
     }

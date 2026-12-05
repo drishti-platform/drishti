@@ -221,14 +221,14 @@ class HostPartsTest {
         FileLicence none = FileLicence.read(dir.resolve("licence.yaml"));
         assertThat(none.development()).isTrue();
         assertThat(none.grants("anything")).isTrue();
-        Files.writeString(dir.resolve("licence.yaml"), "licence:\n  customer: Bank\n  products: [ drishti-risk ]\n  limits: { drishti-risk: { nodes: 3 } }\n");
+        Files.writeString(dir.resolve("licence.yaml"), "licence:\n  customer: Bank\n  products: [ drishti-sampleprod ]\n  limits: { drishti-sampleprod: { nodes: 3 } }\n");
         FileLicence l = FileLicence.read(dir.resolve("licence.yaml"));
-        assertThat(l.grants("drishti-risk")).isTrue();
+        assertThat(l.grants("drishti-sampleprod")).isTrue();
         assertThat(l.grants("drishti-engine-samples")).isFalse();
-        assertThat(l.limits()).containsKey("drishti-risk");
+        assertThat(l.limits()).containsKey("drishti-sampleprod");
         Files.writeString(dir.resolve("licence.yaml"), "licence:\n  customer: Bank\n");
         FileLicence bad = FileLicence.read(dir.resolve("licence.yaml"));
-        assertThat(bad.grants("drishti-risk")).isFalse();
+        assertThat(bad.grants("drishti-sampleprod")).isFalse();
         assertThat(bad.problem()).contains("lists no products");
     }
 
@@ -258,7 +258,7 @@ class HostPartsTest {
 
     /**
      * A data-version trigger re-prepares only when an input it watches moved (i9a product defect 5: a var-history commit, an input the
-     * market-risk trigger does not list, rebuilt the book); a trigger without {@code inputs:} watches every input.
+     * sample-pack trigger does not list, rebuilt the book); a trigger without {@code inputs:} watches every input.
      */
     @Test
     void aTriggerPreparesOnlyWhenAnInputItWatchesMoved() {

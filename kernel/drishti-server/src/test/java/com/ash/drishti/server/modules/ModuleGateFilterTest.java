@@ -37,7 +37,7 @@ class ModuleGateFilterTest {
     @Test
     void aFunctionWaitingForDataExplainsItselfAndOneSwitchedOffIsGone() throws Exception {
         AccessRegistry registry = mock(AccessRegistry.class);
-        when(registry.moduleOfApi(anyString())).thenReturn(Optional.of("banking"));
+        when(registry.moduleOfApi(anyString())).thenReturn(Optional.of("sample"));
         when(registry.functionOfApi("/api/v1/risk/exposure/scope")).thenReturn(Optional.of("EXP"));
         when(registry.functionOfApi("/api/v1/simm/run")).thenReturn(Optional.of("SIMM"));
         String need = "EXP needs data: exposure-path is not bound; ask your data administrator";

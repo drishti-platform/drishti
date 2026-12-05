@@ -26,8 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** G5 of the pack switch: a pack carries its own inbox rules ({@code dataload:}) and maps ({@code mappings:}), anchored to its own folder. */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class PackCarriesRulesAndMapsTest {
 
     @TempDir
@@ -41,24 +40,24 @@ class PackCarriesRulesAndMapsTest {
         }
         if (map != null) {
             Files.createDirectories(dir.resolve("mappings"));
-            Files.writeString(dir.resolve("mappings/murex.yaml"), map);
+            Files.writeString(dir.resolve("mappings/gamma.yaml"), map);
         }
         return new PackResolver.Located(name, dir, PackResolver.Layer.SITE, null);
     }
 
     @Test
     void aPacksRulesBelongToThePackAndAreReadFromItsFolder() throws Exception {
-        PackResolver.Located murex = pack("murex", "pack: murex\ndataload: dataload.yaml\nmappings: { trade: mappings/murex.yaml }\n",
-                "dataload:\n  rules:\n  - { match: 'murex-*.jsonl.gz', kind: trade, connector: trade-murex }\n  - { match: 'x-*.gz', pack: other, kind: x }\n",
+        PackResolver.Located gamma = pack("gamma", "pack: gamma\ndataload: dataload.yaml\nmappings: { trade: mappings/gamma.yaml }\n",
+                "dataload:\n  rules:\n  - { match: 'gamma-*.jsonl.gz', kind: trade, connector: trade-gamma }\n  - { match: 'x-*.gz', pack: other, kind: x }\n",
                 "format: 1\nfields: {}\n");
         PackResolver.Located plain = pack("plain", "pack: plain\n", null, null);
         List<String> problems = new ArrayList<>();
-        List<ModuleTemplates.Rule> rules = ModuleTemplates.packRules(List.of(murex, plain), ResolutionSettings::yaml, problems);
+        List<ModuleTemplates.Rule> rules = ModuleTemplates.packRules(List.of(gamma, plain), ResolutionSettings::yaml, problems);
         assertThat(problems).isEmpty();
         assertThat(rules).hasSize(2);
-        assertThat(rules.get(0).rule()).containsEntry("pack", "murex").containsEntry("connector", "trade-murex");      // the carrying pack is the default
+        assertThat(rules.get(0).rule()).containsEntry("pack", "gamma").containsEntry("connector", "trade-gamma");      // the carrying pack is the default
         assertThat(rules.get(1).rule()).containsEntry("pack", "other");                                                // a rule that names its pack keeps it
-        assertThat(rules.get(0).module()).isEqualTo("pack:murex");
+        assertThat(rules.get(0).module()).isEqualTo("pack:gamma");
     }
 
     @Test

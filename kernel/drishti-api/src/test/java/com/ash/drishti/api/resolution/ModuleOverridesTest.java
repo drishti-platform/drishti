@@ -29,8 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
  * folder replaces the module's in the view, the right-most folder wins, module.yaml, connector templates and java/ are refused, the module
  * folder is never written, and removing the override restores the module's file (no override: no view).
  */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class ModuleOverridesTest {
 
     @TempDir
@@ -38,36 +37,36 @@ class ModuleOverridesTest {
 
     @Test
     void anOverrideCanNeverInjectCodeNorFollowALink() throws Exception {
-        Path home = tmp.resolve("modules-cache/banking/1.0.0");
-        write(home.resolve("module.yaml"), "id: banking\n");
-        write(home.resolve("packs/trading/sutras/endur/endur-cash.v1.sutra.yaml"), "title: Endur cash\n");
+        Path home = tmp.resolve("modules-cache/sample/1.0.0");
+        write(home.resolve("module.yaml"), "id: sample\n");
+        write(home.resolve("packs/trading/sutras/alpha/alpha-cash.v1.sutra.yaml"), "title: Alpha cash\n");
         write(home.resolve("python/var/model.py"), "x = 1\n");
         Path o = tmp.resolve("over");
-        write(o.resolve("banking/lib/evil.jar"), "jar");
-        write(o.resolve("banking/python/var/model.py"), "import os\n");
-        write(o.resolve("banking/engines/var.yaml"), "class: x\n");
-        write(o.resolve("banking/packs/trading/hook.py"), "import os\n");
-        write(o.resolve("banking/packs/trading/Hook.class"), "cafebabe");
-        write(o.resolve("banking/packs/trading/native.so"), "elf");
-        write(o.resolve("banking/docs/native.DLL"), "mz");
-        write(o.resolve("banking/packs/trading/plugin.JAR"), "jar");
-        write(o.resolve("banking/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml"), "title: Endur cash (site)\n");   // a Sutra: kept
+        write(o.resolve("sample/lib/evil.jar"), "jar");
+        write(o.resolve("sample/python/var/model.py"), "import os\n");
+        write(o.resolve("sample/engines/var.yaml"), "class: x\n");
+        write(o.resolve("sample/packs/trading/hook.py"), "import os\n");
+        write(o.resolve("sample/packs/trading/Hook.class"), "cafebabe");
+        write(o.resolve("sample/packs/trading/native.so"), "elf");
+        write(o.resolve("sample/docs/native.DLL"), "mz");
+        write(o.resolve("sample/packs/trading/plugin.JAR"), "jar");
+        write(o.resolve("sample/packs/trading/sutras/alpha/alpha-cash.v1.sutra.yaml"), "title: Alpha cash (site)\n");   // a Sutra: kept
         Path outside = tmp.resolve("outside");
         write(outside.resolve("pack.yaml"), "pack: hijacked\n");
         write(outside.resolve("dir/pack.yaml"), "pack: hijacked\n");
-        Files.createDirectories(o.resolve("banking/packs/x"));
-        Files.createSymbolicLink(o.resolve("banking/packs/x/pack.yaml"), outside.resolve("pack.yaml"));
-        Files.createSymbolicLink(o.resolve("banking/packs/linked"), outside.resolve("dir"));
+        Files.createDirectories(o.resolve("sample/packs/x"));
+        Files.createSymbolicLink(o.resolve("sample/packs/x/pack.yaml"), outside.resolve("pack.yaml"));
+        Files.createSymbolicLink(o.resolve("sample/packs/linked"), outside.resolve("dir"));
         try {
             ModuleOverrides.activate(List.of(o), tmp.resolve("data"));
-            Path view = viewOf(home, "banking", "1.0.0");
+            Path view = viewOf(home, "sample", "1.0.0");
 
             assertThat(ModuleOverrides.installedFiles()).extracting(ModuleOverrides.File::path)
-                    .containsExactly("banking/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml");
+                    .containsExactly("sample/packs/trading/sutras/alpha/alpha-cash.v1.sutra.yaml");
             String refused = String.join("\n", ModuleOverrides.installedRefused()).replace('\\', '/');     // Windows: the paths read with its separator
             assertThat(refused).contains("lib/ holds the module's code", "python/ holds the module's code", "engines/ holds the module's code",
                     "a .py file is code", "a .class file is code", "a .so file is code", "a .dll file is code", "a .jar file is code",
-                    "banking/packs/x/pack.yaml: a symbolic link is never followed", "banking/packs/linked: a symbolic link is never followed");
+                    "sample/packs/x/pack.yaml: a symbolic link is never followed", "sample/packs/linked: a symbolic link is never followed");
             assertThat(ModuleOverrides.installedRefused()).hasSize(10);
             assertThat(Files.readString(view.resolve("python/var/model.py"))).isEqualTo("x = 1\n");      // the module's own code, as shipped
             assertThat(view.resolve("lib")).doesNotExist();
@@ -101,32 +100,32 @@ class ModuleOverridesTest {
 
     @Test
     void aModuleInstalledFromItsDmodIsReadFromItsViewWhileOverridden() throws Exception {
-        Path home = tmp.resolve("modules-cache/banking/1.0.0");
-        write(home.resolve("module.yaml"), "id: banking\npacks: [trading]\n");
-        write(home.resolve("packs/trading/sutras/endur/endur-cash.v1.sutra.yaml"), "title: Endur cash\n");
-        write(home.resolve("java/drishti-banking.jar"), "jar");
+        Path home = tmp.resolve("modules-cache/sample/1.0.0");
+        write(home.resolve("module.yaml"), "id: sample\npacks: [trading]\n");
+        write(home.resolve("packs/trading/sutras/alpha/alpha-cash.v1.sutra.yaml"), "title: Alpha cash\n");
+        write(home.resolve("java/drishti-sample.jar"), "jar");
         Path o = tmp.resolve("over");
-        write(o.resolve("banking/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml"), "title: Endur cash (site)\n");
-        write(o.resolve("banking/module.yaml"), "id: other\n");
-        write(o.resolve("banking/java/drishti-banking.jar"), "evil");
-        write(o.resolve("banking/packs/trading/run.sh"), "rm -rf /\n");
+        write(o.resolve("sample/packs/trading/sutras/alpha/alpha-cash.v1.sutra.yaml"), "title: Alpha cash (site)\n");
+        write(o.resolve("sample/module.yaml"), "id: other\n");
+        write(o.resolve("sample/java/drishti-sample.jar"), "evil");
+        write(o.resolve("sample/packs/trading/run.sh"), "rm -rf /\n");
         try {
             ModuleOverrides.activate(List.of(o), tmp.resolve("data"));
-            Path view = viewOf(home, "banking", "1.0.0");
+            Path view = viewOf(home, "sample", "1.0.0");
             assertThat(ModuleOverrides.installedRefused()).hasSize(3).anySatisfy(x -> assertThat(x).contains("java/ holds the module's code"))
                     .anySatisfy(x -> assertThat(x).contains("a .sh file is code"));
             assertThat(view.resolve("packs/trading/run.sh")).doesNotExist();
-            assertThat(view).isEqualTo(tmp.resolve("data/overrides/modules/banking/1.0.0-development"));
-            assertThat(Files.readString(view.resolve("packs/trading/sutras/endur/endur-cash.v1.sutra.yaml"))).contains("(site)");
-            assertThat(Files.readString(view.resolve("module.yaml"))).contains("id: banking");         // the identity is never overridden
+            assertThat(view).isEqualTo(tmp.resolve("data/overrides/modules/sample/1.0.0-development"));
+            assertThat(Files.readString(view.resolve("packs/trading/sutras/alpha/alpha-cash.v1.sutra.yaml"))).contains("(site)");
+            assertThat(Files.readString(view.resolve("module.yaml"))).contains("id: sample");         // the identity is never overridden
             assertThat(view.resolve("java")).doesNotExist();
             assertThat(viewOf(home, "economy", "1.0.0")).isEqualTo(home);                   // nothing for it: its own folder
 
-            Files.delete(o.resolve("banking/packs/trading/sutras/endur/endur-cash.v1.sutra.yaml"));
-            Files.delete(o.resolve("banking/module.yaml"));
-            Files.delete(o.resolve("banking/java/drishti-banking.jar"));
-            Files.delete(o.resolve("banking/packs/trading/run.sh"));
-            assertThat(viewOf(home, "banking", "1.0.0")).isEqualTo(home);
+            Files.delete(o.resolve("sample/packs/trading/sutras/alpha/alpha-cash.v1.sutra.yaml"));
+            Files.delete(o.resolve("sample/module.yaml"));
+            Files.delete(o.resolve("sample/java/drishti-sample.jar"));
+            Files.delete(o.resolve("sample/packs/trading/run.sh"));
+            assertThat(viewOf(home, "sample", "1.0.0")).isEqualTo(home);
             assertThat(view).doesNotExist();
             assertThat(tmp.resolve("data/overrides/modules")).doesNotExist();
         } finally {

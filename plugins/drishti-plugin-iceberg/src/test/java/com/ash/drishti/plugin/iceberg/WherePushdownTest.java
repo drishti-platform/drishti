@@ -45,22 +45,21 @@ import org.junit.jupiter.params.provider.CsvSource;
 /**
  * A connector's {@code where} reaches the lake (docs/guides/DATA_LAKE_GUIDE.md, "Several source systems"): a table shared by three trading
  * systems, each system's rows loaded by its own append (one file each), or partitioned by {@code SOURCE_SYSTEM}. Read under
- * {@code SOURCE_SYSTEM = 'ENDUR'} the Delta and the Iceberg connectors open only the files that may hold ENDUR rows (the partition value,
+ * {@code SOURCE_SYSTEM = 'ALPHA'} the Delta and the Iceberg connectors open only the files that may hold ALPHA rows (the partition value,
  * the file's statistics) and return only its rows; the columns and the documents are exactly the whole date's read filtered after it, in
  * the same order. A comparison that cannot be pushed down (a number, {@code <>}) reads the whole date, as before.
  */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class WherePushdownTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 10, 30);
     static final ObjectMapper JSON = new ObjectMapper();
     static final List<String> PATHS = List.of("SOURCE_SYSTEM", "DESK", "NOTIONAL");
-    static final Map<String, Integer> SYSTEMS = new java.util.LinkedHashMap<>(Map.of("ENDUR", 4));
+    static final Map<String, Integer> SYSTEMS = new java.util.LinkedHashMap<>(Map.of("ALPHA", 4));
 
     static {
-        SYSTEMS.put("MUREX", 3);
-        SYSTEMS.put("CALYPSO", 5);
+        SYSTEMS.put("GAMMA", 3);
+        SYSTEMS.put("BETA", 5);
     }
 
     @TempDir
@@ -138,27 +137,27 @@ class WherePushdownTest {
         try {
             ColumnSet whole = p.columns("trade", PATHS, AsOf.of(DAY)).orElseThrow();
             assertThat(whole.size()).isEqualTo(12);
-            ScanRequest.Filter endur = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.EQ, List.of("ENDUR"));
+            ScanRequest.Filter alpha = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.EQ, List.of("ALPHA"));
 
-            // the columns: only the ENDUR file read, only its rows returned, the same rows in the same order as the whole read filtered
-            ColumnSet some = p.columns("trade", PATHS, AsOf.of(DAY), List.of(endur)).orElseThrow();
-            assertThat(lines(some, s -> true)).isEqualTo(lines(whole, "ENDUR"::equals)).hasSize(4);
+            // the columns: only the ALPHA file read, only its rows returned, the same rows in the same order as the whole read filtered
+            ColumnSet some = p.columns("trade", PATHS, AsOf.of(DAY), List.of(alpha)).orElseThrow();
+            assertThat(lines(some, s -> true)).isEqualTo(lines(whole, "ALPHA"::equals)).hasSize(4);
             assertThat(stats(p)).containsEntry("filesRead", 1L).containsEntry("filesSkipped", 2L).containsEntry("rowsReturned", 4L);
 
             // the documents, as stored, the same
-            assertThat(documents(p, List.of(endur), s -> true)).isEqualTo(documents(p, null, "ENDUR"::equals)).hasSize(4);
+            assertThat(documents(p, List.of(alpha), s -> true)).isEqualTo(documents(p, null, "ALPHA"::equals)).hasSize(4);
             assertThat(stats(p)).containsEntry("filesRead", 2L).containsEntry("filesSkipped", 4L).containsEntry("rowsReturned", 8L);
 
             // in (..): two systems' files
-            ScanRequest.Filter two = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.IN, List.of("ENDUR", "CALYPSO"));
+            ScanRequest.Filter two = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.IN, List.of("ALPHA", "BETA"));
             assertThat(lines(p.columns("trade", PATHS, AsOf.of(DAY), List.of(two)).orElseThrow(), s -> true))
-                    .isEqualTo(lines(whole, s -> s.equals("ENDUR") || s.equals("CALYPSO"))).hasSize(9);
+                    .isEqualTo(lines(whole, s -> s.equals("ALPHA") || s.equals("BETA"))).hasSize(9);
             assertThat(stats(p)).containsEntry("filesRead", 4L).containsEntry("filesSkipped", 5L);
 
             // comparisons that cannot be pushed down: the whole date, nothing counted
-            ScanRequest.Filter notMurex = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.NE, List.of("MUREX"));
+            ScanRequest.Filter notGamma = new ScanRequest.Filter("SOURCE_SYSTEM", ScanRequest.Op.NE, List.of("GAMMA"));
             ScanRequest.Filter big = new ScanRequest.Filter("NOTIONAL", ScanRequest.Op.GE, List.of(3000.0));
-            assertThat(lines(p.columns("trade", PATHS, AsOf.of(DAY), List.of(notMurex, big)).orElseThrow(), s -> true)).isEqualTo(lines(whole, s -> true));
+            assertThat(lines(p.columns("trade", PATHS, AsOf.of(DAY), List.of(notGamma, big)).orElseThrow(), s -> true)).isEqualTo(lines(whole, s -> true));
             assertThat(stats(p)).containsEntry("filesRead", 4L);
         } finally {
             p.close();

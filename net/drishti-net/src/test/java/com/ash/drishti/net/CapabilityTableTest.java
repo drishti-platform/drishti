@@ -28,8 +28,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The capability digest and table (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, sections 6 and 10): renderers, the newest pack, replicas and shards, warnings. */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class CapabilityTableTest {
 
     static Digest.SourceEntry src(String connector, String table) {
@@ -48,11 +47,11 @@ class CapabilityTableTest {
 
     @Test
     void theHashIgnoresTheLoadAndTheBuildTimeButNotWhatTheNodeServes() {
-        Digest a = digest("a", "2.4.0", "h", List.of(src("trade-endur", "delta:1")), "USNY", List.of());
+        Digest a = digest("a", "2.4.0", "h", List.of(src("trade-alpha", "delta:1")), "USNY", List.of());
         Digest busier = new Digest(a.nodeId(), a.url(), a.version(), a.protocol(), a.packs(), a.kinds(), new Digest.Load(99, 99), a.calendar(), a.tags(),
                 a.redact(), a.access(), a.reports(), 99);
         assertThat(busier.hash()).isEqualTo(a.hash());
-        assertThat(digest("a", "2.4.1", "h", List.of(src("trade-endur", "delta:1")), "USNY", List.of()).hash()).isNotEqualTo(a.hash());
+        assertThat(digest("a", "2.4.1", "h", List.of(src("trade-alpha", "delta:1")), "USNY", List.of()).hash()).isNotEqualTo(a.hash());
         assertThat(a.kindOfMnemonic("trd")).contains("trade");
     }
 
@@ -74,13 +73,13 @@ class CapabilityTableTest {
 
     @Test
     void replicasAreAskedOnceAndShardsAll() {
-        // a reads ENDUR; b reads the same ENDUR table (a replica) and CALYPSO; c and d both read MUREX (replicas of each other); e an
+        // a reads ALPHA; b reads the same ALPHA table (a replica) and BETA; c and d both read GAMMA (replicas of each other); e an
         // undated source with no identity (a shard of its own)
-        Digest a = digest("a", "2.4.0", "h", List.of(src("trade-endur", "delta:endur")), "USNY", List.of());
+        Digest a = digest("a", "2.4.0", "h", List.of(src("trade-alpha", "delta:alpha")), "USNY", List.of());
         Map<String, Digest> peers = Map.of(
-                "b", digest("b", "2.4.0", "h", List.of(src("trade-endur", "delta:endur"), src("trade-calypso", "delta:calypso")), "USNY", List.of()),
-                "c", digest("c", "2.4.0", "h", List.of(src("trade-murex", "delta:murex")), "USNY", List.of()),
-                "d", digest("d", "2.4.0", "h", List.of(src("trade-murex", "delta:murex")), "USNY", List.of()),
+                "b", digest("b", "2.4.0", "h", List.of(src("trade-alpha", "delta:alpha"), src("trade-beta", "delta:beta")), "USNY", List.of()),
+                "c", digest("c", "2.4.0", "h", List.of(src("trade-gamma", "delta:gamma")), "USNY", List.of()),
+                "d", digest("d", "2.4.0", "h", List.of(src("trade-gamma", "delta:gamma")), "USNY", List.of()),
                 "e", digest("e", "2.4.0", "h", List.of(src("trade-files", "")), "USNY", List.of()));
         List<Member> members = List.of(member("a", MemberState.ALIVE, false), member("b", MemberState.ALIVE, false), member("c", MemberState.ALIVE, false),
                 member("d", MemberState.ALIVE, false), member("e", MemberState.ALIVE, false));

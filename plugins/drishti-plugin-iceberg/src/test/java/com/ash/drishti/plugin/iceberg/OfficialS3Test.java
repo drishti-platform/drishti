@@ -47,8 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
  * table (each commit file an exclusive create) and into an Iceberg table, each appending a
  * date twice as two separate writers (two servers), the rows read back through the connector of the format and the same in both.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class OfficialS3Test {
 
     static final LocalDate DAY = LocalDate.of(2026, 9, 30);
@@ -101,7 +100,7 @@ class OfficialS3Test {
     }
 
     private long delta(String table, int version) throws Exception {
-        return LakeRowsLoad.load("delta", table, "risk-results", "var-official", DAY, "append", loadRows(version), List.of("NODE_ID", "RESULT_VERSION", "VAR"),
+        return LakeRowsLoad.load("delta", table, "risk-results", "sample-official", DAY, "append", loadRows(version), List.of("NODE_ID", "RESULT_VERSION", "VAR"),
                 List.of(), Map.of("delta.appendOnly", "true"), storage());      // a new load each time: another server
     }
 
@@ -114,18 +113,18 @@ class OfficialS3Test {
     }
 
     private long iceberg(String root, int version) throws Exception {
-        return LakeRowsLoad.load("iceberg", root + "/risk-results/var-official", "risk-results", "var-official", DAY, "append", loadRows(version),
+        return LakeRowsLoad.load("iceberg", root + "/risk-results/sample-official", "risk-results", "sample-official", DAY, "append", loadRows(version),
                 List.of("NODE_ID", "RESULT_VERSION", "VAR"), List.of(), Map.of("write.metadata.delete-after-commit.enabled", "false"), storage());
     }
 
     private Map<String, Object> read(SourcePlugin p, String root) throws Exception {
         Map<String, String> s = new HashMap<>(storage());
-        s.putAll(Map.of("root", root, "domain", "risk-results", "kinds", "var-official", "engine", "native", "refresh-seconds", "3600",
+        s.putAll(Map.of("root", root, "domain", "risk-results", "kinds", "sample-official", "engine", "native", "refresh-seconds", "3600",
                 "id-map-disk.enabled", "false", "doc-disk-cache.enabled", "false", "source-name", "official-s3"));
         p.start(DatedSourceContract.context(s));
         try {
             Map<String, Object> out = new TreeMap<>();
-            p.documents("var-official", AsOf.of(DAY), d -> out.put(d.ref().id(), d.data().unwrap()));
+            p.documents("sample-official", AsOf.of(DAY), d -> out.put(d.ref().id(), d.data().unwrap()));
             return out;
         } finally {
             p.close();
@@ -134,8 +133,8 @@ class OfficialS3Test {
 
     @Test
     void bothFormatsAppendToS3AndReadBackTheSameRows() throws Exception {
-        long d1 = delta("s3://lake/delta-results/risk-results/var-official", 1);
-        long d2 = delta("s3://lake/delta-results/risk-results/var-official", 2);
+        long d1 = delta("s3://lake/delta-results/risk-results/sample-official", 1);
+        long d2 = delta("s3://lake/delta-results/risk-results/sample-official", 2);
         assertThat(d2).as("the second writer committed the next version").isEqualTo(d1 + 1);
         long i1 = iceberg("s3://lake/iceberg-results", 1);
         long i2 = iceberg("s3://lake/iceberg-results", 2);
@@ -144,12 +143,12 @@ class OfficialS3Test {
         Map<String, Object> fromIceberg = read(new IcebergSourcePlugin(), "s3://lake/iceberg-results");
         assertThat(fromDelta).hasSize(4).containsKeys("MGMT~BANK@2026-09-30#v1", "LL~LL-A@2026-09-30#v2");
         assertThat(fromIceberg).isEqualTo(fromDelta);
-        List<String> log = s3.endpoint().client().listObjectsV2(r -> r.bucket("lake").prefix("delta-results/risk-results/var-official/_delta_log/"))
+        List<String> log = s3.endpoint().client().listObjectsV2(r -> r.bucket("lake").prefix("delta-results/risk-results/sample-official/_delta_log/"))
                 .contents().stream().map(o -> o.key()).toList();
         assertThat(log).anyMatch(k -> k.endsWith("00000000000000000001.json"));
         // a commit file is an exclusive create: a second create of a version that exists is refused (the loser retries on the next)
         try (var files = com.ash.lake.load.LakeStorage.open(com.ash.drishti.lakehost.DrishtiLake.runtime(), storage())) {
-            assertThat(files.storage("s3://lake/delta-results").createIfAbsent("s3://lake/delta-results/risk-results/var-official/_delta_log/00000000000000000001.json",
+            assertThat(files.storage("s3://lake/delta-results").createIfAbsent("s3://lake/delta-results/risk-results/sample-official/_delta_log/00000000000000000001.json",
                     "{}".getBytes(StandardCharsets.UTF_8))).isFalse();
         }
     }

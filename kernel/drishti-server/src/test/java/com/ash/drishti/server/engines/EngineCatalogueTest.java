@@ -41,7 +41,7 @@ class EngineCatalogueTest {
 
     @Test
     void theProductsCatalogueHoldsTheElevenEnginesInOrderWithTheirLinks() {
-        EngineCatalogue c = EngineCatalogue.load();                   // the core's engines: the banking module's are in its jar (BankingEngineCatalogueTest)
+        EngineCatalogue c = EngineCatalogue.load();                   // the core's engines: the sample module's are in its jar (SampleEngineCatalogueTest)
         assertThat(c.all()).extracting(EngineCatalogue.Entry::id).containsExactly("memory-lake", "dataload", "pivot", "flight", "openblas");
         assertThat(c.get("pivot").orElseThrow().liveOn()).isTrue();
         assertThat(c.get("memory-lake").orElseThrow().liveOn()).isFalse();

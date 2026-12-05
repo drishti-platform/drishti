@@ -37,8 +37,7 @@ import org.springframework.core.env.StandardEnvironment;
  * The production profile (docs/admin/PRODUCTION_STANDARD.md, section 1): a safe configuration starts, and each unsafe setting is refused by
  * one line that names the setting and the fix. Nothing is refused outside production.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class ProductionProfileTest {
 
     @TempDir Path dir;
@@ -84,18 +83,18 @@ class ProductionProfileTest {
         assertEquals(List.of(), refusals(m -> {
             m.remove("lake.var.official.root");
             m.remove("lake.ccr.official.root");
-            m.put("drishti.modules.banking.enabled", "false");
+            m.put("drishti.modules.sample.enabled", "false");
         }));
     }
 
     /** R14: a pack is never bound to a lake; tables are bound by name. */
     @Test
     void aPackLakeBindingIsRetired() {
-        List<String> lines = refusals(m -> m.put("pack.market-risk.lake", "risk"));
-        assertOne(lines, "pack.market-risk.lake");
+        List<String> lines = refusals(m -> m.put("pack.sample-pack.lake", "risk"));
+        assertOne(lines, "pack.sample-pack.lake");
         assertTrue(lines.get(0).contains("retired") && lines.get(0).contains("uri:"), lines.get(0));
-        assertEquals(List.of(), refusals(m -> m.put("pack.market-risk.lake", "")));
-        Map<String, Object> dev = new java.util.LinkedHashMap<>(Map.of("pack.market-risk.lake", "risk"));
+        assertEquals(List.of(), refusals(m -> m.put("pack.sample-pack.lake", "")));
+        Map<String, Object> dev = new java.util.LinkedHashMap<>(Map.of("pack.sample-pack.lake", "risk"));
         assertEquals(List.of(), ProductionProfile.refusals(env(dev)));                  // development and demo keep the binding
     }
 
@@ -202,7 +201,7 @@ class ProductionProfileTest {
     }
 
     @Test
-    void theSyntheticDemoHistoryIsRefused() {                              // i9a D1: var-official-synthetic never on a bank's server
+    void theSyntheticDemoHistoryIsRefused() {                              // i9a D1: sample-official-synthetic never on a bank's server
         assertOne(refusals(m -> m.put("drishti.regulatory.synthetic-history", "true")), "drishti.regulatory.synthetic-history");
     }
 

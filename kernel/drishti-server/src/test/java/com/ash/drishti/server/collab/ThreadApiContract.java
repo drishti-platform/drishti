@@ -44,7 +44,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Comment threads over the whole stack (security on, banking packs, edit window 3 s): visibility is "may open the entity" (kind, pack,
+ * Comment threads over the whole stack (security on, sample packs, edit window 3 s): visibility is "may open the entity" (kind, pack,
  * and a panel's gate kind); a mention reaches only people who may reach the kind; a masked value typed into a comment is scrubbed for
  * readers without {@code raw} and quotes are rendered per reader; edits are windowed and stale-checked; retract and hide keep the
  * text in the revisions and the chain verifies. Run against both stores ({@link ThreadApiJpaTest}, {@link ThreadApiFileTest}).

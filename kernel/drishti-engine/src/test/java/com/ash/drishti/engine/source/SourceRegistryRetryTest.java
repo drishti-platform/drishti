@@ -152,7 +152,7 @@ class SourceRegistryRetryTest {
         }
     }
 
-    /** A module's computed kind (banking's var-system-baskets): the connector file naming it waits for the module, then serves. */
+    /** A module's computed kind (sample's var-system-baskets): the connector file naming it waits for the module, then serves. */
     public static final class Baskets implements com.ash.drishti.kernel.api.data.KindProvider {
         public String name() {
             return "baskets";
@@ -196,7 +196,7 @@ class SourceRegistryRetryTest {
         }
     }
 
-    /** A module's connector type that runs only under a connector's settings (banking's var-pv-stream: a Kafka topic and brokers). */
+    /** A module's connector type that runs only under a connector's settings (sample's var-pv-stream: a Kafka topic and brokers). */
     public static final class NeedsConnector implements SourcePlugin {
         public PluginManifest manifest() {
             return new PluginManifest("needs-connector", "t", Set.of("pv-update"), SourceCapabilities.FETCH_ONLY);
@@ -216,7 +216,7 @@ class SourceRegistryRetryTest {
 
     @Test
     void aModulesTypeThatNeedsAConnectorNeverFailsTheModuleWhateverArrivesFirst() throws Exception {
-        // the module before the pack's connector file (the order that once refused the banking module): installed as a type, idle
+        // the module before the pack's connector file (the order that once refused the sample module): installed as a type, idle
         try (SourceRegistry r = registry(Map.of())) {
             Runnable unload = r.attachExtension(new NeedsConnector(), Map.of("module-dir", "/m"));
             assertThat(r.plugin("needs-connector")).isEmpty();
@@ -277,7 +277,7 @@ class SourceRegistryRetryTest {
         private volatile boolean held;
 
         public PluginManifest manifest() {
-            return new PluginManifest("opens-at-start", "t", Set.of("var-official"), SourceCapabilities.FETCH_ONLY);
+            return new PluginManifest("opens-at-start", "t", Set.of("sample-official"), SourceCapabilities.FETCH_ONLY);
         }
 
         public void start(SourceContext c) {
@@ -297,21 +297,21 @@ class SourceRegistryRetryTest {
     @Test
     void aConnectorOpenedBeforeItsFolderExistedIsStartedAgainWhenTheKindIsWritten(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp)
             throws Exception {
-        java.nio.file.Path dir = tmp.resolve("risk-results").resolve("var-official");
+        java.nio.file.Path dir = tmp.resolve("risk-results").resolve("sample-official");
         var props = new SourcesProperties(Map.of(), null, Map.of("opens-at-start", new SourcesProperties.PluginSettings(false, Map.of())),
                 Duration.ofSeconds(1), null, Map.of("var-results", new SourcesProperties.ConnectorSettings("opens-at-start", true,
-                        List.of("var-official"), Map.of("dir", dir.toString()))), null, "off", null, Duration.ZERO);
+                        List.of("sample-official"), Map.of("dir", dir.toString()))), null, "off", null, Duration.ZERO);
         RetryPolicy slow = new RetryPolicy(true, Duration.ofMinutes(5), 2.0, Duration.ofMinutes(5), 0, 3);
         try (SourceRegistry r = new SourceRegistry(List.of(new OpensAtStart()), props, new JsonCodec(), slow)) {
             assertThat(r.connectorStatuses().get("var-results").state()).isEqualTo("RUNNING");
-            assertThat(r.plugin("var-results").orElseThrow().holdsNone("var-official")).isTrue();     // started before the folder existed
+            assertThat(r.plugin("var-results").orElseThrow().holdsNone("sample-official")).isTrue();     // started before the folder existed
             java.nio.file.Files.createDirectories(dir);
             java.nio.file.Files.writeString(dir.resolve("part-0.jsonl"), "{}\n");                     // the capture's publish
-            assertThat(r.written("var-official")).isEqualTo(1);
-            assertThat(r.plugin("var-results").orElseThrow().holdsNone("var-official")).isFalse();    // started again: it sees the table
+            assertThat(r.written("sample-official")).isEqualTo(1);
+            assertThat(r.plugin("var-results").orElseThrow().holdsNone("sample-official")).isFalse();    // started again: it sees the table
             assertThat(r.connectorStatuses().get("var-results").state()).isEqualTo("RUNNING");
             assertThat(r.retryStatus("var-results")).isEmpty();
-            assertThat(r.written("var-official")).isEqualTo(1);                                       // holding it now: only refreshed
+            assertThat(r.written("sample-official")).isEqualTo(1);                                       // holding it now: only refreshed
         }
     }
 
@@ -323,7 +323,7 @@ class SourceRegistryRetryTest {
         private volatile boolean held;
 
         public PluginManifest manifest() {
-            return new PluginManifest("down-until-reopened", "t", Set.of("var-official"), SourceCapabilities.FETCH_ONLY);
+            return new PluginManifest("down-until-reopened", "t", Set.of("sample-official"), SourceCapabilities.FETCH_ONLY);
         }
 
         public void start(SourceContext c) {
@@ -348,20 +348,20 @@ class SourceRegistryRetryTest {
     /**
      * The drill of 2026-12-04 (i9c drill 2): var-results opened before the official capture's commit was listed as lost (DOWN), and the
      * capture's write tried it at once (written -> retryNow) on a look that was not every third one: it was only looked at, stayed DOWN, and
-     * the market-risk engine's var-history read no official record (the Home backtest empty, the backtesting page "Window 0 days"). A try
+     * the sample-pack engine's var-history read no official record (the Home backtest empty, the backtesting page "Window 0 days"). A try
      * asked now starts a lost connector afresh, whatever its count of looks.
      */
     @Test
     void aLostConnectorIsStartedAgainAtOnceWhenItsKindIsWrittenWhateverItsCountOfLooks(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp)
             throws Exception {
-        java.nio.file.Path dir = tmp.resolve("risk-results").resolve("var-official");
+        java.nio.file.Path dir = tmp.resolve("risk-results").resolve("sample-official");
         var props = new SourcesProperties(Map.of(), null, Map.of("down-until-reopened", new SourcesProperties.PluginSettings(false, Map.of())),
                 Duration.ofSeconds(1), null, Map.of("var-results", new SourcesProperties.ConnectorSettings("down-until-reopened", true,
-                        List.of("var-official"), Map.of("dir", dir.toString()))), null, "off", null, Duration.ZERO);
+                        List.of("sample-official"), Map.of("dir", dir.toString()))), null, "off", null, Duration.ZERO);
         RetryPolicy policy = new RetryPolicy(true, Duration.ofSeconds(3), 2.0, Duration.ofMinutes(5), 0, 3);   // health looked at every 3 s
         try (SourceRegistry r = new SourceRegistry(List.of(new DownUntilReopened()), props, new JsonCodec(), policy)
                 .healthCalls(new com.ash.drishti.api.lifecycle.HealthCalls(Duration.ofSeconds(30)))) {
-            assertThat(r.plugin("var-results").orElseThrow().holdsNone("var-official")).isTrue();     // opened before the folder existed
+            assertThat(r.plugin("var-results").orElseThrow().holdsNone("sample-official")).isTrue();     // opened before the folder existed
             for (int i = 0; i < 200 && r.retryStatus("var-results").isEmpty(); i++) {
                 Thread.sleep(25);
             }
@@ -370,8 +370,8 @@ class SourceRegistryRetryTest {
             assertThat(lost.attempt() % 3).as("a look that is not every third one: the schedule alone would not start it again").isNotZero();
             java.nio.file.Files.createDirectories(dir);
             java.nio.file.Files.writeString(dir.resolve("part-0.jsonl"), "{}\n");                     // the capture's commit
-            r.written("var-official");
-            assertThat(r.plugin("var-results").orElseThrow().holdsNone("var-official"))
+            r.written("sample-official");
+            assertThat(r.plugin("var-results").orElseThrow().holdsNone("sample-official"))
                     .as("started again by the write: it holds the table the capture just committed").isFalse();
             assertThat(r.plugin("var-results").orElseThrow().health().state()).isEqualTo(com.ash.engine.Health.State.UP);
         }

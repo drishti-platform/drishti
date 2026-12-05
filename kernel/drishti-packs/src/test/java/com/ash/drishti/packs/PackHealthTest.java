@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 class PackHealthTest {
 
     static final Pack CORE = PackLifecyclesTest.pack("core", List.of("book"), List.of(), List.of("ref-lake"), null);
-    static final Pack RISK = PackLifecyclesTest.pack("market-risk", List.of("var-result", "scenario-pv"), List.of("core"),
+    static final Pack RISK = PackLifecyclesTest.pack("sample-pack", List.of("var-result", "scenario-pv"), List.of("core"),
             List.of("scenario-lake", "ref-lake", "trades-live"), Map.of("engines", List.of(Map.of("engine", "var", "outputs", List.of("headline")))));
 
     final PackRegistry registry = PackRegistry.of(List.of(CORE, RISK));
@@ -77,17 +77,17 @@ class PackHealthTest {
 
     @Test
     void aPackWithEverythingItNeedsIsUp() {
-        assertThat(lc.health("market-risk").state()).isEqualTo(Health.State.UP);
-        assertThat(lc.health("market-risk").reasons()).isEmpty();
+        assertThat(lc.health("sample-pack").state()).isEqualTo(Health.State.UP);
+        assertThat(lc.health("sample-pack").reasons()).isEmpty();
     }
 
     @Test
     void eachFactTheKernelHoldsIsANamedReason() {
-        unresolved.put("market-risk", Map.of("scenario-pv", "nothing serves it"));
-        absent.put("market-risk", Map.of("var-result", "bound to var-lake, none of which is running"));
+        unresolved.put("sample-pack", Map.of("scenario-pv", "nothing serves it"));
+        absent.put("sample-pack", Map.of("var-result", "bound to var-lake, none of which is running"));
         preparing.put("var", "2026-11-27 (prepared through 2026-11-26)");
         engineHealth.put("var", Health.down(Instant.now(), "off"));
-        Health h = lc.health("market-risk");
+        Health h = lc.health("sample-pack");
         assertThat(h.state()).isEqualTo(Health.State.DEGRADED);
         assertThat(h.reasons()).contains("binding scenario-pv: not resolved (nothing serves it)",
                 "table var-result: absent (bound to var-lake, none of which is running)",
@@ -99,14 +99,14 @@ class PackHealthTest {
     @Test
     void aConnectorWhoseOnlyReasonIsLiveUpdatesPausedDoesNotDegradeThePack() {
         connectorHealth.put("trades-live", Health.livePaused(Instant.now(), "broker not reachable at h:9092; retrying"));
-        assertThat(lc.health("market-risk").state()).as("a site with no broker is green (owner ruling B4)").isEqualTo(Health.State.UP);
+        assertThat(lc.health("sample-pack").state()).as("a site with no broker is green (owner ruling B4)").isEqualTo(Health.State.UP);
         connectorHealth.put("trades-live", Health.down(Instant.now(), "connection refused"));
-        assertThat(lc.health("market-risk").state()).isEqualTo(Health.State.DEGRADED);
+        assertThat(lc.health("sample-pack").state()).isEqualTo(Health.State.DEGRADED);
     }
 
     @Test
     void aSuspendedPackStaysSuspendedWithItsReasons() {
-        lc.suspend("market-risk", "ops");
-        assertThat(lc.health("market-risk").state()).isEqualTo(Health.State.SUSPENDED);
+        lc.suspend("sample-pack", "ops");
+        assertThat(lc.health("sample-pack").state()).isEqualTo(Health.State.SUSPENDED);
     }
 }

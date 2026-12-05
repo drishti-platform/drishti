@@ -120,7 +120,7 @@ class BindingServiceTest {
                 new ConnectionProbe(List.of(proto), new JsonCodec()), 2, 5);
         List<DataNeeds.Need> needs = new ArrayList<>();
         Map<String, String> computed = new java.util.HashMap<>();
-        needs.add(new DataNeeds.Need("banking", "scenario-set", ">=1.0 <2", Set.of("read"), true, List.of(), null, null, true, List.of("VRES")));
+        needs.add(new DataNeeds.Need("sample", "scenario-set", ">=1.0 <2", Set.of("read"), true, List.of(), null, null, true, List.of("VRES")));
         AuditLog audit = new AuditLog() {
             @Override
             public void record(String actor, String action, String subject, String detail) {

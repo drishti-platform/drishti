@@ -34,8 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A pack's page section (pack.yaml sections:, a *.section.yaml in its Sutra folder): shown for its rows only, gone with the pack. */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class PackSectionsTest {
 
     @TempDir
@@ -49,11 +48,11 @@ class PackSectionsTest {
 
     @Test
     void aSectionAppearsForItsSystemsRowsOnlyAndFollowsThePackSwitch() throws Exception {
-        Path endur = Files.createDirectories(dir.resolve("packs/endur/sutras"));
-        Path murex = Files.createDirectories(dir.resolve("packs/murex/sutras"));
-        Files.writeString(endur.resolve("endur-native-fields.v1.section.yaml"), section("endur"));
-        Files.writeString(murex.resolve("murex-native-fields.v1.section.yaml"), section("murex"));
-        RachanaProperties props = new RachanaProperties(List.of(), false, null, null, null, null, List.of(endur.toString(), murex.toString()), null, null, null);
+        Path alpha = Files.createDirectories(dir.resolve("packs/alpha/sutras"));
+        Path gamma = Files.createDirectories(dir.resolve("packs/gamma/sutras"));
+        Files.writeString(alpha.resolve("alpha-native-fields.v1.section.yaml"), section("alpha"));
+        Files.writeString(gamma.resolve("gamma-native-fields.v1.section.yaml"), section("gamma"));
+        RachanaProperties props = new RachanaProperties(List.of(), false, null, null, null, null, List.of(alpha.toString(), gamma.toString()), null, null, null);
         LiveCompiler el = LiveCompiler.current();
         Formats f = Formats.load(null, List.of());
         try (SutraRegistry r = new SutraRegistry(props, el)) {
@@ -61,19 +60,19 @@ class PackSectionsTest {
             LayoutMerger merger = new LayoutMerger(new InferenceEngine(Semantics.load(null, List.of()), Rules.builtIn()), el, f).sections(r::sectionsFor);
             SutraMatcher matcher = new SutraMatcher(r, el, f);
             JsonCodec json = new JsonCodec();
-            DataNode endurRow = json.read("{\"SOURCE_SYSTEM\":\"ENDUR\",\"TRADE_ID\":\"1\",\"PRODUCT_TYPE\":\"Cash\"}");
-            DataNode murexRow = json.read("{\"SOURCE_SYSTEM\":\"MUREX\",\"TRADE_ID\":\"2\",\"PRODUCT_TYPE\":\"Cash\"}");
+            DataNode alphaRow = json.read("{\"SOURCE_SYSTEM\":\"ALPHA\",\"TRADE_ID\":\"1\",\"PRODUCT_TYPE\":\"Cash\"}");
+            DataNode gammaRow = json.read("{\"SOURCE_SYSTEM\":\"GAMMA\",\"TRADE_ID\":\"2\",\"PRODUCT_TYPE\":\"Cash\"}");
 
-            var layout = merger.merge(Optional.empty(), endurRow, "trade").sutra();
-            assertThat(layout.panels()).extracting(Panel::id).contains("endur-native", "murex-native");   // the layout is one for every row of the shape
-            assertThat(matcher.shownByWhen(layout, endurRow)).contains("endur-native").doesNotContain("murex-native");
-            assertThat(matcher.shownByWhen(layout, murexRow)).contains("murex-native").doesNotContain("endur-native");
+            var layout = merger.merge(Optional.empty(), alphaRow, "trade").sutra();
+            assertThat(layout.panels()).extracting(Panel::id).contains("alpha-native", "gamma-native");   // the layout is one for every row of the shape
+            assertThat(matcher.shownByWhen(layout, alphaRow)).contains("alpha-native").doesNotContain("gamma-native");
+            assertThat(matcher.shownByWhen(layout, gammaRow)).contains("gamma-native").doesNotContain("alpha-native");
             assertThat(merger.sectionIds("trade")).hasSize(2);
             assertThat(merger.sectionIds("curve")).isEmpty();
 
-            r.packSwitch(p -> !p.equals("endur"));                                   // the pack is switched off: its section is gone
-            assertThat(merger.sectionIds("trade")).containsExactly("murex-native-fields@1");
-            assertThat(merger.merge(Optional.empty(), endurRow, "trade").sutra().panels()).extracting(Panel::id).doesNotContain("endur-native");
+            r.packSwitch(p -> !p.equals("alpha"));                                   // the pack is switched off: its section is gone
+            assertThat(merger.sectionIds("trade")).containsExactly("gamma-native-fields@1");
+            assertThat(merger.merge(Optional.empty(), alphaRow, "trade").sutra().panels()).extracting(Panel::id).doesNotContain("alpha-native");
             assertThat(r.forKind("trade")).as("a section is not a Sutra").isEmpty();
         }
     }

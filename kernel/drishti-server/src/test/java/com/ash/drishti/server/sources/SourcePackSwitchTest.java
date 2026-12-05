@@ -28,9 +28,9 @@ class SourcePackSwitchTest {
 
     @Test
     void aSystemsPackIsItsLowerCaseName() {
-        Set<String> systems = Set.of("ENDUR", "CALYPSO", "MUREX", "WSS", "SWAPONE", "ICI");
+        Set<String> systems = Set.of("ALPHA", "BETA", "GAMMA", "WSS", "DELTA", "ICI");
         assertThat(systems.stream().map(SourceSystemsWiring::packName).sorted().toList())
-                .containsExactly("calypso", "endur", "ici", "murex", "swapone", "wss");
-        assertThat(SourceSystemsWiring.packName("Murex Desk 2")).isEqualTo("murex-desk-2");
+                .containsExactly("beta", "alpha", "ici", "gamma", "delta", "wss");
+        assertThat(SourceSystemsWiring.packName("Gamma Desk 2")).isEqualTo("gamma-desk-2");
     }
 }

@@ -47,7 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
  * kind out (a connector file generated from an older pack template) is said, not read as an empty table.
  */
 @Tag("module")
-@Tag("module-trading-systems")
+@Tag("module-banking")
 class LatestHeldDateTest {
 
     @TempDir Path store;
@@ -219,10 +219,10 @@ class LatestHeldDateTest {
         // the pack's dataset (source: { kind: trade }, no connector named) over a connector that reads documents only and says its dates by
         // inventory alone: asked as of today (DAY2, nothing loaded), the trades are read at the newest date held (DAY1) and stated, never 0 rows
         TestLake lake = new TestLake(false) {
-            final SourcePlugin endur = new SourcePlugin() {
+            final SourcePlugin alpha = new SourcePlugin() {
                 @Override
                 public PluginManifest manifest() {
-                    return new PluginManifest("trade-endur", "1", Set.of("trade"), new SourceCapabilities(false, false, false, true));
+                    return new PluginManifest("trade-alpha", "1", Set.of("trade"), new SourceCapabilities(false, false, false, true));
                 }
 
                 @Override
@@ -243,7 +243,7 @@ class LatestHeldDateTest {
 
             @Override
             public Optional<SourcePlugin> plugin(String connector, String kind) {
-                return connector.isBlank() && "trade".equals(kind) ? Optional.of(endur) : super.plugin(connector, kind);
+                return connector.isBlank() && "trade".equals(kind) ? Optional.of(alpha) : super.plugin(connector, kind);
             }
         };
         lake.trades.remove(TestLake.DAY2);

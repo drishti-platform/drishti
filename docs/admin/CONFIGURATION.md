@@ -5054,6 +5054,12 @@ One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DI
 |---|---|---|---|---|---|---|---|---|
 | `modules.parts_refresh_seconds` | integer | `5` |  | console | how often the console asks the server which modules are deployed (their console parts hosted under /m/&lt;id&gt;/, KERNEL\_AND\_MODULES.md 4.7); an applied change in this console is seen at once | restart |  | admin |
 
+#### `plugins`
+
+| Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |
+|---|---|---|---|---|---|---|---|---|
+| `plugins.dirs` | string | `""` |  | console | more console plugin roots (the format-1 bridge): folders holding &lt;module&gt;/plugin.yaml, each absolute or starting with ${drishti.home}, a list or a comma-separated text; empty as shipped; an application's install fills it (it places the folder and sets this); a relative entry stops the start | restart |  | admin |
+
 #### `packs`
 
 | Key | Type | Default | Env var | Applies to | Meaning | Restart or live | Since | Tier |

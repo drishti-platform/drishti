@@ -43,7 +43,7 @@ import yaml
 
 LOG = logging.getLogger("drishti.console.modules")
 CONSOLE = Path(__file__).resolve().parent.parent
-PLUGINS = CONSOLE / "plugins"
+PLUGINS = CONSOLE / "plugins"           # the console's own plugin root; more roots come from the setting ``plugins.dirs`` (configure)
 CORE = "core"
 
 
@@ -60,9 +60,50 @@ class Plugin:
     templates: tuple[str, ...] = ()
     screens: dict = field(default_factory=dict, hash=False, compare=False)
     help: dict = field(default_factory=dict, hash=False, compare=False)   # its Help: help-sections (heads) and sections (pages)
+    folder: Path | None = None                                           # the plugin's own folder (its root, then its id): templates/ and static/
 
 
 _plugins: list[Plugin] | None = None
+_extra_roots: tuple[Path, ...] = ()          # the roots of the setting ``plugins.dirs`` (configure), after the console's own ``plugins/``
+
+
+def resolve_dirs(value, home: str | None = None) -> list[Path]:
+    """The plugin roots a ``plugins.dirs`` value names: a list, or a text of entries split by ``,`` or ``;`` (the environment form,
+    ``DRISHTI_CONSOLE__PLUGINS__DIRS``). Each entry is absolute or starts with ``${drishti.home}`` (the install folder); a bare relative
+    entry is refused, naming the fix (docs/architecture/EXPLICIT_PATHS: no invisible paths). Empty as shipped."""
+    if value is None:
+        return []
+    items = [x for part in (value if isinstance(value, (list, tuple)) else str(value).replace(";", ",").split(",")) for x in [str(part).strip()] if x]
+    out: list[Path] = []
+    for item in items:
+        if "${drishti.home}" in item:
+            if not (home or "").strip():
+                raise ValueError(f"plugins.dirs: '{item}' needs drishti.home. Fix: set drishti.home, or give the absolute folder")
+            item = item.replace("${drishti.home}", Path(home).resolve().as_posix())
+        if not Path(item).is_absolute():
+            raise ValueError(f"plugins.dirs: '{item}' is a relative path. Fix: give an absolute folder, or one that starts with ${{drishti.home}}")
+        out.append(Path(item))
+    return out
+
+
+def configure(value, home: str | None = None) -> list[Path]:
+    """Set the plugin roots from the setting ``plugins.dirs`` (before the first :func:`plugins` call; the app does it at its start). Each
+    root is a folder holding ``<module>/plugin.yaml``; it joins the ``plugins`` package's search path, so a plugin's ``plugins.<id>.routes...``
+    imports resolve there. The console's own ``plugins/`` is always the first root."""
+    global _extra_roots, _plugins
+    roots = resolve_dirs(value, home)
+    _extra_roots = tuple(roots)
+    _plugins = None
+    import plugins as pkg                                   # the package whose __path__ the roots join
+    for r in roots:
+        if str(r) not in pkg.__path__:
+            pkg.__path__.append(str(r))
+    return roots
+
+
+def roots() -> list[Path]:
+    """The plugin roots, in order: the console's own ``plugins/``, then those of ``plugins.dirs``."""
+    return [PLUGINS, *_extra_roots]
 
 
 def _tuple(v) -> tuple[str, ...]:
@@ -117,17 +158,22 @@ def plugins() -> list[Plugin]:
     global _plugins
     if _plugins is None:
         out = []
-        for f in sorted(PLUGINS.glob("*/plugin.yaml")):
+        seen: set[str] = set()
+        for f in (f for r in roots() for f in sorted(r.glob("*/plugin.yaml"))):
             try:
                 raw = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
             except (OSError, yaml.YAMLError) as e:
                 LOG.warning("modules: cannot read %s (%s); that module's console part is not loaded", f, e)
                 continue
             mid = str(raw.get("module") or f.parent.name)
+            if mid in seen:
+                LOG.warning("modules: %s names the module '%s' again; the first root's is kept", f, mid)
+                continue
+            seen.add(mid)
             out.append(Plugin(mid, str(raw.get("title") or mid), _tuple(raw.get("routers")), _tuple(raw.get("registers")),
                               _tuple(raw.get("code")), _tuple(raw.get("paths")),
                               _tuple(raw.get("assets")), _tuple(raw.get("templates")),
-                              dict(raw.get("screens") or {}), _help(f.parent, raw.get("help"))))
+                              dict(raw.get("screens") or {}), _help(f.parent, raw.get("help")), f.parent))
         _plugins = out
     return _plugins
 
@@ -457,9 +503,9 @@ def allowed(items):
 
 def template_dirs() -> list[Path]:
     """Each module's templates folder (``plugins/<module>/templates``), searched after the core's ``web/templates``."""
-    return [PLUGINS / p.id / "templates" for p in plugins() if (PLUGINS / p.id / "templates").is_dir()]
+    return [p.folder / "templates" for p in plugins() if p.folder and (p.folder / "templates").is_dir()]
 
 
 def static_dirs() -> list[Path]:
     """Each module's static folder (``plugins/<module>/static``), served after the core's ``web/static`` at the same ``/static/...`` paths."""
-    return [PLUGINS / p.id / "static" for p in plugins() if (PLUGINS / p.id / "static").is_dir()]
+    return [p.folder / "static" for p in plugins() if p.folder and (p.folder / "static").is_dir()]

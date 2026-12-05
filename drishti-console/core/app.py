@@ -357,6 +357,9 @@ def create_app(settings: Settings) -> FastAPI:
     from core.edition import refuse_retired
 
     refuse_retired(settings)                                   # a retired settings name stops the start, naming the new key
+    from core import modules as _modules_roots
+
+    _modules_roots.configure(settings.get("plugins.dirs", ""), os.environ.get("DRISHTI_HOME"))   # the plugin roots (an application's install fills them)
 
     tmpdir.start(str(settings.get("tmp_dir", "") or ""))      # the console's own temp folder, before anything makes a temporary file
     from core import external_lib

@@ -147,7 +147,7 @@ public final class RetiredNames {
         }
     }
 
-    /** Every placeholder name the settings' own sources use, and the modules' shipped engine files (in their jars). */
+    /** Every placeholder name the settings' own sources use, and the modules' shipped engine files (in their jars, in their .dmod packages, or unpacked beside the manifest). */
     static Set<String> placeholders(ConfigurableEnvironment env, Collection<Path> moduleDirs) {
         Set<String> out = new HashSet<>();
         for (PropertySource<?> ps : env.getPropertySources()) {
@@ -168,15 +168,20 @@ public final class RetiredNames {
                 continue;
             }
             try (Stream<Path> s = Files.walk(dir, 3)) {
-                for (Path jar : s.filter(p -> p.getFileName().toString().endsWith(".jar")).toList()) {
-                    try (ZipFile z = new ZipFile(jar.toFile())) {
-                        for (ZipEntry en : java.util.Collections.list(z.entries())) {
-                            if (ENGINE_ENTRY.matcher(en.getName()).matches()) {
-                                try (InputStream in = z.getInputStream(en)) {
-                                    names(new String(in.readAllBytes(), StandardCharsets.UTF_8), out);
+                for (Path f : s.filter(Files::isRegularFile).toList()) {
+                    String fn = f.getFileName().toString();
+                    if (fn.endsWith(".jar") || fn.endsWith(".dmod")) {          // a jar's engine files; a package's own (the .dmod is a zip with engines/<engine>.yaml)
+                        try (ZipFile z = new ZipFile(f.toFile())) {
+                            for (ZipEntry en : java.util.Collections.list(z.entries())) {
+                                if (ENGINE_ENTRY.matcher(en.getName()).matches()) {
+                                    try (InputStream in = z.getInputStream(en)) {
+                                        names(new String(in.readAllBytes(), StandardCharsets.UTF_8), out);
+                                    }
                                 }
                             }
                         }
+                    } else if ((fn.endsWith(".yaml") || fn.endsWith(".yml")) && "engines".equals(String.valueOf(f.getParent().getFileName()))) {
+                        names(Files.readString(f, StandardCharsets.UTF_8), out);   // an unpacked package: <module>/engines/<engine>.yaml
                     }
                 }
             } catch (IOException e) {

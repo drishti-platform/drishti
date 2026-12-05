@@ -113,8 +113,8 @@ def sample_link(ds: dict, rel: str, contracts_by_folder: dict | None = None) -> 
 # ---------------------------------------------------------------- the section
 
 def _rel(guide_file: str) -> str:
-    depth = len(Path(guide_file).parent.relative_to("docs").parts)
-    return "../" * depth
+    """The path from the guide's folder to docs/ (a module's guides live in its own folder, modules/<module>/guides)."""
+    return os.path.relpath("docs", Path(guide_file).parent) + "/"
 
 
 def build(guide: dict, cons: dict) -> tuple[str, list[str]]:

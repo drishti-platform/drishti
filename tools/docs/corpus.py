@@ -68,6 +68,7 @@ R: list[tuple[str, str, str, str, str]] = [
     (r"config/bi/(python|reports)/README\.md", "merge", "C", "config/bi/README.md", ""),
     (r"(config|modules/[^/]+)/feeds/[^/]+\.md", "generate", "C", "", "tools/loaders/common/feedreadme.py"),
     (r"config/feeds/[^/]+\.md", "generate", "C", "", "tools/loaders/common/feedreadme.py"),
+    (r"config/connectors\.examples/[^/]+/README\.md", "generate", "C", "", "tools/connector_readmes.py"),
     (KERNEL_PACKS + r"/[^/]+/README\.md", "generate", "C", "", PACKGEN),
     (r"examples/packs/compute-demo/README\.md", "generate", "C", "", PACKGEN),
     (r"(examples|config/packs/core)/(packs/)?compute-demo/guides/[^/]+\.md", "merge", "A", GL + "bi/NOTEBOOK_AND_PYTHON.md", ""),

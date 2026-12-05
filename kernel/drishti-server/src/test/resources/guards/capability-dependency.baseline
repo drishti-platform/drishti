@@ -8,7 +8,6 @@ connectors/ConnectorsConfiguration.java lake-access>rachana-host 1
 deploy/PackDeployService.java rachana-host>bi 1
 design/DesignShip.java rachana-host>shell 1
 disk/DiskConfiguration.java lake-access>bi 6
-edition/EditionConfiguration.java entitlements>module-host 4
 engines/EngineAdminController.java cluster>module-host 1
 governance/SutraApprovals.java rachana-host>shell 1
 live/FormResults.java live-tables>shell 1

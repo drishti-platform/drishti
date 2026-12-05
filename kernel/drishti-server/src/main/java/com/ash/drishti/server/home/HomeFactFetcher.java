@@ -13,13 +13,14 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.facts;
+package com.ash.drishti.server.home;
 
 import com.ash.drishti.api.AsOf;
 import com.ash.drishti.kernel.api.home.FactSource;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.server.api.RecordReads;
 import com.ash.drishti.server.api.Searches;
+import com.ash.drishti.server.facts.FactFetcher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.Map;

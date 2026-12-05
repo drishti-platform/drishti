@@ -149,9 +149,9 @@ def build(guide: dict, cons: dict) -> tuple[str, list[str]]:
             key = ", ".join(f"`{k}`" for k in contract.get("key") or []) or "none"
             subs.append(f"- **Data contract:** [`{ckind}`]({link}) ({contract.get('mnemonic', '—')}), key {key}; "
                         f"{len(contract.get('fields') or [])} fields, {len(req)} required; the file "
-                        f"[`{contract['_file'].name}`]({rel}../{contract['_file'].relative_to(ROOT).as_posix()}).")
+                        f"[`{contract['_file'].name}`]({to(contract['_file'].relative_to(ROOT).as_posix())}).")
         elif ds.get("contract_note"):
-            subs.append(f"- **Data contract:** {ds['contract_note'].strip()}")
+            subs.append(f"- **Data contract:** {ds['contract_note'].strip().replace('](../', '](' + rel)}")   # a note's link is written from docs/guides
         try:
             sample_files(ds)
         except ValueError as e:

@@ -372,7 +372,7 @@ One record per position (or trade), date and batch with a sparse `SENSITIVITIES[
 `IMPLIED_VOL`; curvature up and down with `SHOCK_SIZE`. Each element names its factor by the standard name the factor dictionary
 defines.
 
-- **Data contract:** [`position-sensitivity`](../../../docs/contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity) (SENS), key `SENSITIVITY_ID`; 28 fields, 19 required; the file [`position-sensitivity.contract.yaml`](../../../docs/../modules/banking/packs/market-risk/contracts/position-sensitivity.contract.yaml).
+- **Data contract:** [`position-sensitivity`](../../../docs/contracts/packs/market-risk.md#sens-position-sensitivities-position-sensitivity) (SENS), key `SENSITIVITY_ID`; 28 fields, 19 required; the file [`position-sensitivity.contract.yaml`](../packs/market-risk/contracts/position-sensitivity.contract.yaml).
 - **Example:** [a real record of the test data](../../../docs/contracts/packs/market-risk.md#example-market-risk-position-sensitivity) (files `data/testdata/market-risk/position-sensitivity/position-sensitivity.*.jsonl.gz`).
 
 ### 13.3 `risk-factor`: the factor dictionary
@@ -380,7 +380,7 @@ defines.
 One row per factor and date: the standard name, risk class, factor type, qualifier, curve and tenor, the FRTB and SIMM buckets,
 seniority and liquidity horizon, and `SOURCE_NAMES` mapping each system's own name to it.
 
-- **Data contract:** [`risk-factor`](../../../docs/contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor) (RFAC), key `RISK_FACTOR`; 27 fields, 12 required; the file [`risk-factor.contract.yaml`](../../../docs/../modules/banking/packs/market-risk/contracts/risk-factor.contract.yaml).
+- **Data contract:** [`risk-factor`](../../../docs/contracts/packs/market-risk.md#rfac-risk-factor-dictionary-risk-factor) (RFAC), key `RISK_FACTOR`; 27 fields, 12 required; the file [`risk-factor.contract.yaml`](../packs/market-risk/contracts/risk-factor.contract.yaml).
 - **Example:** [a real record of the test data](../../../docs/contracts/packs/market-risk.md#example-market-risk-risk-factor) (files `data/testdata/market-risk/risk-factor/risk-factor.*.jsonl.gz`).
 
 ### 13.4 `default-risk`: the DRC inputs
@@ -388,7 +388,7 @@ seniority and liquidity horizon, and `SOURCE_NAMES` mapping each system's own na
 The default risk charge's inputs per position and obligor. Without them the answer says *DRC not computed: no default-risk inputs*,
 never 0.
 
-- **Data contract:** [`default-risk`](../../../docs/contracts/packs/market-risk.md#drci-default-risk-inputs-the-drc-per-position-and-obligor-default-risk) (DRCI), key `DEFAULT_RISK_ID`; 15 fields, 10 required; the file [`default-risk.contract.yaml`](../../../docs/../modules/banking/packs/market-risk/contracts/default-risk.contract.yaml).
+- **Data contract:** [`default-risk`](../../../docs/contracts/packs/market-risk.md#drci-default-risk-inputs-the-drc-per-position-and-obligor-default-risk) (DRCI), key `DEFAULT_RISK_ID`; 15 fields, 10 required; the file [`default-risk.contract.yaml`](../packs/market-risk/contracts/default-risk.contract.yaml).
 - **Example:** no sample in the demo data.
 
 ### 13.5 `residual-risk`: the RRAO inputs
@@ -396,7 +396,7 @@ never 0.
 The residual risk add-on's class (exotic, other, none) and gross notional per trade. Without them the engine derives the class from
 each position's `PRODUCT_TYPE` and its notional from the VaR book.
 
-- **Data contract:** [`residual-risk`](../../../docs/contracts/packs/market-risk.md#rrai-residual-risk-inputs-the-rrao-per-trade-residual-risk) (RRAI), key `RESIDUAL_RISK_ID`; 12 fields, 7 required; the file [`residual-risk.contract.yaml`](../../../docs/../modules/banking/packs/market-risk/contracts/residual-risk.contract.yaml).
+- **Data contract:** [`residual-risk`](../../../docs/contracts/packs/market-risk.md#rrai-residual-risk-inputs-the-rrao-per-trade-residual-risk) (RRAI), key `RESIDUAL_RISK_ID`; 12 fields, 7 required; the file [`residual-risk.contract.yaml`](../packs/market-risk/contracts/residual-risk.contract.yaml).
 - **Example:** no sample in the demo data.
 <!-- guide-data:end -->
 

@@ -589,13 +589,24 @@ public final class EngineHost implements AutoCloseable {
 
     // ------------------------------------------------------------------------------------------------------------- what others ask
 
-    /** Every engine id known here (a JAR registers it, or an engine file names it), in name order. */
+    /**
+     * Every engine id known here (a JAR registers it, or an engine file names it), in name order, except the engines built into this server:
+     * a module's engines (VaR, exposure and the like) attach after the host reads its folder, so at that moment a file naming one found no JAR
+     * and the host held it as "not installed". It is asked again each time (the server's one in-tree test: catalogue and registry), so such a
+     * file is never listed here, not on the health board, not in Admin, whatever its route says: the engine behind it runs in-tree or on a
+     * hosted engine, and either way it is not a hosted engine without a JAR.
+     */
     public List<HostedEngine> engines() {
-        return List.copyOf(engines.values());
+        return engines.values().stream().filter(h -> !builtIn(h)).toList();
     }
 
     public Optional<HostedEngine> engine(String id) {
-        return Optional.ofNullable(engines.get(id));
+        return Optional.ofNullable(engines.get(id)).filter(h -> !builtIn(h));
+    }
+
+    /** True for an engine file that names an engine of this server itself and has no JAR (see {@link #engines()}). */
+    private boolean builtIn(HostedEngine h) {
+        return h.descriptor() == null && ports.inTreeEngine().test(h.id());
     }
 
     /** The engine, or ENG-5030 in words when neither a JAR nor an engine file names it. */

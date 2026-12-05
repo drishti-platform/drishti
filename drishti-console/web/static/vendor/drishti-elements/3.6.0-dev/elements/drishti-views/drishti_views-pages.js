@@ -83,13 +83,29 @@
       }
       return h(doc, 'div', { cls: 'dv-alert ' + toneClass(tone), attrs: { role: loud ? 'alert' : 'status', 'data-is': String(a.is), 'data-tone': tone } }, [slot, words]);
     }
+    function bannerEls(ctx, p) {
+      const doc = ctx.doc, m = ctx.messages, out = [], row = (icon_, kids) => {
+        const slot = h(doc, 'span', { cls: 'dv-ic dv-alert-ic', attrs: { 'aria-hidden': 'true' } });
+        icon(slot, icon_);
+        return h(doc, 'div', { cls: 'dv-banner dv-t-warn', attrs: { role: 'alert' } }, [slot, h(doc, 'p', { cls: 'dv-alert-t' }, kids)]);
+      };
+      if (p.partial === true) {
+        const list = (Array.isArray(p.missing) ? p.missing : []).filter((x) => typeof x === 'string');
+        out.push(row('alert-triangle', [h(doc, 'strong', { text: say(m, 'partialBanner') }), say(m, 'partialDetail', { missing: list.length ? ' (' + list.join('; ') + ')' : '' })]));
+      }
+      if (p.stale === true) {
+        const within = typeof p.staleAfter === 'string' && p.staleAfter ? p.staleAfter.replace('PT', '').toLowerCase() : '';
+        out.push(row('clock', [h(doc, 'strong', { text: String(p.source || '') }), say(m, 'staleBehind'), h(doc, 'span', { cls: 'dv-mono', text: String(p.updatedAt || '') }), (within ? say(m, 'staleWithin', { within: within }) : '') + say(m, 'staleEnd')]));
+      }
+      return out;
+    }
     function alertKind(body, panel, ctx) {
       const el = alertEl(ctx, panel.data || {}, false, panel);
       body.appendChild(el);
       el.setAttribute('data-drawn', '');
       return { dispose() { el.remove(); } };
     }
-    return { "alertEl": alertEl, "alertKind": alertKind };
+    return { "alertEl": alertEl, "bannerEls": bannerEls, "alertKind": alertKind };
   })();
   /* ---- src/drishti_pages-group.js ---- */
   __m["src/drishti_pages-group.js"] = (function () {
@@ -254,7 +270,12 @@
       contents: 'Contents',
       groupMore: '{count} more not shown',
       alertCode: 'Code {code}',
-      alertLinks: 'Where to go next'
+      alertLinks: 'Where to go next',
+      partialBanner: 'Partial',
+      partialDetail: ": not every server that holds this page's data answered{missing}. The totals and rows leave out what it holds; the page is whole again when it is back.",
+      staleBehind: ' is behind: its last new data was ',
+      staleWithin: ', and it expects some within {within}',
+      staleEnd: '. What you see may be out of date.'
     });
     return { "PAGES_WORDS": PAGES_WORDS };
   })();
@@ -262,7 +283,7 @@
   __m["src/drishti_pages.js"] = (function () {
     var PAGES_WORDS = __m["src/drishti_pages-words.js"].PAGES_WORDS;
     var icon = __m["src/drishti_pages-icons.js"].icon;
-    var alertKind = __m["src/drishti_pages-alert.js"].alertKind, alertEl = __m["src/drishti_pages-alert.js"].alertEl;
+    var alertKind = __m["src/drishti_pages-alert.js"].alertKind, alertEl = __m["src/drishti_pages-alert.js"].alertEl, bannerEls = __m["src/drishti_pages-alert.js"].bannerEls;
     var groupKind = __m["src/drishti_pages-group.js"].groupKind;
     var proseKind = __m["src/drishti_pages-prose.js"].proseKind, imageKind = __m["src/drishti_pages-prose.js"].imageKind;
     var rowActions = __m["src/drishti_pages-rows.js"].rowActions;
@@ -274,7 +295,7 @@
       if (!f) { throw new Error('the pages part draws no kind "' + kind + '"'); }
       return f(body, panel, ctx);
     }
-    return { "PAGES_WORDS": PAGES_WORDS, "icon": icon, "alertEl": alertEl, "rowActions": rowActions, "PAGES_PART": PAGES_PART, "PAGE_KINDS": PAGE_KINDS, "paint": paint };
+    return { "PAGES_WORDS": PAGES_WORDS, "icon": icon, "alertEl": alertEl, "bannerEls": bannerEls, "rowActions": rowActions, "PAGES_PART": PAGES_PART, "PAGE_KINDS": PAGE_KINDS, "paint": paint };
   })();
   return Object.freeze(Object.assign({ library: "drishti-views:pages", version: "3.6.0-dev" }, __m["src/drishti_pages.js"]));
 });

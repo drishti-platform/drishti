@@ -21,5 +21,10 @@ export const PAGES_WORDS = Object.assign(LAZY_MESSAGES, {
   contents: 'Contents',
   groupMore: '{count} more not shown',
   alertCode: 'Code {code}',
-  alertLinks: 'Where to go next'
+  alertLinks: 'Where to go next',
+  partialBanner: 'Partial',
+  partialDetail: ": not every server that holds this page's data answered{missing}. The totals and rows leave out what it holds; the page is whole again when it is back.",
+  staleBehind: ' is behind: its last new data was ',
+  staleWithin: ', and it expects some within {within}',
+  staleEnd: '. What you see may be out of date.'
 });

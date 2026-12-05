@@ -70,7 +70,6 @@ export const MESSAGES = Object.freeze({
   back: 'Back',
   stale: 'stale',
   live: 'live',
-  partial: 'Part of this view did not answer',
   masked: '{count} values hidden',
   deleted: 'This was deleted',
   updated: 'updated {at}',
@@ -224,7 +223,8 @@ export function drawCell(ctx, cell, tag) {
   else if (url && !(cell.link && typeof cell.link === 'object')) {
     content = h(doc, 'a', { cls: 'dv-link dv-ext', text: text, attrs: { href: url, target: '_blank', rel: 'noopener noreferrer nofollow', title: text } });
   }
-  const inner = cell.link && typeof cell.link === 'object' ? linkTo(ctx, cell.link, content, mask ? maskLabel(mask) : undefined) : content;
+  const ref = !mask && !items && !(cell.link && typeof cell.link === 'object') && cell.route && typeof cell.route === 'object' ? cell.route : null, rhref = ref ? ctx.routeHref(ref) : null;      // contract 1.5: Cell.route, a route link in a cell: the host's address, a click still raises the cancelable route event
+  const inner = cell.link && typeof cell.link === 'object' ? linkTo(ctx, cell.link, content, mask ? maskLabel(mask) : undefined) : rhref ? h(doc, 'a', { cls: 'dv-link', text: text, attrs: { href: rhref, 'data-route': ref.route || null }, on: { click: (e) => { if (!ctx.route(ref)) { e.preventDefault(); } } } }) : content;
   const node = h(doc, tag || 'span', { cls: cls }, [inner]);
   if (typeof cell.path === 'string' && cell.path) { node.setAttribute('data-path', cell.path); }      // the explain and lineage hooks of a host read it
   if (typeof cell.sub === 'string' && cell.sub) { node.appendChild(h(doc, 'span', { cls: 'dv-sub', text: cell.sub })); }      // contract 1.5: a second, quieter line, never formatted or toned
@@ -271,7 +271,7 @@ function externalUrl(cell) {
  */
 export function updateCell(ctx, node, cell) {
   cell = cell || {};
-  const hadLink = !!node.querySelector('.dv-link'), hasLink = !!(cell.link && typeof cell.link === 'object');
+  const hadLink = !!node.querySelector('.dv-link'), hasLink = !!((cell.link && typeof cell.link === 'object') || (cell.route && typeof cell.route === 'object'));
   if (hadLink || hasLink || cellMask(cell) || textList(cell) || externalUrl(cell) || cell.tone === 'inactive' || cell.sub || node.querySelector('.drishti-visually-hidden, .dv-chips, .dv-sub') || /(^|\s)dv-masked(\s|$)/.test(node.className)) {      // a link or a mask, before or now: drawn again
     const fresh = drawCell(ctx, cell, node.tagName.toLowerCase());
     node.replaceWith(fresh);

@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository.
  */
 /* A view's controls (ViewModel.controls): dropdowns, cascading lists and top-n, multi-selects, toggles and segmented choices, dates and date
-   ranges, number ranges, sliders and search, each drawn by drishti-inputs' own component (Select, MultiSelect, Switch, ButtonGroup,
+   ranges, number ranges, sliders, search and text (a plain text input, contract 1.5), each drawn by drishti-inputs' own component (Select, MultiSelect, Switch, ButtonGroup,
    DateRangePicker, WhatIf (a date, a search and a number are the native or library field); a search or a number is the library's field) in the bar under the title line, a side bar or a panel's
    header (placement strip, side or header). Each control is a [data-ctl=<id>] holder with its label, drawn in the first paint with its
    height kept, so nothing moves when drishti-inputs arrives and fills it. A reader's pick goes to the handle's change(): the control's change
@@ -25,7 +25,7 @@ import { say } from './drishti_views-cells.js';
 import { requestText } from './drishti_views-state.js';
 
 /** The control kinds drawn (contract 1: ControlView.kind); another kind is drawn as a search field. */
-export const CONTROL_KINDS = Object.freeze(['dropdown', 'cascading', 'top-n', 'multi-select', 'toggle', 'segmented', 'date', 'date-range', 'number-range', 'slider', 'search']);
+export const CONTROL_KINDS = Object.freeze(['dropdown', 'cascading', 'top-n', 'multi-select', 'toggle', 'segmented', 'date', 'date-range', 'number-range', 'slider', 'search', 'text']);
 
 const rng = (d) => { const a = parseFloat(d.min), b = parseFloat(d.max); return isFinite(a) && isFinite(b) && b > a; };
 /** Milliseconds of rest before a typed value (search, a number) counts. */
@@ -257,7 +257,7 @@ export class Controls {
       set = () => { const p = cur().split('..'), active = rootActive(a); if (active !== a) { a.value = p[0] || ''; } if (active !== z) { z.value = p[1] || ''; } };
       u.slot.append(a, h(doc, 'span', { cls: 'dv-ctl-dash', text: '–', attrs: { 'aria-hidden': 'true' } }), z);
     } else {
-      const q = h(doc, 'input', { cls: 'di-field dv-ctl-search', attrs: { type: 'search', id: u.id, autocomplete: 'off', spellcheck: 'false', placeholder: say(m, 'ctlSearch'), 'aria-labelledby': u.id + '-l' } });
+      const q = h(doc, 'input', { cls: 'di-field dv-ctl-search', attrs: { type: kind === 'text' ? 'text' : 'search', id: u.id, autocomplete: 'off', spellcheck: 'false', placeholder: kind === 'text' ? null : say(m, 'ctlSearch'), 'aria-labelledby': u.id + '-l' } });
       q.addEventListener('input', () => put(q.value, TYPING_PAUSE_MS));
       q.addEventListener('change', () => put(q.value, 0));
       focusEl = q;

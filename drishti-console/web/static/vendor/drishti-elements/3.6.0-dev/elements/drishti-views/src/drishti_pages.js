@@ -18,11 +18,11 @@
    never loads it. */
 import { PAGES_WORDS } from './drishti_pages-words.js';
 import { icon } from './drishti_pages-icons.js';
-import { alertKind, alertEl } from './drishti_pages-alert.js';
+import { alertKind, alertEl, bannerEls } from './drishti_pages-alert.js';
 import { groupKind } from './drishti_pages-group.js';
 import { proseKind, imageKind } from './drishti_pages-prose.js';
 import { rowActions } from './drishti_pages-rows.js';
-export { PAGES_WORDS, icon, alertEl, rowActions };
+export { PAGES_WORDS, icon, alertEl, bannerEls, rowActions };
 
 /** The part's name. */
 export const PAGES_PART = 'pages';

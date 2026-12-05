@@ -46,7 +46,7 @@
         const whole = ok.reduce((a, b) => a + Math.abs(b.value), 0) || 1;
         return ok.length ? h(doc, 'ul', { cls: 'dv-legend dv-donut-legend', attrs: { 'aria-label': say(m, 'legend') } }, ok.map((b, i) => h(doc, 'li', {}, [
           h(doc, 'span', { cls: 'dv-sw dv-sw-bar', style: { '--dv-sw': 'var(--d-' + SWATCHES[i % SWATCHES.length] + ')' } }), str(b.label) + ' ',
-          h(doc, 'span', { cls: 'dv-mono', text: str(b.text || b.value) + ' · ' + (Math.round(Math.abs(b.value) / whole * 1000) / 10) + '%' })]))) : null;
+          h(doc, 'span', { cls: 'dv-mono', text: str(b.text || b.value) + ' · ' + (Math.abs(b.value) / whole * 100).toFixed(1) + '%' })]))) : null;
       }
       const s = (kind === 'line' || kind === 'area') ? list(d && d.series) : [];
       const limit = d && d.limit !== undefined && d.limit !== null && d.limit !== false;

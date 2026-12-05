@@ -53,6 +53,30 @@ export function alertEl(ctx, a, page, panel) {
   return h(doc, 'div', { cls: 'dv-alert ' + toneClass(tone), attrs: { role: loud ? 'alert' : 'status', 'data-is': String(a.is), 'data-tone': tone } }, [slot, words]);
 }
 
+/**
+ * The banners above a view whose provenance says part of it did not answer (``partial``, with ``missing``: the servers that did not) or that its source is behind (``stale``, with
+ * ``source``, ``updatedAt``, ``staleAfter``): each a line in words, announced as an alert, never a silently smaller or older page.
+ * @param {Object} ctx the painter's context
+ * @param {Object} p the view's Provenance
+ * @returns {HTMLElement[]}
+ */
+export function bannerEls(ctx, p) {
+  const doc = ctx.doc, m = ctx.messages, out = [], row = (icon_, kids) => {
+    const slot = h(doc, 'span', { cls: 'dv-ic dv-alert-ic', attrs: { 'aria-hidden': 'true' } });
+    icon(slot, icon_);
+    return h(doc, 'div', { cls: 'dv-banner dv-t-warn', attrs: { role: 'alert' } }, [slot, h(doc, 'p', { cls: 'dv-alert-t' }, kids)]);
+  };
+  if (p.partial === true) {
+    const list = (Array.isArray(p.missing) ? p.missing : []).filter((x) => typeof x === 'string');
+    out.push(row('alert-triangle', [h(doc, 'strong', { text: say(m, 'partialBanner') }), say(m, 'partialDetail', { missing: list.length ? ' (' + list.join('; ') + ')' : '' })]));
+  }
+  if (p.stale === true) {
+    const within = typeof p.staleAfter === 'string' && p.staleAfter ? p.staleAfter.replace('PT', '').toLowerCase() : '';
+    out.push(row('clock', [h(doc, 'strong', { text: String(p.source || '') }), say(m, 'staleBehind'), h(doc, 'span', { cls: 'dv-mono', text: String(p.updatedAt || '') }), (within ? say(m, 'staleWithin', { within: within }) : '') + say(m, 'staleEnd')]));
+  }
+  return out;
+}
+
 /** The painter of the kind alert. */
 export function alertKind(body, panel, ctx) {
   const el = alertEl(ctx, panel.data || {}, false, panel);

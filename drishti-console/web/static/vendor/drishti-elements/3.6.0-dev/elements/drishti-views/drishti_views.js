@@ -96,7 +96,6 @@
       back: 'Back',
       stale: 'stale',
       live: 'live',
-      partial: 'Part of this view did not answer',
       masked: '{count} values hidden',
       deleted: 'This was deleted',
       updated: 'updated {at}',
@@ -206,7 +205,8 @@
       else if (url && !(cell.link && typeof cell.link === 'object')) {
         content = h(doc, 'a', { cls: 'dv-link dv-ext', text: text, attrs: { href: url, target: '_blank', rel: 'noopener noreferrer nofollow', title: text } });
       }
-      const inner = cell.link && typeof cell.link === 'object' ? linkTo(ctx, cell.link, content, mask ? maskLabel(mask) : undefined) : content;
+      const ref = !mask && !items && !(cell.link && typeof cell.link === 'object') && cell.route && typeof cell.route === 'object' ? cell.route : null, rhref = ref ? ctx.routeHref(ref) : null;      // contract 1.5: Cell.route, a route link in a cell: the host's address, a click still raises the cancelable route event
+      const inner = cell.link && typeof cell.link === 'object' ? linkTo(ctx, cell.link, content, mask ? maskLabel(mask) : undefined) : rhref ? h(doc, 'a', { cls: 'dv-link', text: text, attrs: { href: rhref, 'data-route': ref.route || null }, on: { click: (e) => { if (!ctx.route(ref)) { e.preventDefault(); } } } }) : content;
       const node = h(doc, tag || 'span', { cls: cls }, [inner]);
       if (typeof cell.path === 'string' && cell.path) { node.setAttribute('data-path', cell.path); }      // the explain and lineage hooks of a host read it
       if (typeof cell.sub === 'string' && cell.sub) { node.appendChild(h(doc, 'span', { cls: 'dv-sub', text: cell.sub })); }      // contract 1.5: a second, quieter line, never formatted or toned
@@ -232,7 +232,7 @@
     }
     function updateCell(ctx, node, cell) {
       cell = cell || {};
-      const hadLink = !!node.querySelector('.dv-link'), hasLink = !!(cell.link && typeof cell.link === 'object');
+      const hadLink = !!node.querySelector('.dv-link'), hasLink = !!((cell.link && typeof cell.link === 'object') || (cell.route && typeof cell.route === 'object'));
       if (hadLink || hasLink || cellMask(cell) || textList(cell) || externalUrl(cell) || cell.tone === 'inactive' || cell.sub || node.querySelector('.drishti-visually-hidden, .dv-chips, .dv-sub') || /(^|\s)dv-masked(\s|$)/.test(node.className)) {      // a link or a mask, before or now: drawn again
         const fresh = drawCell(ctx, cell, node.tagName.toLowerCase());
         node.replaceWith(fresh);
@@ -1925,11 +1925,8 @@
         if (str(p.source)) { s.appendChild(h(doc, 'span', { cls: 'dv-fact dv-source', text: p.source })); }
         if (Number.isInteger(p.masked) && p.masked > 0) { s.appendChild(h(doc, 'span', { cls: 'dv-fact dv-masked', text: say(m, 'masked', { count: p.masked }) })); }
         s.hidden = !s.firstChild;
-        if (p.partial === true) {
-          const list = Array.isArray(p.missing) ? p.missing.filter((x) => typeof x === 'string') : [];
-          this.banner.appendChild(h(doc, 'div', { cls: 'dv-banner dv-t-warn', attrs: { role: 'note' } },
-            [h(doc, 'strong', { text: say(m, 'partial') }), list.length ? h(doc, 'ul', null, list.map((x) => h(doc, 'li', { text: x }))) : null]));
-        }
+        const t = this.bt = (p.partial === true || p.stale === true) ? {} : null;      // the banners are the lazy pages part's, in the words of the console: drawn once it is loaded (a later provenance supersedes)
+        if (t) { Promise.all([this.ctx.library('drishti-views:pages'), this.ctx.styles('drishti-views:pages')]).then(([P]) => { if (this.bt === t) { P.bannerEls(this.ctx, p).forEach((b) => this.banner.appendChild(b)); } }).catch((e) => this.ctx.emit('error', { code: 'view.banner', error: e })); }
       }
       setLink(down) {
         if (!this.link) {
@@ -2432,7 +2429,7 @@
     var h = __lib("drishti-core").h;
     var say = __m["src/drishti_views-cells.js"].say;
     var requestText = __m["src/drishti_views-state.js"].requestText;
-    const CONTROL_KINDS = Object.freeze(['dropdown', 'cascading', 'top-n', 'multi-select', 'toggle', 'segmented', 'date', 'date-range', 'number-range', 'slider', 'search']);
+    const CONTROL_KINDS = Object.freeze(['dropdown', 'cascading', 'top-n', 'multi-select', 'toggle', 'segmented', 'date', 'date-range', 'number-range', 'slider', 'search', 'text']);
     const rng = (d) => { const a = parseFloat(d.min), b = parseFloat(d.max); return isFinite(a) && isFinite(b) && b > a; };
     const TYPING_PAUSE_MS = 250;
     const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -2602,7 +2599,7 @@
           set = () => { const p = cur().split('..'), active = rootActive(a); if (active !== a) { a.value = p[0] || ''; } if (active !== z) { z.value = p[1] || ''; } };
           u.slot.append(a, h(doc, 'span', { cls: 'dv-ctl-dash', text: '–', attrs: { 'aria-hidden': 'true' } }), z);
         } else {
-          const q = h(doc, 'input', { cls: 'di-field dv-ctl-search', attrs: { type: 'search', id: u.id, autocomplete: 'off', spellcheck: 'false', placeholder: say(m, 'ctlSearch'), 'aria-labelledby': u.id + '-l' } });
+          const q = h(doc, 'input', { cls: 'di-field dv-ctl-search', attrs: { type: kind === 'text' ? 'text' : 'search', id: u.id, autocomplete: 'off', spellcheck: 'false', placeholder: kind === 'text' ? null : say(m, 'ctlSearch'), 'aria-labelledby': u.id + '-l' } });
           q.addEventListener('input', () => put(q.value, TYPING_PAUSE_MS));
           q.addEventListener('change', () => put(q.value, 0));
           focusEl = q;

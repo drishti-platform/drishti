@@ -71,3 +71,5 @@
 .dv-alert-acts[hidden] { display: none; }
 .dv-pagestate { padding: var(--dv-pad) 0; }
 @media (forced-colors: active) { .dv-alert { border-color: CanvasText; } }
+.dv-banner:has(> .dv-alert-ic) { display: flex; gap: var(--d-sp-8); align-items: flex-start; }
+.dv-banner .dv-alert-t { margin: 0; }

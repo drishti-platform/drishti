@@ -28,9 +28,9 @@
   <packaging>pom</packaging>
   <name>drishti-modules</name>
   <description>The product's first-party modules as packages (docs/architecture/KERNEL_AND_MODULES.md section 3.3, KERNEL_AND_MODULES.md): all the first-party
-    modules (banking with its code and its kernel-internals allowance, stamped with the kernel build of this build; market-data, trading with their jars; external-data, news-and-events from their folders), each packed by the one packer
+    modules (market-data with its jar; reference-data, external-data, news-and-events from their folders; each stamped with the kernel build of this build), each packed by the one packer
     (ModuleCli module pack, Java) into target/dmod/ID-VERSION.dmod, and first-party.yaml (their ids and hash-list hashes).
-    Banking, market-data and trading (the modules with a server part) go through the fourteen conformance checks (ModuleCli verify) as part of the build.
+    Market-data (the module with a server part) goes through the fourteen conformance checks (ModuleCli verify) as part of the build.
     Nothing here goes into the server jar: at package the packages are installed into the modules folder (drishti.home.modules, default
     the repository's modules/), unless -Ddrishti.install.skip=true (the properties are the parent pom's).
     Each is stamped for the kernel build of drishti.kernel.jar: the exec jar of this reactor by default, the jar in lib/ with -Pmodules-only.</description>
@@ -41,16 +41,13 @@
     <skipTests>false</skipTests>
   </properties>
   <dependencies>
-    <!-- the kernel on the tool's class path: its build (META-INF/build-info.properties) is the one banking is stamped for -->
+    <!-- the kernel on the tool's class path: its build (META-INF/build-info.properties) is the one the packages are stamped for -->
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-server</artifactId></dependency>
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-module-runtime</artifactId></dependency>
     <!-- build order only (the exec jar the packages are stamped for exists first); nothing of it is used -->
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-app</artifactId><version>${project.version}</version><type>pom</type><scope>provided</scope>
       <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
-    <!-- banking's jars go into its package, never on the kernel's class path -->
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-banking</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-compute-banking</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
-    <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-trading</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
+    <!-- a module's jars go into its package, never on the kernel's class path -->
     <dependency><groupId>com.ash.drishti</groupId><artifactId>drishti-market-data</artifactId><version>${project.version}</version><scope>provided</scope></dependency>
   </dependencies>
   <build>
@@ -60,16 +57,13 @@
         <artifactId>maven-dependency-plugin</artifactId>
         <executions>
           <execution>
-            <id>banking-jars</id>
+            <id>module-jars</id>
             <phase>process-classes</phase>
             <goals><goal>copy</goal></goals>
             <configuration>
               <outputDirectory>${drishti.jars}</outputDirectory>
               <stripVersion>true</stripVersion>
               <artifactItems>
-                <artifactItem><groupId>com.ash.drishti</groupId><artifactId>drishti-banking</artifactId><version>${project.version}</version></artifactItem>
-                <artifactItem><groupId>com.ash.drishti</groupId><artifactId>drishti-compute-banking</artifactId><version>${project.version}</version></artifactItem>
-                <artifactItem><groupId>com.ash.drishti</groupId><artifactId>drishti-trading</artifactId><version>${project.version}</version></artifactItem>
                 <artifactItem><groupId>com.ash.drishti</groupId><artifactId>drishti-market-data</artifactId><version>${project.version}</version></artifactItem>
               </artifactItems>
             </configuration>
@@ -83,34 +77,12 @@
         <version>3.6.3</version>
         <executions>
           <execution>
-            <id>pack-banking</id>
-            <phase>process-classes</phase>
-            <goals><goal>java</goal></goals>
-            <configuration>
-              <arguments>
-                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/banking</argument><argument>--jar</argument><argument>${drishti.jars}/drishti-banking.jar</argument><argument>--jar</argument><argument>${drishti.jars}/drishti-compute-banking.jar</argument>
-                <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
-              </arguments>
-            </configuration>
-          </execution>
-          <execution>
             <id>pack-market-data</id>
             <phase>process-classes</phase>
             <goals><goal>java</goal></goals>
             <configuration>
               <arguments>
                 <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/market-data</argument><argument>--jar</argument><argument>${drishti.jars}/drishti-market-data.jar</argument>
-                <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
-              </arguments>
-            </configuration>
-          </execution>
-          <execution>
-            <id>pack-trading-systems</id>
-            <phase>process-classes</phase>
-            <goals><goal>java</goal></goals>
-            <configuration>
-              <arguments>
-                <argument>module</argument><argument>pack</argument><argument>${drishti.repo}/modules/trading-systems</argument><argument>--jar</argument><argument>${drishti.jars}/drishti-trading.jar</argument>
                 <argument>--out</argument><argument>${drishti.dmods}</argument><argument>--kernel-jar</argument><argument>${drishti.kernel.jar}</argument>
               </arguments>
             </configuration>
@@ -162,18 +134,6 @@
           <execution>
             <!-- the fourteen conformance checks, against this build's kernel (the class path) and first-party list (the one just written); the modules a
                  module requires come from the packages beside it (target/dmod), by the distribution's rule -->
-            <id>check-banking</id>
-            <phase>test</phase>
-            <goals><goal>java</goal></goals>
-            <configuration>
-              <skip>${skipTests}</skip>
-              <arguments>
-                <argument>module</argument><argument>verify</argument><argument>${drishti.dmods}/banking-1.0.0.dmod</argument><argument>--conformance</argument>
-                <argument>--first-party</argument><argument>${drishti.dmods}/first-party.yaml</argument>
-              </arguments>
-            </configuration>
-          </execution>
-          <execution>
             <id>check-market-data</id>
             <phase>test</phase>
             <goals><goal>java</goal></goals>
@@ -181,18 +141,6 @@
               <skip>${skipTests}</skip>
               <arguments>
                 <argument>module</argument><argument>verify</argument><argument>${drishti.dmods}/market-data-1.0.0.dmod</argument><argument>--conformance</argument>
-                <argument>--first-party</argument><argument>${drishti.dmods}/first-party.yaml</argument>
-              </arguments>
-            </configuration>
-          </execution>
-          <execution>
-            <id>check-trading-systems</id>
-            <phase>test</phase>
-            <goals><goal>java</goal></goals>
-            <configuration>
-              <skip>${skipTests}</skip>
-              <arguments>
-                <argument>module</argument><argument>verify</argument><argument>${drishti.dmods}/trading-systems-1.0.0.dmod</argument><argument>--conformance</argument>
                 <argument>--first-party</argument><argument>${drishti.dmods}/first-party.yaml</argument>
               </arguments>
             </configuration>
@@ -224,34 +172,11 @@
         </configuration>
       </plugin>
       <plugin>
-        <!-- Drishti Risk's two engine JARs (market-risk, ccr) into <home>/lib/engines, from the pinned drishti-risk build (drishti.risk.version, drishti.risk.home):
-             VaR is in-tree by default; the engines are bundled and one switch away (var.route = engine). An older drishti-risk JAR there is replaced; the build stops when a JAR is missing.
-             -Ddrishti.install.skip=true leaves lib/engines alone. Ask the engine at run time: DRISHTI_VAR_ROUTE=engine, DRISHTI_VAR_CONSUMERS_ROUTE=engine -->
+        <!-- the platform engines' JARs into <home>/lib/engines; -Ddrishti.install.skip=true leaves lib/engines alone -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-antrun-plugin</artifactId>
         <version>3.1.0</version>
         <executions>
-          <execution>
-            <id>install-risk-engines</id>
-            <phase>package</phase>
-            <goals><goal>run</goal></goals>
-            <configuration>
-              <skip>${drishti.install.skip}</skip>
-              <target>
-                <property name="market" value="${drishti.risk.home}/java/risk-engine-market/target/drishti-risk-market-${drishti.risk.version}.jar"/>
-                <property name="ccr" value="${drishti.risk.home}/java/risk-engine-ccr/target/drishti-risk-ccr-${drishti.risk.version}.jar"/>
-                <fail message="Drishti Risk ${drishti.risk.version} is not built at ${drishti.risk.home}: build it (cd java; ./mvnw package -DskipTests) or pass -Ddrishti.risk.home=...">
-                  <condition><not><and><available file="${market}"/><available file="${ccr}"/></and></not></condition>
-                </fail>
-                <mkdir dir="${drishti.home.engines}"/>
-                <delete><fileset dir="${drishti.home.engines}" includes="drishti-risk-*.jar"/></delete>
-                <copy file="${market}" tofile="${drishti.home.engines}/drishti-risk-market-${drishti.risk.version}.jar.part"/>
-                <copy file="${ccr}" tofile="${drishti.home.engines}/drishti-risk-ccr-${drishti.risk.version}.jar.part"/>
-                <move file="${drishti.home.engines}/drishti-risk-market-${drishti.risk.version}.jar.part" tofile="${drishti.home.engines}/drishti-risk-market-${drishti.risk.version}.jar"/>
-                <move file="${drishti.home.engines}/drishti-risk-ccr-${drishti.risk.version}.jar.part" tofile="${drishti.home.engines}/drishti-risk-ccr-${drishti.risk.version}.jar"/>
-              </target>
-            </configuration>
-          </execution>
           <execution>
             <!-- drishti-engines' four platform engines into <home>/lib/engines (drishti.engines.version, drishti.engines.home): capacity, indicators, query
                  and python are one JAR each (python's carries the pool, the descriptor and the worker package). The same copy-to-.part-then-move pattern; an older JAR of

@@ -57,10 +57,10 @@ class BrokenPartsStartTest {
     void aBrokenPackModuleOrEngineNeverStopsTheStart() throws Exception {
         Path lake = PackagedServer.sharedLake();   // the ONE shared lake, read only
         Path work = FOLDER.resolve("server");
-        RiskSideBySideTest.deleteTree(work);
+        PackagedServer.deleteTree(work);
         // packs: one with a syntax error, one that extends it, and a name no layer has
         Path packs = Files.createDirectories(FOLDER.resolve("site-packs"));
-        RiskSideBySideTest.deleteTree(packs);
+        PackagedServer.deleteTree(packs);
         Files.createDirectories(packs.resolve("zz-broken"));
         Files.writeString(packs.resolve("zz-broken/pack.yaml"), "pack: zz-broken\nversion: 1\ntitle: [not closed\n", StandardCharsets.UTF_8);
         Files.createDirectories(packs.resolve("zz-child"));

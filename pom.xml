@@ -74,8 +74,6 @@
     <module>plugins/drishti-plugin-s3</module>
     <module>examples/connector</module>
     <module>kernel/drishti-server</module>
-    <module>modules/banking</module>
-    <module>modules/trading-systems</module>
     <module>modules/market-data</module>
     <module>packaging/drishti-app</module>
     <module>packaging/dist</module>
@@ -113,10 +111,6 @@
     <drishti.engine.version>0.1.3</drishti.engine.version>
     <!-- engine-api is 0.1.3 too: one version for every artefact again -->
     <drishti.engine.api.version>0.1.3</drishti.engine.api.version>
-    <!-- Drishti Risk (github.com/drishti-platform/drishti-risk): the market-risk and ccr engine JARs the build places in <home>/lib/engines (packaging/dist), the
-         ones the R2 default route (the engine is the default route; var.route = in-tree asks the in-tree path) asks. Pinned like the other products: i9c builds against 0.2.3 (the tag v0.2.3, branch i9c/risk-023 until it is tagged; 0.1.0 is the released v0.1.0 that i8 ships). drishti.risk.home is the built drishti-risk checkout (its java/risk-engine-*/target holds the JARs); -Ddrishti.risk.home=... names another. -->
-    <drishti.risk.version>0.2.3</drishti.risk.version>
-    <drishti.risk.home>${maven.multiModuleProjectDirectory}/../drishti-risk</drishti.risk.home>
     <!-- drishti-engines (github.com/drishti-platform/drishti-engines): the four platform engines (capacity, indicators, query, python) the build places in
          <home>/lib/engines beside Risk's two (packaging/dist, execution install-platform-engines). Pinned to the released tag v0.1.0 (version 0.1.0). drishti.engines.home is the built drishti-engines checkout (java/engine-*/target and python/*/target hold the JARs). -->
     <drishti.engines.version>0.1.0</drishti.engines.version>

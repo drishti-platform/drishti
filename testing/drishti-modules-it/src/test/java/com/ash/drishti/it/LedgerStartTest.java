@@ -45,12 +45,12 @@ class LedgerStartTest {
         if (server != null) {
             server.close();
         }
-        PackagedPackLifecycleTest.deleteTree(WORK);
+        PackagedServer.deleteTree(WORK);
     }
 
     @Test
     void anEngineSwitchedOffInTheLedgerStaysOffAtTheNextStart() throws Exception {
-        PackagedPackLifecycleTest.deleteTree(WORK);
+        PackagedServer.deleteTree(WORK);
         Path lake = PackagedServer.sharedLake();
         server = PackagedServer.start(WORK, lake, "2026-09-30");
         assertThat(state(server)).as("running before the switch").isEqualTo("running");
@@ -58,7 +58,7 @@ class LedgerStartTest {
         PackagedServer.Answer switched = server.exchange("POST", "/api/v1/admin/engines", off);
         assertThat(switched.status()).as(switched.text()).isEqualTo(200);
         server.close();
-        PackagedPackLifecycleTest.deleteTree(WORK.resolve("config"));                 // the links are made again at the start; data (the ledger) stays
+        PackagedServer.deleteTree(WORK.resolve("config"));                 // the links are made again at the start; data (the ledger) stays
         server = PackagedServer.start(WORK, lake, "2026-09-30", Map.of(), null, false);
         assertThat(state(server)).as("the host view after the restart").isEqualTo("off");
         JsonNode card = server.send("GET", "/api/v1/admin/engines/" + ENGINE + "/lifecycle").json();

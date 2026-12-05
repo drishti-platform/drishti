@@ -40,13 +40,13 @@ class DeltaAfterMaintenanceTest {
 
     @Test
     void theJavaReaderReadsALakeTheMaintenanceJobCompactedAndVacuumed(@org.junit.jupiter.api.io.TempDir Path root) throws Exception {
-        SideBySide.need(new ProcessBuilder("uv", "--version").start().waitFor(30, TimeUnit.SECONDS), "uv is not installed");
+        PackagedServer.need(new ProcessBuilder("uv", "--version").start().waitFor(30, TimeUnit.SECONDS), "uv is not installed");
         Path repo = Path.of(TestRoots.repo());
         boolean wheel = System.getenv("LAKE_PYTHON") != null;
         try (var wheels = Files.isDirectory(repo.resolve("lib/wheels")) ? Files.list(repo.resolve("lib/wheels")) : java.util.stream.Stream.<Path>empty()) {
             wheel |= wheels.anyMatch(f -> f.getFileName().toString().startsWith("drishti_lake-"));
         }
-        SideBySide.need(wheel, "the drishti-lake wheel is not in lib/wheels (and LAKE_PYTHON is not set)");
+        PackagedServer.need(wheel, "the drishti-lake wheel is not in lib/wheels (and LAKE_PYTHON is not set)");
         Path src = Path.of(TestRoots.repo(), "plugins", "drishti-plugin-delta", "src", "test", "resources", "lake");
         try (var files = Files.walk(src)) {
             for (Path f : files.toList()) {

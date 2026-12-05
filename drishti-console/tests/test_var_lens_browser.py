@@ -44,7 +44,7 @@ def stack(tmp_path_factory):
     # the whole 509-scenario set (the figures below are the full set's); the shipped window is 250 (VarWindowApiTest covers it)
     # the lane's var-all server (tools/lane_profile.py): the lens chosen last is kept in the person's settings (PATCH /api/settings), this
     # worker's own user's
-    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), shared=True, DRISHTI_VAR_SCENARIO_WINDOW="all")
+    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), shared=True, DRISHTI_MODULE_BANKING_VAR_WINDOW="all")
 
 
 def money(text: str) -> float:

@@ -64,7 +64,7 @@ def stack(tmp_path_factory):
     """The cached VaR demo lake (built once per source hash by the Java loader; read-only, the server writes its own folders)."""
     import var_stack
     yield from var_stack.var_server(tmp_path_factory, var_stack.shared_lake(tmp_path_factory), shared=True,
-                                    DRISHTI_VAR_SCENARIO_WINDOW="all")  # the lane's var-all server: the full 509-scenario set the figures below are written for
+                                    DRISHTI_MODULE_BANKING_VAR_WINDOW="all")  # the lane's var-all server: the full 509-scenario set the figures below are written for
 
 
 @pytest.fixture(scope="module")

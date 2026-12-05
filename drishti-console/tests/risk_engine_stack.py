@@ -62,7 +62,7 @@ def expected_red(cause: str, what: str = "the engine path is short of the in-tre
 
 def engine_stack(tmp_path_factory, **more: str):
     """A server and console over the shared lake with every risk route on the engine (``more``: further settings, e.g. the synthetic history)."""
-    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), route="engine", DRISHTI_VAR_SCENARIO_WINDOW="all", **more)
+    yield from var_server(tmp_path_factory, shared_lake(tmp_path_factory), route="engine", DRISHTI_MODULE_BANKING_VAR_WINDOW="all", **more)
 
 
 def warm(base: str, *paths: str, seconds: float = 180.0) -> None:

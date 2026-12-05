@@ -56,7 +56,7 @@ class PackagedPackLifecycleTest {
         Path work = FOLDER.resolve("server-lifecycle");
         deleteTree(work);
         // the 250-day window of the headline (the golden test asks for the whole set): the default window, so the variable is removed
-        server = PackagedServer.start(work, lake, "2026-09-30", Map.of("DRISHTI_VAR_SCENARIO_WINDOW", ""));
+        server = PackagedServer.start(work, lake, "2026-09-30", Map.of("DRISHTI_MODULE_BANKING_VAR_WINDOW", ""));
     }
 
     @AfterAll

@@ -72,7 +72,7 @@ def trade_grain_lake(lake: Path, budget: int = 40) -> Path:
 #: the xdist group of the files that read the trade-grain lake: one own server for them on one worker (wb_live.own_group_stack)
 GROUP = "own-trade-grain"
 #: its settings (the same for every file of the group): the full 509-scenario window the explorer's figures are written for
-SETTINGS = {"DRISHTI_COMPUTE_ENABLED": "false", "DRISHTI_VAR_SCENARIO_WINDOW": "all"}
+SETTINGS = {"DRISHTI_COMPUTE_ENABLED": "false", "DRISHTI_MODULE_BANKING_VAR_WINDOW": "all"}
 
 
 def trade_grain_server(request, tmp_path_factory):

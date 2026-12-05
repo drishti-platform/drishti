@@ -116,7 +116,7 @@ class RiskSpeedCheckTest {
         RiskSideBySideTest.deleteTree(work);
         SideBySide.dropJars(Path.of(jars), work);
         Map<String, String> env = new LinkedHashMap<>();
-        env.put("DRISHTI_VAR_SYSTEM_BASKETS_SEED", "");                 // the sample's baskets name sample positions: none here
+        env.put("DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED", "");                 // the sample's baskets name sample positions: none here
         if (!tier.isBlank()) {
             env.put("DRISHTI_VAR_TIER", tier);
         }

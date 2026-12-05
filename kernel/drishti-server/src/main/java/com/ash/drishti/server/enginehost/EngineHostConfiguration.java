@@ -107,6 +107,12 @@ public class EngineHostConfiguration {
         return new Supervisor(data.resolve("engines").resolve("workers"), Supervisor.Os.current(), python);
     }
 
+    /** Admin -> Engines shows each hosted engine's card ({@link EngineHostController#card}). */
+    @Bean
+    public com.ash.drishti.server.engines.HostedCard hostedCard(EngineHost engineHost) {
+        return id -> engineHost.engine(id).filter(x -> x.descriptor() != null).map(x -> EngineHostController.card(engineHost, x));
+    }
+
     @Bean(destroyMethod = "close")
     public EngineHost engineHost(ConfigurableEnvironment env, Supervisor workerSupervisor, SourceRouter router, PackRegistry packs, EngineCatalogue catalogue,
             ObjectProvider<AuditLog> audit, ObjectProvider<EngineRegistry> registry,

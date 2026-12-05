@@ -68,7 +68,10 @@ window.Drishti.ROUTES = Object.freeze({
   home: function () { return drishti_url('/home'); },
   root: function () { return drishti_url('/'); },
   item: function (a) { return /^\/(?!\/)/.test(String(a.href || '')) ? drishti_url(String(a.href)) : null; },     /* a same-site path the host itself gave (a list item's own address) */
-  help: function (a) { return drishti_url('/help' + (a.page ? '/' + encodeURIComponent(a.page) : '')); }
+  help: function (a) { return drishti_url('/help' + (a.page ? '/' + encodeURIComponent(a.page) : '')); },
+  build: function () { return drishti_url('/build'); },
+  'build.new': function (a) { return drishti_url('/build/new' + (a.example ? '?example=' + encodeURIComponent(a.example) : '')); },
+  'designer.new': function () { return drishti_url('/designer/new'); }
 });
 window.Drishti.routeHref = function (ref) {
   if (ref && ref.route === 'entity') { var ea = ref.args && typeof ref.args === 'object' ? ref.args : {}; return window.Drishti.entityHref(ea.kind, ea.id); }   /* an entity route is the published map's, not a console route */

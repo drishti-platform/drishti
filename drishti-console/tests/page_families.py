@@ -82,12 +82,12 @@ FAMILIES: dict[str, list[str]] = {
         "web/bi/models.html", "web/bi/notebook.html", "web/bi/report.html", "web/bi/runs_admin.html", "web/bi/settings.html",
         "web/bi/transform.html", "web/bi/usage.html", "web/bi/workspace.html", "web/bi/workspaces.html",
     ],
-    "build-designer": [  # 18
+    "build-designer": [  # 19
         "web/_designer_kit.html", "web/build/_designs.html", "web/build/_diff.html", "web/build/_evidence.html",
         "web/build/connector_designer.html", "web/build/design.html", "web/build/home.html", "web/build/new.html",
         "web/build/pack_designer.html", "web/build/shared.html", "web/build/start.html", "web/build/tables.html",
         "web/designer/_modes.html", "web/designer/describe.html", "web/designer/grid.html", "web/designer/outline.html",
-        "web/studio/_preview.html", "web/studio/_summary.html",
+        "web/studio/_preview.html", "web/studio/_summary.html", "web/sutra_page.html",
     ],
     "help": [  # 8
         "web/help/_developer.html", "web/help/_examples.html", "web/help/about.html", "web/help/configuration.html",

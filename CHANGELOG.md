@@ -17,6 +17,14 @@
 
 ## 2.9.11.i9e (unreleased)
 
+- **Page pilot 1: Build -> New screen as a Sutra**: `web/pages/build_new.sutra.yaml` (level 1.4) is the whole page, drawn by the console's new Sutra page path
+  (`core/sutra_pages.py`, `templates/sutra_page.html`, `drishti_sutra-page.js`: the server binds the Sutra as the person, the Elements painter draws it, the
+  console's chrome stays). Off by default; `ui.sutra_pages: build_new` (`DRISHTI_UI_SUTRA_PAGES`) switches it on, and the Jinja page (`build/new.html`) stays as the
+  fallback (switch off, a Sutra the server refuses, a server not reachable). The file intake and the pack import are two host kinds of the kernel
+  (`designer.files`, `designer.import`, in `kernel-host-kinds.yaml`) and the three actions (`designer.stage`, `designer.example`, `designer.create`) are host
+  actions, all in `drishti_build-new-host.js`; the page has no script of its own. Routes `build`, `build.new` and `designer.new` join `Drishti.ROUTES`. The
+  shadow of `build_new` is now this shipped Sutra. Tests: `test_sutra_pages.py`.
+
 - Admin: the six engine files of the in-tree engines (var, exposure, sensitivities, frtb-sa, simm, mr-cube) are no longer shown DOWN / "not installed" on Admin -> Health (Components, and the overall status) or in the engines' lists. A module's engines attach after the engine host reads its folder, so the host held a file naming one as a hosted engine without a JAR; `EngineHost.engines()` and `engine(id)` now ask the server's in-tree test each time and leave out a file-only engine the server itself provides, whatever its route (`var.route`, `exposure.route`, `simm.route`) says. Test `BuiltInEngineFileTest`.
 
 - i9d carry-in: the Home backtest tables (`home_backtest`, `home_backtest_summary`) carry the engine's refusal (DRS-1022 and any other coded one, an uncoded failure as DRS-1022 "home backtest not available: <reason>") to the caller instead of an empty table with a WARN; "no history for the day" and "not allowed" stay empty. GenUI's column-name fit takes its banking words (pnl, exposure, var, notional, cpty ...) from the banking module's `DomainVocabulary` (`columnSynonyms`, `columnAbbreviations`), not from the kernel. GenUI guide section 8 says what a token reads without `genui:use` and what the scope adds.

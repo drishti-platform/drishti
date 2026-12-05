@@ -38,6 +38,14 @@ def _count_types(rec: dict) -> dict:
     return rec
 
 
+def _build_new(rec: dict, cap: dict) -> dict:
+    """The record the console's route gives the New screen Sutra (``core.sutra_pages.build_new_record``: the limits as words, the registry's options, the
+    conditions); the designer's offer is on when the captured Jinja page carries it."""
+    from core import sutra_pages
+    return sutra_pages.build_new_record(rec.get("limits") or {}, rec.get("examples") or [], rec.get("sutras") or [], rec.get("studio_kind") or "",
+                                        "data-describe-offer" in (cap.get("html") or ""))
+
+
 def _search(rec: dict) -> dict:
     """The results of a search as flat rows (the host's table): the cells' texts by position, the entity each row opens; the page's heading and its status line."""
     import json
@@ -205,7 +213,7 @@ SYNTAX = ("<mnemonic> <start of an id or a name> lists what it names (MX-2*0: * 
 
 #: {template: (family, bind(record) -> record | None)}
 PAGES = {
-    "build/new.html": ("build-designer", None),
+    "build/new.html": ("build-designer", _build_new),
     "build/home.html": ("build-designer", _count_types),
     "admin/users.html": ("admin", _users),
     "admin/tokens.html": ("admin", _tokens),

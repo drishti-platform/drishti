@@ -29,3 +29,18 @@ kinds:
       measures: { type: list, doc: The measures }
     events: [ pivot-cell-click ]
     alt: "A pivot workbench over ${table}"
+  - kind: designer.files
+    label: Design intake files
+    doc: The designer's New screen file intake (choose files, a folder or drop them; each is checked as JSON at once). The files stay in the browser until Create design.
+    options:
+      max-samples: { type: expression, doc: The most samples a design takes }
+      max-file-mb: { type: expression, doc: The largest file read, in MB }
+      max-total-mb: { type: expression, doc: The most MB in all }
+    events: [ files-changed ]
+    alt: "Choose files or drop them here (.json or .jsonl), or choose a folder."
+  - kind: designer.import
+    label: Pack import
+    doc: "The designer's pack import: a pack folder or a zip, and each Sutra in it becomes a design of its own."
+    options: {}
+    events: [ designs-made ]
+    alt: "Choose a zip or a pack folder to import as designs."

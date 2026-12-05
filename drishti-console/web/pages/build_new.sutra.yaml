@@ -1,0 +1,147 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL.
+# The designer's New screen page (Build -> New screen) as a Sutra of level 1.4 (i9e page pilot 1). The console draws it through its Sutra page path
+# (core/sutra_pages.py) when ui.sutra_pages names build_new; the Jinja page (templates/build/new.html) stays as the fallback. The record `$` is
+# core.sutra_pages.build_new_record: limits (as words), examples, sutras (as words), studio_kind, designer_on, no_examples.
+# What needs code is a host kind (designer.files, designer.import) or a host action (designer.stage, designer.example, designer.create), all in
+# static/js/drishti_build-new-host.js; this page has no script of its own.
+rachana: 1.4
+sutra: build-new-screen
+version: 1
+title: { id: "'New screen'" }
+page:
+  title: "New screen"
+  section: build
+  breadcrumb: [ { label: Build, link: { route: build } }, { label: New screen } ]
+panels:
+  - id: links
+    kind: prose
+    title: ""
+    text: "[My designs](route:build) · [Screen designer guide](route:help?page=rachana-reference-designer)"
+  - id: describe
+    kind: prose
+    title: ""
+    when: "$.designer_on"
+    text: "Faster: [describe the screen in one line](route:designer.new), the way you would type a command (TRD BOOK-RATES-2 · click a trade → cash flows)."
+  - id: steps
+    kind: prose
+    title: ""
+    text: "Two steps: **bring data** (any mix of the five ways below), then choose what to **start from**. What you bring is kept on the server in a **design** that only you can open, so you can leave and come back (see [My designs](route:build)). An unnamed design is forgotten after a day; a named one after 90 days untouched."
+  - id: bring
+    kind: prose
+    title: ""
+    level: 2
+    text: "# 1. Bring data"
+
+  - id: files
+    kind: designer.files
+    title: "JSON files or a folder"
+    max-samples: "$.limits.maxSamples"
+    max-file-mb: "$.limits.maxFileMb"
+    max-total-mb: "$.limits.maxTotalMb"
+    alt: "Choose files or drop them here. .json (one document) or .jsonl (one document per line) · up to ${$.limits.maxSamples} samples · ${$.limits.maxFileMb} MB per file · ${$.limits.maxTotalMb} MB in all. Choose a folder. Clear files"
+
+  - id: schema-text
+    kind: prose
+    title: ""
+    level: 2
+    text: "## A JSON Schema or shape.json\n\nStart from a schema alone: sample documents are generated from its types, enums, formats, examples and bounds. They are labelled *synthetic* and are not evidence that a screen works on real data."
+  - id: schema
+    kind: form
+    title: ""
+    submitLabel: Use this schema
+    initial: { count: "5" }
+    form:
+      fields:
+        - { id: schema, label: Schema file, type: file, accept: [ .json, application/json ] }
+        - { id: count, label: Documents, type: number, min: 1 }
+    on:
+      submit: [ { host: designer.stage, with: { source: "'schema'", file: event.schema, count: event.count } } ]
+
+  - id: store-text
+    kind: prose
+    title: ""
+    level: 2
+    text: "## Entities from a store\n\nKept as references and read again each time with your current rights and field masks, never copied. A kind you may not open is shown as *no access*."
+  - id: store
+    kind: form
+    title: ""
+    submitLabel: Use these entities
+    initial: { count: "5" }
+    form:
+      fields:
+        - { id: kind, label: Kind, type: text, placeholder: trade }
+        - { id: ids, label: "Ids (comma separated), or leave empty to take", type: text, placeholder: "MX-20000001, 1000001" }
+        - { id: count, label: this many, type: number, min: 1 }
+    on:
+      submit: [ { host: designer.stage, with: { source: "'store'", kind: event.kind, ids: event.ids, count: event.count } } ]
+
+  - id: examples-text
+    kind: prose
+    title: ""
+    level: 2
+    text: "## Examples\n\nEvery example opens as **your own copy**: its Sutra, its JSON as a sample and its README as notes. The example files themselves are never changed."
+  - id: examples
+    kind: table
+    title: ""
+    when: "count($.examples) > 0"
+    rows: "$.examples"
+    columns:
+      - { label: Example, bind: "@.title", sub: "${@.summary}" }
+      - { label: Kind, bind: "@.kind" }
+    row-actions:
+      - { id: open, label: Open as my copy, do: [ { host: designer.example, with: { name: "@.name" } } ] }
+  - id: no-examples
+    kind: prose
+    title: ""
+    when: "$.no_examples"
+    text: "No examples are installed (studio.examples_dir)."
+
+  - id: sutra-text
+    kind: prose
+    title: ""
+    level: 2
+    text: "## An existing Sutra"
+  - id: sutra
+    kind: form
+    title: ""
+    submitLabel: Use this Sutra
+    form:
+      fields:
+        - { id: registry, label: From the registry, type: enum, options: "$.sutra_options" }
+        - { id: yaml, label: or a .yaml file, type: file, accept: [ .yaml, .yml, text/yaml ] }
+    on:
+      submit: [ { host: designer.stage, with: { source: "'sutra'", registry: event.registry, file: event.yaml } } ]
+
+  - id: start-head
+    kind: prose
+    title: ""
+    level: 2
+    text: "# 2. Start from"
+  - id: start
+    kind: form
+    title: "Start from"
+    submitLabel: Create design
+    initial: { start: "'auto'", kind: "$.studio_kind" }
+    form:
+      fields:
+        - id: start
+          label: Start from
+          type: radio
+          options:
+            - { value: auto, label: "Auto-design a first screen from the samples (default)" }
+            - { value: existing, label: "The existing Sutra chosen above" }
+            - { value: empty, label: "An empty Sutra for the kind" }
+        - { id: name, label: "Name (optional; a design without one is forgotten after a day)", type: text, max-length: 120 }
+        - { id: kind, label: Kind of entity the screen is for, type: text }
+    on:
+      submit: [ { host: designer.create, with: { start: event.start, name: event.name, kind: event.kind } } ]
+
+  - id: import-text
+    kind: prose
+    title: ""
+    level: 2
+    text: "# Or import a pack\n\n## A pack folder or a zip\n\nEach Sutra (`*.sutra.yaml`) becomes a design of its own, with the documents of `tests/${'<sutra>'}/` and `samples/${'<kind>'}/` as its samples and the README as notes. A zip made by **Ship → Export as a pack fragment** comes back the same. Nothing is loaded into the server: this only makes designs."
+  - id: import
+    kind: designer.import
+    title: ""
+    alt: "Choose a zip. Choose a pack folder."

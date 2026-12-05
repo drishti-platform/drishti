@@ -1,0 +1,37 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# A console page drawn from its Sutra (core/sutra_pages.py): the page shell. The server bound the page's Sutra as the person; the ViewModel rides in the page
+   (one read, no flash of an empty page) and the Drishti Elements painter draws it (static/js/drishti_sutra-page.js). The chrome is the console's, as for any page.
+   Context: view (the ViewModel), page (its name), screen, head_css and scripts (the page's host files under static/css and static/js). #}
+{% extends "base.html" %}
+{% block title %}{{ (view.page.title if view.page and view.page.title else view.title.id if view.title and view.title.id else page) }} · {{ PRODUCT }}{% endblock %}
+{% block screen %}{{ screen }}{% endblock %}
+{% block body_class %}terminal{% endblock %}
+{% block head %}{% for css in head_css or [] %}<link rel="stylesheet" href="{{ BASE }}/static/css/{{ css }}?v={{ ASSET_V }}">{% endfor %}{% endblock %}
+{% block nav %}{% include "terminal/_topbar.html" %}{% endblock %}
+{% block content %}
+<div class="adm bs" data-sutra-page="{{ page }}" data-sutra-example="{{ example or '' }}">
+  <div data-sutra-page-head></div>
+  <div data-sutra-page-view></div>
+  <div class="bs-status" role="status" aria-live="polite" data-sutra-page-status></div>
+  <div id="sutra-page-data" data-view="{{ view | tojson | forceescape }}" hidden></div>
+  <noscript><p class="adm-warn" role="alert">This page needs scripts to draw.</p></noscript>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ BASE }}/static/js/drishti_sutra-page.js?v={{ ASSET_V }}"></script>
+{% for js in scripts or [] %}<script src="{{ BASE }}/static/js/{{ js }}?v={{ ASSET_V }}"></script>
+{% endfor %}{% endblock %}

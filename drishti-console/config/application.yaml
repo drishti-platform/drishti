@@ -62,6 +62,10 @@ ui:
   # The Sutra designer (docs/guides/RACHANA_REFERENCE.md › Screen designer and the Build workbench, section 3.31): Customize on every entity page and Describe under Build -> New screen. A
   # user's changes are their own Design, never the pack's Sutra. Off: pages and the screen designer are exactly as before.
   designer: ${DRISHTI_UI_DESIGNER:false}
+  # Pages drawn from their Sutra instead of their Jinja template (a comma list of page names; i9e page pilot 1: build_new, the designer's New screen). The Sutras are
+  # web/pages/<name>.sutra.yaml and the server binds them as the person. The Jinja page stays as the fallback: a name not in the list, a Sutra the server
+  # cannot build, or a server not reachable, and the page is the Jinja page as before. Empty: every page is Jinja.
+  sutra_pages: ${DRISHTI_UI_SUTRA_PAGES:}
   # The phone display (docs/guides/BUILD_GUIDE.md): each panel of a page goes to a phone as must (shown in full, first), glance
   # (a compact form: five rows, a sparkline), more (loaded when tapped, under More on this page) or desk (named under On desktop). The
   # browser says what it is (the drishti-device cookie from the screen width, or an X-Drishti-Device header); a desktop is unchanged.

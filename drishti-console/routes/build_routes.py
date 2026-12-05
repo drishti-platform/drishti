@@ -24,7 +24,7 @@ import logging
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from core import builder, controls, designs, partial, sutra_diff
+from core import builder, controls, designs, partial, sutra_diff, sutra_pages
 from core.backend import BackendError
 from core.csrf import BodyError, json_body
 from core.builder import Limits as _Limits
@@ -122,7 +122,14 @@ async def new_page(request: Request):
         sutras = await request.app.state.backend.sutras(me)
     except BackendError:
         sutras = []
-    return render(request, "build/new.html", limits=_Limits.of(request.app).as_dict(), examples=cards, sutras=sutras,
+    limits = _Limits.of(request.app).as_dict()
+    if sutra_pages.enabled(request.app.state.settings, "build_new"):          # ui.sutra_pages: the page as a Sutra; Jinja below is the fallback
+        record = sutra_pages.build_new_record(limits, cards, sutras, _studio_kind(request), request.app.state.templates.env.globals["designer_on"]())
+        vm = await sutra_pages.view(request, "build_new", record, me)
+        if vm is not None:
+            return render(request, "sutra_page.html", view=vm, page="build_new", screen="build", head_css=["drishti_build.css"],
+                          scripts=["drishti_build-files.js", "drishti_build-new-host.js"], example=request.query_params.get("example", ""))
+    return render(request, "build/new.html", limits=limits, examples=cards, sutras=sutras,
                   studio_kind=_studio_kind(request), screen="build")
 
 

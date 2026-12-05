@@ -44,8 +44,25 @@ def available() -> bool:
     return (home() / "js/packages/rachana/dist/rachana.runtime.js").is_file()
 
 
+#: pages that moved onto Sutra (core/sutra_pages.py): the shadow of such a page is the Sutra the console ships, not a copy beside the tests
+SHIPPED = {"build_new.html": "build_new"}
+
+
 def sutra_text(family: str, page: str) -> str:
+    if page in SHIPPED:
+        from core import sutra_pages
+        return sutra_pages.source(SHIPPED[page])
     return (SUTRAS / family / f"{page}.sutra.yaml").read_text(encoding="utf-8")
+
+
+#: the kernel's host kinds (the manifest the server reads, ``kernel-host-kinds.yaml``): what a Sutra of ours may place that the console draws itself
+HOST_KINDS = HERE.parent.parent / "kernel" / "drishti-server" / "src" / "main" / "resources" / "META-INF" / "drishti" / "kernel-host-kinds.yaml"
+
+
+def host_kinds() -> list:
+    """The kind manifests the shadow compiles with (SPEC 2.11.14), read from the one file the server reads."""
+    import yaml
+    return (yaml.safe_load(HOST_KINDS.read_text(encoding="utf-8")) or {}).get("kinds") or []
 
 
 def compile_many(jobs: list[dict]) -> dict:
@@ -64,7 +81,7 @@ def compile_many(jobs: list[dict]) -> dict:
 
 def compile_page(family: str, page: str, capture: dict, args: dict | None = None, chrome: str | None = None) -> dict:
     """The ViewModel of the real shadow ``sutras/<family>/<page>.sutra.yaml`` over a capture's context, with what the host adds."""
-    given: dict = {"record": capture.get("context") or {}}
+    given: dict = {"record": capture.get("context") or {}, "hostKinds": host_kinds()}
     if args:
         given["args"] = args
     if chrome:

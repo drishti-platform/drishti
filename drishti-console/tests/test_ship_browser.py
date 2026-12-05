@@ -25,10 +25,12 @@ from wb_live import BROWSER_WAIT_MS, live_ship_console, new_design  # noqa: F401
 
 pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
+#: approval makes this Sutra live on the lane's common server: its ``where`` keeps it to its own samples (tradeId), so the shipped trade
+#: pages the other files open keep their own Sutras (test_shared_server_sutras.py)
 SUTRA = """rachana: 1.2
 sutra: ship-e2e
 version: 1
-match: { kind: trade, priority: 100 }
+match: { kind: trade, where: "nonblank($.tradeId)", priority: 100 }
 title: { id: $.tradeId }
 panels:
   - id: terms

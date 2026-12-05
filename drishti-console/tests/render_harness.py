@@ -134,7 +134,8 @@ TREES_JS = ("(function () { var E = window.Drishti && window.Drishti.elements; i
 # where a record of a kind opens, as the console's drishti_app.js answers it from the published link map (the page's drishti-links meta): the default template, as env()'s entity_href
 # has it. The console's map script (drishti_charts.js) asks it for every place it links, so without it a map with links fails to draw ("No regions available").
 ENTITY_HREF_JS = ("window.Drishti = window.Drishti || {}; window.Drishti.entityHref = function (kind, id) {"
-                  " return kind && id != null && String(id) !== '' ? '/v/' + encodeURIComponent(String(kind)) + '/' + encodeURIComponent(String(id)) : null; };")
+                  " return kind && id != null && String(id) !== '' ? '/v/' + encodeURIComponent(String(kind)) + '/' + encodeURIComponent(String(id)) : null; };"
+                  " window.Drishti.pagePath = function (kind, id) { return '/v/' + encodeURIComponent(String(kind)) + '/' + encodeURIComponent(String(id)); };")
 
 # the list values the macros wrote (span[data-drishti-chips]) as chips, as drishti_app.js upgrades them on every console page
 CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && window.Drishti.elements.core; if (C && C.upgradeChips) { C.upgradeChips(document); } })();"
@@ -215,7 +216,8 @@ SHADOW_HARNESS_JS = HARNESS_JS.replace("/static/render/", "/static-shadow/render
 
 
 LAB_HTML = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>lab</title><link rel="stylesheet" href="/render-test/page.css"></head><body>'
-            '<div id="host"></div><script src="/render-test/csp.js"></script><script type="module" src="/render-test/lab.js"></script></body></html>')
+            '<div id="host"></div><script src="/render-test/csp.js"></script><script src="/render-test/entityhref.js"></script>'      # the page's published link map (Drishti.entityHref), as the console's pages have it
+            '<script type="module" src="/render-test/lab.js"></script></body></html>')
 # the lab page: the library's module and its parts on window, every drishti:* event recorded, window.open counted (never called in place)
 LAB_JS = """
 import * as R from '%s';

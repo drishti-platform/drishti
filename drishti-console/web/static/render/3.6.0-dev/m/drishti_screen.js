@@ -32,6 +32,17 @@ import { problem, fetchView, openStream, personFetch } from './drishti_net.js';
 import { aboutSheet, entityHref } from './drishti_about.js';
 import { signInFor, gate } from './drishti_signin.js';
 
+// The libraries the painter draws with, from this module graph (a library loaded by Elements' loader would link its sheets into the host page and run a second copy of
+// the bundle). The views parts are read when asked for (a dynamic import of the vendored module), so a view with no icon, menu or banner never fetches them.
+const VIEWS_SRC = '../../../vendor/drishti-elements/3.6.0-dev/elements/drishti-views/src/';
+const part = (file) => import(VIEWS_SRC + file);
+const LIBRARIES = {
+  'drishti-chart': ChartLib, 'drishti-graph': GraphLib, 'drishti-events': EventsLib, 'drishti-data': DataLib, 'drishti-inputs': InputsLib, 'drishti-chart:geo': GeoPart,
+  get 'drishti-views:icons'() { return part('drishti_icons.js'); }, get 'drishti-views:pages'() { return part('drishti_pages.js'); },
+  get 'drishti-views:overlays'() { return part('drishti_overlays.js'); }, get 'drishti-views:makers'() { return part('drishti_makers.js'); },
+  get 'drishti-views:tabletools'() { return part('drishti_tabletools.js'); }
+};
+
 const NAV = ['in-place', 'host', 'new-window', 'follow'];
 const BEHAVIOURS = ['library', 'host', 'console'];
 const AUTH = ['token', 'popup', 'session'];
@@ -120,7 +131,7 @@ export class Screen {
         connector: (name) => this.connectorHref(name)
       },
       fetch: personFetch(o),
-      libraries: { 'drishti-chart': ChartLib, 'drishti-graph': GraphLib, 'drishti-events': EventsLib, 'drishti-data': DataLib, 'drishti-inputs': InputsLib, 'drishti-chart:geo': GeoPart },
+      libraries: LIBRARIES,
       gl: () => assets.echartsGl()
     };
   }

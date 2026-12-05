@@ -223,7 +223,7 @@ def test_the_host_may_take_navigation(browser, site, mode):
 
 def test_a_row_with_a_pick_says_so(lab):
     render(lab, "links-and-tones")
-    lab.locator("#host [data-panel=\"cells\"] tbody tr[data-pick]").first.click()
+    lab.locator("#host [data-panel=\"cells\"] tbody tr[data-pick]").first.locator("td:nth-child(4)").click()      # a plain cell: a click on a link follows the link, not the row's pick
     rc = [e[1] for e in lab.evaluate("() => window.__events") if e[0] == "row-click"]
     assert rc and rc[0]["panel"] == "cells" and rc[0]["pick"] == "MX-20000001"
 

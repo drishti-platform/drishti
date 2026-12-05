@@ -285,6 +285,7 @@
   EntityReader public abstract java.util.List<com.ash.drishti.api.EntityRef> com.ash.drishti.api.EntityReader.list(java.lang.String,com.ash.drishti.api.AsOf,int)
   EntityReader public abstract java.util.Map<com.ash.drishti.api.EntityRef, com.ash.drishti.api.EntityDocument> com.ash.drishti.api.EntityReader.read(java.util.Collection<com.ash.drishti.api.EntityRef>,com.ash.drishti.api.AsOf)
   EntityReader public default boolean com.ash.drishti.api.EntityReader.documents(java.lang.String,com.ash.drishti.api.AsOf,java.util.function.Consumer<com.ash.drishti.api.EntityDocument>)
+  EntityReader public default java.time.LocalDate com.ash.drishti.api.EntityReader.businessToday()
   EntityReader public default java.util.Optional<com.ash.drishti.api.ColumnSet> com.ash.drishti.api.EntityReader.columns(java.lang.String,java.util.Collection<java.lang.String>,com.ash.drishti.api.AsOf)
   EntityReader public default java.util.Optional<java.lang.String> com.ash.drishti.api.EntityReader.dataVersion(java.lang.String,com.ash.drishti.api.AsOf)
   EntityRef public com.ash.drishti.api.EntityRef(java.lang.String,java.lang.String)

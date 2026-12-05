@@ -186,7 +186,9 @@ def test_every_request_scoped_context_variable_is_carried():
              "collab._share": "drishti_share", "asof._current": "drishti_asof", "asof._known": "drishti_knownat",
              "engines._current": "drishti_console_engines",
              # the split's module state (core/modules.py): the app's modules, and the person's answer, set per request (never shared)
-             "modules._current": "drishti_console_modules", "modules._person": "drishti_console_modules_person"}
+             "modules._current": "drishti_console_modules", "modules._person": "drishti_console_modules_person",
+                 # the person's entity-link map (core/links.py), set per request by the app's middleware
+                 "links._current": "drishti_links"}
     assert found == set(names), found                                   # a new one: add it to VARS (and to the wire if it must cross workers)
     assert listed == set(names.values())
 

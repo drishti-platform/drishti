@@ -83,3 +83,46 @@ class DrillScript(unittest.TestCase):
             self.assertIn(needle, s)
         self.assertEqual(0, subprocess.run(["bash", "-n", "tools/drill.sh"], cwd=ROOT).returncode)
         self.assertEqual(0, subprocess.run(["bash", "-n", "tools/drillkit/admission.sh"], cwd=ROOT).returncode)
+
+
+class StopRulesKeepTheirFolder(unittest.TestCase):
+    """T1: reaping an idle lane server must not move monitor.json out of the parts folder."""
+
+    def test_monitor_json_stays_in_the_parts_folder_after_a_reap(self):
+        import argparse
+        import shutil
+        d = Path(tempfile.mkdtemp(prefix="guard-"))
+        server = d / "servers" / "k"
+        self.addCleanup(lambda: shutil.rmtree(d, ignore_errors=True))
+        drill = subprocess.Popen(["sleep", "60"])
+        self.addCleanup(drill.kill)
+        saved = (M.reap_idle_servers, M.reap_orphans, M.time.sleep)
+        self.addCleanup(lambda: (setattr(M, "reap_idle_servers", saved[0]), setattr(M, "reap_orphans", saved[1]), setattr(M.time, "sleep", saved[2])))
+        M.reap_idle_servers = lambda procs, reap=None: [server]
+        M.reap_orphans = lambda procs: []
+        M.time.sleep = lambda s: (drill.kill(), drill.wait())
+        a = argparse.Namespace(dir=str(d / "parts"), out=str(d / "m.csv"), drill_pid=drill.pid, roots="", every=0.01, jvm_limit=10,
+                               owner_ports="1")
+        M.cmd_guard(a)
+        self.assertTrue((d / "parts" / "monitor.json").is_file())
+        self.assertFalse(server.exists() and (server / "monitor.json").exists())
+
+
+class StopGroupReachesTimeoutChild(unittest.TestCase):
+    """T2: admit_stop_group stops the groups of descendants (GNU timeout runs its child in a group of its own)."""
+
+    def test_a_part_running_under_timeout_is_stopped(self):
+        import time
+        d = Path(tempfile.mkdtemp(prefix="stopgroup-"))
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        marker = f"drill-stop-test-{os.getpid()}"
+        script = (f". tools/drillkit/admission.sh; set -m; "
+                  f"( exec -a part bash -c 'timeout 60 sleep 61.{os.getpid() % 1000}' ) & g=$!; set +m; sleep 1; "
+                  f"admit_stop_group $g; echo done")
+        r = subprocess.run(["bash", "-c", script], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        self.assertIn("done", r.stdout, r.stdout + r.stderr)
+        time.sleep(0.3)   # wait-ok: a beat for the kernel to reap
+        left = subprocess.run(["pgrep", "-f", f"sleep 61.{os.getpid() % 1000}"], capture_output=True, text=True).stdout.split()
+        for p in left:
+            os.kill(int(p), 9)
+        self.assertEqual([], left)

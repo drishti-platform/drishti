@@ -46,7 +46,8 @@ public final class TokenFilter extends OncePerRequestFilter {
     private final java.util.function.Predicate<Principal> account;
     /** Where a write (or a refused attempt) done with a personal token is recorded. */
     private final com.ash.drishti.identity.AuditLog audit;
-    private volatile com.ash.drishti.server.embed.EmbedTokenService embed;
+    /** Bearer kinds the filter does not know itself (the embed token), asked in order before its own. */
+    private volatile java.util.List<BearerScheme> schemes = java.util.List.of();
 
     public TokenFilter(SecurityProperties props, TokenVerifier verifier) {
         this(props, verifier, t -> java.util.Optional.empty(), p -> true, null);
@@ -71,9 +72,9 @@ public final class TokenFilter extends OncePerRequestFilter {
                 || path.equals("/api/v1/version");     // the API's version: asked before any sign-in (the console's start-up handshake)
     }
 
-    /** Switches on embed tokens (Drishti Elements); without it a bearer that is not a session or personal token is refused as before. */
-    public TokenFilter withEmbed(com.ash.drishti.server.embed.EmbedTokenService service) {
-        this.embed = service;
+    /** Switches on other bearer kinds (the embed token of Drishti Elements); without them a bearer that is not a session or personal token is refused as before. */
+    public TokenFilter withSchemes(java.util.List<BearerScheme> list) {
+        this.schemes = java.util.List.copyOf(list);
         return this;
     }
 
@@ -110,10 +111,11 @@ public final class TokenFilter extends OncePerRequestFilter {
                 throw new DrishtiException(com.ash.drishti.api.error.ErrorCode.UNAUTHENTICATED, "missing bearer token");
             }
             String bearer = auth.substring(7).trim();
-            com.ash.drishti.server.embed.EmbedTokenService emb = embed;
-            if (emb != null && com.ash.drishti.server.embed.EmbedTokenService.looksLikeEmbed(bearer)) {
-                embedCall(emb, bearer, req, res, chain);
-                return;
+            for (BearerScheme scheme : schemes) {
+                if (scheme.claims(bearer)) {
+                    schemeCall(scheme, bearer, req, res, chain);
+                    return;
+                }
             }
             if (com.ash.drishti.identity.ApiTokenStore.looksLikeToken(bearer)) {
                 // a personal API token: it acts as its user, and only within the scopes it was given
@@ -163,24 +165,26 @@ public final class TokenFilter extends OncePerRequestFilter {
         chain.doFilter(req, res);
     }
 
-    /** An embed token: every check of {@link com.ash.drishti.server.embed.EmbedTokenService#authorize}, on every call. */
-    private void embedCall(com.ash.drishti.server.embed.EmbedTokenService emb, String bearer, HttpServletRequest req, HttpServletResponse res,
-            FilterChain chain) throws ServletException, IOException {
-        com.ash.drishti.server.embed.EmbedTokenService.Authorized a;
+    /** A bearer another scheme claims (the embed token): every check of {@link BearerScheme#admit}, on every call. */
+    private void schemeCall(BearerScheme scheme, String bearer, HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        BearerScheme.Admitted a;
         try {
-            a = emb.authorize(bearer, req.getHeader("Origin"), req.getMethod(), RequestPaths.routed(req));
-        } catch (com.ash.drishti.server.embed.EmbedException e) {
+            a = scheme.admit(bearer, req.getHeader("Origin"), req.getMethod(), RequestPaths.routed(req));
+        } catch (BearerScheme.Refusal e) {
             res.setStatus(e.status());
             res.setContentType("application/problem+json");
-            if (e.retryAfter() > 0) {
-                res.setHeader("Retry-After", Long.toString(e.retryAfter()));
+            if (e.retryAfterSeconds() > 0) {
+                res.setHeader("Retry-After", Long.toString(e.retryAfterSeconds()));
             }
-            res.getWriter().write("{\"title\":\"embed\",\"status\":" + e.status() + ",\"code\":\"" + e.errorCode().code()
+            res.getWriter().write("{\"title\":\"" + e.title() + "\",\"status\":" + e.status() + ",\"code\":\"" + e.code()
                     + "\",\"detail\":\"" + e.getMessage().replace("\"", "'") + "\"}");
             return;
         }
         req.setAttribute(Principal.ATTRIBUTE, a.principal());
-        req.setAttribute(com.ash.drishti.server.embed.EmbedTokenService.GRANT_ATTRIBUTE, a);
+        if (!a.attribute().isEmpty()) {
+            req.setAttribute(a.attribute(), a.grant());
+        }
         chain.doFilter(req, res);
     }
 

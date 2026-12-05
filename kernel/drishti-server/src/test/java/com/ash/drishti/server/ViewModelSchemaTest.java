@@ -61,8 +61,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * as the server writes them (its own ObjectMapper). No JSON Schema library is in the build, so {@link Check} is a small validator of
  * the keywords the schema uses; it fails on any keyword it does not know, so the schema cannot outgrow it unnoticed.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false"})
 class ViewModelSchemaTest {
 

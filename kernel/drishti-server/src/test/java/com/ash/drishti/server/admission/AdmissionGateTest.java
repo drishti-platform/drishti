@@ -35,8 +35,7 @@ import org.junit.jupiter.api.Test;
  * the request handlers and the disk driven to their levels; every refusal a {@code DRS-95xx} with {@code Retry-After}; a crowd gets one
  * decision; the operator's override with a reason, audited, ending by itself.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class AdmissionGateTest {
 
     static final long GB = 1L << 30;

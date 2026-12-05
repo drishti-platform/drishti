@@ -46,8 +46,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * the Screen Builder, but not save, not preview a stored curve, and sees "no access" (and none of the curve's values) in every
  * panel whose {@code source} is a curve: in a stored view, in a stored and a pasted preview, and in a pivot of the panel's rows.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.rachana.studio-save=true",

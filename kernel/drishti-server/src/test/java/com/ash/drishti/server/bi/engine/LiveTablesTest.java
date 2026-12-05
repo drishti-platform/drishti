@@ -57,8 +57,7 @@ import org.junit.jupiter.api.io.TempDir;
  * values that did not change, retention by rows and by age, deletions, the burst of updates merged into one write, and the reader's row rules and masks applied
  * to every answer (an update changes the rows, never what a reader may see).
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 public class LiveTablesTest {
 
     /** The lake's trades as pushable entities. */

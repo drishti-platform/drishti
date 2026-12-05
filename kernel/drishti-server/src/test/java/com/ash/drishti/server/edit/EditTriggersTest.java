@@ -35,8 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * lane, so a lane gained after a restart replays only what they missed, in order. Paths lay values over documents, including a page's
  * row picked by its key.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class EditTriggersTest {
 
     @TempDir

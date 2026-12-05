@@ -38,7 +38,8 @@ import org.junit.jupiter.api.Test;
 class BoardsAsReportsTest {
 
     static final Path OLD = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "boards-2.3");
-    static final Path SHIPPED = Path.of(TestRoots.repo(), "modules", "banking", "bi", "reports");
+    /** The reports the two 2.3 boards convert to (once shipped by a domain module; kept here as the conversion's expected output). */
+    static final Path SHIPPED = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "boards-2.3-reports");
 
     @Test
     void eachTwoThreeBoardConvertsToAReportThatReadsBackToTheSameBoard() throws IOException {
@@ -71,7 +72,7 @@ class BoardsAsReportsTest {
             if (Boolean.getBoolean("boards.write")) {
                 Files.writeString(shipped, report);
             }
-            assertThat(Files.readString(shipped)).as("modules/banking/bi/reports/" + name + ".report.yaml is the conversion (rewrite with -Dboards.write=true)").isEqualTo(report);
+            assertThat(Files.readString(shipped)).as("bi/boards-2.3-reports/" + name + ".report.yaml is the conversion (rewrite with -Dboards.write=true)").isEqualTo(report);
         }
     }
 

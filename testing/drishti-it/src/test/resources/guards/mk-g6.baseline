@@ -14,5 +14,3 @@ kernel/drishti-server/src/main/java/com/ash/drishti/server/connectors/ConnectorM
 kernel/drishti-server/src/main/java/com/ash/drishti/server/enginehost/EngineHostController.java : health() answers String/Map x2
 kernel/drishti-server/src/main/java/com/ash/drishti/server/lifecycle/LifecycleController.java : health() answers String/Map x1
 kernel/drishti-server/src/main/java/com/ash/drishti/server/placement/PlacementService.java : health() answers String/Map x1
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/frtb/FrtbPlaygroundBook.java : literal DEGRADED/DOWN x3
-modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking/var/VarMaturedView.java : health() answers String/Map x1

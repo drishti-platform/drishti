@@ -45,8 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
  * else. Deleted in the switch commit (it can no longer run: the old code is gone); the fixtures and {@link BiFoundationParityTest} stay until
  * 2.9.14.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class BiFoundationRecorder {
 
     @TempDir Path store;

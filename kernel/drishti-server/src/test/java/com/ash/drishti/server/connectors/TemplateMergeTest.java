@@ -27,8 +27,7 @@ import org.junit.jupiter.api.Test;
  * overwritten (a different one is a conflict), lists appended with the file's order kept, a mapping item naming the same thing merged
  * into it; and a path set to the template's value.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class TemplateMergeTest {
 
     private static final Map<String, Object> FILE = Map.of(

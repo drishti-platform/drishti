@@ -61,8 +61,7 @@ import org.springframework.mock.env.MockEnvironment;
  * administrator (four eyes, audited), applied to the connectors and the router without a restart, and the function an unbound required
  * need switched off coming back on.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class BindingServiceTest {
 
     /** A plugin that could serve any kind and holds only trades: a connector serves what its plugin holds (a binding names it for more). */

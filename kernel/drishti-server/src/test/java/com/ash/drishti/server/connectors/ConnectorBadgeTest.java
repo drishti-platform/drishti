@@ -24,8 +24,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The words every screen and the CLI show for a connector: a connector that runs but is down is never "running". */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class ConnectorBadgeTest {
 
     private static final Instant NOW = Instant.parse("2026-11-30T10:00:00Z");

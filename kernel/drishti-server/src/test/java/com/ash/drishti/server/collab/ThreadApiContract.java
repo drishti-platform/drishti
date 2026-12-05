@@ -52,8 +52,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * <p>Users as in {@link ShareApiContract}: ann (risk, finance), ravi (trader, finance, not raw), rng (risk, finance), kay (risk, finance and
  * logistics), sam (ops, finance: ops does not open trades), dkim (risk, logistics only), lena (ops, logistics), spam (risk, finance).
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class ThreadApiContract {
 

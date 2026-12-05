@@ -35,8 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * GET /api/v1/datamap (DATAMAP): the loaded packs' kinds and contract joins for an administrator; a user whose role opens only trades sees
  * only trades, and no join to a kind they may not open. Counts and coverage follow in the background ({@code state}).
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.rachana.hot-reload=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.security.roles.trades-only.kinds[0]=trade",

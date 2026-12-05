@@ -28,8 +28,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The Data view's simple selection: every operator read as typed, read back in words and as a SQL-like line, pushed down, checked per row. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class DataSelectionTest {
 
     private static DataSelection sel(String... where) {

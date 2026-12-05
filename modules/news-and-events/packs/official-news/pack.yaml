@@ -26,6 +26,7 @@ description: >-
   each a link to the original, with its terms; a release's page gives its title, date, summary and link. Each publisher's terms are
   recorded: the Bank of England, OSFI and the Canada Gazette allow no commercial reuse, so their releases are internal only. Filled daily
   by the official-news feed into the newslake lake.
+samples: ${module.dir}/testdata/official-news/samples
 kinds: [release-source, press-release]
 sutras: sutras
 mnemonics:

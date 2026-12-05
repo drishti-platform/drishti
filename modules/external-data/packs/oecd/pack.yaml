@@ -24,6 +24,7 @@ description: >-
   harmonised unemployment rate, consumer price inflation and real GDP growth. A country's page shows the latest of each measure and the
   members on a map shaded by inflation; each series shows its monthly or quarterly history. Filled daily by the oecd feed into the
   worldlake lake.
+samples: ${module.dir}/testdata/oecd/samples
 kinds: [oecd-country, oecd-series]
 sutras: sutras
 mnemonics:

@@ -22,6 +22,8 @@ title: World economy
 description: 'Real public economic data for about 200 economies: output, growth, prices, jobs, debt and external balance (World Bank, IMF, CIA
   World Factbook), IMF forecasts, and World Bank regions and income groups; and governments and societies: government type, office holders, elections,
   parties with seats, and social and governance indicators (CIA World Factbook, World Bank, UNDP).'
+samples: ${module.dir}/testdata/world-economy/samples
+cases: ${module.dir}/testdata/world-economy/cases
 extends: []
 kinds:
 - economy

@@ -29,6 +29,7 @@ description: >-
   quotes and price history (Yahoo Finance) fetched on demand. Internal demonstration only: Yahoo's endpoint is unofficial and its terms restrict
   use; names leave the network when the connectors are on. Off until the connectors are enabled; offline (DRISHTI_OFFLINE=true, or the
   connectors off) the demo lake serves a captured snapshot of the same quotes and headlines.
+samples: ${module.dir}/testdata/news-and-markets/samples
 kinds: [news-topic, news, listed-company, quote]
 formats: config/formats.yaml
 mnemonics:

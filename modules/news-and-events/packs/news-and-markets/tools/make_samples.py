@@ -15,9 +15,9 @@
 
 """Writes the reference data of the two sample packs built on the on-demand connectors, from the lists below:
 
-  samples/news-topic.jsonl              the topics (companies, countries, central banks, themes), one a line
-  samples/listed-company.jsonl          about twenty well-known listed companies
-  samples/catalog.jsonl                 their ids, titles and subtitles, one a line
+  testdata/news-and-markets/samples/news-topic.jsonl            the topics (companies, countries, central banks, themes), one a line
+  testdata/news-and-markets/samples/listed-company.jsonl         about twenty well-known listed companies
+  testdata/news-and-markets/samples/catalog.jsonl             their ids, titles and subtitles, one a line
   data/testdata/news-and-markets/{news-topic,listed-company}/   the same documents as the pack's committed data (the lake's source)
 
 and the aliases block of the news connector template in pack.yaml (between the BEGIN and END markers), so the connector
@@ -30,6 +30,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE.parents[3] / "tools" / "packgen" / "common"))
 import packsamples  # noqa: E402  (samples/<kind>.jsonl, one document a line)
+import packdata  # noqa: E402  (where the pack's samples are written: modules/news-and-events/testdata/news-and-markets/samples, R6)
 # ISO 3166 alpha-2 -> alpha-3: a country topic or a company links to its economy (the world-economy pack's ECON-<alpha-3>)
 ISO3 = {"US": "USA", "GB": "GBR", "DE": "DEU", "JP": "JPN", "IN": "IND", "BR": "BRA"}
 
@@ -95,18 +96,18 @@ def main():
     for slug, name, category, aliases, lang, country in TOPICS:
         locale = f"@{lang}-{country}" if lang else ""
         nid = news_name(name) + locale
-        write(HERE / "samples" / "news-topic", f"TOPIC-{slug}",
+        write(packdata.samples(HERE) / "news-topic", f"TOPIC-{slug}",
               {"TOPIC_ID": f"TOPIC-{slug}", "NAME": name, "CATEGORY": category, "ALIASES": aliases, "ALIAS_TEXT": ", ".join(aliases),
                "EDITION": f"{lang}-{country}" if lang else "default", "NEWS_ID": nid, "NEWS_ALL_ID": nid + "~all",
                **({"ECONOMY": f"ECON-{ISO3[country]}"} if country else {})},
               catalog, f"TOPIC-{slug}", f"{category} · {name} · {', '.join(aliases)}", "news-topic")
     for ticker, name, query, aliases, exchange, sector, country in COMPANIES:
-        write(HERE / "samples" / "listed-company", f"CO-{ticker}",
+        write(packdata.samples(HERE) / "listed-company", f"CO-{ticker}",
               {"COMPANY_ID": f"CO-{ticker}", "TICKER": ticker, "NAME": name, "ALIASES": aliases, "ALIAS_TEXT": ", ".join(aliases), "EXCHANGE": exchange,
                "SECTOR": sector, "COUNTRY": country, "ECONOMY": f"ECON-{ISO3[country]}", "QUOTE_ID": f"QUOTE-{ticker}", "NEWS_ID": news_name(query),
                "NEWS_ALL_ID": news_name(query) + "~all"},
               catalog, f"CO-{ticker}", f"{sector} · {name} ({exchange}: {ticker}) · {', '.join(aliases)}", "listed-company")
-    out = HERE / "samples"
+    out = packdata.samples(HERE)
     for old in sorted(out.rglob("*.json"), reverse=True):     # the older one-file-a-document layout, and catalog.json (now .jsonl)
         old.unlink()
     for d in (x for x in out.iterdir() if x.is_dir()):

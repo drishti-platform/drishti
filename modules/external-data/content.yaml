@@ -13,47 +13,31 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # What the packer brings in from the repository (paths from this folder) and what it trims from the module's own folder, so each file keeps
-# one home: `trim` strips a pack of what a module does not carry (tests, tools; never its samples, the records a read falls back to when no lake
-# is built, so an install answers what the source tree answers; its connector templates travel
+# one home: `trim` strips a pack of what a module does not carry (tools; a pack holds declarations only, its samples and
+# test cases are the module's testdata/, which is never packed; its connector templates travel
 # with it, the read-only templates the site's connector files are merged over), `copy` brings in the lens and the tutorial. This list itself is not packed.
 trim:
 - path: packs/world-economy
   leave-out:
-  - tests
   - tools
 - path: packs/world-development
   leave-out:
-  - tests
   - tools
 - path: packs/central-banks
   leave-out:
-  - tests
   - tools
 - path: packs/national-statistics
   leave-out:
-  - tests
   - tools
 - path: packs/oecd
   leave-out:
-  - tests
   - tools
 - path: packs/us-equities
   leave-out:
-  - tests
   - tools
 - path: packs/funds
   leave-out:
-  - tests
   - tools
-restricted:
-- path: packs/world-economy/samples/economic-forecast.jsonl
-  reason: IMF World Economic Outlook data, internal demos only; never shipped
-- path: packs/world-economy/samples/economy.jsonl
-  reason: IMF World Economic Outlook data, internal demos only; never shipped
-- path: packs/world-economy/samples/fiscal-position.jsonl
-  reason: IMF World Economic Outlook data, internal demos only; never shipped
-- path: packs/world-economy/samples/macro-indicator.jsonl
-  reason: IMF World Economic Outlook data, internal demos only; never shipped
 copy:
 - from: ../../config/lenses/external-data/world.yaml
   to: lenses/world.yaml

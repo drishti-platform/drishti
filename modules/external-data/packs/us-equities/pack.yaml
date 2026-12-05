@@ -31,6 +31,7 @@ description: >-
   the SEC: SEC EDGAR companies, SIC sectors, filings and ten years of annual XBRL financials, LEIs from GLEIF and index membership
   from the tracking ETFs' SEC filings (SPY, QQQ, DIA, IWM). Prices are not shipped: the price-history kind is read
   live by a connector that is off by default and for internal use only.
+samples: ${module.dir}/testdata/us-equities/samples
 kinds: [us-company, index-membership, sic-sector, filing-feed, filing, financial-fact, price-history]
 formats: config/formats.yaml
 mnemonics:

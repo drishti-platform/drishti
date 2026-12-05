@@ -25,6 +25,7 @@ description: >-
   first actor is the country, how widely they were reported, their average tone and Goldstein scale, the share of conflict and of
   cooperation, the events by CAMEO category, thirty days of history and the most-mentioned stories, each a link to the original. The
   world map is shaded by tone. Free and open with a citation (GDELT terms). Filled daily by the gdelt-events feed into the newslake lake.
+samples: ${module.dir}/testdata/gdelt-events/samples
 kinds: [event-country]
 sutras: sutras
 mnemonics:

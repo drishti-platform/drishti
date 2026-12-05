@@ -13,21 +13,18 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # What the packer brings in from the repository (paths from this folder) and what it trims from the module's own folder, so each file keeps
-# one home: `trim` strips a pack of what a module does not carry (tests, tools; never its samples, the records a read falls back to when no lake
-# is built, so an install answers what the source tree answers; its connector templates travel
+# one home: `trim` strips a pack of what a module does not carry (tools; a pack holds declarations only, its samples and
+# test cases are the module's testdata/, which is never packed; its connector templates travel
 # with it, the read-only templates the site's connector files are merged over), `copy` brings in the lens and the tutorial. This list itself is not packed.
 trim:
 - path: packs/news-and-markets
   leave-out:
-  - tests
   - tools
 - path: packs/official-news
   leave-out:
-  - tests
   - tools
 - path: packs/gdelt-events
   leave-out:
-  - tests
   - tools
 copy:
 - from: ../../docs/guides/WORLD_DATA_GUIDE.md

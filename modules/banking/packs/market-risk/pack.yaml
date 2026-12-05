@@ -20,6 +20,8 @@ version: 1.0.0
 code: MRSK
 title: Market risk
 description: Value at risk, stress testing, FRTB sensitivities and P&L explain.
+samples: ${module.dir}/testdata/market-risk/samples
+cases: ${module.dir}/testdata/market-risk/cases
 extends:
 - market-data
 - trading

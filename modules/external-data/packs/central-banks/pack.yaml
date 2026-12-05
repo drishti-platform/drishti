@@ -25,6 +25,7 @@ description: >-
   target rate, CORRA, Government of Canada yields and USD/CAD (Bank of Canada Valet). A bank's page shows its policy rate, its last
   move and its series; each series shows two years of history. Filled daily by the central-banks feed into the worldlake lake; FRED needs
   a free key in DRISHTI_FRED_API_KEY.
+samples: ${module.dir}/testdata/central-banks/samples
 kinds: [central-bank, rate-series]
 sutras: sutras
 mnemonics:

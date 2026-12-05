@@ -21,6 +21,7 @@ code: CORE
 title: Core
 description: 'The parties and organisation every pack builds on: counterparties (with country of risk and UEN), groups, issuers, CCPs, legal entities,
   books and portfolios, desks, traders and holiday calendars.'
+samples: ${module.dir}/testdata/core/samples
 extends: []
 kinds:
 - counterparty

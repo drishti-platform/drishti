@@ -28,6 +28,7 @@ description: >-
   Legal Entity Identifiers from GLEIF (CC0): the legal entities of the us-equities companies' ownership groups and of the large
   banks (the FSB's G-SIBs and others), insurers, asset managers and market infrastructures, with their parents and children,
   addresses, registration and renewal, BICs and ISINs. Off by default; with us-equities on, a company and its LEI record link both ways.
+samples: ${module.dir}/testdata/gleif/samples
 kinds: [lei-entity, lei-group, lei-relationship, lei-country, lei-mapping]
 formats: config/formats.yaml
 mnemonics:

@@ -30,6 +30,7 @@ description: >-
   The 200 largest US mutual funds and ETFs by net assets with their holdings, from SEC public data: Form N-PORT holdings,
   derivatives and counterparties, flows and monthly returns; Form N-CEN census facts; prospectus fees, turnover and calendar-year
   returns. A holding opens its company (us-equities), a company lists the funds that hold it, an index the funds that track it.
+samples: ${module.dir}/testdata/funds/samples
 kinds: [fund, fund-holder, index-funds]
 formats: config/formats.yaml
 mnemonics:

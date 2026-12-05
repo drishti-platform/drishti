@@ -24,6 +24,7 @@ description: >-
   expectancy, poverty, access to electricity, internet use and central government debt for every economy, from the World Bank's API
   (CC BY 4.0). A country's profile shows the latest of each indicator and the world map shaded by GDP per head; each series shows its
   history by year. Filled daily by the world-development feed into the worldlake lake.
+samples: ${module.dir}/testdata/world-development/samples
 kinds: [development-profile, development-series]
 sutras: sutras
 mnemonics:

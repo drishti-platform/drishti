@@ -24,6 +24,7 @@ description: >-
   unemployment, monthly GDP, population, housing starts and the overnight money market rate. Each series shows its latest value, the
   change on the period and on the year, and its history. Filled daily by the national-statistics feed into the worldlake lake; more
   vectors are a line each in the feed's YAML.
+samples: ${module.dir}/testdata/national-statistics/samples
 kinds: [statistics-series]
 sutras: sutras
 mnemonics:

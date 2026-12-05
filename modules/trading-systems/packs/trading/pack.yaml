@@ -21,6 +21,8 @@ code: TRDS
 title: Trading
 description: Trades in 125 products across rates, FX, credit, equity, commodities, inflation, fixed income, securities financing, money markets
   and structured products.
+samples: ${module.dir}/testdata/trading/samples
+cases: ${module.dir}/testdata/trading/cases
 extends:
 - core
 - market-data

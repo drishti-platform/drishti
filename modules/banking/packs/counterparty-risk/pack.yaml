@@ -20,6 +20,8 @@ version: 1.0.0
 code: CCR
 title: Counterparty credit risk
 description: ISDA master agreements and CSAs, netting sets, exposure and PFE, CVA/XVA, SA-CCR, credit limits, collateral, margin calls and SIMM.
+samples: ${module.dir}/testdata/counterparty-risk/samples
+cases: ${module.dir}/testdata/counterparty-risk/cases
 extends:
 - trading
 kinds:

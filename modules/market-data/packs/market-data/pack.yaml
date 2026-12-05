@@ -20,6 +20,7 @@ version: 1.0.0
 code: MKT
 title: Market data
 description: Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds.
+samples: ${module.dir}/testdata/market-data/samples
 extends:
 - core
 kinds:

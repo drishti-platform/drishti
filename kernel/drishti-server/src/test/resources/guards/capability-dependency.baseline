@@ -8,7 +8,6 @@ connectors/ConnectorsConfiguration.java lake-access>rachana-host 1
 deploy/PackDeployService.java rachana-host>bi 1
 design/DesignShip.java rachana-host>shell 1
 disk/DiskConfiguration.java lake-access>bi 6
-governance/SutraApprovals.java rachana-host>shell 1
 live/FormResults.java live-tables>shell 1
 modules/host/ModuleBridge.java module-host>pivot 1
 net/DigestService.java cluster>lake-access 1
@@ -31,4 +30,3 @@ security/SecurityConfiguration.java entitlements>bi 1
 security/SecurityConfiguration.java entitlements>links 1
 security/SecurityConfiguration.java entitlements>shell 4
 security/TokenFilter.java entitlements>links 8
-switches/CommandAdminController.java cluster>shell 1

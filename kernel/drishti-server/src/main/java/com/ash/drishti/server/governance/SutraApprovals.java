@@ -17,7 +17,7 @@ package com.ash.drishti.server.governance;
 
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
-import com.ash.drishti.server.admin.ArtifactImpact;
+import com.ash.drishti.server.switches.ImpactLookup;
 import com.ash.drishti.kernel.api.approvals.ApprovalSource;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.util.ArrayList;
@@ -36,9 +36,9 @@ import org.springframework.stereotype.Component;
 public class SutraApprovals implements ApprovalSource {
 
     private final SutraGovernance governance;
-    private final ObjectProvider<ArtifactImpact> impact;
+    private final ObjectProvider<ImpactLookup> impact;
 
-    public SutraApprovals(SutraGovernance governance, ObjectProvider<ArtifactImpact> impact) {
+    public SutraApprovals(SutraGovernance governance, ObjectProvider<ImpactLookup> impact) {
         this.governance = governance;
         this.impact = impact;
     }
@@ -93,10 +93,10 @@ public class SutraApprovals implements ApprovalSource {
         List<String> effect = new ArrayList<>();
         effect.add(x.baseText() == null || x.baseText().isEmpty() ? "Version " + x.version() + " of " + x.name() + " becomes live: views of it use it"
                 : "The live version " + x.version() + " of " + x.name() + " is replaced: every view drawn from it changes at once");
-        ArtifactImpact ai = impact.getIfAvailable();
+        ImpactLookup ai = impact.getIfAvailable();
         if (ai != null) {
             try {
-                ArtifactImpact.Impact im = ai.ofKind(x.name(), x.name());
+                ImpactLookup.Impact im = ai.ofKind(x.name(), x.name());
                 im.groups().forEach(g -> effect.add(g.label() + " that read " + x.name() + ": " + g.count()));
             } catch (RuntimeException e) {
                 effect.add("What reads it could not be counted: " + e.getMessage());

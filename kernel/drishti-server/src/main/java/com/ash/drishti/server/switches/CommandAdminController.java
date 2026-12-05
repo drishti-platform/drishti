@@ -20,7 +20,6 @@ import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.identity.SwitchLedger;
 import com.ash.drishti.net.member.Member;
-import com.ash.drishti.server.admin.ArtifactImpact;
 import com.ash.drishti.server.net.NetService;
 import com.ash.drishti.server.security.Entitlements;
 import com.ash.drishti.server.security.PackAccess;
@@ -69,10 +68,10 @@ public class CommandAdminController {
     private final AuditLog audit;
     private final RoleCatalog roles;
     private final ObjectProvider<NetService> net;
-    private final ObjectProvider<ArtifactImpact> impact;
+    private final ObjectProvider<ImpactLookup> impact;
 
     public CommandAdminController(CommandCatalog catalog, SwitchLedger ledger, PackAccess access, Entitlements entitlements, AuditLog audit,
-            RoleCatalog roles, ObjectProvider<NetService> net, ObjectProvider<ArtifactImpact> impact) {
+            RoleCatalog roles, ObjectProvider<NetService> net, ObjectProvider<ImpactLookup> impact) {
         this.catalog = catalog;
         this.ledger = ledger;
         this.access = access;
@@ -155,7 +154,7 @@ public class CommandAdminController {
         out.put("kind", cmd.kind());
         out.put("page", "/v/" + cmd.kind() + "/…");
         out.put("api", "/api/v1/views/" + cmd.kind() + "/…");
-        ArtifactImpact a = impact.getIfAvailable();
+        ImpactLookup a = impact.getIfAvailable();
         out.put("uses", a == null ? List.of() : a.ofKind(cmd.code(), cmd.kind()).groups());
         return out;
     }

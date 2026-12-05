@@ -135,6 +135,6 @@ def test_a_column_null_on_every_row_is_still_copied(tmp_path):
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_trading_systems']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

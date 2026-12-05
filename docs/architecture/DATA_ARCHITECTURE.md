@@ -2940,7 +2940,7 @@ this store, one shape of document, read by every server:
 The system scope's name is visible (no leading dot or underscore) and no person's basket can take it: people's baskets live under
 `var/baskets/`, the system's under `var/system-baskets/`. A document that does not read as a system basket is listed (the API's
 `skipped`) and left out, never an error. The system baskets are no data and no configuration: YAML is only how they are imported and
-exported (`drishti.py var baskets import | export`); the demo's come from the markets-pack pack's seed file, imported once. Moving the
+exported (the domain application's command line); the demo's come from the markets-pack pack's seed file, imported once. Moving the
 store to the one Drishti database ([section 6](#6-the-one-drishti-database-design-not-built)) moves both scopes together, as rows of
 `drishti_content`.
 
@@ -4045,12 +4045,12 @@ shards' rows on local disk; the shard books are hot files under the same disk bu
 build their shards from the lake and announce them; the old owners release theirs once every new owner has been ready for
 `grace-seconds`. A fourth member takes about a quarter of the shards.
 
-**Stop a member safely** (a scale-in, a deploy): `drishti.py var shards --drain` (or `POST /api/v1/risk/var/shards/drain {on: true}`, from
+**Stop a member safely** (a scale-in, a deploy): the engine's drain (`POST /api/v1/risk/var/shards/drain {on: true}`, from
 a task's stop hook), then wait until `GET /api/v1/risk/var/shards` says `"safeToStop": true`. The draining member leaves the owners' view
 at once, keeps answering and serving its shards until each is handed over. Give a Fargate task's `stopTimeout` at least the time to build
-its largest shard plus `grace-seconds`. `--undrain` takes it back.
+its largest shard plus `grace-seconds`. `{on: false}` takes it back.
 
-**See it.** `GET /api/v1/risk/var/shards?asOf=` (anyone who may open `result-vector`) and `drishti.py var shards [--date D] [--json]`: the
+**See it.** `GET /api/v1/risk/var/shards?asOf=` (anyone who may open `result-vector`): the
 settings, the members (owner, in the view, draining, zone, what each announces ready), the shard books held here, and the date's map with
 each shard's range, rows, owners and ready members. Every answer's `provenance.shards` says how many shards were asked and who answered;
 `provenance.intraday.batches` which intraday batches it includes. `POST /api/v1/risk/var/partial`, `/partials` and

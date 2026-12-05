@@ -143,6 +143,6 @@ def test_health_before_the_first_clean_up_says_the_memory_is_not_measured_yet(cl
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

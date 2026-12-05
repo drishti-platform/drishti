@@ -2897,7 +2897,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   (`DRS-5213`), `drishti.var.kinds.hierarchy` and `drishti.ccr.exposure.kinds.hierarchy` are gone, and a data-load file of the kind is
   refused saying what replaces it. With no hierarchy configured the engines build no tree. A connector file written before still naming
   the kind is kept as it is, the kind listed as obsolete. The demo lake needs a rebuild (it holds a `risk-hierarchy` table no connector reads).
-  [VAR_GUIDE.md section 15.14](docs/guides/VAR_GUIDE.md#1514-hierarchies-from-promoted-columns).
+  VAR_GUIDE.md section 15.14.
 - **LEGAL's node ids are paths** (`ids: path` in the market-risk pack): `LEGAL~LE-NY`, `LEGAL~LE-NY/DESK-RATES`,
   `LEGAL~LE-NY/DESK-RATES/BOOK-RATES-1`, so a desk booking into two legal entities on a date is a node under each and never refuses the
   date (with `ids: leaf` it was `DRS-5213`). MGMT keeps leaf ids, LL is unchanged, `LE:LE-NY` still means the trades booked to the entity,
@@ -2916,7 +2916,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   `system-basket`, the `var-system-baskets` connector; an old `/v/portfolio/<id>` link opens it); an unknown id is `404 DRS-5221`. Limits
   stay `var-limit` rows (`HIERARCHY` `PORTFOLIO`). People's baskets (`BASKET:<owner>/<name>`) are unchanged. A site that loaded
   `portfolio` rows exports them as the import file once and imports it.
-  [VAR_GUIDE.md section 5.7](docs/guides/VAR_GUIDE.md#57-system-baskets).
+  VAR_GUIDE.md section 5.7.
 
 ### Features
 
@@ -3048,7 +3048,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   (45, 34, 36, 31 and 29's lake part), 17 data out, 18 tables, 19 build a pack and a screen (05, 06, 23), 20 embed, 21 production, 22 a
   cluster of three. Every step keeps its UI, command line and YAML; multi-source tutorials are in parts; tutorial 13's first step is
   marked for the screenshot pass.
-- **Knowledge 9 → 4**: the glossary home and three primers, [risk](docs/knowledge/risk.md), [data](docs/knowledge/data.md) and
+- **Knowledge 9 → 4**: the glossary home and three primers, risk, [data](docs/knowledge/data.md) and
   [world](docs/knowledge/world.md); the glossary's domains rewritten and regenerated (`tools/knowledge.py`).
 - **The combined guides**: [OPERATIONS_GUIDE](docs/guides/OPERATIONS_GUIDE.md) (GETTING_STARTED, admin/OPERATIONS with its runbooks,
   OPERATIONALISING, TROUBLESHOOTING and TOOLS' scheduling), [CLUSTER_GUIDE](docs/guides/CLUSTER_GUIDE.md) (CLUSTER_DEPLOYMENT,
@@ -4827,8 +4827,8 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   scopes on Java (a WARN banner names the member), never a refusal. The `dgemm` thresholds are settings
   (`drishti.native.blas.gemm-min-sets`, `gemm-min-density`), tuned on one machine. The release's VaR regression check runs `java`
   (bit-exact against the previous release) and `auto` (within 1e-12, the same VaR dates): BENCHMARK.md section 17.
-- **Parametric VaR and ES beside historical** ([VAR_GUIDE.md sections 3.12 and 18.15](docs/guides/VAR_GUIDE.md#1815-parametric-var-and-es-a-cross-check),
-  [PARAMETRIC_VAR.md](docs/guides/VAR_GUIDE.md), tutorial 43): the normal fitted to a scope's own scenario P&L vector
+- **Parametric VaR and ES beside historical** (VAR_GUIDE.md sections 3.12 and 18.15,
+  PARAMETRIC_VAR.md, tutorial 43): the normal fitted to a scope's own scenario P&L vector
   (z·σ − μ; ES σ·φ(z_ES)/(1 − c) − μ; equal weights or EWMA λ 0.94; the horizon follows the lens), a **cross-check, never official**.
   On the VaR explorer it is a **Parametric toggle** and **columns** (product review, 2026-11-04): the tiles, the tree's Parametric and Gap
   columns, the normal curve over the P&L histogram with both markers, shaded tails and the fat-tail gap bracket (the N toggle), and a **?**
@@ -5792,14 +5792,14 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   designs the FCU engines (trade surveillance, transaction monitoring with threshold tuning, network analytics, customer risk rating,
   sanctions and PEP screening, fraud scoring, alerts and cases, FINTRAC STR, LCTR and EFTR, rule effectiveness, data protection). The
   plan proposes 2.9.20 (IFRS 9) and 2.9.21 and 2.9.22 (financial crime, split in two), placement to confirm.
-- **VaR by trader on the server (2.9.11 row 9; [VAR_GUIDE.md section 11.3](docs/guides/VAR_GUIDE.md#113-path-and-contributions)).**
+- **VaR by trader on the server (2.9.11 row 9; VAR_GUIDE.md section 11.3).**
   `GET /api/v1/var/scope/contributions?by=attribute:<COLUMN>` groups every trade of the scope by its value of a trade column and sums
   each group's vector in Java over all its trades (never cut to `max-parts`), so the groups' component VaR adds up to the scope's VaR. The
   column is the VaR book's own (`COUNTERPARTY`, `STRATEGY`, a hierarchy's level column) or one the trade valuations keep (`TRADER_ID`,
   joined by trade id; the new setting `drishti.var.kinds.valuation`, `trade-valuation`). A role that sees the column masked gets no groups,
   `masked: true` and a note. The Trading landing's VaR by trader asks it (`by=attribute:TRADER_ID`) and only shows the rows: a desk with
   more trades than the contributions page now counts every trade.
-- **The VaR what-if in Java (2.9.11 row 11; [VAR_GUIDE.md section 8.2](docs/guides/VAR_GUIDE.md#82-the-what-if-the-java-engine)).**
+- **The VaR what-if in Java (2.9.11 row 11; VAR_GUIDE.md section 8.2).**
   `POST /api/v1/var/what-if` keeps its request and answer and is computed by the server's VaR engine (`VarWhatIfMath`: before and after
   VaR, ES and stressed VaR, each trade's standalone, incremental and component VaR), with no sandbox and no compute workers, so it answers
   with `DRISHTI_COMPUTE_ENABLED=false`. Parity with the Python engine it replaces: its answers on the demo's DESK-RATES (three trades:
@@ -5812,7 +5812,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   (kept beside it as `.retired-<time>.bak` and in the history); an edited `var-whatif.yaml` stays, its kind listed as obsolete under
   Admin → Connectors → Template updates.
 
-- **ISDA SIMM, computed per netting set, collect and post (2.9.11 row 4; [SIMM_GUIDE.md](docs/guides/SIMM_GUIDE.md), tutorial 32).** The
+- **ISDA SIMM, computed per netting set, collect and post (2.9.11 row 4; SIMM_GUIDE.md, tutorial 32).** The
   server's Java engine computes SIMM from the same position sensitivities as FRTB-SA: each netting set's trades from the netting-set
   records, its CSA's version, regimes, calculation currency and add-ons when the CSA carries them; delta, vega, curvature and base
   correlation per risk class with the concentration factor at the rules' grain (per currency for rates, per issuer and seniority for
@@ -5828,7 +5828,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   equal to the engine to the cent); the template workbook has every parameter cell empty. API `/api/v1/simm/...`; CLI `drishti.py simm`,
   `play simm`; settings `drishti.simm.*` (`enabled` switches it off); codes `DRS-5331` to `DRS-5336`. The tests use a toy parameter file
   (not ISDA's).
-- **FRTB-SA, computed for any scope (2.9.11 rows 1 and 2; [FRTB_SA_GUIDE.md](docs/guides/FRTB_SA_GUIDE.md), tutorial 30).** Position
+- **FRTB-SA, computed for any scope (2.9.11 rows 1 and 2; FRTB_SA_GUIDE.md, tutorial 30).** Position
   sensitivities (`SENS`) and the factor dictionary (`RFAC`) are kinds of the market-risk pack, served by risk-store and loaded by `lake
   demo`; the server's Java engine computes the FRTB standardised approach from them: the sensitivities-based method (delta, vega and
   curvature per risk class with the two curvature sides, the three correlation scenarios and the binding one, the alternative
@@ -6127,7 +6127,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
 
 ## 2.9.8 — Regulatory VaR reporting begins; the VaR Playground; the Data view; choosing the stress window; the lenses' own menus (2026-11-01)
 
-- **Regulatory VaR reporting** ([REGULATORY_VAR_REPORTING.md](docs/guides/REGULATORY_VAR_REPORTING.md), one document for Canada and the
+- **Regulatory VaR reporting** (REGULATORY_VAR_REPORTING.md, one document for Canada and the
   US to cell level). The `desk-pnl` kind (`DPNL`: actual and hypothetical P&L per desk and day, its contract and generated demo P&L);
   the regulatory backtest at 99% and 97.5% of the bank and every desk with zone, US capital multiplier and the desks behind each
   exception (`VAR BANK BACKTEST`, `var backtest`); period statistics over the official records with the 60-day and 12-week stressed
@@ -6137,7 +6137,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   contracts (status `planned`): trade cash flows, a risk-type mapping, finance's P&L, capital inputs, Volcker attributes, regulatory
   desks. The two analysis documents were merged into this one guide; VAR_GUIDE keeps summaries and links. Tests: the engine's
   backtest, statistics and runs, `VarRegulatoryApiTest`, `test_var_regulatory_browser.py` (three people sign a run), the CLI.
-- **The VaR Playground** (`PLAY VAR`, `/play`, `var playground`; [VAR_GUIDE section 3.10](docs/guides/VAR_GUIDE.md)): a scope or up
+- **The VaR Playground** (`PLAY VAR`, `/play`, `var playground`; VAR_GUIDE section 3.10): a scope or up
   to 50 positions worked cell by cell (500 positions shown, the rest in Rest of scope) with a formula bar and the explanation beside
   the grid; a streamed workbook of real formulas (Main, Config, Data, FX, PnL, Explain, Provenance) at 100, 500, 1,000, 10,000 or all
   positions, its size and recalculation time estimated first. Recalculated by headless LibreOffice, it equals the engine to the cent
@@ -6186,13 +6186,13 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
 - **The 2.9.8 screen mock-ups, ready for the build** (IMPLEMENTATION_PLAN.md, 2.9.8 mock-ups).
   Documentation and mock-ups only. Three options each, self-contained HTML (system fonts, nothing from a CDN) with headless-Chrome
   pictures, dark and light: the VaR Playground and a picture of each of its seven workbook tabs
-  ([VAR_PLAYGROUND.md section 16](docs/guides/VAR_GUIDE.md#313-the-var-playgrounds-workbook-cell-by-cell)); backtesting, the review and
+  (VAR_PLAYGROUND.md section 16); backtesting, the review and
   sign-off of period statistics, the report and the pilot pack, and the stress window selection tool
-  ([REGULATORY_VAR_REPORTING.md section 8.3](docs/guides/REGULATORY_VAR_REPORTING.md#67-screens)); the lens
+  (REGULATORY_VAR_REPORTING.md section 8.3); the lens
   menus, LX1 (section 11 of each built lens's document); the Data view (`DATA`, with its checklist in the plan). Option A of each is
   recommended (chosen on the recommendation, product owner to review), and each has a build checklist: panel, contents, data,
   interaction, status.
-- **The one comprehensive VaR document (Drill B, B8 / row 2d)** ([VAR_GUIDE.md](docs/guides/VAR_GUIDE.md)). Documentation only. The
+- **The one comprehensive VaR document (Drill B, B8 / row 2d)** (VAR_GUIDE.md). Documentation only. The
   guide now opens with **compute-first** (B5's statement): one table of input (scenario PVs preferred, `pnl-vector` the accepted
   alternative, in the lake), computed (each trade's USD P&L by `P&L_USD(s) = PV(s)·FX_c(s) − PV(base)·FX_c(base)`, `ScenarioFx.pnlFromPv`,
   the derived positions and every total, in memory and the hot file, **never written to Delta**), cache (the hot files, answers and
@@ -6226,7 +6226,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   drained owner hands its shards over, every answer unchanged, and is safe to stop), `tools/test_rolling.py`, `test_admin_net.py`.
 - **The 2.9.7 baseline benchmark with profiling (Drill B, B1)** ([BENCHMARK.md section 4](docs/admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run), [`tools/bench/results/2.9.7-baseline.jsonl`](tools/bench/results/2.9.7-baseline.jsonl)): 200,000 positions and 1,500 portfolios, one server against a three-node sharded cluster, 50, 100 and 200 users of the VaR and trades mixes, Java 21 and 25, G1 and generational ZGC, JFR, heap histograms, NMT and GC logs, the Python path against the Java loader (68 s against 7.7 s; the Python path needs `DRISHTI_LAKE_HEAP` above 1 GB). No product code changed. The profile finds the server CPU-bound at about 30 requests a second by the parts path (`VarViews.positionSize`: about 60% of CPU, 93% of allocation) and puts it before D1; the first open is single-threaded and read-bound (D8); a sharding bug is reported (a lake without `scenario-pv` is never cut). Harness: `tools/bench/vargen.py`, `var_bench.py` and `jfr_summary.py` (new), `users.py --var-share` and several servers, `report.py` skips other benchmarks' lines, `VarTierBenchmark` takes its histogram in process (an external `jcmd` hung on Java 25); TOOLS.md lists them.
 - **Plan: themed releases 2.9.8 to 2.9.14 and release rules; decisions of 2026-10-31 recorded; VaR Playground designed**
-  (IMPLEMENTATION_PLAN.md, [VAR_PLAYGROUND.md](docs/guides/VAR_GUIDE.md)). The
+  (IMPLEMENTATION_PLAN.md, VAR_PLAYGROUND.md). The
   release rules (one theme per release, at most two large items, Drill A for features and Drill B for hardening, docs and screenshots
   with a benchmark when performance changes, design one release ahead, scope frozen at the start, a quick pre-check before every full
   drill, no builders during a drill or benchmark, never a big documentation restructure with features, every metric with its playground,
@@ -6304,7 +6304,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   *Mock-ups: the screens to build*, one row per panel (contents, data, interactions, phase, status) checked against the code: Risk 38
   built, 9 partly, 2 not built; Trading 23, 2, 1; Market 15, 4, 2; World 12, 4, 3; Oversight has none yet (mock-ups first). What a
   mock-up showed and the build left out is a plan row: LX1 (each lens's own menus), RL14, RL15, TL14, ML11, and existing rows.
-- **The scenario matrix, `SMAT <id> [N]`** (item 7, option B; [VAR_GUIDE.md section 3.9](docs/guides/VAR_GUIDE.md#39-the-scenario-matrix-smat-297)):
+- **The scenario matrix, `SMAT <id> [N]`** (item 7, option B; VAR_GUIDE.md section 3.9):
   one trade, position or VaR node's scenario P&L by scenario day across its last N business dates (20; at most
   `drishti.var.smat.max-days`, 60). Each date's VaR scenario and ES tail outlined and marked (V, E), VaR with its rank, ES and base PV at
   the foot; P&L, PV (base PV plus the P&L) or the change against the day before; Only tail scenarios; sort by the worst on any date; By
@@ -6406,7 +6406,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   - **The playground's default entity**: `/render/demo` opens on an entity the server holds and the person may open (the first hit of a
     common kind, in their lens; `/render/demo/start`), shows the current lens, and says why when there is nothing to draw (it opened
     `trade` / `IRS-48213` before, which real data does not hold).
-- **10-day VaR and the confidence chosen, built (row 2b of 2.9.7)** ([VAR_GUIDE.md section 18.6](docs/guides/VAR_GUIDE.md#186-horizons-the-two-10-day-methods-and-the-confidence-chosen-as-built-297)):
+- **10-day VaR and the confidence chosen, built (row 2b of 2.9.7)** (VAR_GUIDE.md section 18.6):
   every VaR answer can be read through a lens, computed on demand from the same 1-day scenario P&Ls, nothing new fed or stored.
   **Horizon** 1-day (the default) or 10-day by **√10** (VaR, ES and every vector-derived figure × √10; VaR and ES exactly the 1-day × √10)
   or by **the 10-day sum** (each scenario the sum of 10 consecutive 1-day P&Ls in the scenario set's order, N − 9 overlapping windows:
@@ -7197,7 +7197,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
 
 ### Docs (the 2.9.5 review)
 
-- **New:** [tutorial 29](docs/tutorials/23-the-risk-lake-on-iceberg.md), the risk lake and the official results on Iceberg (every step run on a
+- **New:** tutorial 29, the risk lake and the official results on Iceberg (every step run on a
   scratch copy: `build_demo_lakes.py --store risk=iceberg`, official results to Iceberg, VaR and the limit letters equal to Delta, Admin →
   Lakes' Format, `var-results` reset, back to Delta; pictures by `tools/docs/shots/t29.py`); [EXTERNAL_LAKES.md](docs/guides/DATA_GUIDE.md#3-using-drishti-with-databricks-delta-lake-or-apache-iceberg),
   *Using Drishti with Databricks Delta Lake or Apache Iceberg* (the table shape, Delta on S3, Azure or Google Cloud, Iceberg path-based or
@@ -7634,8 +7634,8 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
 
 - **Knowledge: what the words of your data mean, and how the data connects them (2.9.2; product owner, 2026-10-26).** A new section at
   the top of the help centre, [docs/knowledge/](docs/knowledge/README.md): a home with every term A to Z, and one page per domain,
-  [Market risk](docs/knowledge/risk.md#1-market-risk), [Counterparty credit risk](docs/knowledge/risk.md#2-counterparty-credit-risk),
-  [Trades and products](docs/knowledge/risk.md#3-trades-and-products), [Entities and ownership](docs/knowledge/data.md#2-entities-and-ownership),
+  Market risk, Counterparty credit risk,
+  Trades and products, [Entities and ownership](docs/knowledge/data.md#2-entities-and-ownership),
   [Market data](docs/knowledge/data.md#1-market-data), [Data and contracts](docs/knowledge/data.md#3-data-and-contracts) and
   [Economies](docs/knowledge/world.md#2-economies). Each has the same seven parts: the idea in plain words, a glossary (each term with the
   command that shows it on the demo data), how the data connects (the kinds, their link columns from the packs' contracts and the id
@@ -7654,7 +7654,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   Knowledge is in Build → Learn and Help. USER_GUIDE (reserved words, a Knowledge section), PACK_DEVELOPER_GUIDE, BI_GUIDE, CLI_GUIDE,
   COMMANDS.md and HISTORY_QUERIES name `WHAT` among the reserved words. Tests: `drishti-console/tests/test_knowledge.py`, `test_help.py`
   (seven sections, at most 62 listed pages), `ReservedMnemonicTest`, `test_drishti_cli.py`.
-  [VAR_GUIDE.md section 5.6](docs/guides/VAR_GUIDE.md#56-examples-on-the-test-data) rerun on the default demo lake (2026-10-26:
+  VAR_GUIDE.md section 5.6 rerun on the default demo lake (2026-10-26:
   the bank 126.5m on 8,566 live trades) with why it differs from the `--as-of data` date (112.0m).
 - **The funds pack: the 200 largest US mutual funds and ETFs with their holdings, from SEC public data (2.9.2; product owner,
   2026-10-26).** New pack `funds` (off by default, after `us-equities`): the newest SEC Form N-PORT data set (holdings with CUSIP, ISIN
@@ -7764,7 +7764,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   synthetic date as the server does and times the load, the hot file, reopening, the scopes (bank, a counterparty of 20 sets, a set),
   contributions by netting set and by trade, the exact pre-deal arithmetic and the proxy; measured at 10,000 and 100,000 trades (P 100
   to 500, G 24 and 48) with the Python engine's `paths` method timed alone, and extrapolated to 1 M trades at P = 2,000 / 5,000,
-  G = 50 / 100 in [EXPOSURE_GUIDE.md section 27.4](docs/guides/EXPOSURE_GUIDE.md#274-the-benchmark-measured-and-extrapolated-291).
+  G = 50 / 100 in EXPOSURE_GUIDE.md section 27.4.
   It finds three open items (section 28): a large bank's load keeps every set's value matrix on one heap, the trade-path read streams
   the whole date, and a group of many sets at P = 5,000 is about twice its target.
 - **A control that feeds a panel's own source now recomputes that panel** (ControlReads counts `ctl.<id>` in a source's id, where, search, as-of and parameters): changing CORR's estimator or window on the page re-asks the correlation engine at once (it answered only when the page was opened again with `?ctl.`). The exposure answer page hides its Netting sets table when a single netting set's answer has none.
@@ -7811,14 +7811,14 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
 
 - Exposure fixes from tutorial 26: the explorer's *Collateral effect* tile and the Collateral tab show collateral's effect on EE with its sign ("−65%" lower, "+380%" higher where posted collateral raises it; it read "−-380%"); `drishti.py exposure whatif --like` sends the copied trade's asset class, notional, maturity and MtM, so `--method addon` no longer adds 0.
 - **Docs: exposure in two documents, the guide and tutorial 26 (product owner, 2026-10-26: each measure has exactly two documents and
-  two help entries).** [EXPOSURE_GUIDE.md](docs/guides/EXPOSURE_GUIDE.md) is the one exposure reference: Part I using it (EE, ENE,
+  two help entries).** EXPOSURE_GUIDE.md is the one exposure reference: Part I using it (EE, ENE,
   EEE, PFE, EPE, EEPE and EAD with worked numbers, the explorer screen by screen, scopes, collateral and netting, captures and compare,
   the pre-deal what-if by the exact `paths` method with compute on or the `addon` proxy, exposure as a kind, entitlements, every
   `drishti.py exposure` command, every API endpoint and parameter, every `drishti.ccr.exposure` setting, troubleshooting); Part II the
   data contract, version 1.2 AS BUILT part 2 (all of `EXP.md`: every column, formula, DRS code, the official results, retention, the
   reconciliation of the 76 stored sets, decisions and the change table); Part III the engine (where it lives, one date in memory and the
-  hot file `DRSHEXP1`, sizes and retention, open items: the benchmark is not built in 2.9.0). [Tutorial
-  26](docs/guides/EXPOSURE_GUIDE.md) walks from the bank to a trade on the demo lake in eight steps with screenshots, each step in the UI, on
+  hot file `DRSHEXP1`, sizes and retention, open items: the benchmark is not built in 2.9.0). Tutorial
+  26 walks from the bank to a trade on the demo lake in eight steps with screenshots, each step in the UI, on
   the command line and in YAML. `docs/contracts/EXP.md` moved to `docs/archive/` with the archive banner; every reference (contracts and
   their index, the contract policy, pack contracts, guide and README and their generators, the test-data README, CONFIGURATION,
   API_GUIDE, TOOLS, IMPLEMENTATION_PLAN, source and settings comments) points at the guide's sections. The help centre lists the
@@ -7860,11 +7860,11 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   the report `market-risk-var` (bank VaR and ES, VaR by desk and by legal entity, the bank and a desk over time, every node with its
   limit use, a drill-through to a node page). `VarOfficialBiTest` checks it over a lake the server's own publisher writes (a restated
   date, two dates). The demo has one business date of VaR inputs (2026-09-30), so its lines have one point until more dates are captured.
-  [BI_GUIDE.md](docs/guides/bi/README.md), [VAR_GUIDE.md section 19](docs/guides/VAR_GUIDE.md#19-official-end-of-day-results).
+  [BI_GUIDE.md](docs/guides/bi/README.md), VAR_GUIDE.md section 19.
 - **The landing page's headline** (product owner, 2026-10-26): "See what your data hasn't told you yet.", with the tagline "Any data. Any domain. One grammar." under it as the subtitle; both from configuration (`ui.headline`, `ui.headline_accent`, `ui.tagline`; [CONFIGURATION.md](docs/admin/CONFIGURATION.md)).
-- **Docs: VaR in two documents** (product owner, 2026-10-26). [VAR_GUIDE.md](docs/guides/VAR_GUIDE.md) is now the one VaR reference
+- **Docs: VaR in two documents** (product owner, 2026-10-26). VAR_GUIDE.md is now the one VaR reference
   (Part I using VaR, the explorer, scopes, captures, what-if, CLI, API, settings; Part II the data contract, still version 1.4; Part III
-  how the engine stores a date, sizing, the benchmark and open items), and [tutorial 25](docs/guides/VAR_GUIDE.md#part-a--historical-var-from-the-bank-to-a-trade)
+  how the engine stores a date, sizing, the benchmark and open items), and tutorial 25
   the one walk-through, each step linking to the guide's sections. `VAR_EXPLORER.md`, `contracts/VAR.md`, `VAR_ENGINE.md` and
   `VAR_DATA_MODEL.md` moved to `docs/archive/` as history; every reference (docs, contracts, pack guides, `tools/contracts.policy.yaml`,
   source comments) points at the guide's sections. The help centre lists the VaR guide and tutorial 25 (cap 47 pages).
@@ -10366,7 +10366,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
 - **Changed:** a view's function-key bar is one row of key chips (it scrolls sideways when it does not fit, instead of wrapping), on its own surface; its note says only when the data was updated, the generation and the date (the full source is its tooltip and in "How this view was built") and a short copyright linking to About.
 - **Fixed:** the landing page's **Terminal** button read amber on amber (the links row's colour won over the button's).
 - **Changed:** the top bar shows the logo and a larger wordmark only; the slogan moves to the footer, now laid out as in Sajha: one centred closing block with the slogan (Playfair, the heading colour), the product and version with Help, About, Competitive analysis and Release notes, then the fine print.
-- **Changed: every live demo sample ticks as a whole.** On `/v/ir-curve/CRV-USD-BASIS` only the 10Y benchmark moved while the curve table and chart stood still, because a sample's `_meta.walk` moved only the fields it listed. The demo source now takes **coherent walks**: a group entry draws ONE random step and moves a field and every path in `with` (wildcards `points.*.zeroRate`, `history.-1.close`, selectors `points.tenor=10Y.zeroRate`; a per-path `scale` for a decimal rate against a percent one; `shape: twist` and `jitter` for a tilt and per-tenor blur; `mode: rel` for proportional moves; `min`/`max`), `derive` recomputes the dependents with a small expression language (discount factors from zero rates, `sum(legs.*.pv)`, `hqla / netOutflows`, `value >= red ? 'Red' : …`, `scaleTo` to make cashflow PVs add up to their leg), and `append` keeps a clock-keyed series current; the plain `{field: step}` form works as before, an entry that cannot be applied is skipped, and a whole number with a step of 1 or more stays whole while other values keep their decimals (so an index level or a card balance no longer rounds to an integer). `tools/packgen/common/walks.py` builds each kind's walk from the finished sample and every generator calls it, so the shipped samples carry the specs (the generators' `--check` stay clean): market-data (IR curves move as one with forwards, quotes, discount factors, 10Y headline and 2s10s; FX bid/ask/history; equity price, market cap, day bar and change; index; commodity and its curve; credit curve hazards and survival; bond price, yield, spread), trading (MTM is the sum of the leg PVs, cashflow PVs rescale to their leg, valuation, day P&L and the P&L explain keep adding up), counterparty-risk (netting-set trades, asset totals, net MTM and the exposure profile with its peaks and utilisation), banking-core books, operational-risk KRIs (status re-judged against the thresholds), retail balances (utilisation, ledger line, history), liquidity-risk (LCR from HQLA and flows, intraday peak) and the logistics container. What stays still on purpose (coupon schedules, closed statements, end-of-day risk) is listed per kind in [DEMO_DATA.md](docs/guides/BANK_DATA_GUIDE.md#live-walks-by-kind). Tests: `DemoCoherentWalkTest` (the engine), `DemoPackWalksTest` (every shipped sample ticked 40 times per kind: headline against detail, sums, ratios, df against zero rate, status against thresholds; a walked headline whose declared dependents never move, or a spec naming a path its sample lacks, fails). Docs: [DEMO_CONNECTOR.md](docs/connectors/types/demo/README.md#coherent-walks-a-group-that-moves-together) 7.4, DEMO_DATA.md.
+- **Changed: every live demo sample ticks as a whole.** On `/v/ir-curve/CRV-USD-BASIS` only the 10Y benchmark moved while the curve table and chart stood still, because a sample's `_meta.walk` moved only the fields it listed. The demo source now takes **coherent walks**: a group entry draws ONE random step and moves a field and every path in `with` (wildcards `points.*.zeroRate`, `history.-1.close`, selectors `points.tenor=10Y.zeroRate`; a per-path `scale` for a decimal rate against a percent one; `shape: twist` and `jitter` for a tilt and per-tenor blur; `mode: rel` for proportional moves; `min`/`max`), `derive` recomputes the dependents with a small expression language (discount factors from zero rates, `sum(legs.*.pv)`, `hqla / netOutflows`, `value >= red ? 'Red' : …`, `scaleTo` to make cashflow PVs add up to their leg), and `append` keeps a clock-keyed series current; the plain `{field: step}` form works as before, an entry that cannot be applied is skipped, and a whole number with a step of 1 or more stays whole while other values keep their decimals (so an index level or a card balance no longer rounds to an integer). `tools/packgen/common/walks.py` builds each kind's walk from the finished sample and every generator calls it, so the shipped samples carry the specs (the generators' `--check` stay clean): market-data (IR curves move as one with forwards, quotes, discount factors, 10Y headline and 2s10s; FX bid/ask/history; equity price, market cap, day bar and change; index; commodity and its curve; credit curve hazards and survival; bond price, yield, spread), trading (MTM is the sum of the leg PVs, cashflow PVs rescale to their leg, valuation, day P&L and the P&L explain keep adding up), counterparty-risk (netting-set trades, asset totals, net MTM and the exposure profile with its peaks and utilisation), banking-core books, operational-risk KRIs (status re-judged against the thresholds), retail balances (utilisation, ledger line, history), liquidity-risk (LCR from HQLA and flows, intraday peak) and the logistics container. What stays still on purpose (coupon schedules, closed statements, end-of-day risk) is listed per kind in DEMO_DATA.md. Tests: `DemoCoherentWalkTest` (the engine), `DemoPackWalksTest` (every shipped sample ticked 40 times per kind: headline against detail, sums, ratios, df against zero rate, status against thresholds; a walked headline whose declared dependents never move, or a spec naming a path its sample lacks, fails). Docs: [DEMO_CONNECTOR.md](docs/connectors/types/demo/README.md#coherent-walks-a-group-that-moves-together) 7.4, DEMO_DATA.md.
 - **Changed:** the wordmark is set in Cinzel and the tagline in Playfair Display (both SIL OFL, vendored in `static/vendor/fonts`, Latin, 38 KB), in the top bar, the public pages and the About hero; the tagline is larger and on two lines, white on the coloured bars, and the logo's eye is white there too.
 - **Changed:** the Crimson, Crimson dark, Blue and Green themes are Maya's and Sajha's (Sajha's Dark is Drishti's Crimson dark; Blue and Green take Sajha's palettes, the blue accent one step darker for text contrast): a solid navigation gradient (crimson-deep → crimson → indigo) with white text and icons in the top bar, and deep-crimson page headings.
 - **Changed:** the top bar's separate live dot is gone: the **Live** button carries this page's stream too (glowing while ticks arrive, an amber ring while it reconnects, steady without a stream; red while paused), and its tooltip says both.
@@ -10970,7 +10970,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
 - **The connector, plugin and configuration guides corrected against the code**: REST answers below 400 other than 404 are documents and `timeout-ms` is both timeouts; S3 dates fall back to older folders and the undated object (no `mode.<kind>`), an empty listing serves every kind, a listing error stays in health until a listing succeeds; Kafka's index costs about 0.4–0.5 GB per million entities, ticks mode still replays the topic, and deletes are not pushed to views; the ActiveMQ and RabbitMQ state store has no write-ahead log, no dead-lettering and FIFO compaction; feeds keep only the last fetch's window and start fetched; demo walks are normal draws with the step as standard deviation, and reverse lookups find ids at any depth. `source-name`, the feeds' `user-agent` and the fixed timeouts are listed.
 - **Documents by audience**: `docs/guides`, `docs/connectors`, `docs/admin` (with the runbooks) and `docs/architecture` (with the ADRs).
 - **The landing page** counts 13 panel kinds (it said 12) and links to their guide.
-- **Demo data in every store** ([DEMO_DATA.md](docs/guides/BANK_DATA_GUIDE.md#9-the-demo-data)). `tools/load-delta.sh`, `tools/load-postgres.sh` and `tools/load-aerospike.sh` take the same `--trades N --days D` options, from the samples up to a million trades a day.
+- **Demo data in every store** (DEMO_DATA.md). `tools/load-delta.sh`, `tools/load-postgres.sh` and `tools/load-aerospike.sh` take the same `--trades N --days D` options, from the samples up to a million trades a day.
 - **Recent history in one store, years in another.** A search on a business day that the first store does not hold (for example, older than Aerospike's TTL) is answered by the next store that does (for example, Delta Lake).
 - **Engine:**
   - The plugin interface gains `columnar`/`columns` (`ColumnSet`). Derived kinds aggregate over columns and serve their last result while recomputing.

@@ -53,7 +53,8 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
     ("core/settings_ini.py", "env-root"): (1, "the list of variables the trust rule drops when they name a folder outside the install; reads no folder"),
     ("core/tmpdir.py", "outside"): (2, "the console's temp base under <data>/tmp/console when unset: its own scratch folder, never a server one"),
     ("core/tmpdir.py", "env-root"): (1, "the data folder only anchors the console's own <data>/tmp/console folder"),
-    ("core/app.py", "env-root"): (1, "the same: <data>/console, the console's own subfolder"),
+    ("core/app.py", "env-root"): (2, "the same: <data>/console, the console's own subfolder; and DRISHTI_HOME anchors plugins.dirs' ${drishti.home} "
+                                    "(an application's plugin roots, the console's own setting; core/modules.resolve_dirs), reading no server file"),
     ("core/app.py", "up-default"): (2, "studio.examples_dir default (and help.docs_dir): the docs the console renders for Help (allowed), not server files"),
     ("core/external_lib.py", "outside"): (1, "optional shared read-only Python libraries (external_lib/python), imported by the console's sandboxed workers; never written, absent is fine"),
     ("core/external_lib.py", "env-root"): (1, "DRISHTI_EXTERNAL_LIB names that same optional read-only library folder"),

@@ -108,6 +108,6 @@ def test_the_tools_write_and_read_the_external_tables_by_symbolic_name_alone(ban
 
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['module', 'module_banking']
+_TAGGED = ['kernel']
 _mine = globals().get('pytestmark', [])
 pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

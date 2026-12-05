@@ -70,19 +70,19 @@ def test_every_setting_has_a_tier_from_the_one_list():
     assert all(r.tier in cat.TIERS for r in rows)
     everyday = sorted(r.key for r in rows if r.tier == "everyday")
     assert len(everyday) <= 25, everyday
-    assert "drishti.lenses" in everyday and "drishti.module.banking.var.confidence" in everyday and "features.build" in everyday
+    assert "drishti.lenses" in everyday and "features.build" in everyday
     assert not [r.key for r in rows if r.tier == "everyday" and ("branding" in r.key or "ui-kit" in r.key or r.area == "ui-kit")]
     assert {r.tier for r in rows if r.key.startswith("drishti.branding.") or r.area == "ui-kit"} == {"admin"}
 
 
 def test_the_tier_check_names_an_area_without_a_tier(monkeypatch):
     spec = cat.schemas()
-    spec["tiers"] = {**spec["tiers"], "areas": {k: v for k, v in spec["tiers"]["areas"].items() if k != "simm"},
+    spec["tiers"] = {**spec["tiers"], "areas": {k: v for k, v in spec["tiers"]["areas"].items() if k != "dataload"},
                      "everyday": [*spec["tiers"]["everyday"], "server:drishti.no-such-key"]}
     monkeypatch.setattr(cat, "schemas", lambda: spec)
     rows, _ = cat.all_rows()
     found = cat.assign_tiers(rows)
-    assert any("has no tier" in f and "simm" in f for f in found) and any("drishti.no-such-key is no setting" in f for f in found)
+    assert any("has no tier" in f and "dataload" in f for f in found) and any("drishti.no-such-key is no setting" in f for f in found)
 
 
 def _flat(node, prefix=""):
@@ -180,11 +180,10 @@ def test_the_engines_area_lists_every_engine_file_key_and_the_old_names(tmp_path
     for f in module_layout.resource_files("engines", "*.yaml"):
         eid = f.stem
         assert f"drishti.engines.{eid}.enabled" in keys, eid
-    assert {"drishti.module.banking.var.hot-dates", "drishti.regulatory.average-days", "drishti.ccr.exposure.alpha", "drishti.frtb.max-factors",
-            "drishti.simm.max-factors", "drishti.frtb.factor-kind", "drishti.engines.memory-lake.job-threads"} <= keys
-    assert {"drishti.var.enabled", "drishti.ccr.exposure.enabled", "drishti.frtb.enabled", "drishti.simm.enabled"} <= keys
+    assert {"drishti.engines.memory-lake.job-threads", "drishti.pivot.max-cells"} <= keys
+    assert "drishti.pivot.enabled" in keys                     # the pivot engine's old switch name, refused at start (catalogue.yaml retired:)
     server = {r.key for r in cat.yaml_rows("server", [ROOT / "kernel/drishti-server/src/main/resources/application.yaml"], "server", "restart")}
-    assert not {k for k in server if k.startswith(("drishti.var.", "drishti.frtb.", "drishti.simm.", "drishti.ccr.exposure.", "drishti.lake.memory."))}
+    assert not {k for k in server if k.startswith(("drishti.pivot.max-cells", "drishti.lake.memory."))}
     # a kernel engine's file that differs from the server jar's copy is a problem the check names (a module's engine file has no jar copy)
     site = tmp_path / "engines"
     site.mkdir()

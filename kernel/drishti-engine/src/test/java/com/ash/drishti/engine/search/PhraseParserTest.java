@@ -25,8 +25,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class PhraseParserTest {
 
     static final List<Field> TRADE = List.of(

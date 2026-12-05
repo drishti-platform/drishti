@@ -37,8 +37,7 @@ import org.springframework.context.ConfigurableApplicationContext;
  * {@link SwitchLedger} read back the same with plain JDBC, while the server holds the database open and after it closed it; a missing
  * file is an empty ledger and is not created; a reset row has no opinion; a database that cannot be read fails in words.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class SwitchLedgerReaderTest {
 
     @TempDir

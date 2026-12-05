@@ -763,7 +763,7 @@ rollups:
 The engine keeps the sums, counts, minimums and maximums **by group** as each change arrives: a row that changes takes its old values out of its group and
 puts the new ones in (a sum moves by the difference; a minimum is read again for that one group only when the row that held it changed). A query the
 rollup can answer reads those few rows, not every trade. Ask the desk bar as one model query, with the SQL it ran (`options: { explain: true }`, for BI
-authors); the query is the file [data/live-desk.mq.yaml](../../tutorials/data/live-desk.mq.yaml):
+authors); the query is the file data/live-desk.mq.yaml:
 
 ```yaml
 mq: 1
@@ -982,7 +982,7 @@ The **YAML** tab shows the same report as text; edit either and the other follow
 | *Warning: < 0*, *Critical: < -1000000000*, *Hysteresis: 25000000* | `alert: { on: MTM, warn: { op: lt, value: 0 }, crit: { op: lt, value: -1000000000 }, hysteresis: 25000000 }` |
 | *Kiosk: next page every 30* | `board: { rotate: "30s" }` |
 
-**From the command line** the same board is the file [data/night-desk.report.yaml](../../tutorials/data/night-desk.report.yaml), the YAML tab's text:
+**From the command line** the same board is the file data/night-desk.report.yaml, the YAML tab's text:
 
 ```yaml
 rachana: 1

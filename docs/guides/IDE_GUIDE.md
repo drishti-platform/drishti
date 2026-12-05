@@ -458,8 +458,7 @@ and the command line cannot drift apart.
 |---|---|---|---|
 | **Drishti: run console** | `run_drishti_web.py`, profile `demo.ini` | the console on 17480 for the server on 18480, sign-in on | with either 18480 server |
 | **Drishti: run console (QA, port 17580)** | `run_drishti_web.py`, profile `qa.ini` | the console on 17580 for the QA server on 18580 | with **Drishti: run server (QA, port 18580)** |
-| **Drishti: run console (Risk)** | `run_drishti_web.py`, profile `demo.ini`, `--distribution=risk` | the Risk distribution's console on 17480 (temp folder `<data>/tmp/console-risk`) | The domain application, with **Drishti: run server (demo)** |
-| **Drishti: run console (Finance)** | `run_drishti_web.py`, profile `demo.ini`, `--distribution=finance --server.port=17481` | the Finance distribution's console on 17481 (temp folder `<data>/tmp/console-finance`) | Drishti Finance, beside the Risk console |
+| **Drishti: run console (Finance)** | `run_drishti_web.py`, profile `demo.ini`, `--distribution=finance --server.port=17481` | the Finance distribution's console on 17481 (temp folder `<data>/tmp/console-finance`) | Drishti Finance, beside the first console |
 
 **PyCharm-console-check**
 

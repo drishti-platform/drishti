@@ -320,8 +320,8 @@ text fields are the rows and columns, its numbers the measures. The record shows
 
 ### 5.3 `scenario-values`: the risk measure book's vectors
 
-The source `var` is the risk measure engine's book of the date, built from these rows (or `result-vector` rows, [VAR_GUIDE.md section
-36](../../../modules/<domain>/guides/VAR_GUIDE.md#36-var-data-every-dataset-the-engine-reads)): its text columns (DESK, CURRENCY, PRODUCT_GROUP …) are the fields.
+The source `var` is the risk measure engine's book of the date, built from these rows (or `result-vector` rows, VAR_GUIDE.md section
+36): its text columns (DESK, CURRENCY, PRODUCT_GROUP …) are the fields.
 
 - **Data contract:** `scenario-values` (SPV), key `SCENARIO_PV_ID`; 40 fields, 28 required; the file `scenario-values.contract.yaml`.
 - **Example:** a real record of the test data (files `data/testdata/markets-pack/scenario-values/scenario-values-*.tar`).

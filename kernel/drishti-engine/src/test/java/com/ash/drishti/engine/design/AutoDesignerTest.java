@@ -42,8 +42,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Auto-design: the examples' data draws the kinds their data calls for, every panel has reasons and alternatives, and pruning and suggest work. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class AutoDesignerTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

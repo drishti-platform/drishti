@@ -251,7 +251,6 @@ docs:
   help: docs/help.yaml
   domains: []
   guides:
-  - guides/BANK_DATA_GUIDE.md
   - guides/GROUPINGS_AND_ANALYTICS.md
   tutorials:
   - guides/GROUPINGS_AND_ANALYTICS.md

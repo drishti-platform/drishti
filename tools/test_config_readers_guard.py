@@ -48,7 +48,8 @@ ALLOWED = {
     "tools/settings_catalogue.py": "the settings document names the site's rules file and connector examples (docs, no reading of packs)",
     "tools/module_catalogue.py": "the catalogue of the shipped content of a checkout the caller names (it compares two trees before and after a module move; reads files only)",
     "tools/docs/corpus.py": "classifies the documents' own paths by pattern (where a pack's guide lived); it reads no configuration",
-    "tools/test_module_rationalisation.py": "a test that pins the shipped modules' manifests (every pack on by default); it reads the shipped files to check them",
+    "tools/test_retired_settings_unset.py": "a guard over the shipped modules' manifests (the setting names each retired); it reads the shipped files to check them",
+    "tools/domain_boundary.py": "the domain-boundary guard reads the shipped modules' manifests for their vocabulary; it reads the shipped files to check them",
     "drishti-console/tests/test_source_systems_contract.py": "a test that pins the shipped source-system packs' connectors against the SOURCE_SYSTEM contract",
     "tools/packdiff.py": "compares two pack archives the user names (their own pack.yaml files, not the site's)",
 }

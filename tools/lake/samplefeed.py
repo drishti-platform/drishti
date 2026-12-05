@@ -18,7 +18,11 @@ under data/."""
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
 
 SOFR_HISTORY = [("2026-09-01", 3.95, 1910), ("2026-09-02", 3.95, 1879), ("2026-09-03", 3.95, 1996), ("2026-09-04", 3.93, 2053),
                 ("2026-09-07", 3.91, 2023), ("2026-09-08", 3.89, 1886), ("2026-09-09", 3.89, 2181), ("2026-09-10", 3.87, 1939),

@@ -40,7 +40,6 @@ GENERATORS: list[tuple[str, list[str], list[str]]] = [
     ("docs/guides/COMMAND_CATALOG.md", ["tools/command_catalog.py"], ["tools/command_catalog.py", "--check"]),
     ("docs/admin/TABLE_CATALOGUE.md (every table by symbolic name)", ["tools/docs/table_catalogue.py"], ["tools/docs/table_catalogue.py", "--check"]),
     ("docs/contracts/packs/*.md", ["tools/contracts.py", "docs"], ["tools/contracts.py", "docs", "--check"]),
-    ("docs/contracts/CSV_FORMATS.md", ["tools/loaders/mrloader/kind_docs.py"], ["tools/loaders/mrloader/kind_docs.py", "--check"]),
     ("config/feeds/*.md", ["tools/loaders/common/feedreadme.py"], ["tools/loaders/common/feedreadme.py", "--check"]),
     ("docs/knowledge/*.md (the glossaries)", ["tools/knowledge.py"], ["tools/knowledge.py", "--check"]),
     ("pack READMEs (config/packs, modules/*/packs)", ["tools/packgen/readme.py", "--all"], ["tools/packgen/readme.py", "--all", "--check"]),

@@ -14,7 +14,7 @@
   See the LICENSE file in the root of this repository for the full terms.
 
   Drishti: run console (Finance): the Finance distribution's console on 17481 (temp folder `<data>/tmp/console-finance`).
-  Use it when: Drishti Finance, beside the Risk console.
+  Use it when: Drishti Finance, beside the first console.
   PyCharm: open drishti/drishti-console as the project (the install folder is $PROJECT_DIR$/..); it runs on the project
   interpreter you choose (Settings, Project, Python Interpreter), the one setup prepared.
   The profile config/profiles/demo.ini (after your dev.ini) holds its settings.

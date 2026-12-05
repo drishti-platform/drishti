@@ -7,7 +7,7 @@ title: Reference data
 domain: reference-data
 summary: The parties and organisation every domain builds on, and the GLEIF legal entities.
 packs: [core, gleif]
-distributions: [drishti.risk, drishti.finance, drishti.all]
+distributions: [drishti.finance, drishti.all]
 required-by: [domain, source-systems]
 ---
 

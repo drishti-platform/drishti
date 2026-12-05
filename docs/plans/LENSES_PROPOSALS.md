@@ -169,7 +169,7 @@ lens menus shared by the four built lenses under [`mockups/menus/`](../lenses/mo
 
 #### 1.4.1 The Risk landings (`risk-landing.html`)
 
-![The Risk landing mock-ups: A Risk desk, B Command first, C Risk map](../lenses/mockups/risk/risk-landing.png)
+*The Risk landing mock-ups: A Risk desk, B Command first, C Risk map*
 
 Open the mock-up. **Chosen:** all three, as the person's choice of Home (`home.landings: [desk, command,
 map]`, `desk` the default). **Code:** `risk_landing.html`,
@@ -214,7 +214,7 @@ Today feed's events (R21).
 
 #### 1.4.2 The scenario matrix (`scenario-matrix-B.html`)
 
-![The scenario matrix mock-up, option B: the matrix with a chart of the selected scenario](../lenses/mockups/risk/scenario-matrix-B.png)
+*The scenario matrix mock-up, option B: the matrix with a chart of the selected scenario*
 
 Open the mock-up. **Chosen:** option B. On in the Risk and Trading lenses
 (`commands.words.Matrix: on`); refused in Market and World. **Code:** `matrix.html`,
@@ -243,7 +243,7 @@ VAR_GUIDE section 3.9 (interactions, states and the phone form are described the
 
 #### 1.4.3 The risk measure horizon picker (`var-horizon-picker.html`)
 
-![The risk measure horizon picker mock-up: three states, and the alternatives for small spaces](../lenses/mockups/risk/var-horizon-picker.png)
+*The risk measure horizon picker mock-up: three states, and the alternatives for small spaces*
 
 Open the mock-up. **Chosen:** the design shown, with a **Confidence** picker (and ES's own)
 added. **Code:** `var.html`,
@@ -291,9 +291,9 @@ file with the same switches (an item shows only when the lens keeps its command 
 
 #### 1.4.5 The risk measure screen's layout (`var-layout/A.html`)
 
-![The risk measure layout mock-up A: the hierarchy tree kept on the left, the baskets in two searchable drop-downs](../lenses/mockups/var-layout/A.png)
+*The risk measure layout mock-up A: the hierarchy tree kept on the left, the baskets in two searchable drop-downs*
 
-![The same screen with How calculated open](../lenses/mockups/var-layout/A-drawer.png)
+*The same screen with How calculated open*
 
 Open the mock-up and its second state. **Chosen:** A. Two changes to
 the risk measure explorer: the baskets leave the left-hand column for two drop-downs, and the explanation column becomes a drawer. **Code:**
@@ -550,7 +550,7 @@ The mock-ups follow [the mock-up rules](#mock-ups). The scenario matrix (on in T
 
 #### 2.4.1 The Trading landings (`trading-landing.html`)
 
-![The Trading landing mock-ups: A Trader desk, B Desk head, C Explorer](../lenses/mockups/trading/trading-landing.png)
+*The Trading landing mock-ups: A Trader desk, B Desk head, C Explorer*
 
 Open the mock-up. **Chosen:** A the default for traders, B for desk heads
 (`trading.landing-by-role: {desk-head: desk, trader: trader}`, below the person's own choice), C behind the landing switch.
@@ -1955,7 +1955,7 @@ seen only in aggregate shows the aggregate and says drill is not allowed); **sta
 
 #### 6.4.1 A: the landing (pivot first)
 
-![MR Cube, layout A: the landing, pivot first](../lenses/mockups/mr-cube/A.png)
+*MR Cube, layout A: the landing, pivot first*
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -1970,7 +1970,7 @@ seen only in aggregate shows the aggregate and says drill is not allowed); **sta
 
 #### 6.4.2 B: tail and attribution (tab)
 
-![MR Cube, tab B: tail and attribution](../lenses/mockups/mr-cube/B.png)
+*MR Cube, tab B: tail and attribution*
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -1981,7 +1981,7 @@ seen only in aggregate shows the aggregate and says drill is not allowed); **sta
 
 #### 6.4.3 C: sensitivities and what-if (tab)
 
-![MR Cube, tab C: sensitivities and what-if](../lenses/mockups/mr-cube/C.png)
+*MR Cube, tab C: sensitivities and what-if*
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -2579,7 +2579,7 @@ flagged on every number it touched).
 
 #### 7.4.1 A: the landing (limit board)
 
-![counterparty exposure Cube, layout A: the landing, limit board](../lenses/mockups/ccr-cube/A.png)
+*counterparty exposure Cube, layout A: the landing, limit board*
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -2593,7 +2593,7 @@ flagged on every number it touched).
 
 #### 7.4.2 B: the grouping drill (tab)
 
-![counterparty exposure Cube, tab B: grouping drill](../lenses/mockups/ccr-cube/B.png)
+*counterparty exposure Cube, tab B: grouping drill*
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -2606,7 +2606,7 @@ flagged on every number it touched).
 
 #### 7.4.3 C: pre-trade and XVA (tab)
 
-![counterparty exposure Cube, tab C: pre-trade and XVA](../lenses/mockups/ccr-cube/C.png)
+*counterparty exposure Cube, tab C: pre-trade and XVA*
 
 | # | Panel | Contents | Data | Phone | Status |
 |---|---|---|---|---|---|
@@ -2957,7 +2957,7 @@ Every panel below is **Not built**; the cell names the row that brings it (POC i
 
 #### 8.4.1 B: Appetite (the landing)
 
-![CRO lens B: appetite first](../lenses/mockups/cro/B.png)
+*CRO lens B: appetite first*
 
 Open B.html
 
@@ -2987,7 +2987,7 @@ Open B.html
 
 #### 8.4.2 C: Brief
 
-![CRO lens C: morning brief](../lenses/mockups/cro/C.png)
+*CRO lens C: morning brief*
 
 Open C.html
 
@@ -3003,7 +3003,7 @@ Open C.html
 
 #### 8.4.3 A: Detail
 
-![CRO lens A: terminal grid](../lenses/mockups/cro/A.png)
+*CRO lens A: terminal grid*
 
 Open A.html
 
@@ -3018,7 +3018,7 @@ Open A.html
 
 #### 8.4.4 Phone
 
-![CRO lens on a phone](../lenses/mockups/cro/phone.png)
+*CRO lens on a phone*
 
 Open phone.html
 
@@ -3418,7 +3418,7 @@ Every panel below is **Not built**; the cell names the row that brings it (POC i
 
 #### 9.4.1 B: Status (the landing)
 
-![CIO lens B: status first](../lenses/mockups/cio/B.png)
+*CIO lens B: status first*
 
 Open B.html
 
@@ -3454,7 +3454,7 @@ Open B.html
 
 #### 9.4.2 C: Brief (and the evidence pack PDF)
 
-![CIO lens C: the platform brief](../lenses/mockups/cio/C.png)
+*CIO lens C: the platform brief*
 
 Open C.html
 
@@ -3478,7 +3478,7 @@ Open C.html
 
 #### 9.4.3 A: Detail
 
-![CIO lens A: terminal grid](../lenses/mockups/cio/A.png)
+*CIO lens A: terminal grid*
 
 Open A.html
 
@@ -3501,7 +3501,7 @@ Open A.html
 
 #### 9.4.4 Phone
 
-![CIO lens on a phone](../lenses/mockups/cio/phone.png)
+*CIO lens on a phone*
 
 Open phone.html
 

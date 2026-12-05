@@ -938,8 +938,8 @@ theme; the address keeps the choice (`#on-trade-light`). The figures are made up
 
 | Option | File | Off | On, positions | On, trades | On, light |
 |---|---|---|---|---|---|
-| A · Header switch | A-header-switch.html | ![](../lenses/mockups/var-matured/A-off.png) | ![](../lenses/mockups/var-matured/A-on-position.png) | ![](../lenses/mockups/var-matured/A-on-trade.png) | ![](../lenses/mockups/var-matured/A-on-light.png) |
-| B · Scope compare | B-scope-compare.html | ![](../lenses/mockups/var-matured/B-off.png) | ![](../lenses/mockups/var-matured/B-on-position.png) | ![](../lenses/mockups/var-matured/B-on-trade.png) | ![](../lenses/mockups/var-matured/B-on-light.png) |
+| A · Header switch | A-header-switch.html | `A-off.png` | `A-on-position.png` | `A-on-trade.png` | `A-on-light.png` |
+| B · Scope compare | B-scope-compare.html | `B-off.png` | `B-on-position.png` | `B-on-trade.png` | `B-on-light.png` |
 
 #### What both show
 

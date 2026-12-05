@@ -13,73 +13,23 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-/* drishti-risk's kinds on drishti-chart under Node, without a page: the risk kinds' figures, the bundles of the chart and the risk
-   library, and the panel charts against the frozen renderer 1.2.0. drishti-chart's
+/* drishti-chart under Node, without a page: the bundle of the chart and the panel charts against the frozen renderer 1.2.0
+   (the banking module's risk kinds are its own tests). drishti-chart's
    own tests are in the Drishti Elements project. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as C from '../../web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-chart/src/drishti_index.js';
-import * as R from '../../web/static/elements/drishti-risk/src/drishti_index.js';
 import { EventBus } from '../../web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-core/src/drishti_index.js';
 import * as fs from 'node:fs';
 
 const require = createRequire(import.meta.url);
-const th = C.chartTheme({ theme: 'terminal' });
-const env = { theme: th, fmt: C.formatterFor('money'), xfmt: C.formatterFor() };
-const build = (spec, rows) => { const s = C.normalizeSpec(spec); return C.kindOf(s.kind).build(s, rows || C.rowsOf(s.data), env); };
-const DESKS = [{ id: 'r', desk: 'Rates', today: 9e6, yday: 8e6 }, { id: 'f', desk: 'FX', today: -3e6, yday: 2e6 }, { id: 'c', desk: 'Credit', today: 6e6, yday: 7e6 }];
 
-test('risk: the traffic light, the tail figures, the backtest badge, the exposure profile, the distribution\'s lines', () => {
-  assert.deepEqual([4, 5, 9, 10, 0].map((n) => R.trafficLight(n).zone), ['green', 'amber', 'amber', 'red', 'green']);
-  assert.equal(R.trafficLight(7).plus, 0.65);
-  const pnl = Array.from({ length: 100 }, (x, i) => i - 50);
-  const t = R.tailFigures(pnl, 0.99, 0.975);
-  assert.ok(Math.abs(t.var - 49.01) < 1e-9);
-  assert.ok(t.es >= t.var - 1);
-  const days = Array.from({ length: 260 }, (x, i) => ({ date: '2026-01-01', hyp: i % 40 === 0 ? -10 : 1, v: 5 }));
-  const bt = build({ kind: 'risk.backtest', data: { rows: days }, pnl: 'hyp', var: 'v', x: { field: 'date', type: 'category' } });
-  assert.equal(bt.figures.exceptions, 6);                                  // the last 250 days: days 40, 80 ... 240
-  assert.equal(bt.badge.zone, 'amber');
-  assert.match(bt.badge.text, /amber · 6 exceptions · plus 0\.50/);
-  const ex = build({ kind: 'risk.exposure-profile', data: { rows: [{ t: 0.25, ee: 4, pfe: 9 }, { t: 1, ee: 6, pfe: 12 }, { t: 5, ee: 3, pfe: 50 }] }, x: 't', ee: 'ee', pfe: 'pfe', limit: 42 });
-  assert.equal(ex.option.xAxis.type, 'log');
-  assert.ok(Math.abs(ex.figures.eepe - 5.5) < 1e-9);
-  assert.equal(ex.badge.text, 'PFE over the limit');
-  assert.equal(R.tenorText(0.25) + R.tenorText(1) + R.tenorText(0.02), '3M1Y1W');
-  const d = build({ kind: 'risk.pnl-distribution', data: { rows: pnl.map((p) => ({ pnl: p })) }, var: 30, es: { value: 40 } });
-  assert.deepEqual(d.option.series[0].markLine.data.map((l) => l.xAxis), [-30, -40]);
-  assert.equal(d.figures.computedHere, false);
-  assert.equal(d.badge, undefined);
-  const vc = build({ kind: 'risk.var-change', data: { rows: [{ step: 'a', change: 10 }, { step: 'b', change: 2 }, { step: 'c', change: 12 }] } });
-  assert.equal(vc.option.series[1].data[1].itemStyle.color, th.tokens.bad);
-  assert.deepEqual(R.RISK_KINDS.map((k) => C.kindOf(k).family), ['risk', 'risk', 'risk', 'risk', 'risk', 'risk', 'risk']);
-});
-
-test('risk: the server\'s bins drawn as given, its VaR and ES and fitted normal; the grid preset\'s columns never summed', () => {
-  const binned = { edges: [-50, -30, -10, 10, 30], counts: [2, 5, 9, 4] };
-  const d = build({ kind: 'risk.pnl-distribution', data: { rows: [] }, binned: binned, var: 30, es: 42,
-    parametric: { var: 25, curve: { x: [-50, 0, 30], y: [0.5, 8, 1] }, gap: 5, gapPct: 0.2, describe: ['a normal fitted to the 20 scenarios'] } });
-  assert.deepEqual(d.option.series[0].data.map((x) => x.value), [[-50, -30, 2], [-30, -10, 5], [-10, 10, 9], [10, 30, 4]]);
-  assert.deepEqual(d.table.rows, [[-50, -30, 2], [-30, -10, 5], [-10, 10, 9], [10, 30, 4]]);
-  assert.deepEqual(d.option.series[0].markLine.data.map((l) => l.xAxis), [-30, -42, -25]);
-  assert.deepEqual([d.figures.var, d.figures.es, d.figures.computedHere, d.figures.fatTailGap], [30, 42, false, 5]);
-  assert.equal(d.option.series[d.option.series.length - 1].data.length, 3);
-  assert.match(d.summary, /^P&L distribution of 20 scenarios/);
-  const c = R.figureColumn('VAR', 'VaR', { tone: (v) => (v > 10 ? 'bad' : null) });
-  assert.deepEqual([c.type, c.additive, c.format, c.cellClass(11, {}), c.cellClass(1, {})], ['number', false, 'compact', 'dg-tone-bad', null]);
-  assert.equal(R.figureColumn('PV', 'PV', { additive: true }).additive, true);
-  assert.deepEqual([R.RISK_GRID_DEFAULTS.layout, R.RISK_GRID_DEFAULTS.clientAggregation], ['terminal', false]);
-});
-
-test('the bundles: the chart and the risk library load under Node with the same API', () => {
+test('the bundle: the chart loads under Node with the same API', () => {
   const chart = require('../../web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-chart/drishti_chart.js');
-  const risk = require('../../web/static/elements/drishti-risk/drishti_risk.js');
   assert.equal(chart.library, 'drishti-chart');
   assert.equal(typeof chart.Chart, 'function');
   assert.equal(typeof chart.fromVegaLite, 'function');
-  assert.ok(chart.kindOf('risk.backtest'));
-  assert.equal(risk.trafficLight(12).zone, 'red');
 });
 
 // ---- the ViewModel's panel charts (moved from the client renderer 1.2.0): the same series as the frozen builders -------------------

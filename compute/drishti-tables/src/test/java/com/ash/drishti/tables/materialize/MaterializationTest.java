@@ -41,8 +41,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The layer's materialisations (docs/architecture/ARCHITECTURE.md §28 3.4): live by key from pushed entities, and on-load Parquet per business date. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class MaterializationTest {
 
     @TempDir Path store;

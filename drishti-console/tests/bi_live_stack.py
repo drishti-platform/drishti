@@ -50,7 +50,9 @@ REPORT = "file:report:live-trading-desk"
 EXPOSURE = "file:report:live-exposure"
 BOARD = "file:report:desk-wall"                     # 2.4.0: the board is a report with board pages
 # the demo source serves the market-risk pack's trade valuations, one a line (765 since 2.3.0); the live table holds all of them
-_VALUATIONS = [json.loads(line) for line in next(ROOT.glob("modules/*/packs/market-risk/samples/trade-valuation.jsonl")).open(encoding="utf-8") if line.strip()]
+# (the banking application's pack: in the framework alone there is none, and the stack says so at start instead of failing to collect)
+_SAMPLES = next(ROOT.glob("modules/*/packs/market-risk/samples/trade-valuation.jsonl"), None)
+_VALUATIONS = [json.loads(line) for line in _SAMPLES.open(encoding="utf-8") if line.strip()] if _SAMPLES else []
 TRADES = len(_VALUATIONS)
 TRADE_IDS = {v["TRADE_ID"] for v in _VALUATIONS}          # ids are text with no assumed prefix (2.3.0): ENDUR's are digits
 # The shipped Desk wall warns when the net MTM is negative; the 2.3.0 valuations sum to a positive net MTM, so this stack's copy also warns on the
@@ -108,6 +110,9 @@ class LiveStack:
             raise
 
     def _start(self) -> "LiveStack":
+        if _SAMPLES is None:
+            import pytest
+            pytest.skip("the BI live stack serves the market-risk pack's trade valuations (the banking application's): not in the framework")
         for port in (SERVER_PORT, CONSOLE_PORT):
             assert port not in FORBIDDEN and not listening(port), f"port {port} is in use: stop whatever listens there"
         jars = server_jars()

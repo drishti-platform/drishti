@@ -75,20 +75,13 @@ pycharm:
     profile: qa
     what: the console on 17580 for the QA server on 18580
     when: "with **Drishti: run server (QA, port 18580)**"
-  - name: "Drishti: run console (Risk)"
-    group: "PyCharm-console-run"
-    kind: console
-    profile: demo
-    args: [--distribution=risk]
-    what: the Risk distribution's console on 17480 (temp folder `<data>/tmp/console-risk`)
-    when: "Drishti Risk, with **Drishti: run server (demo)**"
   - name: "Drishti: run console (Finance)"
     group: "PyCharm-console-run"
     kind: console
     profile: demo
     args: [--distribution=finance, --server.port=17481]
     what: the Finance distribution's console on 17481 (temp folder `<data>/tmp/console-finance`)
-    when: Drishti Finance, beside the Risk console
+    when: Drishti Finance, beside the first console
   - name: "Drishti: setup"
     group: "PyCharm-console-setup"
     kind: tool

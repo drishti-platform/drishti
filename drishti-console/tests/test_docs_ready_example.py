@@ -64,7 +64,7 @@ def test_the_example_marker_reads_with_the_real_parser(tmp_path):
     data.write_bytes(b"")
     (tmp_path / (data.name + ".ready")).write_text(re.sub(r"^sha256:.*$", "", block, flags=re.M), encoding="utf-8")
     out = _feedroute().read_marker(data)
-    assert out["lake"] == "risklake" and out["mode"] == "overwrite-dates" and out["table"] == "trade_endur"
+    assert out["lake"] == "examplelake" and out["mode"] == "overwrite-dates" and out["table"] == "trade_endur"
 
 
 @pytest.mark.parametrize("name", ["push_inbox.py", "PushInbox.java"])

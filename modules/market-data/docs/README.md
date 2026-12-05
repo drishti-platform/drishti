@@ -7,7 +7,7 @@ title: Market data
 domain: market-data
 summary: Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds, shared by the domain application and Drishti Finance.
 packs: [market-data]
-distributions: [drishti.risk, drishti.finance, drishti.all]
+distributions: [drishti.finance, drishti.all]
 required-by: [domain]
 ---
 

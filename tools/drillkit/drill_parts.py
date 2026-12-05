@@ -283,7 +283,7 @@ def tools_units(root: Path = ROOT) -> list[Unit]:
     tools = root / "tools"
     files = sorted(p for p in tools.rglob("test_*.py")
                    if not skip & set(p.relative_to(tools).parts[:-1]) and "tests" not in p.relative_to(tools).parts[:-1])
-    files += sorted(root.glob("modules/*/tools/test_*.py"))   # a module's own command-line tools (modules/banking/tools): N-tools, like any tools test
+    files += sorted(root.glob("modules/*/tools/test_*.py"))   # a module's own command-line tools (modules/<module>/tools): N-tools, like any tools test
     folders = sorted(p for p in tools.rglob("tests") if p.is_dir() and not skip & set(p.relative_to(tools).parts))
     own = own_tools(root)
     lake = ratchet_lines(root / LAKE_WRITERS)

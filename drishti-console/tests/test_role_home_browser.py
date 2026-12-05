@@ -69,8 +69,8 @@ def test_a_home_on_a_phone_does_not_scroll_sideways_and_a_figure_click_opens_its
     drawn(pg)
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     pg.evaluate("document.querySelector('[data-role-home]').dispatchEvent(new CustomEvent('rachana:event', "
-                "{bubbles: true, detail: {name: 'open0', payload: {command: 'VAR BANK'}}}))")
-    pg.wait_for_url(lambda u: "/go?q=VAR%20BANK" in u or "/var?scope=BANK" in u, timeout=5000)   # /go answers VAR BANK with the VaR page
+                "{bubbles: true, detail: {name: 'open0', payload: {command: 'CRV'}}}))")
+    pg.wait_for_url(lambda u: "/go?q=CRV" in u or "CRV" in u, timeout=5000)   # the mnemonic the figure names, opened through /go
     pg.close()
 
 

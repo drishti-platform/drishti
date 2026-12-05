@@ -42,8 +42,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * lookups, vectors with two loads and partition texts, row estimates) answers exactly what it answers on the plain table, with both
  * engines.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class DeltaColumnMappingTest {
 
     static Path copy(String fixture) throws Exception {

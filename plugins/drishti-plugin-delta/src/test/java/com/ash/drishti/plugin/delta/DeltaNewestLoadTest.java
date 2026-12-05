@@ -40,8 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Appends (docs/guides/DATA_LAKE_GUIDE.md): an id two loads wrote on one date is read as the newest load's copy (the
  * largest {@code _load_id}, then commit order), by a document fetch and by the bulk vector read; ids only one load wrote are kept.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class DeltaNewestLoadTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 10, 23);

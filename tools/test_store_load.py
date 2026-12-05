@@ -16,7 +16,7 @@
 builds are checked with javacmd's version probe stubbed (no Java runs); a run is checked with the steps faked. QA2-05: Iceberg and Cassandra
 get the samples and the trade book as ONE input (each business day written once); QA2-21: every loader's heap is DRISHTI_LOADER_HEAP and its
 input lives under the data folder and is removed after the load; QA3B-12: a failed load ends with the loader's line and one of ours.
-The generator (make_data.py) keeps its own checks here too.
+The sample feed lake demo writes beside the lake (tools/lake/samplefeed.py) keeps its own checks here too.
 
     python3 -m pytest -q tools/test_store_load.py
 """
@@ -37,7 +37,6 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 import javacmd  # noqa: E402
 import storeload as SL  # noqa: E402
-from resolved import pack_dirs  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 
 DATA = Path("/srv/drishti/data")
 JAR = "/srv/drishti/lib/drishti-server-9.9.9-exec.jar"
@@ -291,27 +290,27 @@ def test_bicompute_unit_picks_the_newest_release_and_names_a_missing_jar(tmp_pat
         BU.classpaths(tmp_path, "2.9.11.c")
 
 
-class MakeData(unittest.TestCase):
-    """The generator every store load starts with."""
+class SampleFeed(unittest.TestCase):
+    """The file connector's sample feed (tools/lake/samplefeed.py), which lake demo writes beside the lake."""
 
-    def test_make_data_writes_the_feeds_under_drishti_data_dir(self):
-        """QA2-21: make_data.py wrote data/feeds in the repository even with DRISHTI_DATA_DIR set."""
+    def test_the_feed_goes_under_drishti_data_dir(self):
+        """QA2-21: the feed went to data/feeds in the repository even with DRISHTI_DATA_DIR set."""
         with tempfile.TemporaryDirectory() as tmp:
-            code = ("import sys; sys.path.insert(0, 'tools/packgen/banking'); import make_data as m; "
+            code = ("import sys; sys.path.insert(0, 'tools/lake'); import samplefeed as m; "
                     "print(m.data_dir()); print(m.write_feeds(m.data_dir() / 'feeds'))")
-            r = subprocess.run(["python3", "-c", code], cwd=ROOT, env={**os.environ, "DRISHTI_DATA_DIR": tmp},
+            r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ, "DRISHTI_DATA_DIR": tmp},
                                capture_output=True, text=True, timeout=120)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.split("\n")[0], tmp)
             self.assertTrue((Path(tmp) / "feeds" / "fixing.jsonl").is_file())
-        text = (ROOT / "tools" / "packgen" / "banking" / "make_data.py").read_text()
+        text = (ROOT / "tools" / "lake" / "samplefeed.py").read_text()
         self.assertNotIn("ROOT / 'data' / 'feeds'", text)
 
     def test_the_feed_is_jsonl_and_replaces_the_old_csv(self):
         """2.9.4: the sample feed is fixing.jsonl (one series a line, FIX SOFR-HISTORY); the unchanged CSV of earlier releases goes, and
         a loader's run (rewrite=False) leaves an existing feed alone."""
-        sys.path.insert(0, str(ROOT / "tools" / "packgen" / "banking"))
-        import make_data as m
+        sys.path.insert(0, str(ROOT / "tools" / "lake"))
+        import samplefeed as m
         with tempfile.TemporaryDirectory() as tmp:
             old = Path(tmp) / "fixing" / "SOFR-HISTORY.csv"
             old.parent.mkdir()
@@ -323,27 +322,6 @@ class MakeData(unittest.TestCase):
             f.write_text("{}\n", encoding="utf-8")
             m.write_feeds(Path(tmp), rewrite=False)
             self.assertEqual(f.read_text(encoding="utf-8"), "{}\n")
-
-    def test_rows_runs_never_rewrite_the_samples_tests_or_feed(self):
-        """make_data.py --jsonl/--lake only write rows: the generator's own outputs come from a plain run (generation and loading split)."""
-        samples = sorted(f for d in pack_dirs().values() for f in d.glob("samples/*.jsonl")) + sorted((ROOT / "modules" / "trading-systems" / "packs" / "trading" / "tests").rglob("*.json*"))
-        before = {f: f.stat().st_mtime_ns for f in samples}
-        with tempfile.TemporaryDirectory() as tmp:
-            r = subprocess.run([sys.executable, "tools/packgen/banking/make_data.py", "--lake", str(Path(tmp) / "delta"), "--no-load", "--days", "2"],
-                               cwd=ROOT, env={**os.environ, "DRISHTI_DATA_DIR": tmp}, capture_output=True, text=True, timeout=300)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            rows = Path(tmp) / "build" / "lake-rows"
-            self.assertEqual(sorted(f.name for f in rows.iterdir()), ["banking-history.tar", "banking-restated.tar"])   # the load rules: tars
-            import tarfile
-            with tarfile.open(rows / "banking-history.tar") as t:
-                m = t.getmembers()[0]
-                table, day, _ = m.name.split("/")                          # <table>/<YYYY-MM-DD>/rows.jsonl
-                first = json.loads(t.extractfile(m).readline())
-            self.assertEqual(sorted(first), ["date", "doc", "domain", "id", "kind", "table"])
-            self.assertEqual((first["table"], first["date"]), (table, day))
-            self.assertTrue((Path(tmp) / "feeds" / "fixing.jsonl").is_file())       # created, as the data folder had none
-            self.assertFalse((Path(tmp) / "delta").exists())                         # --no-load: nothing loaded
-        self.assertEqual({f: f.stat().st_mtime_ns for f in samples}, before)
 
 
 # --- test tags (tools/test_tags.py) ---

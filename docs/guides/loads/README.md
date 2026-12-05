@@ -23,15 +23,6 @@ Commands are shown for Linux (`python3.13 tools/drishti.py ...`) and Windows (`p
 
 | Data | Page | The daily command | When |
 |---|---|---|---|
-| **Your own bank files** | | | |
-| Trades | [load-trade.md](load-trade.md) | drop `endur-<date>.jsonl.gz` and its `.ready` in the inbox, or `lake build` | after your trade extract |
-| Scenario PVs (PVF) | load-scenario-values.md | `pvf_run.py ... --date D --load` | after the PVF extract |
-| Positions | [load-positions.md](load-positions.md) | the same PVF command (positions are joined into the PVs) | with the PVs |
-| Portfolios (books) | [load-portfolio.md](load-portfolio.md) | `csv_load.py --kind book --source pvf ...` | after the PVF extract |
-| Legal entities, desks, books | [load-csv-organisation.md](load-csv-organisation.md) | `mr_run.py --day organisation.yaml` | on change, or daily |
-| Counterparties, agreements, groupings, limits | [load-csv-counterparty.md](load-csv-counterparty.md) | `mr_run.py --day counterparty.yaml` | daily |
-| Risk measure limits, risk factors | [load-csv-limits-and-factors.md](load-csv-limits-and-factors.md) | `mr_run.py --day limits.yaml` | daily |
-| Sensitivities, valuations, desk P&L | [load-csv-sensitivities-and-pnl.md](load-csv-sensitivities-and-pnl.md) | `mr_run.py --day sensitivities.yaml` | daily |
 | **Public market and reference data** | | | |
 | Market data (ECB FX, Treasury curve, SOFR, EUR STR) | [load-market-data.md](load-market-data.md) | `drishti.py feed run market-data` | weekdays 18:30 |
 | GLEIF legal entities | [load-gleif.md](load-gleif.md) | `drishti.py feed run gleif` | daily 05:30 |
@@ -70,4 +61,4 @@ In the console: **Admin → Data loads** (inbox, outbox, failed, lakes, feeds, *
 
 ## Depth
 
-[The loaders' READMEs](../../../tools/loaders/README.md) (the families and how the scripts work), BANK_DATA_GUIDE.md (the bank's files, column by column), [WORLD_DATA_GUIDE.md](../WORLD_DATA_GUIDE.md) (the public data), [DATA_GUIDE.md](../DATA_GUIDE.md) and [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) (the inbox, lakes and `.ready` files), [CLI_REFERENCE.md](../CLI_REFERENCE.md) (every command).
+[The loaders' READMEs](../../../tools/loaders/README.md) (the families and how the scripts work), [WORLD_DATA_GUIDE.md](../WORLD_DATA_GUIDE.md) (the public data), [DATA_GUIDE.md](../DATA_GUIDE.md) and [DATA_LAKE_GUIDE.md](../DATA_LAKE_GUIDE.md) (the inbox, lakes and `.ready` files), [CLI_REFERENCE.md](../CLI_REFERENCE.md) (every command).

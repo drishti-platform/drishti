@@ -49,7 +49,6 @@ COMMITTED = {
     "genui": ["genui/ask.html", "genui/boards.html"],
     "bi": ["bi/usage.html", "bi/runs_admin.html"],
     "build-designer": ["build/new.html", "build/home.html"],
-    "banking": ["terminal/var_reports.html", "admin/scopes.html"],
 }
 #: the pages whose chrome the shell family compares (they keep the whole shell model): the full top bar, the Admin tabs, the BI rail
 SHELL_PAGES = ["terminal/home.html", "admin/users.html", "bi/workspace.html"]

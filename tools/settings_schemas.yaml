@@ -29,13 +29,6 @@
 tiers:
   everyday:
     - server:drishti.lenses
-    - engines:drishti.module.banking.var.confidence
-    - engines:drishti.module.banking.var.es-confidence
-    - engines:drishti.var.confidences
-    - engines:drishti.var.es-confidences
-    - engines:drishti.module.banking.var.window
-    - engines:drishti.ccr.exposure.confidence
-    - engines:drishti.module.banking.exposure.limit-confidence
     - console:features.build
     - console:features.forms
     - console:features.datamap
@@ -53,7 +46,7 @@ tiers:
            "*poll*", "*debounce*", "*coalesce*", "*jvm*", "*duckdb*", "*kafka.*"]
   expert-in: [server, engines, console, connectors, store, runs, edit, compute, net, ai, dataload]
   areas: { server: admin, engines: admin, modules: admin, console: admin, console-files: admin, connectors: admin, packs: admin, editions: admin,
-           store: admin, runs: admin, edit: admin, compute: admin, net: admin, alerts: admin, reports: admin, simm: admin,
+           store: admin, runs: admin, edit: admin, compute: admin, net: admin, alerts: admin,
            dataload: admin, feeds: admin, ui-kit: admin, ai: admin, modules: admin, profiles: admin }
 schemas:
   sitemap:
@@ -205,74 +198,6 @@ schemas:
       - { key: "snippets[].params[].default", type: string, meaning: "Its value until changed" }
       - { key: "snippets[].params[].options", type: list, meaning: "The choices of a choice parameter" }
       - { key: "snippets[].example.*", type: map, meaning: "A worked example the tests run: inputs (tables), params and the expected output" }
-  report-definition:
-    area: reports
-    title: "A report definition: `modules/banking/reports/<report>.yaml` (modules/banking/guides/VAR_GUIDE.md section 18.14)"
-    file: "modules/banking/reports/*.yaml"
-    files: ["modules/banking/reports/*.yaml"]
-    applies: server
-    change: live (read when a run is made)
-    keys:
-      - { key: report, type: string, meaning: "The report's id: the file's name without .yaml" }
-      - { key: title, type: string, default: "the id", meaning: "Its title on the screens and in the files" }
-      - { key: description, type: string, default: "", meaning: "A line in the list of reports" }
-      - { key: type, type: string, default: var-table, meaning: "var-table (rows of official nodes, a diversification row and a total) or backtesting-chart (a node's backtest)" }
-      - { key: period, type: string, default: fiscal-year, meaning: "fiscal-year or fiscal-quarter, on drishti.regulatory.fiscal-year-end" }
-      - { key: measure, type: string, default: var, meaning: "The official record's figure: var, es, svar or ses" }
-      - { key: units, type: string, default: units, meaning: "units or thousands: how the files show the figures" }
-      - { key: node, type: string, meaning: "backtesting-chart: the node (MGMT~BANK)" }
-      - { key: rows, type: list, meaning: "var-table: the rows, in order" }
-      - { key: "rows[].label", type: string, meaning: "The row's label" }
-      - { key: "rows[].code", type: string, meaning: "A short code shown beside it (IR, FX)" }
-      - { key: "rows[].node", type: string, meaning: "The official node the row reads" }
-      - { key: "rows[].compute", type: string, meaning: "diversification: the total less the rows (instead of a node)" }
-      - { key: "rows[].total", type: boolean, default: "false", meaning: "The total row (one per var-table)" }
-      - { key: columns, type: list, default: "[period-end, average, high, low, prior-period-end, movement]", meaning: "The period statistics shown" }
-      - { key: checks, type: list, default: "[]", meaning: "The checks run before review: total-equals-official, rows-sum-to-total, no-missing-records, same-total-as (report), movement-needs-note (threshold), backtesting-exceptions, window-complete" }
-      - { key: "checks[].check", type: string, meaning: "The check's name" }
-      - { key: "checks[].report", type: string, meaning: "same-total-as: the other report" }
-      - { key: "checks[].threshold", type: number, default: "0.10", meaning: "movement-needs-note: the movement that needs a note" }
-      - { key: outputs, type: list, default: "[xlsx, csv, pdf]", meaning: "The files the run gives after its last approval" }
-      - { key: sign-off, type: list, default: "[maker, checker, approver]", meaning: "The sign-off steps in order, maker first, one person a step" }
-      - { key: step-titles, type: map, default: "{}", meaning: "A step's title on the screens ({approver: CRO})" }
-      - { key: "step-titles.*", type: string, meaning: "One step's title" }
-  simm-parameters:
-    area: simm
-    title: "A SIMM version's parameter file: `<drishti.module.banking.simm.parameters-dir>/<version>.yaml` (modules/banking/guides/SIMM_GUIDE.md section 4)"
-    file: docs/architecture/capital-parameters/simm.yaml
-    applies: server
-    change: restart
-    no-default: "none (licensed)"
-    keys:
-      - { key: version, type: string, meaning: "The SIMM version as the CSA names it (2.8+2512); a netting set's CSA picks its file by it" }
-      - { key: effective-from, type: date, meaning: "The version's effective date; the default version is the installed one with the latest" }
-      - { key: source, type: string, default: "", meaning: "Where the numbers come from (the licensed methodology document)" }
-      - { key: holding-period-days, type: integer, default: "10", meaning: "SIMM's margin period of risk (a methodology constant)" }
-      - { key: calculation-currency, type: string, default: USD, meaning: "The currency the thresholds are set in; converted at the date's FX for another calculation currency" }
-      - { key: regimes, type: list, meaning: "The regime codes the version recognises; a CSA's other code is ignored and named (DRS-5334)" }
-      - { key: product-classes, type: list, default: "[RatesFX, Credit, Equity, Commodity]", meaning: "SIMM's four product classes (added, no correlation between them)" }
-      - { key: risk-classes, type: list, default: "[InterestRate, CreditQ, CreditNonQ, Equity, Commodity, FX]", meaning: "The six risk classes, the axis of risk-class-correlation" }
-      - { key: risk-class-correlation, type: list, meaning: "ψ: the 6 × 6 correlation between risk classes within a product class (symmetric, unit diagonal)" }
-      - { key: InterestRate, type: map, meaning: "The InterestRate risk class's numbers (the keys below)" }
-      - { key: InterestRate.tenors, type: list, meaning: "The rates vertices (2w to 30y), the axis of the risk weights and the tenor correlation" }
-      - { key: InterestRate.buckets, type: list, meaning: "The volatility groups (the dictionary's SIMM_BUCKET of a rates factor)" }
-      - { key: "InterestRate.delta-risk-weights.*", type: list, meaning: "Per bucket, one risk weight per tenor (per bp)" }
-      - { key: InterestRate.inflation-risk-weight, type: number, meaning: "The inflation delta risk weight (per bp)" }
-      - { key: InterestRate.cross-currency-basis-risk-weight, type: number, meaning: "The cross-currency basis risk weight (per bp)" }
-      - { key: InterestRate.tenor-correlation, type: list, meaning: "The tenor × tenor correlation (also the vega and, squared, the curvature correlation)" }
-      - { key: InterestRate.sub-curve-correlation, type: number, meaning: "φ: two sub-curves of one currency" }
-      - { key: InterestRate.inflation-correlation, type: number, meaning: "Inflation to a curve of its currency" }
-      - { key: InterestRate.cross-currency-basis-correlation, type: number, meaning: "The basis to anything of its currency" }
-      - { key: InterestRate.across-currencies, type: number, meaning: "γ across currencies (with g_bc from the currencies' concentration factors)" }
-      - { key: InterestRate.vega-risk-weight, type: number, meaning: "The rates vega risk weight" }
-      - { key: InterestRate.historical-volatility-ratio, type: number, meaning: "HVR_IR: the rates curvature margin is multiplied by HVR_IR⁻²" }
-      - { key: "InterestRate.threshold-groups.*", type: list, meaning: "The currencies of each concentration group (any other currency: other)" }
-      - { key: "InterestRate.concentration-thresholds.*", type: map, meaning: "delta (per bp) and vega thresholds by group, other included" }
-      - { key: "CreditQ.*", type: map, meaning: "tenors, buckets, delta-risk-weights (by bucket and Residual, per bp), correlation (same-issuer, different-issuer, residual-same-issuer, residual-different-issuer), across-buckets (bucket × bucket), base-correlation-risk-weight, base-correlation-correlation, vega-risk-weight, concentration-thresholds (delta and vega by bucket)" }
-      - { key: "CreditNonQ.*", type: map, meaning: "as CreditQ, with across-buckets one number and no base correlation" }
-      - { key: "Equity.*", type: map, meaning: "buckets, delta-risk-weights (by bucket and Residual, per 1 %), correlation (by bucket), across-buckets (bucket × bucket), vega-risk-weight (one number or by bucket), historical-volatility-ratio, zero-curvature-buckets (volatility indices), concentration-thresholds" }
-      - { key: "Commodity.*", type: map, meaning: "buckets, delta-risk-weights (by bucket, per 1 %), correlation (by bucket), across-buckets, vega-risk-weight, historical-volatility-ratio, concentration-thresholds" }
-      - { key: "FX.*", type: map, meaning: "high-volatility-currencies, delta-risk-weights (regular-regular, regular-high, high-regular, high-high), correlation (by the calculation currency's group: regular-regular, regular-high, high-high), vega-correlation, vega-risk-weight, historical-volatility-ratio, threshold-groups, concentration-thresholds" }
   connector-file:
     area: connectors
     title: "A connector file: `config/connectors/<name>.yaml`"
@@ -512,29 +437,7 @@ env:
   - { name: DRISHTI_CONSOLE_RELAY_KEY, by: console, default: ~, sets: "the live-channel relay key", meaning: "Signs the relay messages between the console's workers and, with live.relay.across_hosts, between consoles: the same secret on every console (the launcher makes one for its own workers when it is not set; CLUSTER_GUIDE.md section 9.4)" }
   - { name: DRISHTI_CONSOLE_RELAY_KEY_MADE, by: console, default: ~, sets: "(set by the launcher)", meaning: "Set by run_drishti_web.py when it made the relay key itself: the relay then stays on this host" }
   - { name: DRISHTI_ALLOW_INSECURE_TLS, by: server, default: ~, sets: "tls.insecure-trust-all", meaning: "Must be true for a connector to run with tls.insecure-trust-all: true (development only)" }
-  - { name: DRISHTI_CCR_DERIVED_ENABLED, by: packs, default: "true", sets: "counterparty-risk's derived connector", meaning: "The counterparty-risk pack's derived kinds (netting-set and counterparty totals) on or off" }
-  - { name: DRISHTI_MR_DERIVED_ENABLED, by: packs, default: "true", sets: "market-risk's derived connector", meaning: "The market-risk pack's derived kinds on or off" }
-  - { name: DRISHTI_STREAM_TRADING, by: packs, default: "false", sets: "trading-stream enabled", meaning: "Turn on the trading pack's trading-stream Kafka connector" }
-  - { name: DRISHTI_TRADING_TOPIC, by: packs, default: drishti.trading.trades, sets: "trading-stream topic", meaning: "The trading stream's topic" }
-  - { name: DRISHTI_STREAM_ENDUR, by: packs, default: "false", sets: "trade-endur-live enabled", meaning: "Turn on the endur pack's live Kafka connector (trade-endur-live)" }
-  - { name: DRISHTI_ENDUR_TOPIC, by: packs, default: drishti.trading.endur.trades, sets: "trade-endur-live topic", meaning: "The topic of the endur pack's live trades" }
-  - { name: DRISHTI_STREAM_CALYPSO, by: packs, default: "false", sets: "trade-calypso-live enabled", meaning: "Turn on the calypso pack's live Kafka connector (trade-calypso-live)" }
-  - { name: DRISHTI_CALYPSO_TOPIC, by: packs, default: drishti.trading.calypso.trades, sets: "trade-calypso-live topic", meaning: "The topic of the calypso pack's live trades" }
-  - { name: DRISHTI_STREAM_MUREX, by: packs, default: "false", sets: "trade-murex-live enabled", meaning: "Turn on the murex pack's live Kafka connector (trade-murex-live)" }
-  - { name: DRISHTI_MUREX_TOPIC, by: packs, default: drishti.trading.murex.trades, sets: "trade-murex-live topic", meaning: "The topic of the murex pack's live trades" }
-  - { name: DRISHTI_STREAM_WSS, by: packs, default: "false", sets: "trade-wss-live enabled", meaning: "Turn on the wss pack's live Kafka connector (trade-wss-live)" }
-  - { name: DRISHTI_WSS_TOPIC, by: packs, default: drishti.trading.wss.trades, sets: "trade-wss-live topic", meaning: "The topic of the wss pack's live trades" }
-  - { name: DRISHTI_STREAM_SWAPONE, by: packs, default: "false", sets: "trade-swapone-live enabled", meaning: "Turn on the swapone pack's live Kafka connector (trade-swapone-live)" }
-  - { name: DRISHTI_SWAPONE_TOPIC, by: packs, default: drishti.trading.swapone.trades, sets: "trade-swapone-live topic", meaning: "The topic of the swapone pack's live trades" }
-  - { name: DRISHTI_STREAM_ICI, by: packs, default: "false", sets: "trade-ici-live enabled", meaning: "Turn on the ici pack's live Kafka connector (trade-ici-live)" }
-  - { name: DRISHTI_ICI_TOPIC, by: packs, default: drishti.trading.ici.trades, sets: "trade-ici-live topic", meaning: "The topic of the ici pack's live trades" }
-  - { name: DRISHTI_STREAM_STALE_AFTER, by: packs, default: 15m, sets: "trading-stream stale-after", meaning: "The trading stream is stale after this long without a message" }
-  - { name: DRISHTI_STREAM_DISK_CACHE, by: packs, default: "true", sets: "trading-stream disk cache", meaning: "The trading stream's disk cache on or off" }
   - { name: DRISHTI_CACHE_ROOT, by: packs, default: "<data>/cache", sets: "trading-stream cache root", meaning: "Disk cache root (one folder per connector)" }
-  - { name: DRISHTI_STREAM_CACHE_GB, by: packs, default: "10", sets: "trading-stream cache size", meaning: "The trading stream's disk cache size, in GB" }
-  - { name: DRISHTI_CACHE_RESET_AT, by: packs, default: "02:00", sets: "trading-stream cache reset", meaning: "The disk cache's nightly clearing time (New York)" }
-  - { name: DRISHTI_VAR_PV_STREAM, by: packs, default: "false", sets: "pv-updates enabled", meaning: "Turn on the market-risk pack's pv-updates connector: the pricing systems' PV topic, windowed into intraday batches" }
-  - { name: DRISHTI_VAR_PV_TOPIC, by: packs, default: drishti.risk.pv-updates, sets: "pv-updates topic", meaning: "Its topic: JSON Lines of scenario-pv or pnl-vector records per message" }
   - { name: DRISHTI_FEED_NYFED_SOFR, by: packs, default: "false", sets: "nyfed-sofr-feed enabled", meaning: "The NY Fed SOFR public feed on" }
   - { name: DRISHTI_FEED_ECB_ESTR, by: packs, default: "false", sets: "ecb-estr-feed enabled", meaning: "The ECB euro short-term rate feed on" }
   - { name: DRISHTI_FEED_ECB_FX, by: packs, default: "false", sets: "ecb-fx-feed enabled", meaning: "The ECB reference FX rates feed on" }

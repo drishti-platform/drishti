@@ -85,8 +85,18 @@ def test_no_shipped_framework_configuration_sets_the_setting():
     """The bridge is an application's: the framework's own files never fill ``plugins.dirs`` (the guard of the bridge)."""
     bad = []
     for f in list((CONSOLE / "config").glob("*.y*ml")) + list((CONSOLE.parent / "config").rglob("*.y*ml")):
-        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        text = f.read_text(encoding="utf-8")
+        if "plugins:" not in text:                          # a file without the block (a ui-kit fragment is a template, not plain YAML)
+            continue
+        data = yaml.safe_load(text) or {}
         block = data.get("plugins") if isinstance(data, dict) else None
         if isinstance(block, dict) and block.get("dirs"):
             bad.append(str(f))
     assert not bad, f"plugins.dirs is set in {bad}: only an application's install sets it"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

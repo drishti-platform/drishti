@@ -32,8 +32,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Golden test: the reference Sutras applied to the demo fixtures reproduce the mockups' header strips. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class ReferenceSutrasTest {
 
     static final Path FIXTURES = Path.of(TestRoots.repo(), "examples", "packs", "finance", "samples");

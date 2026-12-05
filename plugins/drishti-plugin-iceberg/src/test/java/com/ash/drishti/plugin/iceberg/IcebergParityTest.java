@@ -42,8 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * table identity that stays the same when the table is copied elsewhere and read through {@code relocate}, and a data-load signal
  * ({@code refreshVersions}) that makes the next read see a new date at once.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class IcebergParityTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 10, 21);

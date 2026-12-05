@@ -39,8 +39,7 @@ import org.junit.jupiter.api.Test;
  * cell runs, with the results Rachana's own list forms gave (the assertions moved here from drishti-rachana's ElTest, MaskTest,
  * ControlsTest and MathFunctionsTest), the new aggregates, group's two ways of writing, and measure/cell through the server's figures.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class RachanaAggregatesTest {
 
     static final ElCompiler EL = com.ash.drishti.rachana.DrishtiRachana.compiler();

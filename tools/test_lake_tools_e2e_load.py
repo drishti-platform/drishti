@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The lake tools run for real: data load of the demo data into every store, read back and deleted (split from test_lake_tools_e2e.py, whose
-helpers and fixtures these are, so the drill's workers run the parts side by side; lake demo and mr_run are test_lake_tools_e2e_demo.py)."""
+helpers and fixtures these are, so the drill's workers run the parts side by side; lake demo is test_lake_tools_e2e_demo.py)."""
 from __future__ import annotations
 
 import pytest

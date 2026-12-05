@@ -13,7 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 
-"""The coverage ratchet of the shadow-render harness (i9d lane D1): every Jinja template is classified into one of the thirteen page
+"""The coverage ratchet of the shadow-render harness (i9d lane D1): every Jinja template is classified into one of the twelve page
 families (page_families.FAMILIES), so a new template cannot appear without a family, and Jinja cannot grow something Sutra has no
 family for. A quick file check (no server, no browser)."""
 from __future__ import annotations
@@ -24,12 +24,12 @@ import page_families as F
 
 pytestmark = pytest.mark.static
 
-THIRTEEN = ["shell", "entity-view", "terminal-lists", "state-pages", "admin", "bi", "build-designer", "help", "personal", "auth-embed", "genui",
-            "banking", "mail"]
+TWELVE = ["shell", "entity-view", "terminal-lists", "state-pages", "admin", "bi", "build-designer", "help", "personal", "auth-embed", "genui",
+          "mail"]
 
 
-def test_there_are_thirteen_families():
-    assert list(F.FAMILIES) == THIRTEEN
+def test_there_are_twelve_families():
+    assert list(F.FAMILIES) == TWELVE
 
 
 def test_no_template_is_in_two_families():

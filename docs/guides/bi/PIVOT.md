@@ -977,7 +977,6 @@ You should see the bank's risk measure of **112,041,645.93** (ES 160,143,809.24)
 
 ```
 drishti.py pivot run --source var --rows DESK --values "var()" --values "es()"
-drishti.py var show BANK
 ```
 
 **JSON.** `{"source": "var", "rows": ["DESK"], "values": [{"measure": "var()", "as": "risk-measure"}, {"measure": "es()", "as": "ES"}]}`

@@ -27,8 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** config/bindings.yaml: the file's shape, its refusals, the kinds a connector serves, and the one-time upgrade from connectors' kinds: lists. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class BindingsTest {
 
     @Test

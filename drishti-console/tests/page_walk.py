@@ -29,8 +29,8 @@ CONSOLE = Path(__file__).resolve().parents[1]
 SETTLED_JS = CONSOLE / "web" / "static" / "js" / "drishti_settled.js"
 BUDGET_S = float(os.environ.get("DRISHTI_PAGEWALK_BUDGET", "10"))  # a page slower than this fails (opened, drawn and settled; owner 2026-11-10: 10 s)
 
-#: parameterised pages, opened with a known demo id (the VaR lake's bank and desk)
-PARAMETERISED = ["/var?scope=BANK", "/var?scope=DESK:DESK-RATES", "/go?q=" + quote_plus("VAR DESK DESK-RATES <GO>")]
+#: parameterised pages, opened with a known id of the stock lake (a curve, a country)
+PARAMETERISED = ["/go?q=" + quote_plus("CRV <GO>"), "/go?q=" + quote_plus("ECON CAN <GO>")]
 #: addresses never opened: they leave the session or the lens, or are downloads
 SKIP_PREFIX = ("/logout", "/lens/leave", "/auth/", "/login", "/static/", "/api/")
 #: in-context pages opened with what the page they open from gives them; None: only reached inside a lens (the lens walk opens it there)

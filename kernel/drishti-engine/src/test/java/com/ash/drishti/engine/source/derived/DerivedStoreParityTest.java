@@ -31,8 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
  * rows, with groups, sums, nested rows, derived fields and sorts): {@code store: heap} and {@code store: disk} serve the same pages, ids and search
  * hits. The same check over every shipped pack lives with the modules' tests ({@code ShippedDerivedStoreParityTest}, drishti-modules-it).
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class DerivedStoreParityTest {
 
     @Test

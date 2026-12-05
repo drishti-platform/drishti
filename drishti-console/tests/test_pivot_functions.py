@@ -19,7 +19,7 @@ approval rules are the server's and the engine's tests (CustomFunctionsTest, Exp
 from __future__ import annotations
 
 from core.backend import BackendError
-from test_play import RISK_ABOUT, _app
+from test_pivot import ABOUT, _app
 
 
 def test_the_cards_and_their_calls_are_the_persons(backend, monkeypatch):
@@ -32,7 +32,7 @@ def test_the_cards_and_their_calls_are_the_persons(backend, monkeypatch):
         return {"ok": True}
 
     monkeypatch.setattr(backend, "pivot", pivot, raising=False)
-    app, c = _app(backend, monkeypatch, RISK_ABOUT)
+    app, c = _app(backend, monkeypatch, ABOUT)
     page = c.get("/pivot?source=trade").text
     assert "drishti_pivot-functions.js" in page
     for marker in ('data-pf-open="explain"', 'data-pf-open="whatif"', 'data-pf-open="functions"', 'data-pf-card="explain"',

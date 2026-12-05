@@ -36,10 +36,10 @@ def test_a_file_it_cannot_place_selects_everything():
 
 
 def test_java_reaches_its_users_and_the_mapped_console_tests():
-    plan = affected.classify(["modules/banking/java/banking-compute/src/main/java/com/ash/X.java"])
-    assert {"modules/banking/java/banking-compute", "modules/banking/java/banking-service", "packaging/dist"} <= plan.modules
-    assert "compute/drishti-rachana" not in plan.modules
-    assert any("test_var_lens" in c for c in plan.console) and not any("test_funds" in c for c in plan.console)
+    plan = affected.classify(["compute/drishti-rachana/src/main/java/com/ash/X.java"])
+    assert {"compute/drishti-rachana", "compute/drishti-bicompute", "packaging/dist"} <= plan.modules
+    assert "net/drishti-net" not in plan.modules
+    assert any("test_pivot" in c for c in plan.console) and not any("test_funds" in c for c in plan.console)
     assert not plan.all_console and not plan.everything
 
 
@@ -53,18 +53,18 @@ def test_a_module_file_without_maven_runs_the_modules_tests_on_the_packages():
     assert plan.all_console and plan.all_tools
 
 
-def test_banking_java_reaches_the_modules_tests():
-    plan = affected.classify(["modules/banking/java/banking-service/src/main/java/com/ash/X.java"])
-    assert "testing/drishti-modules-it" in plan.modules
+def test_a_modules_java_reaches_the_distribution():
+    plan = affected.classify(["modules/market-data/java/market-data-service/src/main/java/com/ash/X.java"])
+    assert {"modules/market-data/java/market-data-service", "packaging/dist"} <= plan.modules
 
 
 def test_a_java_test_stays_in_its_module():
-    plan = affected.classify(["modules/banking/java/banking-service/src/test/java/com/ash/XTest.java"])
-    assert plan.modules == {"modules/banking/java/banking-service"} and not plan.console and not plan.all_console
+    plan = affected.classify(["modules/market-data/java/market-data-service/src/test/java/com/ash/XTest.java"])
+    assert plan.modules == {"modules/market-data/java/market-data-service"} and not plan.console and not plan.all_console
 
 
 def test_a_console_test_runs_alone_and_docs_run_the_docs_tests():
-    assert affected.classify(["drishti-console/tests/test_var_lens_browser.py"]).console == {"drishti-console/tests/test_var_lens_browser.py"}
+    assert affected.classify(["drishti-console/tests/test_bi_browser.py"]).console == {"drishti-console/tests/test_bi_browser.py"}
     plan = affected.classify(["docs/admin/BENCHMARK.md"])
     assert plan.console and all("test_docs" in c or "test_help" in c or "test_tools_guide" in c for c in plan.console)
     assert not plan.modules and not plan.everything
@@ -77,10 +77,10 @@ def test_a_tool_runs_its_tests_and_one_no_test_names_runs_them_all():
 
 
 def test_commands_build_before_the_console():
-    plan = affected.Plan(modules={"modules/banking/java/banking-service"}, console={"drishti-console/tests/test_var_lens_browser.py"})
+    plan = affected.Plan(modules={"compute/drishti-rachana"}, console={"drishti-console/tests/test_bi_browser.py"})
     cmds = affected.commands(plan)
     assert [c[0] for c in cmds] == ["maven", "console"]
-    assert any("modules/banking/java/banking-service" in a for a in cmds[0][1]) and any(a.startswith("-Dtest=") and "VarGoldenMatrixTest" in a for a in cmds[0][1])
+    assert any("compute/drishti-rachana" in a for a in cmds[0][1]) and any(a.startswith("-Dtest=") and "DocumentedSutrasTest" in a for a in cmds[0][1])
     assert "--dist" in cmds[1][1] and cmds[1][1][cmds[1][1].index("-n") + 1] == str(affected.CONSOLE_WORKERS)
 
 

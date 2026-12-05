@@ -1932,7 +1932,7 @@ store at `var/baskets/<owner>/<name>.json`. Its owner deletes their own; an **ad
 - **Admin → Ad-hoc scopes** (`/admin/scopes`, in the Risk and Trading editions) lists every basket (owner, name, scope, shared with, created,
   updated, size; **Filter by owner**); **Delete** asks for an optional **reason**. The risk measure explorer's *My baskets* offers **Delete** and **Edit**
   to an administrator too.
-- The command line: `drishti.py var baskets --all [--owner <text>]`; `drishti.py var basket-delete <name> --owner <user> --reason <text>`. The API:
+- The API:
   `GET /api/v1/var/admin/baskets?owner=`, `DELETE /api/v1/var/baskets/<owner>/<name>?reason=`, an edit `POST /api/v1/var/baskets` with `owner`
   (a personal token needs `risk:write`).
 - Every delete is one audit entry (`var-basket-delete`, subject `<owner>/<name>`, the reason); every edit `var-basket-edit` (saved under its owner
@@ -3544,7 +3544,7 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-5203` | the date's inputs are not one run (more than one scenario set or batch): the answer is the newest date before it, with this reason in the warnings; a part of the date refused names both dates. Load the date as one run |
 | `DRS-5201` | a row of the date's P&L vectors was rejected (wrong length, a null or NaN, not USD): the provenance lists the trade and the reason; fix it upstream and reload the date |
 | `DRS-5204` | a risk measure date cannot be built for room (the mapped tier's disk under the guard, or the heap tier's `drishti.var.memory-budget-mb`); remembered with `Retry-After`: [21.7](#217-large-books-timeouts-grouped-pages-and-caches) |
-| `DRS-5208` | a PV record does not say what it is: add `VALUE_TYPE`, `GRAIN`, the id, `CURRENCY` and `SOURCE_SYSTEM` at the source, or `drishti.py var convert FILE --set ...`; if every record of a date is refused, check the connector's layout promotes those columns |
+| `DRS-5208` | a PV record does not say what it is: add `VALUE_TYPE`, `GRAIN`, the id, `CURRENCY` and `SOURCE_SYSTEM` at the source; if every record of a date is refused, check the connector's layout promotes those columns |
 | `DRS-5209` | a record disagrees with its system's pin (`drishti.var.inputs`, read at start): the source changed what it sends, or the pin is wrong |
 | `DRS-5212` | a `measure-limit` (contract) row names a node the date does not have (a warning; the row is unused): check its `NODE_ID` against the tree |
 | `DRS-5213` | the hierarchies' configuration is not valid, or a hierarchy with `ids: leaf` has a value under two parents: fix it, or `ids: path` |

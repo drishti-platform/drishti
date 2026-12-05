@@ -86,7 +86,7 @@ def modules_of(root: Path) -> dict[str, dict]:
     ns = {"m": "http://maven.apache.org/POM/4.0.0"}
     out = {}
     todo = [(m.text, root / m.text) for m in ET.parse(root / "pom.xml").getroot().iterfind(".//m:module", ns)]
-    while todo:                                                    # an aggregator (modules/banking) lists its own modules
+    while todo:                                                    # an aggregator (a module of several Maven projects) lists its own
         name, folder = todo.pop(0)
         pom = folder / "pom.xml"
         if not pom.is_file():

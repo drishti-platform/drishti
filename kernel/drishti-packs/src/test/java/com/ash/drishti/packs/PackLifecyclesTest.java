@@ -41,8 +41,7 @@ import org.junit.jupiter.api.Test;
  * the gate, suspend and resume (with the connectors only a pack uses), cascades to the packs that extend one, shutdown leaving nothing
  * registered, starts refused for a cycle or a missing dependency, and the health roll-up.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class PackLifecyclesTest {
 
     /** The server's side, recorded: the registry follows load and unload, the connectors' states are a map. */

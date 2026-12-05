@@ -25,7 +25,7 @@ Results (every heap, page-cache, RAM, disk and CPU figure, the settings with the
 real Excel formula over named cells), Coefficients (every constant with its unit, source and status: measured, formula, calibrated
 or estimate; Results never hard-code one) and Explain (plain words). Every input, coefficient, formula and warning comes from
 capacity/planner.yaml (PyYAML reads it); the parts are written as XML into a zip.
-The look is the VaR Playground's template (modules/banking/java/banking-service/src/main/resources/playground/var/template/xl/styles.xml).
+The look is tools/sizing_planner_look (xl/styles.xml and template.properties, the look the playground workbooks share).
 
 Every formula is also evaluated here by a small evaluator of the subset used (names, + - * / ^ &, comparisons, MAX, MIN, IF,
 CEILING, AND, OR, INT, ROUND), so each cell carries its value at the defaults and the tests can check the figures the Explain tab
@@ -46,7 +46,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "architecture" / "Drishti-Sizing-Planner.xlsx"
-TEMPLATE = ROOT / "modules" / "banking" / "java" / "banking-service" / "src" / "main" / "resources" / "playground" / "var" / "template"
+TEMPLATE = ROOT / "tools" / "sizing_planner_look"          # the workbook's look: xl/styles.xml and the names of its cell formats
 MB = "BytesPerMB"
 
 
@@ -544,7 +544,7 @@ class Sheet:
 
 
 def _styles() -> tuple[str, dict]:
-    """The playground template's styles plus five of the planner's own (thousands, one decimal, totals, input numbers, the command line)."""
+    """The look's styles (tools/sizing_planner_look) plus five of the planner's own (thousands, one decimal, totals, input numbers, the command line)."""
     xml = re.sub(r"<!--.*?-->\s*", "", (TEMPLATE / "xl" / "styles.xml").read_text(encoding="utf-8"), flags=re.S)
     names = {}
     for line in (TEMPLATE / "template.properties").read_text(encoding="utf-8").splitlines():

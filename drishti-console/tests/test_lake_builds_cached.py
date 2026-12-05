@@ -35,8 +35,6 @@ ALLOWED = {
     "test_public_sector_browser.py": "the recorded feeds loaded into lakes of its own: under the test's mktemp folder only",
     "test_bi_multi_dataset_browser.py": "the BI sample lake (bi_report_stack.make_lake): under the test's mktemp folder only",
     "test_bi_reports_cross_browser.py": "the BI sample lake (bi_report_stack.make_lake): under the test's mktemp folder only",
-    "test_var_explorer_browser.py": "the trade-grain copy (trade_grain_stack): the cache's own folder only",
-    "test_var_currency_browser.py": "the trade-grain copy (trade_grain_stack): the cache's own folder only",
     "test_lake_builds_cached.py": "this guard",
 }
 #: the Python writer, or a lake built, loaded or copied by a test

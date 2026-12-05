@@ -98,16 +98,16 @@ AREAS = [
          "`kernel/drishti-server/src/main/resources/application.yaml`, inside the jar. Override a key in `application.local.yaml`, with an "
          "environment variable (the one named, or Spring's relaxed name) or a `--key=value` argument ([Precedence](#precedence))."),
     Area("engines", "Compute engines: `config/engines/*.yaml`",
-         "One file per compute engine (VaR, exposure, sensitivities, FRTB-SA, SIMM, SA-CCR, FVA, the two cubes, the in-memory lake, the data inbox), "
+         "One file per compute engine (the pivot, the query engine, the in-memory lake, the data inbox, Python, Flight and the others a module installs), "
          "`config/engines/<engine>.yaml` (`DRISHTI_ENGINES_DIR`), imported by `application.yaml` after the jar's own copy of the same file: "
-         "its switch (`drishti.engines.<engine>.enabled`) and every setting of that engine, under its own prefix (`drishti.var.*`), except the few the banking module owns (`drishti.module.banking.*`: the manifest's `settings:`; their old `drishti.var.*` names are retired and a site that sets one anywhere (this file included, the command line, a system property, `application.local.yaml`, or an environment variable Spring binds to the old name and no file names as a placeholder) stops the start, naming the new key). "
+         "its switch (`drishti.engines.<engine>.enabled`) and every setting of that engine, under its own prefix (`drishti.pivot.*`), except the few a module owns (`drishti.module.<module>.*`: the manifest's `settings:`; an engine setting a module took over keeps its old name retired, and a site that sets one anywhere (this file included, the command line, a system property, `application.local.yaml`, or an environment variable Spring binds to the old name and no file names as a placeholder) stops the start, naming the new key). "
          "`application.local.yaml`, the environment and the command line still win over a file. Admin → Engines and "
          "`drishti.py server engines` write only the switch and `changed`; every other key is edited in the file "
          "([ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md#21-compute-engines-on-or-off), [ARCHITECTURE.md](../architecture/ARCHITECTURE.md#27-compute-engines)). "
          "The old switch names are listed last: a site that sets one stops the server at start, which names the new key."),
     Area("modules", "Modules: `config/modules/*.yaml`",
          "One file per shipped module, `config/modules/<module>.yaml` (`DRISHTI_MODULES_DIR`): the site's default switch, and for a module in a jar of "
-         "its own (banking) its name, so a server without the jar knows it and leaves it off as not installed; the module's manifest ships in its jar and the access registry reads both ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md), "
+         "its own its name, so a server without the jar knows it and leaves it off as not installed; the module's manifest ships in its jar and the access registry reads both ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md), "
          "[OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#65-engines-modules-and-editions)). Admin → Modules records a switch in the switch ledger for the whole cluster, which wins over the file "
          "(the server never writes it); `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) given at launch wins over both, and the same setting in a "
          "configuration file sits below the ledger. A module is on when installed, licensed and enabled; a change takes effect at the next start."),
@@ -161,13 +161,6 @@ AREAS = [
          "One file per data feed: the source, its datasets and the lake they load, the schedule, the licence and the keys "
          "(environment variables only) ([WORLD_DATA_GUIDE.md section 19.7](../guides/WORLD_DATA_GUIDE.md#197-the-feed-file-every-key)); read by "
          "`drishti.py feed` at every run. The keys below are those of the annotated `gleif.yaml`; `keys:` names API keys as `${ENV}`."),
-    Area("reports", "Report definitions: `modules/banking/reports/`",
-         "One YAML per regulatory report (`drishti.regulatory.reports-dir`), read when a run is made: its rows, columns, checks, outputs "
-         "and sign-off chain ([VAR_GUIDE.md section 18.14](../../modules/banking/guides/VAR_GUIDE.md#1814-regulatory-reports-definitions-runs-checks-and-sign-off))."),
-    Area("simm", "SIMM parameter files: `drishti.module.banking.simm.parameters-dir`",
-         "One YAML per ISDA SIMM version (`drishti.module.banking.simm.parameters-dir`, default `<config>/simm`), read and checked at start: the bank's "
-         "licensed numbers, never shipped. The structure is `docs/architecture/capital-parameters/simm.yaml`, every number empty; a version "
-         "with a number missing is refused with `DRS-5333` ([SIMM_GUIDE.md section 4](../../modules/banking/guides/SIMM_GUIDE.md#4-the-licensed-parameter-file))."),
     Area("dataload", "The data inbox's routing rules: `config/dataload.yaml`",
          "Where a file dropped in the data inbox goes: a file-name pattern to a pack and kind (`drishti.dataload.rules-file`), read again "
          "at every cycle ([DATA_GUIDE.md](../guides/DATA_GUIDE.md#7-the-data-inbox-drop-files-and-they-load), "

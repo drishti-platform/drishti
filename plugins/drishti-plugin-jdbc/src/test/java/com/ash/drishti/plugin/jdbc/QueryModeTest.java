@@ -44,8 +44,7 @@ import org.junit.jupiter.api.Test;
  * type-ahead from an ids query, a day's promoted fields from a columns query, and reverse lookups by query and from
  * columns.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class QueryModeTest {
 
     private static final String URL = "jdbc:h2:mem:querymode;DB_CLOSE_DELAY=-1";

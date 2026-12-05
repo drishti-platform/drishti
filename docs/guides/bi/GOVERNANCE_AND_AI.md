@@ -453,8 +453,8 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
 
 - Part A done (you know workspaces and publishing), signed in as the development administrator.
 - Three people, because governance is people checking each other: **ann** writes (powers `bi` and `bi-author`), **sue** is a steward (`bi` and `bi-steward`), and the **administrator**, who holds every power. Step 54 makes ann and sue.
-- Three small files in [data/](../../tutorials/data/): [rates-trades.dataset.yaml](../../tutorials/data/rates-trades.dataset.yaml) (the rates desk's trades, a dataset of the model
-  layer), [trades-model.model.yaml](../../tutorials/data/trades-model.model.yaml) (the model over it) and [trades-report.report.yaml](../../tutorials/data/trades-report.report.yaml)
+- Three small files in [data/](../../tutorials/data/): rates-trades.dataset.yaml (the rates desk's trades, a dataset of the model
+  layer), trades-model.model.yaml (the model over it) and trades-report.report.yaml
   (a report on the model).
 - A personal API token for each person you act as on the command line (each signs in once and makes one on **My account → API tokens**, as in
   [tutorial 1, step 9](../../tutorials/01-first-15-minutes.md#step-9--make-a-token-for-the-command-line); `DRISHTI_TOKEN` holds the one in use, `$ANN_TOKEN` and
@@ -656,7 +656,7 @@ You should see `published v1`. Ann is told:
 ![Ann's inbox: sue approved model 'Trades model': looks right](../../tutorials/img/t13/07-ann-inbox.jpg)
 
 You should see `sue approved model 'Trades model': looks right` as the newest row. (A **Reject** with a reason is the other decision; the reason goes to
-the author.) Now ann makes the report, [trades-report.report.yaml](../../tutorials/data/trades-report.report.yaml), in the same workspace, proposes it, and sue approves
+the author.) Now ann makes the report, trades-report.report.yaml, in the same workspace, proposes it, and sue approves
 it the same way (not shown). It reads the model by reference:
 
 ```yaml

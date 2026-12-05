@@ -143,7 +143,7 @@ someone asks:
   `snapshot.hot` is an upper bound on open dates, `snapshot.grace-seconds` (default 120) keeps a date just used from being closed for `hot` alone (memory wins) and `snapshot.pinned` names the dates kept longest. An explicit `memory-mb` that does not fit
   the pool leaves the engine off with `ENG-1016`. The pool, the order in which room is made and what Admin shows are in
   [MEMORY_AND_STATE.md](MEMORY_AND_STATE.md) section 3.1.
-- Sessions kept open (`snapshot.hot`, set by `DRISHTI_MARKET_RISK_HOT_DATES` for the markets-pack engine, default 10: an upper bound; below it the engine's memory slice decides, the newest and previous dates pinned, the least recently used others closed first when room is needed) count business dates, not viewers: every viewer's session of a hot date stays open, at most
+- Sessions kept open (`snapshot.hot`, set by the engine's own setting, default 10: an upper bound; below it the engine's memory slice decides, the newest and previous dates pinned, the least recently used others closed first when room is needed) count business dates, not viewers: every viewer's session of a hot date stays open, at most
   `snapshot.viewers` (8) per date, the least recently used viewer's leaving first. A preparation (start, data version) prepares the
   date as its `as` identity and then as each viewer with a session open, so a viewer reading before a load finds the new version ready;
   a viewer's very first ask of a date opens its own book (per-viewer isolation).

@@ -418,7 +418,7 @@ A *Title* column appears only when titles say more than the id.
 ## Results everywhere behave the same
 
 Every table of records of the console is one grid, whichever page it is on: the result of **Search with a form** and of a search (`TRD where ...`),
-a kind's own list (`POS <GO>`, `TRD`, `NEWS`), a monitor, the rows behind a Pivot cell, the day's blotter on the trading Home, a dataset's or
+a kind's own list (`CRV <GO>`, `TRD`, `NEWS`), a monitor, the rows behind a Pivot cell, the day's blotter on the trading Home, a dataset's or
 transform's preview in BI and the answer of an AI question. In all of them you can:
 
 - **open a row** to see it in the panel beside the grid: *Record* (its fields, read-only unless your role may edit and the site allows it), *History*
@@ -429,7 +429,7 @@ transform's preview in BI and the answer of an AI question. In all of them you c
 
 Two kinds of result differ only in what they cannot do. A *set of records* (a search, a kind's list, a blotter) can tick and has an **Open** link to each
 record's page. A *result without a record key* (an SQL answer, a preview, the rows behind a cell, a monitor) is **static**: the chip says STATIC, there is
-no Pause and no Pivot ›, and the panel's last tab is **JSON**, the row as it is. A list of many records (`POS <GO>`) shows a page at a time; use the
+no Pause and no Pivot ›, and the panel's last tab is **JSON**, the row as it is. A list of many records (`CRV <GO>`) shows a page at a time; use the
 pager under the grid, and the grid sorts and filters the page.
 
 ## Tables: sorting, filtering, paging and the keyboard
@@ -1407,7 +1407,7 @@ RabbitMQ, ActiveMQ), merged **by key and version**, plus an optional edit path a
 |---|---|
 | A blotter | a declaration (`<name>.live.yaml`) with columns, grouping, links and, optionally, edits |
 | A FORM or the search page | the search compiled to a query on a table of the kind: a filter tree, an order and a limit; each row keeps the search's title (`_title`, shown as **Title** when it says more than the id) |
-| A bare mnemonic (`POS <GO>`, `TRD`, `NEWS`) | the kind's own table; a default declaration is made from its contract; the page carries the as-of notices a search's answer carries (the sources answering from an earlier date) |
+| A bare mnemonic (`CRV <GO>`, `TRD`, `NEWS`) | the kind's own table; a default declaration is made from its contract; the page carries the as-of notices a search's answer carries (the sources answering from an earlier date) |
 | A monitor, drill-through, a preview | the same table, opened from another page |
 | A SQL or BI table | the static grid: the same component without the live channel |
 
@@ -1607,7 +1607,7 @@ One engine behind every blotter and every FORM result: Rachana's live tables, wi
    merged by key, the higher row version winning a key two members hold; each member's changes arrive over `GET /api/v1/net/changes/{kind}`
    (its own records, masked there for the person). Such a table is read whole and is the person's audience's own, so isolation holds
    across the members.
-10. **A bare mnemonic is the kind's table**: `POS <GO>` opens the kind's own table a page at a time (`GET /api/v1/rdp/kinds/POS` names
+10. **A bare mnemonic is the kind's table**: `CRV <GO>` opens the kind's own table a page at a time (`GET /api/v1/rdp/kinds/CRV` names
    it). A module's declaration of the kind is used when there is one; otherwise a default is made from the kind's contract (its key fields
    as columns, else its promoted columns; the record's id as the key; read-only). No YAML per mnemonic is needed.
 
@@ -1656,7 +1656,7 @@ as the signed-in person:
 | `GET`, `POST` | `/api/v1/rdp/changes` | server-sent events of a table (`table`, `after`, `filter`, `window`): `msg` frames with a patch (`reset`, `remove`, `update`, `add`, `total`, `top`), `gap` when the reader must read again |
 | `POST` | `/api/v1/rdp/changes/{sub}/window` | the rows a windowed stream sends: `{keys, top}`; only its own reader |
 | `GET` | `/api/v1/rdp/searches?q=` | a search as a query on a table (FORM, the search page), on the person's business date: `{table, query, live, page, search, asOfNotices}` |
-| `GET` | `/api/v1/rdp/kinds/{word}` | the table of a kind by its mnemonic or name (`POS <GO>`): `{table, asOfNotices}` |
+| `GET` | `/api/v1/rdp/kinds/{word}` | the table of a kind by its mnemonic or name (`CRV <GO>`): `{table, asOfNotices}` |
 
 A read the source cannot answer is `503 rdp.unavailable`; its `message` ends with what the source said and `source` holds those words, made
 safe (one line of at most 300 characters, a file path cut to its file name, a credential in a URL or a `password=`/`token:` value as `***`).
@@ -3019,7 +3019,7 @@ same search there (the business date changes for the session, as in the top bar)
 today's, the table ticks: a record that changes is updated in place, a new match comes in, one that no longer matches leaves, and **Live**
 shows beside the time it took. On another business date, or for a kind without a live binding, the results are as they were when you
 pressed **Search**; pressing it again reads them afresh. The search page's results (`TRD where ...`) work the same way, and a mnemonic on its
-own (`POS <GO>`, `TRD <GO>`) opens every record of the kind, a page at a time, with **Previous** and **Next** under the table.
+own (`CRV <GO>`, `TRD <GO>`) opens every record of the kind, a page at a time, with **Previous** and **Next** under the table.
 
 **Copy** puts it on the clipboard (paste it into the command line or the search box); **Edit as text** opens it in the search box. The table is the
 console's table: sort by a heading, filter each column with its funnel ([Filter a table like Excel](#filter-a-table-like-excel)), page and walk it by keyboard. The key

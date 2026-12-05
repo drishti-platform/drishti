@@ -394,8 +394,8 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
   (a user with the `viewer` role and the address `vera@example.com`); [Part E](#part-e--scheduled-searches-and-subscriptions) for how the **Reports** page lists subscriptions.
 - A personal token **reads** and writes BI items, but it never calls your own
   `/me/...` addresses (subscriptions, alerts): those are made in the console, and steps 31 and 34 say so.
-- Three small files in [data/](../../tutorials/data/): [trades-daily.dataset.yaml](../../tutorials/data/trades-daily.dataset.yaml) (a dataset that refreshes itself),
-  [trades-daily.model.yaml](../../tutorials/data/trades-daily.model.yaml) (the model over it) and [desk-check.report.yaml](../../tutorials/data/desk-check.report.yaml) (a report that
+- Three small files in [data/](../../tutorials/data/): trades-daily.dataset.yaml (a dataset that refreshes itself),
+  trades-daily.model.yaml (the model over it) and desk-check.report.yaml (a report that
   says what its numbers must be).
 - Mail is **optional**. Steps 31 and 32 run without it and show what happens; step 33 shows it working with a catcher on your own machine (a small script that ships with this tutorial).
 
@@ -454,7 +454,7 @@ what one row is, and its measures live in a **model** over it ([BI_GUIDE.md sect
 You should see the form (*Business days at*, a time, **Set a schedule**) and one row, `dataset`, rebuilt *when data loads*: the only refresh a dataset has
 until you give it a schedule.
 
-**The YAML** (what both of them write) is the tutorial's dataset over the trades, [data/trades-daily.dataset.yaml](../../tutorials/data/trades-daily.dataset.yaml). The line
+**The YAML** (what both of them write) is the tutorial's dataset over the trades, data/trades-daily.dataset.yaml. The line
 that matters is `refresh:`:
 
 ```yaml
@@ -479,7 +479,7 @@ The rows are the `markets-pack` pack's **trade valuations** (`risk-store` is its
 `lake demo` built): one row per trade and business date with its desk, currency, notional and MTM, in the names the data has (`TRADE_ID`, `DESK`, ...).
 The words are the ones of a scheduled report ([Part E](#part-e--scheduled-searches-and-subscriptions)): `daily 06:00`, `weekdays 07:00`, `business-days 06:30` (skips holidays of the
 server's calendar), `hourly`, `cron ...`, or `after-load`. `refresh: { on-load: true }` (what the wizard writes for *when new data loads*) rebuilds only
-when data arrives; `{ schedule: "daily 06:00", on-load: true }` does both. The model over it, [data/trades-daily.model.yaml](../../tutorials/data/trades-daily.model.yaml),
+when data arrives; `{ schedule: "daily 06:00", on-load: true }` does both. The model over it, data/trades-daily.model.yaml,
 reads it as its one fact and adds three measures:
 
 ```yaml
@@ -838,7 +838,7 @@ request, and a **subscription** (step 31) is the export written down. [BI_GUIDE.
 
 A report or a model may declare the numbers it must show, as `tests:`. A **report's** tests name a measure (optionally a visual and a row of it) and the
 number; a **model's** tests are questions in Drishti SQL and the number each must give. The tutorial's report,
-[data/desk-check.report.yaml](../../tutorials/data/desk-check.report.yaml), reads the model of step 30 and says four things (the demo lake holds 15,000 trade
+data/desk-check.report.yaml, reads the model of step 30 and says four things (the demo lake holds 15,000 trade
 valuations, 1,428 of them on the FX desk; the third test is wrong on purpose):
 
 ```yaml
@@ -898,7 +898,7 @@ tests:
   - { name: Every desk has trades, sql: "SELECT COUNT(DISTINCT trade.DESK) FROM trade", expect: { min: 1 } }
 ```
 
-(`trades-daily-tested.model.yaml` below is [data/trades-daily.model.yaml](../../tutorials/data/trades-daily.model.yaml) with these `tests:` added at the end.)
+(`trades-daily-tested.model.yaml` below is data/trades-daily.model.yaml with these `tests:` added at the end.)
 
 **In the UI** open the model (**Models → Trades daily → Open the designer**), the **Contract** tab, **Expected values**, and press **Run the tests**:
 

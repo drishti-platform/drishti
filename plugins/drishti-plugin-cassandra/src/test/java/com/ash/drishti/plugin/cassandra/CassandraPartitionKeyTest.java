@@ -40,8 +40,7 @@ import org.testcontainers.DockerClientFactory;
  * declares (no Cassandra needed); and over every statement the connector and the loader actually prepared while every read
  * path ran, against the partition keys the live tables report.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class CassandraPartitionKeyTest {
 
     private static final Pattern TABLE = Pattern.compile("(?:FROM|UPDATE|INTO)\\s+\"([^\"]+)\"\\.\"([^\"]+)\"", Pattern.CASE_INSENSITIVE);

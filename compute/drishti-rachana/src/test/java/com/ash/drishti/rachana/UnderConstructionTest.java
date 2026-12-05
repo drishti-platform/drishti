@@ -35,8 +35,7 @@ import org.junit.jupiter.api.Test;
  * The under-construction registry (docs/admin/UNDER_CONSTRUCTION.md): every location it names exists in the packs' Sutras, and a matched
  * Sutra honours each item's treatment: the value replaced by "Under construction" (tone uc), or left out.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class UnderConstructionTest {
 
     static final Path FILE = Path.of(TestRoots.repo(), "config", "under-construction.yaml");

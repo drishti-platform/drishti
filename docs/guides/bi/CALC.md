@@ -648,7 +648,7 @@ scalars or numpy arrays (broadcast) and return the same shape.
 | `regulatory-capital_bucket_charge(ws, rho)` | K_b = sqrt(max(0, sum WS^2 + sum rho WS_k WS_l)) |
 | `regulatory-capital_across_buckets(kb, sb, gamma)` | sqrt(sum K_b^2 + sum gamma S_b S_c), with the capped S_b when negative |
 
-**Tests.** `drishti-console/tests/test_quant.py` checks it against textbook values: Black-Scholes 10.4506 and 5.5735 (S = K
+**Tests.** The quant library's tests (kept with the domain application) check it against textbook values: Black-Scholes 10.4506 and 5.5735 (S = K
 = 100, one year, 5%, 20% vol) and Hull's 4.76 and 0.81, put-call parity with a yield, every Greek against finite
 differences, Hull's Black-76 put (1.12) and Garman-Kohlhagen call (0.0430), Bachelier at the money and its parity,
 implied vol round trips, a 25-delta strike's delta, curves reproducing their pillars (the natural spline against

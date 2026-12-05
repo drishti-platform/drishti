@@ -158,24 +158,6 @@
         "problemMatcher": []
       },
       {
-        "label": "Drishti: run console (Risk)",
-        "type": "shell",
-        "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=risk",
-        "windows": {
-          "command": "py -3.13 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=risk"
-        },
-        "linux": {
-          "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=risk"
-        },
-        "osx": {
-          "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=risk"
-        },
-        "options": {
-          "cwd": "${workspaceFolder}"
-        },
-        "problemMatcher": []
-      },
-      {
         "label": "Drishti: run console (Finance)",
         "type": "shell",
         "command": "python3 drishti-console/run_drishti_web.py --settings \"${userHome}/drishti-envs/dev.ini\" --profile demo --distribution=finance --server.port=17481",
@@ -357,21 +339,6 @@
           "${userHome}/drishti-envs/dev.ini",
           "--profile",
           "qa"
-        ]
-      },
-      {
-        "name": "Drishti: run console (Risk)",
-        "type": "debugpy",
-        "request": "launch",
-        "cwd": "${workspaceFolder}",
-        "console": "integratedTerminal",
-        "program": "${workspaceFolder}/drishti-console/run_drishti_web.py",
-        "args": [
-          "--settings",
-          "${userHome}/drishti-envs/dev.ini",
-          "--profile",
-          "demo",
-          "--distribution=risk"
         ]
       },
       {

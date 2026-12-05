@@ -50,7 +50,7 @@ JAVA = sorted(JAVA_DIR.glob("*.run.xml"))
 PYTHON = sorted(PYTHON_DIR.glob("*.run.xml"))
 INTELLIJ = ("Drishti: build all", "Drishti: test", "Drishti: build modules", "Drishti: run server (demo)", "Drishti: run server (built-in samples)",
             "Drishti: run server (QA, port 18580)")
-PYCHARM = ("Drishti: run console", "Drishti: run console (QA, port 17580)", "Drishti: run console (Risk)", "Drishti: run console (Finance)", "Drishti: build demo lakes",
+PYCHARM = ("Drishti: run console", "Drishti: run console (QA, port 17580)", "Drishti: run console (Finance)", "Drishti: build demo lakes",
            "Drishti: run loader (file into the lake)", "Drishti: check environment", "Drishti: check environment (QA)",
            "Drishti: setup", "Drishti: check setup", "Drishti: check acceptance")
 

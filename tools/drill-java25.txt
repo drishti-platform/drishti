@@ -21,7 +21,5 @@ compute/drishti-compute            # BLAS, vectors, Arrow memory
 lake/drishti-lake-host          # the lake host: Drishti Lake's mapped files, LZ4 pages, Parquet footers (the product's jars)
 plugins/drishti-plugin-duckdb    # native library
 plugins/drishti-plugin-delta
-@ParametricVarTest
-@ManyScopeVectorsTest
 @JvmTempDirTest
 @ParquetRouteTest

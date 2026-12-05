@@ -28,8 +28,7 @@ import org.junit.jupiter.api.Test;
  * {@code pack.<pack>.lake}: the templates of one pack that read the shared demo lake read the named lake; another pack's templates,
  * and a template that names another lake (the official results), never move.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class PackLakeBindingTest {
 
     @BeforeEach

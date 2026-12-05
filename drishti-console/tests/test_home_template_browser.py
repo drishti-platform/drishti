@@ -33,24 +33,16 @@ from wb_live import live_console  # noqa: F401 - the lane's shared server
 
 #: home -> (panels, figures) above the fold at 1366x768 and at 1920x1080: the demo lake's honest minimum (a panel without data is absent)
 FOLD = {
-    "risk-manager": ((7, 80), (8, 110)),
-    "trader": ((6, 50), (7, 70)),
     "operations": ((6, 80), (7, 110)),
-    # phase 2: the platform's own Homes have the whole picture on any lake; the banking ones the VaR and exposure of the shared lake; the modules' what they serve
-    "risk-officer": ((7, 70), (8, 90)),
-    "credit-officer": ((6, 50), (7, 70)),
-    "desk-head": ((5, 40), (6, 50)),        # the trading module resolves a desk for a person it knows: the admin worker has none, its tables are one line each
-    "risk-controller": ((6, 60), (7, 80)),
-    "quant": ((6, 60), (7, 80)),
+    # the platform's own Homes have the whole picture on any lake; the modules' what they serve
     "market-data": ((5, 40), (6, 50)),
     "economist": ((5, 40), (6, 50)),        # the economy tables are not served yet: the platform's panels carry it
     "administrator": ((6, 50), (7, 70)),
 }
 #: the panels whose first row opens a command on the shared lake, per Home (tried in order: the first with a row is clicked for real)
 ROWS = {
-    "risk-manager": ("desk-limits",), "trader": ("book-limits",), "operations": ("table-days", "load-log"), "risk-officer": ("desk-limits", "exposure"),
-    "credit-officer": ("exposure",), "desk-head": ("book-limits",), "risk-controller": ("table-days", "checks"), "quant": ("desk-limits",),
-    "market-data": ("market-moves", "table-days"), "economist": ("table-days", "health"), "administrator": ("components", "checks"),
+    "operations": ("table-days", "load-log"), "market-data": ("market-moves", "table-days"), "economist": ("table-days", "health"),
+    "administrator": ("components", "checks"),
 }
 SIZES = ({"width": 1366, "height": 768}, {"width": 1920, "height": 1080})
 

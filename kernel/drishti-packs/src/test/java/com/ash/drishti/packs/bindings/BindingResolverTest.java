@@ -30,8 +30,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The resolution order (site → distribution default → convention → demo → unbound), the states, and the functions an unserved need switches off. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class BindingResolverTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 10);

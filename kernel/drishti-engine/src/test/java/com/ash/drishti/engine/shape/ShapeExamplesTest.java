@@ -29,8 +29,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The JSON of each documented example infers the roles its panels need, and validates against its own shape. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class ShapeExamplesTest {
 
     private static final Path DIR = Path.of(TestRoots.repo(), "docs", "guides", "examples");

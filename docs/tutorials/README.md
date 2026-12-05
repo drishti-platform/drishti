@@ -43,15 +43,6 @@ For everyone: sign in, find anything, share it, see an entity over time. Begin h
 | 5 | [An entity over time](05-an-entity-over-time.md) | a range after an id, the history table, changes only and DIFF, a day as it was, an equity's chart, the `history:` block, export and a link, limits | 30 min | written |
 | 26 | [Your Home](26-your-home.md) | open your Home, pick a layout, arrange and hide a panel, read the Home's YAML, add a layout of your own, a panel with `requires`, the Home on a phone | 20 min | written |
 
-### Risk engines
-
-Risk measure, exposure, standardised-capital method and margin model, each from the bank (or the hand-built cases) down to a trade, with its playground; the computed groupings and analytics.
-
-Each risk measure has one document, its guide and its tutorial together: the tutorial is the document's last part.
-Risk measure, exposure,
-Standardised-capital method and
-Margin model.
-
 ### BI and analysis
 
 The AI assistant and corrections with four eyes. The pivot engine, tables and models, reports and dashboards, the Notebook and Python and the computed groupings are in the
@@ -75,7 +66,6 @@ Connecting a source, a lake of your own and loading it every day, the data inbox
 | 16 | [Load your own data into a new lake](16-load-your-own-data-into-a-new-lake.md) | Part A: a new lake (`modules/<domain>/lakes/examplelake.yaml`), routed, loaded with `.ready` files, the connectors pointed at it, a load undone; Part B: load it every day: expectations, the data-load signal from the command line and the API, a failed batch, what is due, an alert for a missing day, a day taken back out | 55 min | written |
 | 17 | [Data out: from a token to a pandas DataFrame of a desk's risk measure scenario P&L](17-data-out-with-arrow-flight.md) | Arrow Flight on, a token with `data:read`, a desk's scenario P&L in pandas, the same in Java and through JDBC, a live stream resumed, Admin → Data out | 20 min | written |
 | 18 | [News held in memory only](18-news-held-in-memory.md) | `mem://news`, the replenish jobs and the warm-up, what the guard refuses, a refill, the cap and Health, back to the disk lake | 20 min | written |
-| 23 | The risk lake and the official results on Iceberg | `--store risk=iceberg`, the official results published to Iceberg, each table's format in Admin → Lakes, back to Delta | 20 min | written |
 
 ### Build
 
@@ -99,15 +89,12 @@ Several servers as one, with health and a rolling upgrade. The single-server pro
 
 ### Trader: your first 10 minutes
 
-A path through steps of the tutorials above, for someone who trades or watches a desk, on a server someone else runs (with the risk measure data built: the risk measure tutorial,
-step 1).
+A path through steps of the tutorials above, for someone who trades or watches a desk, on a server someone else runs.
 
 1. Sign in and find your way around: [tutorial 1, steps 3 and 4](01-first-15-minutes.md#step-3--sign-in).
 2. Open a trade, follow its links, and look at another day: [tutorial 2, steps 3 to 6](02-look-up-anything.md#step-3--open-one-entity-or-pick-from-many).
 3. See what changed on a trade over the last 30 days: [tutorial 5, steps 1 to 3](05-an-entity-over-time.md#step-1--a-range-after-the-id).
-4. Your desk's risk measure, down to a trade, and who makes it: the risk measure tutorial, steps 2 to 4.
-5. What a hedge would do before you deal: the risk measure tutorial, step 11.
-6. Your trades by product, as a pivot: [the pivot tutorial, steps 1 and 2](../guides/bi/PIVOT.md#step-1--a-first-pivot-of-the-trades).
+4. Your trades by product, as a pivot: [the pivot tutorial, steps 1 and 2](../guides/bi/PIVOT.md#step-1--a-first-pivot-of-the-trades).
 
 ## What you need once
 

@@ -49,7 +49,7 @@ This page holds the rules every contract shares. A contract states only where it
 command (the fundamental data, [section 16](#16-contracts-of-every-command)), risk measure (VAR_GUIDE.md Part II) and exposure (EXPOSURE_GUIDE.md Part II). Every other computed measure is
 **PARKED**: its contract stays here as a design, the stored kind it would replace stays active and unchanged, and nothing of it is built
 until the product owner brings it back. The twelve contracts that are not built (valuation adjustment, COLL, GRP, LIM, MC, grouping, PNL, SACCR, STR, TVAL,
-TRADING_GROUPINGS, WWR) are designs, not contracts of the running product: they live in [docs/plans/contracts](../plans/contracts/).
+TRADING_GROUPINGS, WWR) are designs, not contracts of the running product: they live in docs/plans/contracts.
 
 **built** describes code that exists and is tested. **PLANNED** is the contract the release will implement: column names and rules
 may still change before it ships, and the document records each change.
@@ -241,7 +241,7 @@ engine answers.
   [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)). It opens by command (`VAR DESK DESK-RATES <GO>`), by link
   (`/v/<kind>/<scope>`), by API, by CLI, by search, and to AI tools, with the same entitlements everywhere. Its id is the scope text.
 - **An API per measure** for programs and the explorer, under `/api/v1/<measure>` (risk measure: `/api/v1/var`,
-  [API_REFERENCE.md](../guides/API_REFERENCE.md#19-risk-measure-engine-apiv1riskvar)). Every answer carries a **provenance** block: business date, the input
+  in its module's API reference). Every answer carries a **provenance** block: business date, the input
   tables' versions and batch ids, the scenario or parameter set, the rows read, unmapped rows, the computation time, and cache hit or miss.
 - **Captures:** a user may capture any answer as an immutable record (who, when, scope, note, the inputs' versions, the figures and the
   vectors needed to reproduce it). It is kept in the Drishti database or content store, reopened by id (`CAPTURE:<id>` as a scope), and
@@ -291,7 +291,7 @@ engine answers.
 
 - **As the caller:** every answer is computed over the trades the caller may see. A scope naming trades they may not see answers `403`.
 - **Aggregate-only roles:** per role and hierarchy node, a role may see figures but no positions or trades below a node
-  (`drishti.var.access` for risk measure; each measure has the same setting under its own name).
+  (each measure has its own `access` setting).
 - **Masked fields** stay masked in every answer, every export and every capture.
 - **Audit:** computations of large scopes, captures, basket changes and reloads are audited with the user, the scope and the time.
 - **Command switches:** an administrator can switch any command off (Admin → Functions). It then answers "not active" everywhere: command,

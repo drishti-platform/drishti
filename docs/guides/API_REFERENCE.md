@@ -44,10 +44,6 @@ numbers and times will differ. The OpenAPI document is at `/api/docs` and the Sw
 - [16. AI and MCP: `/api/v1/ai` and `/api/v1/admin/ai`](#16-ai-and-mcp-apiv1ai-and-apiv1adminai)
 - [17. Compute workers (Admin → Compute)](#17-compute-workers-admin--compute)
 - [18. Explain any number](#18-explain-any-number)
-- [19. Risk measure engine: `/api/v1/risk/var`](#19-risk-measure-engine-apiv1riskvar)
-- [20. Sensitivities and standardised-capital method: `/api/v1/risk/sensitivities`, `/api/v1/risk/risk-factors`, `/api/v1/risk/regulatory-capital`](#20-sensitivities-and-standardised-capital-method-apiv1risksensitivities-apiv1riskrisk-factors-apiv1riskregulatory-capital)
-- [21. Master agreement margin model: `/api/v1/risk/margin-model`](#21-master-agreement-margin-model-apiv1riskmargin-model)
-- [22. Exposure engine: `/api/v1/risk/exposure`](#22-exposure-engine-apiv1riskexposure)
 - [23. Pivot engine: `/api/v1/pivot`](#23-pivot-engine-apiv1pivot)
 - [24. Embedding views in another web application](#24-embedding-views-in-another-web-application)
 - [25. Statements: `/api/v1/bi/reports/statement`](#25-statements-apiv1bireportsstatement)
@@ -484,7 +480,7 @@ version, the edit gate and the write path are in [Live results and blotters](USE
 | `GET`, `POST` | `/rdp/changes` | server-sent events of a table: `msg` (a patch) and `gap`; `table`, `after`, `filter`, `window` |
 | `POST` | `/rdp/changes/{sub}/window` | the rows a windowed stream sends: `{keys, top}`; the stream's owner only |
 | `GET` | `/rdp/searches` | a search as a query on a table (a FORM's result, the search page's): `q`; `{table, query, live, page, search}`, on the caller's business date |
-| `GET` | `/rdp/kinds/{word}` | the table of a kind (`POS <GO>`): `word` is its mnemonic or name; its module's declaration, else the default made from its contract |
+| `GET` | `/rdp/kinds/{word}` | the table of a kind (`CRV <GO>`): `word` is its mnemonic or name; its module's declaration, else the default made from its contract |
 
 ### 2.9 Pivot of a table, a page's table or a search's matches
 
@@ -808,9 +804,6 @@ curl -s $B/calc/settings
 | `GET` | `/about` | `{product, version, built, java, uptimeSeconds, sutras, sources, securityEnabled, packs, copyright}` |
 | `GET` | `/version` | **Open (no sign-in).** The version of this API, which a client checks before it relies on a route: `{api, minSupported, product, version}`. `api` is `major.minor` (now `1.0`); `minSupported` the oldest API a client may have been written for and still be served; `product` and `version` the product's own (as `/about`). See *The API's version* in Conventions. No node, user, path or setting |
 | `GET` | `/packs` | every installed pack `{name, version, title, description, console, sample, origin, kinds, links, python, assigned, active}` (no folder: `origin` says where it came from in words, `site`, `module:<id>` or `kernel`) (assigned/active for the caller; `links` is the pack's `graph.fields`, `{FIELD: {kind, label}}`, what the Sutra designer offers as linked records) |
-| `GET` | `/trading/landing/role` | the person's trading role (`{role}`: `trader`, `desk-head` or empty) from `drishti.trading.people`, the lens's `trading.people` and their View as choice, without reading data: which Trading landing opens first. The trading module ([ADMIN_GUIDE.md › Drishti Trading](ADMIN_GUIDE.md#162-the-trading-lens)) |
-| `GET` | `/trading/landing/{part}` | Drishti Trading's figures as the person, worked out by the trading module: `me` (`{scope: {kind, id, role, source, name, desk, deskName, head, books, canPick, problems}, admin, options?}`), `valuations`, `blotter` (with `page`, the live result set of the day's trades), `risk`, `limits`, `pnl-var`, `traders`; `?for=desk` a trader's desk. Every total is the pivot engine's; `available: false` with `reason` when a figure cannot be given. `Cache-Control: no-store` |
-| `POST` | `/trading/landing/check` | the new-trade check `{product, notional, counterparty, side, book}`: one risk measure what-if and one pre-trade check on a copy of a booked trade of the product, each the engine's own |
 | `GET` | `/market-data/landing/{part}` | Drishti Market's figures as the person, worked out by the market-data module: `desk` (tiles and USD curves), `moves` (the biggest moves, `mode` sigma, absolute or none), `quality` (the checks, with the lens's `quality.stale-days`). `Cache-Control: no-store` |
 | `GET` | `/console/bootstrap` | The installation's answer a console draws from ([THIN_CONSOLE_DESIGN.md](../architecture/THIN_CONSOLE_DESIGN.md#32-the-installations-answer-get-apiv1consolebootstrap-new)); the console's service identity only (`403` for a person): `{digest, schema, distribution: {id, name, title, all, modules, domains, packs, brand, theme, help-title, filter, lenses: {default, offered, specs}, settings: {layer, pinned, presets}, feature-keys, about, own}, modules: [{id, title, version, state, loaded, domain, packs, words, features, menus, docs, requires, console-menus, domain-label}], engines: [{id, title, here, cluster, words, menus, help, landings, tiles, lenses, playgrounds, console, opens, api}], under-construction: [{id, treatment, menus, help}], limits: {builder: {maxSamples, maxFileMb, maxTotalMb}, controls: {maxControls, maxKey, maxValue}, form: {maxRows}}, commands: {WORD: {pack, module, loaded}}}`, every command word of every pack the server finds (loaded or not) with whether a pack that has it is loaded. `ETag` is `digest` (also `stamps.installation` of `/public/about`); `If-None-Match` answers `304`. It holds no folder, no secret and nothing of any person. `?distribution=<name>`: the answer for a distribution the console names itself (`--distribution` on the console), compiled by the server from its own files, with `installation` the server's own digest (the stamp the console follows); `409` for a name that is not one of its distributions or a path |
 | `GET` | `/admin/distributions` | Administrators: every distribution file of the installation compiled as the console draws it (the `distribution` of `/console/bootstrap`, with `running` and `start`), and `problems` for a file that does not compile (Admin -> White label). No folder |
@@ -2368,259 +2361,6 @@ curl -s -H "Authorization: Bearer $T" "$S/api/v1/explain?kind=var&measure=var&sc
 curl -s -H "Authorization: Bearer $T" "$S/api/v1/explain?kind=var&scope=BANK&part=why&from=2026-09-29&to=2026-09-30&view=matrix"
 ```
 
-## 19. Risk measure engine: `/api/v1/risk/var`
-
-Risk measure computed on demand from the trades' 509-day P&L vectors (the complete guide: VAR_GUIDE.md, the API in its
-section 11 and the data contract in Part II). A scope is the scope grammar's text: `BANK`,
-`LE:<entity>` (the trades booked by it), `DIV:`, `DESK:RATES`, `BOOK:…`, `NODE:<node>`, `POS:<id>`, `TRD:<id>`, `CPTY:<counterparty>`,
-`PORT:<id>`, `BASKET:<owner>/<name>`, `CAPTURE:<id>`, `WHERE:<rule>`, joined with `+`, `-` and `&` (`DESK:RATES - TRD:MX-20000001`);
-ids of `POS`, `TRD` and `CPTY` are kept as written and matched ignoring case. Every answer is computed as the caller, over the trades
-they may see, on the request's business date (`asOf`; the newest date with vectors when it is later; a date whose inputs are not one
-run answers the date before it, with a warning in `provenance.warnings`). A scope that does not parse is `400`; one naming positions,
-trades, a counterparty, a rule or a BASKET portfolio an aggregate-only viewer may not see is `403`, and so is `CPTY:` for a role that
-sees the counterparty masked. A date that cannot be built for room answers `503 DRS-5204`; a trade with two vectors on one date
-`422 DRS-5202`. Every headline's `provenance` carries the input tables' versions and batch ids (`inputs`), the rows rejected
-(`rejected`, `rejections`: `DRS-5201` with the reason) and left out as not live (`excluded`), the position rules and any `warnings`
-(a legal entity's trades outside its `LEGAL` node), and `tier`: where the vector came from (`node aggregate (float64)`, `hot file
-(float32 rows, summed in float64)` or `memory (float64 rows)`; VAR_GUIDE.md section 26). Saving a basket or a capture needs the `risk:write` token scope; saving and deleting
-a basket and a reload are audited (`var-basket-save`, `var-basket-delete`, `var-reload`).
-
-**Reporting currency.** Every scope endpoint, `/tree`, `/hints`, `POST /what-if` (`"ccy"` in the body or the query),
-`POST /captures` and `GET /official` take `ccy=EUR` (none: USD) and say it in `currency`; the vectors are converted through USD with
-each scenario's FX, so the same scope has a different risk measure in each currency (VAR_GUIDE.md section 15.10).
-A currency with no scenario FX on the date answers `422 DRS-5207`; a `ccy` that is not three letters, `400`. Trades a batch sends as
-scenario PVs are converted to USD when the date loads; a failed scenario rejects its trade (`DRS-5206` in `provenance.rejections`), and
-`provenance.fx` says where each currency's rates came from (section 15.9).
-
-**Stressed risk-measure.** The same answers, `/tree` and a capture's body take `set=stressed` (`set=normal` is the default): the scope on the
-date's stress scenario set (today's positions under a 12-month stress period's moves), in USD, with any horizon and offered confidence;
-the answer says `set` (`NORMAL` or `STRESSED`) and `lens.stressSet` (`id`, `from`, `to`, `scenarios`, `description`, `synthetic`), and a
-node's `stressAverage` (the mean of its official stressed risk measure over `drishti.var.stress.average-weeks`, 12). No limit use, no backtest.
-A date without a stress set answers `404` (*no stress scenario set on …*); `ccy` other than USD, `window` or `es-confidence` with it,
-or a `set` that is neither, answer `400`. `GET /api/v1/risk/var/scope?scope=BANK&set=stressed` answers `var` 213,637,794, `k` 3,
-`scenarios` 250 on the demo data of 2026-09-30 (VAR_GUIDE.md section 18.8).
-
-**Horizon and confidence.** The answers of a scope (`/scope`, `/scopes/{scope}`, `/scope/path`, `/scope/history`,
-`/scope/contributions`, `/scope/currencies`), `/tree` and `POST /captures` (in the body) take a lens: `horizon` (`1d`, the default, or
-`10d`), `method` (`sqrt10`: the 1-day × √10; `sum`: each scenario the sum of 10 consecutive 1-day P&Ls, N − 9 overlapping windows;
-none: `drishti.module.<domain>.var.ten-day-method`), `confidence` and `esConfidence` (from `drishti.var.confidences` and `es-confidences`, as `0.95` or
-`95`). The answer names it (`horizon` `10D`, `method` `SUM`, `confidence`, `esConfidence`, and `lens` with `label`, `scenarios`, `windows`,
-`describe`); `limitUse` is null and `limitComparable` false (with `limitNote`) unless the lens is the limit's own horizon and confidence;
-`backtest.applicable` is false at 10 days. A horizon or method that is not one of these, or a confidence not offered, answers `400` in
-words. `GET /status` lists `confidences`, `esConfidences`, `tenDayMethod` and `horizons`. `GET /scope?window=…` (and a confidence outside
-the list without a lens) stays the comparison (`override`). For example
-`GET /api/v1/risk/var/scope?scope=BANK&horizon=10d&method=sum` answers `var` 274,544,283, `k` 5, `scenarios` 500 on the demo data of
-2026-09-30 (VAR_GUIDE.md section 18.6). The computed kind takes the same as parameters:
-`POST /api/v1/compute/var-engine/measure-result` with `"params": {"horizon": "10d", "method": "sum", "confidence": 0.95}` (`HORIZON`,
-`METHOD` in the record).
-
-**Parametric risk measure (a cross-check, never official).** While `drishti.var.parametric.enabled` is on (the default), the answers that carry
-historical figures carry a **`parametric` block** beside them, computed from the same vector in the same request; the historical fields
-are unchanged (VAR_GUIDE.md section 18.15, PARAMETRIC_VAR.md).
-`parametric=false` on any of them leaves the block out; `parametric=true` while the measure is off answers `403 DRS-5002` in words.
-
-| Answer | Its `parametric` |
-|---|---|
-| `GET /scope`, `/scopes/{scope}` | `var`, `es` (positive for a loss, the answer's currency), `confidence`, `esConfidence`, `mu`, `sigma`, `n`, `z`, `zEs`, `esFactor`, `zSigma`, `weighting`, `lambda`, `horizonRule`, `skew`, `excessKurtosis`, `gap` (historical − parametric), `gapPct`, `esGap`, `beyond` (scenario days below −`var`), `expectedBeyond` (n·(1 − c)), `official` (always `false`), `notes`, `describe` (the **?**'s lines, built in the server) |
-| `GET /tree` | per node `var`, `es`, `gap`, `gapPct` |
-| `GET /scope/path` | the headline's figures plus `curve {x, y}` (`curve-points` points; y in expected days per bin), `expected` (the normal's days per histogram bin), `markers {historical, parametric}`, `binWidth`, `curveDescribe`, `showCurve` |
-| `GET /scope/contributions` | per row `pComponentVar`, `pComponentEs`, `pStandaloneVar`, `pIncrementalVar`, `pPct`, `pMarginalPer1m`, `pMarginalPer1pct`, `rho`, `sigma`, `mu`, `zCovOverSigma`; totals `pSumComponent`, `pSumStandalone`, `pDiversification`, `addsUp`; with `matrix=true` also `matrix {keys, labels, correlation, covariance, truncated, sigmaCheck, engine}` (at most `matrix-max-parts` parts, the largest by component; `engine` `openblas` or `java`). `matrix=true` with `parametric=false` is `400` |
-| `GET /status` | `parametric {enabled, weighting, lambda, horizonRule, curvePoints, matrixMaxParts, showCurve, official}` |
-| `GET /playground`, `/playground.xlsx` | `measure=parametric` (the playground's Parametric tab): its figures and `steps`; the workbook gains its Parametric tab |
-
-For example `GET /api/v1/risk/var/scope?scope=DESK:DESK-RATES&asOf=2026-09-30` answers historical `var` 74,633,680 and `parametric.var`
-58,409,229 (`mu` −732,297, `sigma` 24,792,909, `gap` 16,224,451, `beyond` 12 of an expected 5.09) on the demo data; the computed kind
-`MEASURE` carries the same as `PARAMETRIC_*` and `FAT_TAIL_GAP*` fields (`"params": {"parametric": false}` leaves them out).
-The risk measure tutorial, Part B walks through them.
-
-| Method and path | What it does |
-|---|---|
-| `GET /api/v1/risk/var/scope?scope=` | the headline: risk measure, ES, diversification, limit, backtest and provenance; `matured=true` (the explorer's switch) adds `matured`: the figure with the scope's matured records added (`var`, `es`), `officialVar`, `officialEs`, `difference`, `positions`, `trades`, `label` (*includes 14 matured positions*), `grain` and `note`; the official fields stay official |
-| `GET /api/v1/risk/var/scopes/{scope}` | the same for a simple scope in the path (`/var/scopes/DESK:RATES`); a scope with a slash uses `?scope=` |
-| `GET /api/v1/risk/var/scope/path?scope=&page=&size=` | the P&L vector: histogram, worst 25, series and a page of the ranked scenarios; `matured=true`: the path with the scope's matured records added, and its `matured` block |
-| `GET /api/v1/risk/var/scope/matured?scope=&page=&size=` | the positions of the scope holding trades past their maturity (`total`, `rows` of `position` and `trades`, `more`), named as far as the reader may see them; `provenance.matured` of `/scope` carries the counts and the first page |
-| `GET /api/v1/risk/var/scope/history?scope=` | Risk measure, ES and hypothetical P&L over 250 days, the exceptions and the regulatory traffic light |
-| `GET /api/v1/risk/var/scope/contributions?scope=&by=&scenario=` | standalone, component, incremental and marginal risk measure of the parts; `by` is `child` (the default: child nodes, else positions, else trades), `node` (a node's child nodes; `400` on a scope without any), `part` (a basket's or an ad-hoc union's terms, the default for two terms or more), `position`, `trade`, `desk`, `book` (an aggregate-only viewer gets no position or trade level) or `attribute:<COLUMN>` (risk measure by a trade column, `attribute:TRADER_ID`: every trade in its value's group, summed in the server over all of them and never cut, the groups adding up to the scope's risk measure; a column of the vectors or of the trade valuations; a role that sees the column masked gets `masked: true`, no rows and a note: VAR_GUIDE.md section 11.3). Over `drishti.var.max-parts` the rows are the largest by gross size (`truncated`, `total`, `shown`); `sumStandalone`, `sumComponent` and `diversification` are over every part (VAR_GUIDE.md section 27a); a masked field reads `•••` in the rows. `Accept: application/vnd.apache.arrow.stream` answers it as Arrow, the rows the record batch ([Answers as Arrow](INTEGRATION_GUIDE.md#37-answers-as-arrow-the-accept-header)) |
-| `GET /api/v1/risk/var/tree?hierarchy=&within=` | every node of the hierarchy (default `MGMT`) with its figures, and the system baskets valid on the date (`portfolios`); `within=<scope>` only that scope: a node and everything below it, or a basket's own positions grouped by the hierarchy, each part's risk measure and ES computed by the engine (VAR_GUIDE.md section 3.2); `maturedSwitch` (the grain the switch names, the matured records kept, or why none); `matured=true`: each node holding matured records gets `matured` (`var`, `es`, `add`, `label`), its limit use on the official figure |
-| `GET /api/v1/risk/var/status` | the settings (confidence, rank rule, memory budget, hot dates, kinds, the position rules, the official captures), the tiered memory (`tier`: mode, how this JVM maps and unmaps, the hot files on disk and their bytes, the dates open, builds and reopenings) and the dates loaded (each with its tier, hot file, vector and aggregate bytes, rejected and left-out rows and batch ids, and any date refused) |
-| `POST /api/v1/risk/var/reload` | administrators: drops the loaded dates so the next request maps the date's hot file again (the same inputs) or reads the lake (after a load). `?date=YYYY-MM-DD` drops that business date only (its answers, views, currencies and shard state), the others stay open; `{reloaded, date}`; `400 DRS-5001` for a bad date |
-| `GET /api/v1/risk/var/shards?asOf=` | Risk measure sharding across Drishti*net ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built)): the settings, the members (owner, in the owners' view, draining, zone, the shards each announces ready), the shard books held here, and the date's shard map with each shard's range, rows, owners and the members ready for it; `{"enabled": false}` when off |
-| `POST /api/v1/risk/var/shards/drain {on}` | administrators: drain this member's shards alone (they go to other owners before it stops; `safeToStop` in `GET /api/v1/risk/var/shards` once it holds none) or take it back. Never open to a personal API token (`token-never`, like `/var/reload`): a session signed in as an administrator (the console, `drishti.py var shards --drain`). before a stop, `POST /api/v1/admin/node/drain` drains the shards and the forwarding together (scope `node:drain`; the stop hooks use it) |
-| `POST /api/v1/risk/var/partial`, `POST /api/v1/risk/var/partials`, `GET /api/v1/risk/var/shards/skeleton` | members only (signed with the cluster key, one hop; else `401 DRS-5051`): a shard's part of a set summed by an owner (as the caller); many sets of one shard summed in one call (`{date, ccy, shard, map, digest, runs}`, 1 to 4,096 row sets, each its runs `[from, to)` as int32 pairs in base64; the answer's `rows` and `sums` in the same order, each sum the one `/partial` gives; a contribution table's positions or trades use it, one call per remote shard of up to 1,024 sets, [DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built)); a shard's skeleton. `/partial` and `/partials` read data but are in `token-never`, not `token-read-posts`: they are the members' own channel, made with the caller's on-behalf-of token (the owner applies their rights again), like `/compute/peer/**` |
-| `GET /api/v1/risk/var/hints?q=&limit=` | the basket sheet's type-ahead: system baskets, the caller's baskets, desks, books, legal entities, divisions, counterparties, positions and trades matching `q`, each `{type, id, name, scope, trades, var}` as the caller (a typed `WORD:id` as written, with a `notice` when it matches nothing) |
-| `POST /api/v1/risk/var/what-if` | the pre-trade what-if: `{scope, items: [{copyOf, factor, label}], ccy}`, copies of booked trades (or any scope) scaled, or `{pnl: [one per scenario day], factor, label}` priced elsewhere, added to the scope; `{before, after, change, items, engine, note}` by the server's risk measure engine, no compute workers needed (VAR_GUIDE.md section 8.2) |
-| `GET /api/v1/risk/var/baskets`, `POST /api/v1/risk/var/baskets` | the caller's baskets and those shared with them; save one `{name, title, scope or sheet, sharedWith, version, owner}` (a sheet kept as its lists; `version` the one the editor opened, `409` when changed since; `owner`: an administrator's edit of someone's basket, saved under its owner, audited, the owner told) |
-| `POST /api/v1/risk/var/basket/sheet` | Construct your basket's sheet `{wholeBank, op, TRD, POS, PORT, BOOK, DESK, LL, CPTY}` (lists aligned by row, at most 20,000): every cell checked as the caller (`cells` not found or adding or taking away nothing, the reason in words) and the basket's `var`, `es`, `sumOfParts`, `diversification`, `trades` |
-| `GET /api/v1/risk/var/basket/sheet?scope=` | a scope laid into the sheet: a saved basket (with `editable`), a system basket's definition as a copy (`portfolio`, with `mayManage` and the `systemBasket` for a holder of `var:system-baskets`), an ad-hoc scope's terms |
-| `GET /api/v1/risk/var/system-baskets?asOf=&all=` | the system baskets (VAR_GUIDE.md section 5.7), read by everyone who may open risk measure: those valid on the date (`all=true`: retired and future ones too), each `{id, name, description, owner, type, node \| rule \| members, rollsUpTo, validFrom, validTo, scope, version, updatedAt, updatedBy, limit, validOnDate}`; `mayManage` (the caller holds `var:system-baskets`), `skipped` (stored entries that do not read, left out) |
-| `GET /api/v1/risk/var/system-baskets/{id}`, `GET /api/v1/risk/var/system-baskets/fields` | one system basket (`404 DRS-5221` when there is none); the words its fields take and whether the caller may change them |
-| `POST /api/v1/risk/var/system-baskets?asOf=` | the permission `var:system-baskets` (a role that lists it, or an administrator; else `403`): create (no `version`) or edit (`version`: the one opened, `409` when changed since) `{id, name, description, owner, type, node \| rule \| members \| sheet, rollsUpTo: {kind, id}, validFrom, validTo}`, checked on the date (`422 DRS-5220` with the reason); audited (`var-system-basket-create`, `-edit`), the owner told in their inbox when someone else changed it |
-| `POST /api/v1/risk/var/system-baskets/{id}/retire` | the permission: `{validTo, version, reason}` (all optional; `validTo` defaults to the day before `asOf`): valid until then, kept for the dates before; audited (`var-system-basket-retire`) |
-| `GET /api/v1/risk/var/system-baskets/export`, `POST /api/v1/risk/var/system-baskets/import?apply=&asOf=` | the system baskets as YAML (`system-baskets: [...]`, `application/yaml`); an import of such a file (the body): the diff (`add`, `change` with each field's `from` and `to`, `same`, `invalid` with the reason, `keptNotInFile`), written only with `apply=true` (the permission; each basket audited, and `var-system-basket-import` once). `drishti.py var baskets export` and `import` |
-| `POST /api/v1/risk/var/basket/sheet.xlsx` | the sheet as a workbook `{name, sheet}`: the *Basket* and *Checks* sheets |
-| `GET /api/v1/risk/var/baskets/{owner}/{name}` | one basket the caller may read (theirs, or shared with them or one of their roles) |
-| `DELETE /api/v1/risk/var/baskets/{owner}/{name}?reason=&version=` | deletes a basket (`204`): its owner deletes their own, an administrator anyone's; to anyone else it is `404`, as if there were none. `reason` (optional, at most 500 characters; also accepted in a JSON body) goes into the audit entry and, when an administrator deletes it, into the owner's inbox; `version` (optional) is the version the caller saw: a basket changed since is `409 DRS-5007`. Audited as `var-basket-delete` on `<owner>/<name>`: "deleted by its owner" or "deleted by administrator `<user>`", with the version, whom it was shared with and the reason. Captures of it keep their scope and members; the people it was shared with lose it (VAR_GUIDE.md section 3.5) |
-| `DELETE /api/v1/risk/var/baskets/{name}?reason=&version=` | deletes one of the caller's own baskets by its name (`drishti.py var basket-delete NAME`), as above |
-| `GET /api/v1/risk/var/admin/baskets?owner=` | administrators (`403` otherwise): every person's baskets, each `{id, owner, name, description, type, scope, sharedWith, createdAt, updatedAt, version, bytes}`; `owner` keeps the owners that contain it (any case). Admin → Ad-hoc scopes reads it |
-| `POST /api/v1/risk/var/captures` | `{scope, note}`: captures the scope's risk measure now as an immutable record (`201`) |
-| `GET /api/v1/risk/var/captures?scope=`, `GET /api/v1/risk/var/captures/{id}` | the captures (of one scope); one capture with its figures |
-| `GET /api/v1/risk/var/captures/{id}/csv?part=` | a capture as CSV: its provenance as `#` lines, then the vector by scenario date, or its components with `part=components` |
-| `GET /api/v1/risk/var/captures/{id}/jsonl?part=` | the same rows as JSON Lines, one a line keyed as the CSV's header (`scenario_date`, `pnl`; or the components); the provenance is the capture's JSON |
-| `GET /api/v1/risk/var/compare?a=&b=` | two captures side by side, or a capture and now (`b=now`) |
-| `GET /api/v1/risk/var/matrix?id=&days=20` | the **scenario matrix** (`matrix`): one trade, position (its own `POSITION_ID` too) or risk measure scope (`id`: a trade or position id, a P&L vector's or scenario PV's id, or `DESK:RATES`, `BANK`, ...) across its last `days` business dates (20; at most `drishti.var.matrix.max-days`, 60; `asOf` the newest): `dates` (oldest first, each with its `source` `open`, `lake`, `official` or `engine`, `var`, `es`, `k`, `esCount`, `basePv`, `fx`, `batch`, `dataVersion`, `link`, `tail`, and `gap` with its DRS `code` when it has no values) and `rows` (a scenario day each, its P&L per date, `null` outside a date's window or on a gap: never 0). `by=trade&scenario=` a position's trades under one scenario day; `ccy`, `confidence`, `es-confidence`, `window`, `horizon` (1 only). Read as the caller (`403 DRS-5002` for a role that sees the scope only in aggregate). `Accept: application/vnd.apache.arrow.stream` answers the rows as Arrow (VAR_GUIDE.md section 3.9) |
-| `GET /api/v1/risk/var/explain.xlsx?scope=&from=&to=` | why risk measure moved (the explanation itself: [Explain any number](#18-explain-any-number), kind `var`) as a workbook of formulas (Main, Data, States, Drivers, Explain, Provenance), every state's risk measure checked against the engine to the cent |
-| `GET /api/v1/risk/var/playground?scope=&ids=&ccy=&horizon=&method=&confidence=&esConfidence=&set=&view=` | the **risk measure Playground** (`PLAY VAR`): at most 500 positions (`drishti.var.playground.max-positions`, the largest by \|component risk measure\|) with each one's P&L per scenario (`view=pv`: the scenario PVs too), Rest of scope, the portfolio, its rank and marks, the FX, every figure, the engine's figures and the checks, the formula bar's formulas and the export's choices (VAR_GUIDE.md section 3.10) |
-| `GET /api/v1/risk/var/playground/estimate?scope=&ids=` | each export size (100, 500, 1,000, 10,000, All): positions, layout, columns, rows, cells, estimated size and recalculation time, the applications that open it, or why it cannot be made |
-| `GET /api/v1/risk/var/playground.xlsx?scope=&ids=&count=500` | the workbook of real formulas (Main, Config, Data, FX, PnL, Explain, Provenance), streamed; `count` 100, 500, 1000, 10000 or `all` (the rest in Rest of scope); a size no application opens, or above `export-max-cells`, is `400` in words |
-| `GET /api/v1/risk/var/playground/template?positions=10&scenarios=509` | the empty workbook: every formula in place over blank inputs, to fill and recalculate offline |
-| `GET /api/v1/risk/var/scope/currencies?scope=&ccy=` | the scope in every listed reporting currency (`drishti.var.currencies`), each risk measure and ES from its PVs summed per trade currency, that risk measure in `ccy` at today's rate and the difference (VAR_GUIDE.md section 15.11) |
-| `POST /api/v1/packs/markets-pack/loads` (kind `scenario-values` (contract) or `result-vector` (contract), an intraday batch) | the data-load signal of an intraday batch (`RUN_KIND: INTRADAY` rows appended): the risk measure engine applies it on the loaded date without a reload; every answer then carries `intraday` (`updates`, `trades`, `amended`, `added`, `cancelled`, `lastAt`, `batches`, `batchCount`, `rejections`); a full run reloads (VAR_GUIDE.md section 8.4) |
-| `GET /api/v1/risk/var/currencies?asOf=` | the reporting currencies a page offers: `listed`, `available` (every currency with scenario FX on the date), `ready` (built already) |
-| `GET /api/v1/risk/var/intraday/streams` | the PV topics' streams (`var-pv-stream` connectors): topic, state, waiting trades, offsets, counts, the last windows and rejections (VAR_GUIDE.md section 8.4) |
-| `POST /api/v1/risk/var/intraday/streams/{connector}/apply` | administrators: the stream's waiting window applied now, as one intraday batch |
-| `GET /api/v1/risk/var/official?asOf=` | a date's official end-of-day record: its result version, the inputs' versions and batch ids, and every node of every hierarchy with its risk measure, ES, hypothetical P&L, limit, counts, backtest and capture id (a viewer who sees every node; VAR_GUIDE.md section 19) |
-| `GET /api/v1/risk/var/stress-window?scope=&hierarchy=&length=&confidence=&asOf=` | the **stress window selection** (`MEASURE`): every window of `length` days (250) of the node's long-history P&L (`pnl-history` (contract)) valued as a stressed risk measure: `node`, `nodes`, `hierarchies`, `history` (first and last day, days, `synthetic`, `dataVersion`), `rank`, `stressSet`, `current` (the stress set's window), `worst`, `today` (the risk measure of the last days of the normal set's length), `alert` (`raised`, `gap`, `threshold`), `candidates` (apart from one another; the current always listed), `series` (`starts`, `var`), `byNode`, `approval`; a role that does not see every node `403`; no rows on the date `404` (VAR_GUIDE.md section 18.9) |
-| `POST /api/v1/risk/var/stress-window/proposals` | freezes the analysis of a node and proposes a window: `{"scope", "hierarchy", "date", "length", "confidence", "first", "note"}` (`first` none: the worst window); answers the record (`SWP-000001`, `status` `PROPOSED`, the inputs and the history's data version) |
-| `GET /api/v1/risk/var/stress-window/proposals?limit=` and `GET /api/v1/risk/var/stress-window/proposals/{id}` | the proposals, newest first; one proposal |
-| `POST /api/v1/approvals/stress-window/{id}/approve` · `/reject` | `{comment}` (required to reject), decided in the one [Approvals](#13-approvals-apiv1approvals) queue by a person other than the proposer (`403 DRS-2007` for the proposer; `409 DRS-2006` once decided) |
-| `POST /api/v1/risk/var/official?asOf=` | administrators: captures the date officially now (the data-load signal of an input does it by itself): `{status: captured, restated, unchanged or skipped, resultVersion, nodes, published}` |
-| `POST /api/v1/risk/var/official/synthetic-history?days=` | administrators, on a demo server (`drishti.regulatory.synthetic-history`): seeds synthetic official records before the oldest one, each marked `synthetic` and never published (VAR_GUIDE.md section 18.10) |
-| `GET /api/v1/risk/var/backtesting?scope=&asOf=&format=` | the regulatory backtest of a node: the official risk measure of the day before at 99% and 97.5% against the bank's actual and hypothetical P&L (`desk-pnl` (contract)) and the risk-theoretical P&L over 250 days; counts, zone, multiplier, rows, exceptions with the desks that drove them, the desks below; `format=xlsx` a workbook (VAR_GUIDE.md section 18.11) |
-| `GET /api/v1/risk/var/statistics?scope=&period=&measure=` | a node's period end, average, high and low over the official records of `FY2026`, `FY2026Q1` or a date range; the 60-day and 12-week stressed averages; missing records named (VAR_GUIDE.md section 18.10) |
-| `GET /api/v1/risk/var/reports` | the report definitions (`config/reports/<domain>/`) and each one's newest run of its current period (VAR_GUIDE.md section 18.14) |
-| `POST /api/v1/risk/var/reports/{report}/runs?period=` | generates and freezes the next run of a period: cells with their lineage, checks, facts |
-| `GET /api/v1/risk/var/reports/{report}/runs/{period}?version=` | a run with its sign-off record |
-| `POST /api/v1/risk/var/reports/{report}/runs/{period}/narrative` | `{version, narrative}`: the maker's text, before the maker signs |
-| `POST /api/v1/approvals/var-report/{report}:{period}:v{n}/approve` · `/reject` | a sign-off step in the one [Approvals](#13-approvals-apiv1approvals) queue: `{comment, params: {step}}`; reject sends the run back to the maker (a reason is required); refused (`409`) in words when the rules say no |
-| `GET /api/v1/risk/var/reports/{report}/runs/{period}/file?format=&version=&draft=` | the run as xlsx, csv or PDF: released after the last approval, a marked draft before it on request |
-
-**risk measure as a computed kind** (VAR_GUIDE.md section 8). The markets-pack pack's
-reactive connector `var-engine` serves `measure-result` (the Java engine; `MEASURE <scope>`) through the compute API, computed as the caller
-with the explorer's entitlements; the what-if is the risk measure API's own:
-
-```bash
-curl -s -X POST $B/compute/var-engine/measure-result -H 'Content-Type: application/json' \
-     -d '{"id": "BANK - DESK:CREDIT", "asOf": "2026-09-30", "wait": 10000}' | jq -c '{state, v: .result.VAR, es: .result.ES, tier: .result.PROVENANCE.TIER}'
-# a what-if: half of a book sold, and a trade priced elsewhere (its 509 P&Ls), on the rates desk
-curl -s -X POST $B/var/what-if -H 'Content-Type: application/json' \
-     -d '{"scope": "DESK:RATES", "items": [{"copyOf": "BOOK:BOOK-RATES-3", "factor": -0.5}, {"label": "new swap", "pnl": [/* 509 numbers */]}]}'
-```
-
-The same answers are `GET /api/v1/views/measure-result/DESK:RATES` (a `~` inside a node id is written `%7E`), and on the command line
-`drishti.py var show|parts|path|history|tree|status|capture|captures|compare|basket|baskets|basket-delete|official|reload|whatif`
-([CLI_REFERENCE.md](CLI_REFERENCE.md)).
-
-The official captures are also appended to `${DRISHTI_DELTA_ROOT}/risk-results/official-results/` (Delta, append-only, a row per node and
-result version) for other systems; no engine reads that folder. The positions the engine derives are served as the `position` kind
-(`GET /api/v1/views/position/<id>`, the `var-positions` connector), and the position, portfolio and desk pages carry the engine's
-figures under `VAR_ENGINE`, computed as the page opens.
-
-## 20. Sensitivities and standardised-capital method: `/api/v1/risk/sensitivities`, `/api/v1/risk/risk-factors`, `/api/v1/risk/regulatory-capital`
-
-The regulatory capital standardised approach computed for any risk measure scope from the position sensitivities, as the caller (the guide and the data contract
-in short: the regulatory capital guide, section 9). Every regulatory capital endpoint takes `scope`, `ccy`, `asOf`, the method switches
-(`curvatureSource`, `girrCurvatureShock`, `fxCurvatureDivisor`, `girrCorrelation`, `scenario`) and `override=path=value` (repeatable;
-the answer is then *not the regulatory figure*); `scope=EXAMPLE` runs the design's hand-built cases.
-
-| Endpoint | What |
-|---|---|
-| `GET /api/v1/risk/sensitivities?scope=…&by=RISK_FACTOR` | a scope's sensitivities summed by `RISK_FACTOR`, `BUCKET`, `RISK_CLASS`, `TENOR`, `MEASURE` or a record attribute, in the reporting currency, with the load's refusals |
-| `GET /api/v1/risk/risk-factors?q=…&limit=` | the factor dictionary of the date (name, class, type, regulatory capital and margin model buckets, source names), its version and the load's refusals |
-| `GET /api/v1/risk/regulatory-capital/sa?scope=…` | SBM per class, measure and scenario, each class's total (`classTotals`: its measures added, per scenario and in the reported one; the screen's Total column), the binding and reported scenario, DRC, RRAO (null with the reason when not computed), the total, the capital stack and the provenance (batches, dictionary, parameter files' SHA-256, choices, refusals) |
-| `GET /api/v1/risk/regulatory-capital/sa/explain?scope=…&class=GIRR` | the steps: per class and measure the buckets with K_b and S_b per scenario (curvature: K±, the side), the factors with s, RW and its source, WS or CVR± |
-| `GET /api/v1/risk/regulatory-capital/sa/contributions?scope=…&by=DESK` | contributions by an attribute (`POSITION` by id); `addsUp` says the sum equals the total |
-| `GET /api/v1/risk/regulatory-capital/playground?scope=…&compare=girr-correlation=exact` | the capital answer with the Choices panel, the grid of WS and CVR rows with their formulas, the Explain steps, and with `compare` both runs and the difference per class with the bucket and the step where it arises, in words |
-| `GET /api/v1/risk/regulatory-capital/playground.xlsx?scope=…` | the workbook of live formulas (Main, Config with the switch cells, Data, WS, Buckets, Classes, Curvature, DRC, RRAO, Explain, Provenance), every one-switch alternative's engine figure on Main; saves a recipe (`saveRecipe=false` not to); refused over `drishti.regulatory-capital.max-factors` |
-| `GET /api/v1/risk/regulatory-capital/playground/template` | the same workbook on the hand-built cases |
-| `POST /api/v1/risk/regulatory-capital/playground/recipes?scope=…` | saves the run as a recipe: `{id, knownAt, switches, overrides, parametersHash, inputsDigest, figures, command}` |
-| `GET /api/v1/risk/regulatory-capital/playground/recipes/{id}` | replays a recipe: the answer, `recipe` (inputs and figures equal or the differences) and `reproduced` in words |
-
-Refusals: `400` for a bad switch value, an override naming no parameter or leaving its range, or a scope word the server cannot resolve;
-`403` for a role that sees the scope only in aggregate; `404 DRS-1002` when no connector serves `position-input` (contract); `502 DRS-5329`
-when a parameter file is refused (the codes `DRS-5321` to `DRS-5326` count the load's refusals in each answer).
-
-## 21. Master agreement margin model: `/api/v1/risk/margin-model`
-
-Initial margin per grouping and regime, collect and post, from the same position sensitivities, as the caller (the guide:
-the margin model guide, section 9; the data contract and the computed kind `margin-model-result`: margin-model.md). Every
-endpoint takes `nettingSet` (a grouping id, `EXAMPLE` for the hand-built examples, or any risk measure scope for an analytic; `scope` is the
-same), `version` (another installed version; default the CSA's), the switches `concentration` and `hvr` (`on`, `off`), `override=key=value`
-(repeatable; the answer is then *not the regulatory figure*) and `asOf`. No figure is computed until the bank installs its licensed
-parameter file (`drishti.module.<domain>.margin-model.parameters-dir`).
-
-| Endpoint | What |
-|---|---|
-| `GET /api/v1/risk/margin-model?nettingSet=…` | `IM_COLLECT`, `IM_POST`, the binding regimes, `margin-model_*`, `ADDON_*`, `BY_PRODUCT_CLASS`, `BY_RISK_CLASS` (delta, vega, curvature, base correlation, post total), `MARGIN_MODEL_VERSION`, `PARAMETER_SHA256`, `MISSING_TRADES`, `SWITCHES`, `OVERRIDES`, `REGULATORY`, `PROVENANCE` |
-| `GET /api/v1/risk/margin-model/groupings?counterparty=` | every grouping of the date the caller may see: computed (or *computed, incomplete*), the stored figure labelled *stored, not computed*, or why not computed; the counterparty's call; the sums (no netting across groupings) |
-| `GET /api/v1/risk/margin-model/explain?nettingSet=…&direction=post&class=Equity` | per charge the buckets with K_b, the net, the capped S_b and the factors (s, RW and its key, HVR, CR, WS); the curvature's θ, λ and scale; the concentration factors above 1; the add-ons |
-| `GET /api/v1/risk/margin-model/against?nettingSet=…` | the margin beside the counterparty's call (`crif-external`) per side and risk class, the difference and the status (agreed, within tolerance, dispute, no call) |
-| `GET /api/v1/risk/margin-model/versions` | the parameter files found: installed with their SHA-256 and effective date, or refused with the reason; the default version |
-| `GET /api/v1/risk/margin-model/playground?nettingSet=…&side=post&compare=hvr=off` | the answer with the Choices panel (`margin-model-parameters` (contract) (SIMMP), `concentration`, `hvr`), the grid of the side's WS and CVR rows with their formulas, the Explain steps, and with `compare` both runs and the difference per class with the bucket and the step, in words |
-| `GET /api/v1/risk/margin-model/playground.xlsx?nettingSet=…&side=…` | the workbook of live formulas (Main, Config with the switch and side cells, Data, WS, Buckets, Classes, Curvature, Add-ons, Explain, Provenance); saves a recipe (`saveRecipe=false` not to); refused over `drishti.margin-model.max-factors` |
-| `GET /api/v1/risk/margin-model/playground/template` | the same workbook on the hand-built examples with every parameter cell empty |
-| `POST /api/v1/risk/margin-model/playground/recipes?nettingSet=…` | saves the run as a recipe: `{id, knownAt, version, switches, overrides, parametersHash, inputsDigest, figures, command}` |
-| `GET /api/v1/risk/margin-model/playground/recipes/{id}` | replays a recipe with its own parameter file: the answer, `recipe` and `reproduced` in words |
-
-Refusals: `400` for a bad switch value, an override naming no parameter, a multiplier below 1, or a schedule-IM CSA; `403` when margin model is
-switched off (`drishti.margin-model.enabled`) or the caller sees none of the grouping's trades; `404 DRS-1002` when no connector serves
-`position-input` or `grouping` (contract); `422 DRS-5333` when the version is not installed or its file is refused (`DRS-5331`, `DRS-5332`,
-`DRS-5334`, `DRS-5335`, `DRS-5336` count what each answer left out).
-
-## 22. Exposure engine: `/api/v1/risk/exposure`
-
-Exposure profiles computed on demand from an upstream simulation's paths (the guide and data contract: EXPOSURE_GUIDE.md, the API in its section 11): every
-trade's MtM on every path of the run's grid (`profile-path` (contract), the run in `simulation-run` (contract)), netted per grouping, collateralised per
-path by its CSA (lagged by the margin period of risk), then EE, ENE, effective EE, exposure profile, EEPE, the peaks, CE and EAD under the
-internal model (informational). A scope is the scope grammar's text: `grouping:<groupings>`, `CPTY:<counterparty>`, `GROUP:<group>`,
-`LE:<legal entity>` (the trades booked by it), `DESK:`, `BOOK:`, `TRD:<trades>` (valued alone, uncollateralised), `BANK`, `WHERE:<rule over
-the trades' columns>`, joined with `+`, `-` and `&`; the spaced `grouping NS-ALDERSHOT-FRA` and an `EXP-` id
-(`EXP-ALDERSHOT-FRA`, its grouping) are read too. Exposures add per path across groupings, so a counterparty's exposure profile is read from its
-sets' summed paths, never added up. Parameters of every `GET`: `asOf`, `q` (the exposure profile confidence, default `0.95`), `collateral` (`lagged`,
-`current`, `none`); `/scope` also `run` (empty: the date's newest complete run) and `strict` (`true`: a date whose run is not one run is
-refused with `409 DRS-5441` instead of answered from the date before). Every answer is computed as the caller over the groupings they
-see (`drishti.counterparty-exposure.exposure.access`); a viewer at `aggregate` gets no grouping rows below the counterparty and no trades. A grouping
-the run does not cover is `404 DRS-1001` "no exposure paths for the grouping …"; a bad parameter `400 DRS-5440`; a scope over
-`max-scope-groupings` `503 DRS-5443`. Rows rejected at load are listed in `provenance.intake.rejections` (`DRS-5444`).
-
-| Method and path | What it does |
-|---|---|
-| `GET /api/v1/risk/exposure/scope?scope=` | the scope's figures (`ce`, `exposure-profile`, `eepe`, `peakEe`, `peakPfe`, `peakPfeDate`, `peakPfe99`, `eadImm`, `horizonYears`), its `profile` by primary date (`tenor`, `date`, `t`, `ee`, `ene`, `eee`, `exposure-profile`, `pfe95`, `pfe99`, `eeUncoll`), `byNettingSet` (exposure profile, peaks and exposure profile contribution of each set), `flags` (`partial`, `standalone`, `MPOR_MISMATCH`, `incomplete`, `stale-run`) and `provenance` (the run, the inputs' versions, the intake's counts, the method, `tier`) |
-| `GET /api/v1/risk/exposure/scopes/{scope}` | the same for a simple scope in the path |
-| `GET /api/v1/risk/exposure/scope/profile?scope=&dates=&format=` | the profile only (`dates=all`: the look-back dates too, with their uncollateralised EE); `format=csv`: `tenor,date,t,ee,ene,eee,exposure-profile,exposure-profile_99,ee_uncoll`; `format=jsonl`: a grid date a line with those keys |
-| `GET /api/v1/risk/exposure/scope/distribution?scope=&date=&bins=` | the exposure across the paths at a primary date (a date or a tenor; default the peak's): `histogram {edges, counts}`, `quantiles`, `mean`, `zeroShare`, `paths`; `bands=true` adds the path fan: `bands` per primary date (`tenor`, `date`, `t`, `q5`, `q25`, `q50`, `q75`, `q95`: the exposure's 5th to 95th percentiles across the paths), as the explorer draws it at a grouping |
-| `GET /api/v1/risk/exposure/scope/contributions?scope=&by=&figure=&date=` | the parts' contributions to `figure` `EE` (at `date`, default the peak EE's), `exposure-profile` (the default: the paths around the quantile at the peak date, scaled to add up to the peak, with each part's `incremental`); `by` `child` (the default: a group's or legal entity's counterparties, a counterparty's groupings, a grouping's trades), `grouping`, `counterparty`, [`legal-entity`](../contracts/packs/core.md#example-core-legal-entity) ([contract](../contracts/packs/core.md#le-bank-legal-entity-legal-entity)), `trade`, `asset`. Rows `{key, scope, label, kind, value, pct, incremental}`; by trade, each row also carries the trade's `nettingSet`, `product`, `desk`, `book`, `assetClass`, `notional`, `maturity` and `mtm`. `alone=true` adds each trade's `peakPfeAlone` (its peak exposure profile as if it had no grouping: uncollateralised, at the request's `q`) and `peakPfeAloneTenor`, so the netting benefit is the alone figure against the contribution; `profile=true` adds each part's EE contribution at every primary date (`profile`) |
-| `GET /api/v1/risk/exposure/tree` | the connected groups, their counterparties and the groupings with their exposure profile and peak exposure profile; sets without paths marked `noPaths` |
-| `POST /api/v1/risk/exposure/what-if` | `{scope, method: addon or paths, q, candidates: [{tradeId, nettingSet, assetClass, notional, maturityDate, mtm, delta, paths}]}`: the scope with and without the candidates (`base`, `with`, `incremental.profile`). `addon` is a conservative proxy computed by the server (each candidate its own uncollateralised set, standardised exposure method's supervisory factor; flagged `proxy`). `paths` is the exact method: each candidate's MtM on every path of the date's run at every grid date is added to its grouping (`nettingSet`; none: a set of its own), the set's collateral and exposure computed again, then the scope's figures; incremental = with − without, per figure and primary date. A candidate's `paths` is `{copyOf: <booked trade>, factor}` (that trade's paths on the run, scaled; `factor: -1` its unwind), `{runId, mtm}` (G lists of P numbers, or one grid-date-major list of G × P) or `{runId, arrow}` (base64 Arrow IPC, `GRID_INDEX` and `MTM` as a fixed-size list of P; a `copyOf` only of a trade the caller sees trade by trade, else `403`). Both methods are computed by the server's exposure engine, the scope and each joined grouping read as the caller (`paths`: `base`, `with` and `incremental` with `exposure-profile`, `eepe`, `peakPfe`, `peakEe`, `ce`, `peakPfeTenor`; the profile with `eeBase`, `ee`, `pfeBase`, `exposure-profile`, `incrementalEe`, `incrementalPfe`; `items` per candidate with `peakPfeAlone` and `incrementalPeakPfe`; `flags: [exact]`): a `nettingSet` the scope does not cover whole `400 DRS-5440`; paths of another run or another length `400 DRS-5442`; a `copyOf` trade without paths `404 DRS-1001`. Stores nothing |
-| `POST /api/v1/risk/exposure/pre-trade` | The pre-trade check (EXPOSURE_GUIDE.md section 18.9): `{command: "pre-trade CP-ALDERSHOT LIKE 1000001 250M"}` (`pre-trade <counterparty> LIKE <trade> [<notional>] [REVERSE] [IN <grouping>]`, or `pre-trade <counterparty> <asset class> <notional> <maturity> [MTM <amount>]`), or the same as fields (`counterparty`, `like` or `template.copyOf`, `notional`, `side`, `nettingSet`, `assetClass`, `maturity`, `mtm`); `asOf`. The what-if with the trade added, held to the counterparty's stored credit limit and its tenor buckets: `decision` `approve` (exact data, within the limit and every bucket), `decline` (exact, over the limit or a bucket) or `refer` (anything less than exact data: a proxy, no limit, a measure not computed, groupings the caller does not see, a stale run, the grouping not certain, no exposure); `reason`, `reasons`, `method` (`id`, `exact`, `text`), `template`, `nettingSet`, `limit` (`before`, `after`, `increment`, `useBefore`, `useAfter`, `headroomAfter`, `status`, `buckets[]`), `exposure` (`base`, `with`, `incremental`), `saCcr` (under construction, 2.9.11.k), `checkId`, `command`. Computed as the caller (a template is a trade they see trade by trade, else `403`; a counterparty they see none of `403`); audited (`counterparty-exposure-pre-trade`). Words not of the grammar `400 DRS-5440`; a template not on the run `404 DRS-1001`. `GET /api/v1/risk/exposure/pre-trade/grammar`: the usage, words and examples |
-| `POST /api/v1/risk/exposure/captures` | `{scope, note, q, collateral}`: captures the scope's exposure now (`201`, id `XCAP-<yyyymmdd>-<n>`): figures, profile, groupings, member trades, provenance; never paths |
-| `GET /api/v1/risk/exposure/captures?scope=`, `GET /api/v1/risk/exposure/captures/{id}` | the caller's captures (of one scope); one capture |
-| `GET /api/v1/risk/exposure/captures/{id}/csv` | a capture as CSV: its fields as `#` lines, then its profile |
-| `GET /api/v1/risk/exposure/captures/{id}/jsonl` | its profile as JSON Lines, a grid date a line keyed as the CSV's header; the fields are the capture's JSON |
-| `GET /api/v1/risk/exposure/compare?a=&b=` | two captures side by side, or a capture and now (`b=now`): the figures' change, the exposure profile profile's, the members added and removed |
-| `GET /api/v1/risk/exposure/status` | the settings, the hot files (mode, folder, files, bytes, builds, reopenings) and the dates loaded (run, paths, grid, groupings, trades, tier, hot file, the intake) |
-| `GET /api/v1/risk/exposure/retention` | each date held: whether its trade paths, set matrices, statistics and trade contributions are within their retention (EXPOSURE_GUIDE.md section 27.3), and the dates whose paths are beyond |
-| `POST /api/v1/risk/exposure/reload` | administrators: drops the loaded dates (the next request maps the date's hot file again, or reads the lake after a load). `?date=YYYY-MM-DD` drops that business date only (its answers, trade paths and views); `{reloaded, date}` |
-| `GET /api/v1/risk/exposure/official?asOf=` | a date's official end-of-day record: its result version, the inputs' versions, every grouping's, counterparty's, group's and hierarchy node's figures and profile (a viewer who sees every counterparty); `trades=true` adds every trade's EE contribution the record kept (`tradeContributions`) |
-| `POST /api/v1/risk/exposure/official?asOf=` | administrators: captures the date officially now (the data-load signal does it by itself): `{status, resultVersion, scopes, nettingSets, nodes, published}` |
-
-**Exposure as a computed kind.** The counterparties-pack pack's reactive connector `exposure-engine` serves `profile-result` (`EXP <scope>
-<GO>`) through the compute API, computed as the caller: the same figures in UPPER_SNAKE (`exposure profile`, `PEAK_exposure-profile`, `PROFILE[]` ...), `STATUS`
-`ok` or `no-paths` (with `NOTE`). Its parameters are `q`, `collateral`, `run` and `detail`: `none` (the default), `whatif` (the scope's
-and the groupings' matrices the Python what-if engine reads, with `sets` naming the sets candidates join) or `set` (one grouping's
-matrices); a `detail` answer is large and is meant for the engine, not for a screen:
-
-```bash
-curl -s -X POST $B/compute/exposure-engine/profile-result -H 'Content-Type: application/json' \
-     -d '{"id": "CPTY:CP-ALDERSHOT", "params": {"q": 0.99}, "wait": 10000}' | jq -c '{state, result}'
-```
-
-The same answer is `GET /api/v1/views/profile-result/CPTY:CP-ALDERSHOT`. The official captures are appended to
-`${DRISHTI_DELTA_ROOT}/risk-results/exposure-official/` (hierarchy nodes) and `exposure-official-cpty/` (groupings, counterparties,
-groups; restricted) for other systems; no engine reads them. The grouping and counterparty pages carry the engine's figures under
-`EXPOSURE_ENGINE`, computed as the page opens. `POST …/captures` needs the `risk:write` token scope; `POST …/reload` and `POST …/official`
-are never a token's. Answers, captures, what-ifs, exports, reloads and official captures are audited (`counterparty-exposure-view`, `counterparty-exposure-capture`,
-`counterparty-exposure-whatif`, `counterparty-exposure-export`, `counterparty-exposure-reload`, `official-profiles`).
-
 ## 23. Pivot engine: `/api/v1/pivot`
 
 The pivot engine ([PIVOT.md](bi/PIVOT.md), design [ARCHITECTURE.md section 26](../architecture/ARCHITECTURE.md#26-the-pivot-engine)): any table of Export data,
@@ -3435,19 +3175,7 @@ and the fix for the codes that need more than the meaning.
 | DRS-5720 | 504 | pivot: a node's share missing | a view computed across the cluster where a node's share had no answer by `drishti.pivot.cluster.deadline-seconds` and no other node could answer it: no figure is shown, never one from the other nodes alone |
 | DRS-5721 | 422 | pivot: live | a live pivot refused or ended: live pivots off (`drishti.pivot.live.enabled`), the caller's or the server's live views at their most (`drishti.pivot.live.max-per-person`, `drishti.pivot.live.max-total`), over `drishti.pivot.live.max-cells`, an exact live view estimated over `drishti.pivot.live.max-rows`, a view pinned to a past version (`asOf`) |
 | DRS-5722 | 400 | pivot: comment | a cell comment refused: empty or over 2,000 characters, a dimension or measure not of the view, an Others cell, a change by someone who is neither its author nor the view's owner, a view at 1,000 comments |
-| DRS-5321 | 422 | sensitivity factor unknown | an element of `position-input` names a risk factor that is not in the factor dictionary, by its standard name or a source name: the element is refused and counted (the regulatory capital guide section 11) |
-| DRS-5322 | 422 | factor dictionary refused | the factor dictionary names a source name under two factors (or one factor twice); the dictionary is refused with every conflict listed, and standardised-capital method is not computed from it until it is corrected |
-| DRS-5323 | 422 | sensitivity not a number | an element's VALUE is null, NaN or infinite: the element is refused and counted |
-| DRS-5324 | 422 | sensitivity without FX | an element's (or a default-risk or residual-risk row's) currency has no FX rate on the date: refused and counted |
-| DRS-5325 | 422 | sensitivity twice | a record carries the same factor and measure twice: the record is refused and counted |
-| DRS-5326 | 422 | sensitivity run twice | a source already delivered the full run of the date: the second batch is refused (send a restatement) |
-| DRS-5329 | 502 | Standardised-capital method parameters refused | a parameter file (`regulatory-capital-sa-sbm.yaml`, `regulatory-capital-sa-drc-rrao.yaml`) is missing, incomplete or out of range: every standardised-capital method request answers with the file, the key and the reason; the server itself runs |
-| DRS-5331 | 422 | not a margin model factor | an element has no margin model mapping in the dictionary, a tenor or expiry off margin model's vertices, a bucket the version does not have, an equity repo, or a measure its class does not have: left out of margin model, counted and named in the answer's provenance (the margin model guide section 11) |
-| DRS-5332 | 422 | trade in two groupings | a trade is listed in two groupings on the date: kept in both, flagged in each answer's provenance |
 | DRS-5333 | 422 | Margin model version not installed | the version the CSA names (or the one asked for, or the default) has no installed parameter file, or its file is refused with every missing key named: the grouping is not computed; `GET /api/v1/risk/margin-model/versions` lists the files |
-| DRS-5334 | 422 | regime not recognised | a CSA's regime code the version does not list: ignored and named in the answer |
-| DRS-5335 | 422 | record spans groupings | a position record whose trades lie in several groupings: left out of margin model and counted (send it by trade) |
-| DRS-5336 | 422 | vega without implied volatility | a rates or credit `VEGA` with no `IMPLIED_VOL`: left out of margin model and counted |
 | DRS-9201 | 503 | Compute off | compute is off on this server (HTTP 503): `compute.enabled` in `config/compute/compute.yaml` ([OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#151-switch-it-on)) |
 | DRS-9202 | 409 | Compute refused | a compute request or decision refused before any work (HTTP 409): an unknown pool, requirements waiting for approval or rejected, an environment approved but not built, or four eyes (the person who asked cannot approve); the message says which ([OPERATIONS_GUIDE.md › Compute workers, section 10](OPERATIONS_GUIDE.md#155-admin--compute-reactive-connectors-and-when-something-is-wrong)) |
 | DRS-9203 | 429 | Compute busy | The pool's queue for the request's class is full |

@@ -45,8 +45,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * as the Delta Lake, PostgreSQL and Aerospike connectors, plus the column hash, merging loads and live pushes. Skipped
  * where Docker is not reachable.
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class RedisSourcePluginTest extends DatedSourceContract {
 

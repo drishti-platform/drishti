@@ -32,8 +32,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Minimal heap: start-up parses no demo document (the search index is the catalogue); the first use of a kind reads that kind. */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class DemoLazyLoadTest {
 
     @Test

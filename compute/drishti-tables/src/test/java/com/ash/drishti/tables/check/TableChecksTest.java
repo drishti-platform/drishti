@@ -26,8 +26,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** One virtual table checked on its own (docs/architecture/ARCHITECTURE.md §28 sections 3.1, 3.2; Q9, Q11 to Q14). */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class TableChecksTest {
 
     /** The design's sample (section 3.1): cash flows under two lists, the leg's fields through ^. */

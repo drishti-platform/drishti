@@ -24,8 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A retired module id stops the start with the modules to switch instead; no alias, no migration (docs/plans/MODULE_RATIONALISATION.md). */
-@Tag("module")
-@Tag("module-trading-systems")
+@Tag("kernel")
 class RetiredModulesTest {
 
     @Test

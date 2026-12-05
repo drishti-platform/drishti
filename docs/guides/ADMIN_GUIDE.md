@@ -1210,9 +1210,8 @@ $ python3 tools/drishti.py server commands history --user ash
 
 ## 21. Compute engines on or off
 
-A **compute engine** is the part of the server that computes figures when asked: risk measure (with regulatory risk measure), exposure, the position
-sensitivities, standardised-capital method, margin model, the MR cube, the pivot engine, the in-memory lake, the data inbox, Arrow Flight and the OpenBLAS kernels. Not
-every server runs every engine: a markets-pack node has no use for exposure, a small console node needs none. Each engine has **its own
+A **compute engine** is the part of the server that computes figures when asked: the pivot engine, the in-memory lake, the data inbox, Arrow Flight and the OpenBLAS kernels. Not
+every server runs every engine: a node that serves no live tables has no use for the in-memory lake, a small console node needs none. Each engine has **its own
 file**, `config/engines/<engine>.yaml`, with its switch and every one of its settings, and **one switch with one meaning**: off, the engine
 does not exist on that server. Every key of every file is in [CONFIGURATION.md, Compute engines](../admin/CONFIGURATION.md#compute-engines-configenginesyaml).
 How the engines are built is in [ARCHITECTURE.md section 27](../architecture/ARCHITECTURE.md#27-compute-engines).
@@ -1221,13 +1220,7 @@ How the engines are built is in [ARCHITECTURE.md section 27](../architecture/ARC
 
 | Id | Engine | Switch (environment variable) | As shipped | Brings to the screen |
 |---|---|---|---|---|
-| `var` | Risk measure, ES, stressed risk measure, the what-if, why it moved, parametric risk measure, regulatory risk measure (backtesting, report runs, sign-off) | `DRISHTI_VAR_ENABLED` | on | `VAR`, `VAR EXPLAIN`, `matrix`, `PLAY VAR`; its pages in the Risk menu; the risk measure figures of the Homes; the risk measure guide's Help pages; `drishti.py var`; BI `markets-pack-var-*` |
-| `exposure` | EE, ENE, exposure profile, EEPE, the exposure what-if, the pre-trade check and the playground | `DRISHTI_EXPOSURE_ENABLED` | on | `EXP`, `PLAY EXP`; its column and page; tiles; the exposure guide's Help pages; `drishti.py exposure`; BI `counterparty-exposure-*`, `live-exposure*` |
-| `sensitivities` | position sensitivities and the factor dictionary: load, checks, sums by bucket | `DRISHTI_SENSITIVITIES_ENABLED` | on | `SENS`, `RFAC`, the factor dictionary |
-| `regulatory-capital-sa` | Standardised-capital method: SBM, DRC, RRAO and its playground | `DRISHTI_<ENGINE>_ENABLED` | on | `MEASURE`, `PLAY <engine>`; the capital page; the standardised-capital method guide's Help pages; `drishti.py <engine>` |
-| `margin-model` | Master agreement margin model initial margin per grouping and regime, and its playground | `DRISHTI_<ENGINE>_ENABLED` | on | `margin-model`, `PLAY margin-model`; the grouping page's IM panel |
 | `pivot` | the pivot engine ([PIVOT.md](bi/PIVOT.md)) | `DRISHTI_PIVOT_ENGINE_ENABLED` | on | `PIVOT`, Views → Pivot, Pivot on an Export data table, `drishti.py pivot` |
-| `cube` | the markets-pack cube on the pivot engine ([PIVOT_SCALE_AND_CUBES.md section 29](bi/PIVOT_SCALE_AND_CUBES.md#7-the-cube-preset)) | `DRISHTI_MR_CUBE_ENABLED` | on | `cube`, `/cube` |
 | `memory-lake` | Delta tables held in memory only, with their replenish jobs ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)) | `DRISHTI_MEMORY_LAKE_ENABLED` | off (it needs stores configured) | Admin → Lakes' Memory tab, `drishti.py lake memory`, `mem://` stores |
 | `dataload` | the data inbox: files dropped in its inbox with a `.ready` marker are loaded into the lake ([DATA_GUIDE.md](DATA_GUIDE.md)) | `DRISHTI_DATALOAD_ENABLED` | off | the inbox and its loads |
 | `flight` | Arrow Flight, data out to any client ([INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)) | `DRISHTI_FLIGHT_ENABLED` | off | the Flight port |

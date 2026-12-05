@@ -34,8 +34,7 @@ import org.junit.jupiter.api.Test;
  * an engine it uses whose prepared date is not ready. No I/O: every fact is a field the host keeps. A connector whose only reason is "live
  * updates paused" is skipped by the roll-up (owner ruling B4).
  */
-@Tag("module")
-@Tag("module-banking")
+@Tag("kernel")
 class PackHealthTest {
 
     static final Pack CORE = PackLifecyclesTest.pack("core", List.of("book"), List.of(), List.of("ref-lake"), null);

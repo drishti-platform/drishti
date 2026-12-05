@@ -1164,7 +1164,7 @@ Copy the units into `/etc/systemd/system/` and enable both services as [OPERATIO
 **Windows (a scheduled task, no service wrapper `.exe`).** One task per process, run at start-up as the service account, whether or
 not anyone is signed in. The task runs `start server` in the foreground (so the task's state is the process's), with the secrets and
 settings in an env-file only the service account can read ([7.4](#74-the-secrets-in-an-env-file)): `DRISHTI_JAVA_HOME=C:\jdk-21`,
-`DRISHTI_TOKEN_SECRET=…`, `DRISHTI_SECURITY_ENABLED=true`, `DRISHTI_DEMO_ENABLED=false`, `DRISHTI_VAR_SYSTEM_BASKETS_SEED=true`.
+`DRISHTI_TOKEN_SECRET=…`, `DRISHTI_SECURITY_ENABLED=true`, `DRISHTI_DEMO_ENABLED=false`, `DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED=true`.
 
 ```powershell
 $py      = 'C:\Program Files\Python313\python.exe'                # the Python installed for all users
@@ -1364,7 +1364,7 @@ lists `engines.answers`: after the first look at a page, a second look raises it
 
 **3. The rollback switch.** Stop the server, set `DRISHTI_VAR_ROUTE=in-tree` and `DRISHTI_VAR_CONSUMERS_ROUTE=in-tree` (in the env-file of [7.4](#74-the-secrets-in-an-env-file) or the
 settings file), start, and repeat check 2: the same figures; the answer has no `path` field (and `var show BANK` no `(engine)`), which is how an in-tree answer reads. Take the two variables out again and restart: back on `engine`. A request can also name one
-path for one call (`?path=in-tree`). A server that still has a retired setting (`drishti.var.*`, `drishti.module.banking.var.path`) does not start and names the new key: pass.
+path for one call (`?path=in-tree`). A server that still has a retired setting name does not start and names the new key: pass.
 
 **4. Risk off.** Stop the server, move the Risk pair out of `lib/engines` (to a folder outside the install; the five platform JARs stay), start: the server starts and is `UP`; **Admin → Engines** shows both Risk engines *not installed* and the platform engines as before; a risk route answers one sentence naming the missing
 engine instead of a figure, and the same route with `DRISHTI_*_ROUTE=in-tree` still answers. Put the JARs back and restart: check 2 passes again.

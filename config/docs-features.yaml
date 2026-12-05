@@ -29,12 +29,12 @@ features:
   - { id: F5, name: AI assistant, domain: core, lenses: all, guide: guides/ADMIN_GUIDE.md, budget: 700, tutorial: tutorials/10-ai-assistant.md, tutorial-budget: 400 }
   - { id: F6, name: Corrections and approvals, domain: core, lenses: all, guide: guides/ADMIN_GUIDE.md, budget: 600, tutorial: tutorials/11-correct-and-approve.md, tutorial-budget: 300 }
   # Risk (the banking module)
-  - { id: R1, name: Value at risk, domain: banking, lenses: [risk, trading], guide: guides/VAR_GUIDE.md, budget: 6500, tutorial: none }
-  - { id: R1R, name: Regulatory VaR reporting, domain: banking, lenses: [risk], guide: guides/REGULATORY_VAR_REPORTING.md, budget: 850, tutorial: none }
-  - { id: R2, name: Counterparty exposure, domain: banking, lenses: [risk], guide: guides/EXPOSURE_GUIDE.md, budget: 2300, tutorial: none }
-  - { id: R3, name: FRTB-SA, domain: banking, lenses: [risk], guide: guides/FRTB_SA_GUIDE.md, budget: 800, tutorial: none }
-  - { id: R4, name: SIMM, domain: banking, lenses: [risk], guide: guides/SIMM_GUIDE.md, budget: 800, tutorial: none }
-  - { id: R6, name: "The bank's data", domain: banking, lenses: [risk, trading, market], guide: guides/BANK_DATA_GUIDE.md, budget: 1200, tutorial: none }
+  - { id: R1, name: Value at risk, domain: banking, lenses: [risk, trading], guide: ../modules/banking/guides/VAR_GUIDE.md, budget: 6500, tutorial: none }
+  - { id: R1R, name: Regulatory VaR reporting, domain: banking, lenses: [risk], guide: ../modules/banking/guides/REGULATORY_VAR_REPORTING.md, budget: 850, tutorial: none }
+  - { id: R2, name: Counterparty exposure, domain: banking, lenses: [risk], guide: ../modules/banking/guides/EXPOSURE_GUIDE.md, budget: 2300, tutorial: none }
+  - { id: R3, name: FRTB-SA, domain: banking, lenses: [risk], guide: ../modules/banking/guides/FRTB_SA_GUIDE.md, budget: 800, tutorial: none }
+  - { id: R4, name: SIMM, domain: banking, lenses: [risk], guide: ../modules/banking/guides/SIMM_GUIDE.md, budget: 800, tutorial: none }
+  - { id: R6, name: "The bank's data", domain: banking, lenses: [risk, trading, market], guide: ../modules/banking/guides/BANK_DATA_GUIDE.md, budget: 1200, tutorial: none }
   # World and public data
   - { id: W1, name: "World and public data", domain: external-data, lenses: [world], guide: guides/WORLD_DATA_GUIDE.md, budget: 3500, tutorial: none }
   # Data in and out, build (core)

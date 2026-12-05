@@ -39,7 +39,7 @@ import trade_shape as S  # noqa: E402
 GUIDE = ROOT / "modules" / "banking" / "guides" / "BANK_DATA_GUIDE.md"
 BEGIN = "<!-- trading-products:begin -->"
 END = "<!-- trading-products:end -->"
-REL = "../"
+REL = "../../../docs/"                     # from the guide (modules/banking/guides) to docs/
 
 
 def table(head: list[str], rows: list[list]) -> list[str]:

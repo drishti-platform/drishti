@@ -45,6 +45,8 @@ class ModuleResourcesRepositoryTest {
 
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();
     static final String DUMP = "resources.dump";
+    /** The kinds no stock module and no site file of the framework ships (a domain application brings its own reports). */
+    static final Set<String> NONE_SHIPPED = Set.of("reports");
 
     @Test
     void theCheckoutsResourcesAreWhatTheReadersReadToday() throws IOException {
@@ -78,7 +80,9 @@ class ModuleResourcesRepositoryTest {
         for (Map.Entry<String, Set<Path>> e : readers.entrySet()) {
             Set<Path> given = res.all(e.getKey()).stream().map(ModuleResources.Located::path).collect(Collectors.toCollection(TreeSet::new));
             assertThat(given).as("the %s files the resolver gives against the readers' own walk", e.getKey()).isEqualTo(e.getValue());
-            assertThat(e.getValue()).as("%s has files", e.getKey()).isNotEmpty();
+            if (!NONE_SHIPPED.contains(e.getKey())) {
+                assertThat(e.getValue()).as("%s has files", e.getKey()).isNotEmpty();
+            }
         }
         assertThat(res.clashes()).isEmpty();
         assertThat(res.problems()).isEmpty();

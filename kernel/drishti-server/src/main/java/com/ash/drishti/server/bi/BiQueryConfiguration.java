@@ -69,6 +69,29 @@ public class BiQueryConfiguration {
         return q;
     }
 
+    /** The BI store (its layers) in the disk budget: capped by {@code drishti.bi.query.store-max-gb}, freed by its retention. */
+    @Bean
+    public com.ash.drishti.server.disk.DiskBudget.Folder biStoreFolder(org.springframework.beans.factory.ObjectProvider<QueryService> bi) {
+        return new com.ash.drishti.server.bi.engine.BiStoreFolder(bi);
+    }
+
+    /** BI's rows of Admin, Caches. */
+    @Bean
+    public com.ash.drishti.server.bi.engine.BiCaches biCaches(QueryService q) {
+        return new com.ash.drishti.server.bi.engine.BiCaches(q);
+    }
+
+    /** BI's query-result cache joins the budget's {@code engine.answers} pool (each keeps its own limit when smaller). */
+    @Bean
+    @org.springframework.core.annotation.Order(org.springframework.core.Ordered.LOWEST_PRECEDENCE)
+    public com.ash.drishti.server.caches.CacheGroup biCacheGroup(QueryService q) {
+        return b -> {
+            if (q.resultCache() != null) {
+                b.join("engine.answers", com.ash.drishti.server.caches.MemoryBudget.of("bi.results", q.resultCache(), q.props().cacheMaxBytes()));
+            }
+        };
+    }
+
     /** The one Python runtime (bi/NOTEBOOK_AND_PYTHON.md section 19): every Python run of BI, tables and the Notebook, on the compute pool {@code python}; also the Transform runner. */
     @Bean
     public com.ash.drishti.server.bi.python.PythonRuns pythonRuns(com.ash.drishti.compute.ComputeService compute, BiReportProperties report,

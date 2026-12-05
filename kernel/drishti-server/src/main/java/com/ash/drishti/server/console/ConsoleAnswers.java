@@ -192,7 +192,7 @@ public class ConsoleAnswers {
         Map<String, Object> about = edition.instance().about();       // null: Drishti All
         Map<String, com.ash.drishti.packs.distribution.ModuleManifests.Entry> known = known();
         com.ash.drishti.packs.distribution.Distribution d = distribution(named, known);
-        dist.putAll(ConsoleDistribution.of(d, ConsoleDistribution::resolvedLens, edition.lensNames(),
+        dist.putAll(ConsoleDistribution.of(d, n -> ConsoleDistribution.resolvedLens(env, n), edition.lensNames(),
                 com.ash.drishti.packs.edition.EditionEnvironmentPostProcessor.featureMapping(
                         com.ash.drishti.packs.distribution.Distributions.dir(env), "console")));
         dist.put("about", named == null ? about : null);
@@ -332,7 +332,7 @@ public class ConsoleAnswers {
             String name = f.getFileName().toString().replaceAll("^drishti\\.|\\.yaml$", "");
             try {
                 com.ash.drishti.packs.distribution.Distribution dist = distribution(name, known());
-                Map<String, Object> d = new LinkedHashMap<>(ConsoleDistribution.of(dist, ConsoleDistribution::resolvedLens, dist.lenses(), Map.of()));
+                Map<String, Object> d = new LinkedHashMap<>(ConsoleDistribution.of(dist, n -> ConsoleDistribution.resolvedLens(env, n), dist.lenses(), Map.of()));
                 d.put("running", running.equals(d.get("id")));
                 d.put("start", name);
                 rows.add(d);

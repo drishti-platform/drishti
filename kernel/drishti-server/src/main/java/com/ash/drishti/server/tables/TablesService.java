@@ -48,7 +48,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The server's virtual tables (docs/architecture/ARCHITECTURE.md section 10; bi/TABLES_AND_MODELS.md section 7a): the catalogue of {@code drishti.tables.root},
+ * The server's virtual tables (docs/architecture/ARCHITECTURE.md section 10; bi/TABLES_AND_MODELS.md section 7a): the catalogue of the tables kind of the one resolution,
  * read again when a file under it changes, and a read per request for one person ({@link #reads}) whose source is the kind read through its
  * connector as the Data view reads it ({@link DataViewService#walk}): the person's entitlement to the kind, the edition's kinds, and their
  * masks on every document. Nothing here calls a SQL engine: consumers stage the rows through their own executor (the pivot's), V14.
@@ -61,6 +61,8 @@ public final class TablesService {
 
     private final Path root;
     private volatile Path site;
+    /** The table and model files by label ({@code <domain>/<name>.table.yaml}): the one resolution's {@code tables}; null: the folders {@link #layers}. */
+    private volatile java.util.function.Supplier<Map<String, Path>> resolved;
     /** Whether a domain folder of the tables is read (false for an off module's: {@link #domains}). */
     private volatile java.util.function.Predicate<String> domainOn = d -> true;
     private final DataViewService data;
@@ -179,12 +181,35 @@ public final class TablesService {
         return site == null ? root : site;
     }
 
+    /**
+     * Reads the table and model files through the one resolution ({@link com.ash.drishti.packs.PackPaths#scan}, kind
+     * {@code tables}: the site's, the modules' that are on, the kernel's) instead of the folders {@link #root()} and the site's.
+     */
+    public TablesService resolved(java.util.function.Supplier<List<com.ash.drishti.api.resolution.ModuleResources.Located>> scan) {
+        this.resolved = () -> {
+            Map<String, Path> out = new java.util.LinkedHashMap<>();
+            scan.get().forEach(l -> out.put(l.rel(), l.path()));
+            return out;
+        };
+        return this;
+    }
+
+    /** The file of a catalogue entry's source ({@code <domain>/<name>.table.yaml}) as the catalogue read it, or null. */
+    public Path fileOf(String source) {
+        var r = resolved;
+        if (r != null) {
+            return r.get().get(source);
+        }
+        Path f = writeRoot().resolve(source).normalize();
+        return Files.isRegularFile(f) ? f : root.resolve(source).normalize();
+    }
+
     private List<Path> layers() {
         Path s = site;
         return s == null ? java.util.Collections.singletonList(root) : java.util.Arrays.asList(root, s);
     }
 
-    /** The definitions' folder ({@code drishti.tables.root}). */
+    /** The definitions' folder (the tables kind of the one resolution). */
     public Path root() {
         return root;
     }
@@ -308,7 +333,7 @@ public final class TablesService {
             Catalogue c;
             List<Problem> problems = new ArrayList<>();
             try {
-                c = Catalogue.load(layers(), items, domainOn);
+                c = resolved != null ? Catalogue.load(resolved.get(), items, domainOn) : Catalogue.load(layers(), items, domainOn);
                 problems.addAll(c.check());
             } catch (IOException | RuntimeException e) {
                 LOG.warn("virtual tables under {} could not be read: {}", root, e.getMessage());
@@ -336,7 +361,17 @@ public final class TablesService {
             b.append("store-unreadable;");
         }
         boolean any = false;
-        for (Path r : layers()) {
+        if (resolved != null) {
+            try {
+                for (Path f : resolved.get().values().stream().sorted().toList()) {
+                    any = true;
+                    b.append(f).append(':').append(Files.size(f)).append(':').append(Files.getLastModifiedTime(f).toMillis()).append(';');
+                }
+            } catch (IOException e) {
+                return "unreadable";
+            }
+        }
+        for (Path r : resolved != null ? List.<Path>of() : layers()) {
             if (r == null || !Files.isDirectory(r)) {
                 continue;
             }

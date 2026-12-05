@@ -140,6 +140,21 @@ public final class PackPaths {
         return r != null ? r : resolve(env);
     }
 
+    /** The site and kernel folders of every module resource kind, from this environment as it is now (a source added after the start counts). */
+    public static java.util.Map<String, com.ash.drishti.api.resolution.ModuleResources.Dirs> resourceDirs(Environment env) {
+        return com.ash.drishti.api.resolution.ModuleResources.dirs(k -> Modules.property(env, k));
+    }
+
+    /**
+     * The files of a module resource kind (lenses, homes, feeds, tables, bi, reports, lakes, engines), read now through the one resolution:
+     * the site's folder and the kernel's of this environment, the folders of the modules of this context's resolution that are on
+     * ({@link com.ash.drishti.api.resolution.ModuleResources}). A file added or removed since the start is seen.
+     */
+    public static java.util.List<com.ash.drishti.api.resolution.ModuleResources.Located> scan(Environment env, String kind) {
+        com.ash.drishti.api.resolution.ConfigResolution r = resolution(env);
+        return com.ash.drishti.api.resolution.ModuleResources.resolve(resourceDirs(env), r.packs().modules(), r.active(), java.util.Set.of(kind)).all(kind);
+    }
+
     /** This environment's context closes: its resolution leaves the process-wide slot (see {@link com.ash.drishti.api.resolution.ConfigResolution#release}). */
     public static void releaseProcessResolution(Environment env) {
         java.util.concurrent.atomic.AtomicReference<com.ash.drishti.api.resolution.ConfigResolution> held = holder(env);

@@ -40,8 +40,8 @@ import org.springframework.context.annotation.Configuration;
 public class HomeConfiguration {
 
     @Bean
-    public HomeCatalogue homeCatalogue(HomeProperties props) {
-        return new HomeCatalogue(props, HomeCatalogue.resolved());
+    public HomeCatalogue homeCatalogue(HomeProperties props, org.springframework.core.env.Environment env) {
+        return new HomeCatalogue(props, HomeCatalogue.resolved(env));
     }
 
     @Bean

@@ -263,11 +263,19 @@ public final class ModuleResources {
      * @param active  whether a module is on
      */
     public static Result resolve(Map<String, Dirs> dirs, Map<String, PackResolver.Module> modules, Predicate<String> active) {
+        return resolve(dirs, modules, active, null);
+    }
+
+    /** As above for the kinds named only ({@code null}: every kind): the folders of those kinds are looked at now. */
+    public static Result resolve(Map<String, Dirs> dirs, Map<String, PackResolver.Module> modules, Predicate<String> active, java.util.Set<String> only) {
         Map<String, List<Located>> read = new LinkedHashMap<>();
         Map<String, Map<String, String>> off = new LinkedHashMap<>();
         List<Clash> clashes = new ArrayList<>();
         List<String> problems = new ArrayList<>();
         for (Kind k : KINDS) {
+            if (only != null && !only.contains(k.name())) {
+                continue;
+            }
             Dirs d = dirs.getOrDefault(k.name(), new Dirs(null, null));
             Map<String, Located> site = layer(k, list(k, d.site()), Layer.SITE, null, "the site", problems);
             Map<String, Located> kernel = layer(k, list(k, d.kernel()), Layer.KERNEL, null, "the kernel", problems);

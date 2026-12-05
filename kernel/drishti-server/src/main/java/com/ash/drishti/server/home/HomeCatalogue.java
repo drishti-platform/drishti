@@ -76,9 +76,9 @@ public final class HomeCatalogue {
         };
     }
 
-    /** The Home files of the one resolution ({@code resources().all("homes")}: the site's, the modules' that are on, the kernel's), sorted by path. */
-    public static java.util.function.Supplier<List<Path>> resolved() {
-        return () -> com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline().resources().all("homes").stream()
+    /** The Home files of the one resolution ({@code homes}: the site's, the modules' that are on, the kernel's), read now, sorted by path. */
+    public static java.util.function.Supplier<List<Path>> resolved(org.springframework.core.env.Environment env) {
+        return () -> com.ash.drishti.packs.PackPaths.scan(env, "homes").stream()
                 .map(com.ash.drishti.api.resolution.ModuleResources.Located::path).sorted().toList();
     }
 

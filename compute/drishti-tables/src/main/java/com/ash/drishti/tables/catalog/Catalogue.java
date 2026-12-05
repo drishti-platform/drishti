@@ -149,6 +149,30 @@ public final class Catalogue {
         return c;
     }
 
+    /**
+     * As above over files given by their label ({@code <domain>/<name>.table.yaml}, under their layer's folder): the files the one resolution
+     * found (its {@code tables} kind: the site's, the modules' that are on, the kernel's), in label order. A name is unique across them already.
+     */
+    public static Catalogue load(Map<String, Path> files, ItemStore store, java.util.function.Predicate<String> domainOn) throws IOException {
+        Catalogue c = new Catalogue();
+        for (Map.Entry<String, Path> e : new java.util.TreeMap<>(files).entrySet()) {
+            Path f = e.getValue();
+            String file = f.getFileName().toString();
+            if (!file.endsWith(".table.yaml") && !file.endsWith(".model.yaml")) {
+                continue;
+            }
+            String folder = e.getKey().indexOf('/') < 0 ? null : f.getParent().getFileName().toString();
+            if (folder != null && !domainOn.test(folder)) {
+                continue;
+            }
+            c.read(file.endsWith(".table.yaml") ? Entry.TABLE : Entry.MODEL, Files.readString(f), e.getKey(), folder);
+        }
+        for (ItemStore.StoredItem i : (store == null ? ItemStore.NONE : store).list()) {
+            c.read(i.kind(), i.yaml(), i.label(), null);
+        }
+        return c;
+    }
+
     private void read(String kind, String yaml, String label, String folder) {
         if (Entry.TABLE.equals(kind)) {
             TableYaml.Result r = TableYaml.read(yaml);

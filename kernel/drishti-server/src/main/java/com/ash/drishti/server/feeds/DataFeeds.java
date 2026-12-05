@@ -112,15 +112,14 @@ public final class DataFeeds {
     }
 
     /** The site's feed folder, as the one resolution has it. */
-    public static Path siteFolder() {
-        var d = com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline().resources().dirs().get("feeds");
-        return d != null && d.site() != null ? d.site() : Path.of(com.ash.drishti.api.Roots.config()).resolve("feeds");
+    public static Path siteFolder(org.springframework.core.env.Environment env) {
+        return com.ash.drishti.packs.PackPaths.resourceDirs(env).get("feeds").site();
     }
 
-    /** The feed files of the one resolution ({@code resources().all("feeds")}: the site's, the modules' that are on, the kernel's). */
-    public static java.util.function.Supplier<List<Path>> resolved() {
-        return () -> com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline().resources().all("feeds").stream()
-                .filter(l -> l.name().endsWith(".yaml")).sorted(java.util.Comparator.comparing(com.ash.drishti.api.resolution.ModuleResources.Located::name))
+    /** The feed files of the one resolution ({@code feeds}: the site's, the modules' that are on, the kernel's), read now. */
+    public static java.util.function.Supplier<List<Path>> resolved(org.springframework.core.env.Environment env) {
+        return () -> com.ash.drishti.packs.PackPaths.scan(env, "feeds").stream().filter(l -> l.name().endsWith(".yaml"))
+                .sorted(java.util.Comparator.comparing(com.ash.drishti.api.resolution.ModuleResources.Located::name))
                 .map(com.ash.drishti.api.resolution.ModuleResources.Located::path).toList();
     }
 

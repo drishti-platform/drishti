@@ -453,7 +453,8 @@ public final class ArtifactService {
                 audit.record(actor, "artifact-refused", subject("bi", o.name().isEmpty() ? String.valueOf(filename) : o.name()), "install refused: " + o.problems());
                 throw new DrishtiException(ErrorCode.ARTIFACT_INVALID, "the file is not valid: " + String.join("; ", o.problems()));
             }
-            Path target = paths.uploadFile(o.subtype(), o.name());       // Drishti's own folder, never the operator's
+            Path override = paths.overrideFor(o.subtype(), o.name());   // a module ships it: the replacement goes in the override folder, never beside it by name
+            Path target = override != null ? override : paths.uploadFile(o.subtype(), o.name());       // else Drishti's own folder, never the operator's
             List<String> also = new ArrayList<>();
             Path current = paths.biFile(o.subtype(), o.name());
             if (Files.isRegularFile(current)) {
@@ -464,7 +465,9 @@ public final class ArtifactService {
                 if (!o.name().equals(confirm)) {
                     throw new DrishtiException(ErrorCode.ARTIFACT_CONFIRM, "type the name '" + o.name() + "' to replace the " + o.subtype() + " that is there now");
                 }
-                if (paths.isUpload(current)) {
+                if (override != null) {
+                    also.add("the module's file stays where it is; the replacement is written to the override folder (" + override + ") and is read from the next start");
+                } else if (paths.isUpload(current)) {
                     ArtifactArchive.Entry old = move("bi", o.subtype(), o.name(), actor, "replaced by an upload", null, also).entry();
                     also.add("the previous upload is archived as " + old.id());
                 } else {

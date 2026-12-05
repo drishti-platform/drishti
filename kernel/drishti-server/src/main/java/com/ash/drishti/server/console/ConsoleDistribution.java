@@ -232,20 +232,19 @@ public final class ConsoleDistribution {
         return read(f);
     }
 
-    /** A lens's file as the one resolution has it ({@code resources().find("lenses", <lens>.yaml)}: the site's, a module's that is on, the kernel's). */
-    public static Map<String, Object> resolvedLens(String name) {
+    /** A lens's file as the one resolution has it ({@code lenses}: the site's, a module's that is on, the kernel's), or null. */
+    public static Map<String, Object> resolvedLens(org.springframework.core.env.Environment env, String name) {
         if (name == null || !LENS.matcher(name).matches()) {
             return null;
         }
-        return com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline().resources().find("lenses", name + ".yaml")
+        return com.ash.drishti.packs.PackPaths.scan(env, "lenses").stream().filter(l -> l.name().equals(name + ".yaml")).findFirst()
                 .map(l -> read(l.path())).orElse(null);
     }
 
     /** Every lens file of the one resolution: the lens, to the module whose folder holds it (its owner folder; empty for none). */
-    public static Map<String, String> resolvedLensFiles() {
+    public static Map<String, String> resolvedLensFiles(org.springframework.core.env.Environment env) {
         Map<String, String> out = new java.util.TreeMap<>();
-        for (com.ash.drishti.api.resolution.ModuleResources.Located l : com.ash.drishti.api.resolution.ConfigResolution.currentOrOffline()
-                .resources().all("lenses")) {
+        for (com.ash.drishti.api.resolution.ModuleResources.Located l : com.ash.drishti.packs.PackPaths.scan(env, "lenses")) {
             String owner = l.module() != null ? l.module() : l.rel().contains("/") ? l.rel().substring(0, l.rel().indexOf('/')) : "";
             out.putIfAbsent(l.name().replaceAll("\\.yaml$", ""), owner);
         }

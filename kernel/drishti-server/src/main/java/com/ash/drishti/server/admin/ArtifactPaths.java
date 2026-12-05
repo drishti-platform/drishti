@@ -33,9 +33,9 @@ import org.yaml.snakeyaml.Yaml;
 /** Where each kind of artifact lives on disk, and the lookups that turn a name into a path. One place, so every action agrees. */
 public final class ArtifactPaths {
 
-    /** BI file kinds and the folder each lives in under {@code drishti.bi.dir}. */
+    /** BI file kinds and the folder each lives in under the BI folder of the one resolution. */
     public static final Map<String, String> BI_FOLDERS = Map.of("report", "reports", "board", "boards", "notebook", "notebooks", "python", "python", "theme", "themes");
-    /** The table layer's kinds, whose files live under {@code drishti.tables.root} in a folder per domain ({@code <domain>/<name>.table.yaml}). */
+    /** The table layer's kinds, whose files live under the tables kind of the one resolution in a folder per domain ({@code <domain>/<name>.table.yaml}). */
     public static final Set<String> LAYER_KINDS = Set.of("table", "model");
     /** A BI file's name: what the file name and the item's own key agree on. */
     public static final Pattern BI_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]{0,80}");
@@ -83,6 +83,51 @@ public final class ArtifactPaths {
         this.uploadsBi = bi == null ? null : bi.toAbsolutePath().normalize();
         this.uploadsTables = tables == null ? null : tables.toAbsolutePath().normalize();
         return this;
+    }
+
+    /** The files of a module resource kind, read now ({@link com.ash.drishti.packs.PackPaths#scan}); by default the resolution's own. */
+    private volatile java.util.function.Function<String, List<com.ash.drishti.api.resolution.ModuleResources.Located>> scan;
+
+    /** Names how the files of a kind are found (this context's environment). */
+    public ArtifactPaths withScan(java.util.function.Function<String, List<com.ash.drishti.api.resolution.ModuleResources.Located>> scan) {
+        this.scan = scan;
+        return this;
+    }
+
+    /** The override folders ({@code drishti.overrides.dir}, KERNEL_AND_MODULES.md section 18.10), the last wins; read when asked. */
+    private volatile java.util.function.Supplier<List<Path>> overrideDirs = List::of;
+
+    /** Names the override folders, where a replacement of a file a module ships goes (never a same-name copy in the site's folder). */
+    public ArtifactPaths withOverrides(java.util.function.Supplier<List<Path>> dirs) {
+        this.overrideDirs = dirs == null ? List::of : dirs;
+        return this;
+    }
+
+    /** The file of {@code rel} the one resolution found for the kind of a BI file ({@code tables} or {@code bi}), or null. */
+    private com.ash.drishti.api.resolution.ModuleResources.Located located(String subtype, String name) {
+        String kind = LAYER_KINDS.contains(subtype) ? "tables" : "bi";
+        String rel = biRel(subtype, name);
+        java.util.function.Function<String, List<com.ash.drishti.api.resolution.ModuleResources.Located>> f = scan;
+        return (f != null ? f.apply(kind) : resolution.get().scan(kind)).stream().filter(l -> l.rel().equals(rel)).findFirst().orElse(null);
+    }
+
+    /**
+     * Where a replacement of a BI file goes when a module ships the file: {@code <override folder>/<module>/<its folder>/<path>} (the one rule
+     * of a site changing a module's file, read from the next start), else null (a file of the kernel, the site or no file: an upload).
+     * A module's file with no override folder named is refused in words: nothing is written beside it by name.
+     */
+    public Path overrideFor(String subtype, String name) {
+        com.ash.drishti.api.resolution.ModuleResources.Located l = located(subtype, name);
+        if (l == null || l.layer() != com.ash.drishti.api.resolution.PackResolver.Layer.MODULE) {
+            return null;
+        }
+        List<Path> dirs = overrideDirs.get();
+        if (dirs.isEmpty()) {
+            throw new DrishtiException(ErrorCode.ARTIFACT_CONFLICT, "the " + subtype + " '" + name + "' is shipped by the module " + l.module()
+                    + ": a change to it goes in an override folder (drishti.overrides.dir), and none is named");
+        }
+        String folder = com.ash.drishti.api.resolution.ModuleResources.kind(LAYER_KINDS.contains(subtype) ? "tables" : "bi").orElseThrow().module();
+        return dirs.get(dirs.size() - 1).resolve(l.module()).resolve(folder).resolve(l.rel());
     }
 
     public Path uploadsBi() {
@@ -173,7 +218,8 @@ public final class ArtifactPaths {
                 return mine;                // an upload wins by path, as the BI folder reads it
             }
         }
-        return site;
+        com.ash.drishti.api.resolution.ModuleResources.Located l = located(subtype, name);
+        return l == null ? site : l.path();                  // the file the one resolution reads (a module's, the site's, the kernel's)
     }
 
     /** As {@link #biFile}, but always the operator's path (read only: Drishti never writes there). */

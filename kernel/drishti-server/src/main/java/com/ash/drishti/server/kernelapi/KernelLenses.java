@@ -35,7 +35,7 @@ public class KernelLenses implements Lenses {
         if (name == null || name.isBlank()) {
             return Map.of();
         }
-        Map<String, Object> spec = com.ash.drishti.server.console.ConsoleDistribution.resolvedLens(name.strip());
+        Map<String, Object> spec = com.ash.drishti.server.console.ConsoleDistribution.resolvedLens(env, name.strip());
         return spec == null ? Map.of() : spec;
     }
 

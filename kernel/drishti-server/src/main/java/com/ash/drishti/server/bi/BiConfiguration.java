@@ -43,9 +43,12 @@ public class BiConfiguration {
 
     @Bean(initMethod = "start", destroyMethod = "close")
     public BiFolder biFolder(BiProperties props, org.springframework.core.env.Environment env) {
-        String releaseTables = env.getProperty("drishti.tables.root", com.ash.drishti.api.Roots.config("tables"));
-        return new BiFolder(props.dir(), env.getProperty("drishti.tables.site", com.ash.drishti.api.Roots.site("tables")), props.folderRefresh(), props.watch())
-                .withDefaults(java.nio.file.Path.of(com.ash.drishti.api.Roots.config("bi")), java.nio.file.Path.of(releaseTables))    // the release's shipped BI files, read first, never written
+        var dirs = com.ash.drishti.packs.PackPaths.resourceDirs(env);      // the one resolution's folders
+        var tables = dirs.get("tables");
+        var bi = dirs.get("bi");
+        return new BiFolder(props.dir(), tables.site().toString(), props.folderRefresh(), props.watch())
+                .withDefaults(bi.kernel(), tables.kernel())                    // the release's folders, apart from the site's (the files themselves come from the resolution)
+                .withResolution(kind -> com.ash.drishti.packs.PackPaths.scan(env, kind), dirs)                                              // the shipped BI and table files: module, site, kernel (a name is unique across them)
                 .withUploads(java.nio.file.Path.of(com.ash.drishti.server.admin.ArtifactConfiguration.uploadsDir(env), "bi"),
                         java.nio.file.Path.of(com.ash.drishti.server.admin.ArtifactConfiguration.uploadsDir(env), "tables"))       // Drishti's own: BI files uploaded in Admin
                 .withDomains(com.ash.drishti.server.modules.DomainFolders.on(env));

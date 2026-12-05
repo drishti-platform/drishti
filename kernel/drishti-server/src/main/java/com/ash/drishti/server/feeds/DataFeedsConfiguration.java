@@ -35,7 +35,7 @@ public class DataFeedsConfiguration {
     /** The data feeds, their gauge sampled every {@code drishti.feeds.sample-seconds}. */
     @Bean(destroyMethod = "stop")
     public DataFeeds dataFeeds(Environment env, ObjectProvider<MeterRegistry> registry, com.ash.engine.host.process.Supervisor workerSupervisor) {
-        DataFeeds f = new DataFeeds(DataFeeds.siteFolder(), DataFeeds.resolved(),
+        DataFeeds f = new DataFeeds(DataFeeds.siteFolder(env), DataFeeds.resolved(env),
                 Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data())), java.util.Optional.ofNullable(env.getProperty("drishti.feeds.root")).filter(s -> !s.isBlank()).map(com.ash.drishti.api.Roots::anchored).orElseGet(com.ash.drishti.api.Roots::home),
                 registry.getIfAvailable(), workerSupervisor);
         f.start(Math.max(5, env.getProperty("drishti.feeds.sample-seconds", Long.class, 60L)));

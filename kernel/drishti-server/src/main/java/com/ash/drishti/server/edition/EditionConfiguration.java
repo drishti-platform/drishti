@@ -91,18 +91,18 @@ public class EditionConfiguration {
 
             @Override
             public java.util.List<String> files() {
-                return com.ash.drishti.server.console.ConsoleDistribution.resolvedLensFiles().keySet().stream().toList();
+                return com.ash.drishti.server.console.ConsoleDistribution.resolvedLensFiles(env).keySet().stream().toList();
             }
 
             @Override
             public boolean fileModuleOn(String name) {
-                String module = com.ash.drishti.server.console.ConsoleDistribution.resolvedLensFiles().get(name);
+                String module = com.ash.drishti.server.console.ConsoleDistribution.resolvedLensFiles(env).get(name);
                 return module == null || module.isEmpty() || access.moduleOn(module);
             }
 
             @Override
             public boolean offDefault(String name) {
-                java.util.Map<String, Object> f = com.ash.drishti.server.console.ConsoleDistribution.resolvedLens(name);
+                java.util.Map<String, Object> f = com.ash.drishti.server.console.ConsoleDistribution.resolvedLens(env, name);
                 return f != null && "false".equalsIgnoreCase(String.valueOf(f.get("offered-by-default")));
             }
         });

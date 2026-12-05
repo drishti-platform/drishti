@@ -105,6 +105,15 @@ public record ConfigResolution(ResolutionSettings settings, Predicate<String> ac
         return new java.util.TreeMap<>(packs.packs()).values().stream().map(PackResolver.Located::dir).toList();
     }
 
+    /**
+     * The files of a module-resource kind, read now: the kind's folders (the site's, the modules' that are on, the kernel's) are looked at
+     * again, so a file added or removed since this resolution was built is seen. For a reader that follows its folder (feeds, lenses, Homes,
+     * tables, BI files); the answer is {@link #resources()}' rule, kind by kind.
+     */
+    public List<ModuleResources.Located> scan(String kind) {
+        return ModuleResources.resolve(settings.resources(), packs.modules(), active, java.util.Set.of(kind)).all(kind);
+    }
+
     /** The process's current resolution, or null before the first is installed. */
     public static ConfigResolution current() {
         return CURRENT.get();

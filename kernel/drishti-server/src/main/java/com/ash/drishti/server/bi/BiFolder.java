@@ -39,8 +39,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The shipped content of the BI folder ({@code drishti.bi.dir}): {@code reports/<id>.report.yaml}, {@code boards/<id>.board.yaml},
- * {@code notebooks/<id>.notebook.yaml}, {@code python/}, {@code themes/}; and the table layer's folder ({@code drishti.tables.root}): a folder per
+ * The shipped content of the BI folder (the BI folder of the one resolution): {@code reports/<id>.report.yaml}, {@code boards/<id>.board.yaml},
+ * {@code notebooks/<id>.notebook.yaml}, {@code python/}, {@code themes/}; and the table layer's folder (the tables kind of the one resolution): a folder per
  * domain of {@code .table.yaml} and {@code .model.yaml} files, items of the kinds {@code table} and {@code model}. Each file is a published, read-only item of the virtual
  * workspace {@value #WORKSPACE}; its catalogue fields come from the top-level keys {@code title}, {@code description}, {@code owner},
  * {@code tags}, {@code endorsement} and {@code audience} ({@code roles}, {@code users}, {@code packs}). Phase 1 stores the body and does not run it.
@@ -82,6 +82,10 @@ public final class BiFolder implements AutoCloseable {
     /** Drishti's own folders of files uploaded in Admin, read after the site's (an upload wins by path); the operator's folders are never written. */
     private volatile Path uploadsDir;
     private volatile Path uploadsTablesDir;
+    /** True: the shipped BI and table files come from the one resolution ({@link #withResolution}); the folders are then only the uploads and the old-form check. */
+    private volatile boolean resolved;
+    private volatile java.util.function.Function<String, List<com.ash.drishti.api.resolution.ModuleResources.Located>> scan;
+    private volatile Map<String, com.ash.drishti.api.resolution.ModuleResources.Dirs> resolvedDirs;
     private final Duration refresh;
     private final String watchMode;
     private final AtomicBoolean loading = new AtomicBoolean();
@@ -108,6 +112,19 @@ public final class BiFolder implements AutoCloseable {
         return this;
     }
 
+    /**
+     * Reads the shipped BI files and the table layer's files through the one resolution ({@link com.ash.drishti.packs.PackPaths#scan},
+     * kinds {@code bi} and {@code tables}: the site's, the modules' that are on, the kernel's) in place of the folders given. A name is unique
+     * across them; Drishti's own uploads are read after, as before.
+     */
+    public BiFolder withResolution(java.util.function.Function<String, List<com.ash.drishti.api.resolution.ModuleResources.Located>> scan,
+            Map<String, com.ash.drishti.api.resolution.ModuleResources.Dirs> dirs) {
+        this.scan = scan;
+        this.resolvedDirs = dirs;
+        this.resolved = true;
+        return this;
+    }
+
     /** Names Drishti's own folders of uploaded BI and table-layer files, read after the site's own. */
     public BiFolder withUploads(Path bi, Path tables) {
         this.uploadsDir = bi;
@@ -126,7 +143,7 @@ public final class BiFolder implements AutoCloseable {
 
     /**
      * @param dir the BI folder (reports, boards, notebooks, Python items, themes)
-     * @param tablesDir the table layer's folder ({@code drishti.tables.root}: a folder per domain of {@code .table.yaml} and {@code .model.yaml}), or null
+     * @param tablesDir the table layer's folder (the tables kind of the one resolution: a folder per domain of {@code .table.yaml} and {@code .model.yaml}), or null
      */
     public BiFolder(String dir, String tablesDir, Duration refresh, String watchMode) {
         this.dir = Path.of(dir);
@@ -230,16 +247,42 @@ public final class BiFolder implements AutoCloseable {
         }
         try {
             Map<String, Entry> next = new TreeMap<>();
+            Map<String, Object[]> cands = new TreeMap<>();                    // key -> {kind, file}: read after the folders and the resolution are walked
             List<Path> biRoots = new java.util.ArrayList<>();       // the release's files, then the site's, then Drishti's uploads (each wins over the one before by path)
             if (defaultsDir != null) {
                 biRoots.add(defaultsDir);
             }
             biRoots.add(dir);
+            if (resolved) {                                                  // the shipped files come from the resolution; the folders: the old-form check
+                var d = resolvedDirs.get("bi");
+                biRoots.clear();
+                if (d != null && d.kernel() != null) {
+                    biRoots.add(d.kernel());
+                }
+                if (d != null && d.site() != null) {
+                    biRoots.add(d.site());
+                }
+                for (var l : scan.apply("bi")) {
+                    String[] seg = l.rel().split("/");
+                    String kind = KINDS.get(seg[0]);
+                    if (kind != null && (seg.length < 3 || domainOn.test(seg[1]))) {
+                        cands.put(l.rel(), new Object[] {kind, l.path()});
+                    }
+                }
+                for (var l : scan.apply("tables")) {
+                    String n = l.name();
+                    String layerKind = n.endsWith(".table.yaml") ? "table" : n.endsWith(".model.yaml") ? "model" : null;
+                    String[] seg = l.rel().split("/");
+                    if (layerKind != null && (seg.length < 2 || domainOn.test(seg[0]))) {
+                        cands.put("tables/" + l.rel(), new Object[] {layerKind, l.path()});
+                    }
+                }
+            }
             if (uploadsDir != null) {
                 biRoots.add(uploadsDir);
             }
             List<Path> tableRoots = new java.util.ArrayList<>();
-            if (tablesDir != null) {
+            if (tablesDir != null && !resolved) {
                 if (defaultsTablesDir != null) {
                     tableRoots.add(defaultsTablesDir);
                 }
@@ -268,7 +311,7 @@ public final class BiFolder implements AutoCloseable {
             }
             for (Map.Entry<String, String> k : KINDS.entrySet()) {
                 Path folder = biRoot.resolve(k.getKey());
-                if (!Files.isDirectory(folder)) {
+                if (!Files.isDirectory(folder) || resolved && !isUploadRoot(biRoot)) {
                     continue;
                 }
                 try (Stream<Path> files = Files.list(folder)) {
@@ -280,12 +323,12 @@ public final class BiFolder implements AutoCloseable {
                             try (Stream<Path> inner = Files.list(f)) {
                                 for (Path g : inner.filter(x -> x.getFileName().toString().endsWith("." + k.getValue() + ".yaml")).sorted().toList()) {
                                     String key = k.getKey() + "/" + f.getFileName() + "/" + g.getFileName();
-                                    next.put(key, read(k.getValue(), g, entries.get(key)));
+                                    cands.put(key, new Object[] {k.getValue(), g});
                                 }
                             }
                         } else if (f.getFileName().toString().endsWith("." + k.getValue() + ".yaml")) {
                             String key = k.getKey() + "/" + f.getFileName();
-                            next.put(key, read(k.getValue(), f, entries.get(key)));
+                            cands.put(key, new Object[] {k.getValue(), f});
                         }
                     }
                 } catch (IOException e) {
@@ -303,7 +346,7 @@ public final class BiFolder implements AutoCloseable {
                                 String layerKind = n.endsWith(".table.yaml") ? "table" : n.endsWith(".model.yaml") ? "model" : null;
                                 if (layerKind != null) {
                                     String key = "tables/" + domain.getFileName() + "/" + n;
-                                    next.put(key, read(LAYER.get(layerKind), f, entries.get(key)));
+                                    cands.put(key, new Object[] {LAYER.get(layerKind), f});
                                 }
                             }
                         }
@@ -313,6 +356,7 @@ public final class BiFolder implements AutoCloseable {
                 }
             }
             }
+            cands.forEach((key, kf) -> next.put(key, read((String) kf[0], (Path) kf[1], entries.get(key))));
             entries.keySet().stream().filter(x -> !next.containsKey(x)).forEach(x -> LOG.info("BI folder: {} removed", x));
             entries = Map.copyOf(next);
             // one id, one file: two files of one id (a report in reports/ and in reports/banking/, a model in tables/bi/ and in
@@ -352,6 +396,10 @@ public final class BiFolder implements AutoCloseable {
         } finally {
             loading.set(false);
         }
+    }
+
+    private boolean isUploadRoot(Path root) {
+        return root.equals(uploadsDir);
     }
 
     private Entry read(String kind, Path file, Entry before) {

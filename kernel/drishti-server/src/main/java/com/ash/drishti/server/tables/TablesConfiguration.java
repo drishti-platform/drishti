@@ -33,7 +33,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 /**
- * The virtual tables' beans ({@code drishti.tables.*}, bi/TABLES_AND_MODELS.md section 7a): the catalogue under {@code drishti.tables.root} and the
+ * The virtual tables' beans ({@code drishti.tables.*}, bi/TABLES_AND_MODELS.md section 7a): the catalogue under the tables kind of the one resolution and the
  * reads for a viewer (the request's {@link com.ash.drishti.engine.ViewerContext}: who, their attributes, masks and kinds), and the view
  * pipeline's port for panels whose source is a virtual table (docs/architecture/ARCHITECTURE.md V13).
  */
@@ -43,11 +43,13 @@ public class TablesConfiguration {
     @Bean
     public TablesService tablesService(Environment env, DataViewService data, com.ash.drishti.engine.source.SourceRouter router,
             EditionCommands edition, SecurityProperties security, com.ash.drishti.identity.bi.BiStore store) {
-        Path root = Path.of(env.getProperty("drishti.tables.root", com.ash.drishti.api.Roots.config("tables"))).toAbsolutePath().normalize();
+        var dir = com.ash.drishti.packs.PackPaths.resourceDirs(env).get("tables");     // the one resolution's folders
+        Path root = (dir.kernel() != null ? dir.kernel() : dir.site()).toAbsolutePath().normalize();
         long maxRows = env.getProperty("drishti.tables.read-max-rows", Long.class, 2_000_000L);
         long warn = env.getProperty("drishti.tables.scan-warn-rows", Long.class, 1_000_000L);
         TablesService tables = new TablesService(root, data, router, edition, security::enabled, maxRows, warn, java.time.Clock.systemUTC());
-        tables.site(Path.of(env.getProperty("drishti.tables.site", com.ash.drishti.api.Roots.site("tables"))));    // the site's own tables: the only layer Admin writes
+        tables.site(dir.site());    // the site's own tables: the only layer Admin writes
+        tables.resolved(() -> com.ash.drishti.packs.PackPaths.scan(env, "tables"));                                                          // the files come from the one resolution (module, site, kernel)
         tables.itemStore(new BiItemTableStore(store));
         tables.domains(com.ash.drishti.server.modules.DomainFolders.on(env));    // an off module's tables and models are not read                     // the editors' published tables and models beside the files (Q16)
         return tables;

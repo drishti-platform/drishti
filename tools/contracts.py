@@ -247,11 +247,11 @@ def _dataset_files(d: dict, testdata: Path) -> list:
     return [p for day in [newest] + [x for x in got if x != newest] for p in got[day]]
 
 
-def read_documents(pack_dir: Path, kind: str, testdata: Path = TESTDATA, samples_dir: Path | None = None) -> tuple[list[dict], list[dict], list[str]]:
+def read_documents(pack_dir: Path, kind: str, testdata: Path, samples_dir: Path) -> tuple[list[dict], list[dict], list[str]]:
     """(sample documents, test-data documents, the test-data files read) of one kind; at most MAX_TESTDATA test-data documents.
     ``samples_dir``: the pack's sample documents' folder (``samples:`` of its pack.yaml, the resolver's answer; R6)."""
     samples = []
-    sd = samples_dir if samples_dir is not None else pack_dir / "samples"
+    sd = samples_dir
     for f in sorted(sd.glob(f"{kind}.jsonl")) + sorted(sd.glob(f"{kind}.part-*.jsonl")):
         samples += [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not samples:

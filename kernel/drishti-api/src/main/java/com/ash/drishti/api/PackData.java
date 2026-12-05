@@ -101,11 +101,11 @@ public final class PackData {
         return java.util.List.copyOf(out);
     }
 
-    /** The folders of the pack whose {@code pack.yaml} is read from its folder; none for a folder without one. */
+    /** The folders of the pack whose {@code pack.yaml} is read from its folder; none for a folder without one the defaults. */
     public static Folders read(Path packDir) {
         Path manifest = packDir.resolve("pack.yaml");
         if (!Files.isRegularFile(manifest)) {
-            return new Folders(null, null);
+            return of(packDir, Map.of());                       // a folder with no pack.yaml (a fixture): the defaults of a pack outside a module
         }
         try {
             Map<String, Object> m = YAML.readValue(Files.readAllBytes(manifest), new TypeReference<Map<String, Object>>() {});

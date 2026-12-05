@@ -95,7 +95,7 @@ class ModuleCliTest {
         JsonNode j = new ObjectMapper().readTree(out.toString());
         assertThat(j.path("verified").asBoolean()).isTrue();
         assertThat(j.path("module").asText()).isEqualTo("hello");
-        assertThat(j.path("checks")).hasSize(15);
+        assertThat(j.path("checks")).hasSize(16);
 
         assertThat(cli("module", "inspect", dmod.toString())).as(said()).isZero();
         assertThat(out.toString()).contains("hello 0.1.0", "every file matches META-INF/DMOD.MF");
@@ -222,7 +222,7 @@ class ModuleCliTest {
         // verified first-party on its own build: honoured
         assertThat(cli("module", "verify", dmod.toString(), "--conformance", "--first-party", list.toString(), "--kernel-build", "9.9.9+build-1",
                 "--project", project.toString())).as(said()).isZero();
-        assertThat(out.toString()).contains("origin: first-party (verified", "all 15 conformance checks passed");
+        assertThat(out.toString()).contains("origin: first-party (verified", "all 16 conformance checks passed");
 
         // not in the list: the allowance is refused
         Path none = tmp.resolve("none.yaml");

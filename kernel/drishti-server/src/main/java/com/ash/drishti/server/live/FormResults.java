@@ -25,7 +25,6 @@ import com.ash.drishti.engine.search.StructuredSearch;
 import com.ash.drishti.engine.source.SourceRouter;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.server.data.FieldLabels;
-import com.ash.drishti.server.api.SearchAnswers;
 import com.ash.drishti.server.net.PeerSources;
 import com.ash.drishti.server.net.SearchScatter;
 import com.ash.drishti.server.security.Entitlements;
@@ -60,14 +59,14 @@ public class FormResults {
     private final StructuredSearch search;
     private final Entitlements entitlements;
     private final SourceRouter router;
-    private final SearchAnswers answers;
+    private final SearchSummary answers;
     private final com.ash.drishti.engine.command.Mnemonics mnemonics;
     private com.ash.drishti.server.edition.EditionCommands edition = com.ash.drishti.server.edition.EditionCommands.NONE;
     private ObjectProvider<SearchScatter> scatter;
     private ObjectProvider<PeerSources> peers;
 
     public FormResults(LiveTables tables, LiveSources sources, StructuredSearch search, Entitlements entitlements, SourceRouter router,
-            SearchAnswers answers, com.ash.drishti.engine.command.Mnemonics mnemonics) {
+            SearchSummary answers, com.ash.drishti.engine.command.Mnemonics mnemonics) {
         this.tables = tables;
         this.sources = sources;
         this.search = search;

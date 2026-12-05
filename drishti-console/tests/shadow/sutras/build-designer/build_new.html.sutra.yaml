@@ -33,3 +33,7 @@ panels:
     kind: prose
     title: ""
     text: "# 2. Start from\n\n## An existing Sutra\n\nFrom the registry"
+  - id: import
+    kind: prose
+    title: ""
+    text: "# Or import a pack\n\n## A pack folder or a zip\n\nEach Sutra (`*.sutra.yaml`) becomes a design of its own, with the documents of `tests/${'<sutra>'}/` and `samples/${'<kind>'}/` as its samples and the README as notes. A zip made by **Ship → Export as a pack fragment** comes back the same. Nothing is loaded into the server: this only makes designs."

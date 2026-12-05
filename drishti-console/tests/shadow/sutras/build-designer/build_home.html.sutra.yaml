@@ -8,12 +8,14 @@ page:
   title: "${$.q ? 'Everything matching “' + $.q + '”' : $.chosen.label ?? 'Build'}"
   section: build
   breadcrumb: [ { label: Build, link: { route: build } } ]
+  tools:
+    - { id: new, label: New, icon: plus, menu: [ { label: Connector, do: [ { host: build.new, with: { kind: connectors } } ] } ] }
 controls:
   - { id: q, kind: search, label: Search everything you can build, placement: strip }
 panels:
+  # the rail: a nav of groups, each group's name an h2 above its kinds
   - id: rail
     kind: group
-    title: "What you can build"
     each: "$.groups"
     groupTitle: "${@.label}"
     panels:
@@ -30,35 +32,42 @@ panels:
     kind: prose
     title: ""
     text: "Build ${$.q ? '› Search' : '› ' + $.chosen_group}"
-  - id: new
-    kind: group
-    title: "New"
-    each: "$.news"
-    panels:
-      - { id: new-one, kind: prose, title: "", text: "[${@.new_label ? @.new_label : @.label}](route:build.new?kind=${@.id})" }
-  - id: for-you
-    kind: group
-    title: "For you"
-    when: "$.for_you"
-    panels:
-      - { id: recent, kind: prose, title: "", text: "**Recent**\n\nNothing opened yet." }
-      - { id: favourites, kind: prose, title: "", text: "**Favourites**\n\nNo favourites: use the star." }
-      - { id: certified, kind: prose, title: "", text: "**Certified for you**\n\nNothing certified for you yet." }
-      - { id: shared, kind: prose, title: "", text: "**Shared with me**\n\nNothing shared with you yet." }
-  - id: tasks
-    kind: group
-    title: "What do you want to build?"
-    when: "$.show_tiles"
-    each: "$.tasks"
-    groupTitle: "${@.label}"
-    panels:
-      - { id: task, kind: prose, title: "", text: "${@.blurb}\n\n${@.count}" }
-  - id: tiles-more
+  # "For you" is filled by the page's script from the server's BI home and is hidden until it answers: nothing of it is drawn without the script
+  # the task tiles: an h2, the four tiles as links, two cards (h3)
+  - id: tiles-head
     kind: prose
     title: ""
     when: "$.show_tiles"
-    text: "### Continue where you left off\n\n### Waiting for you\n\nNothing waiting.\n\n[Hide these tiles](route:build?tiles=0&type=${$.chosen.id})"
+    text: "# What do you want to build?"
+  - id: tasks
+    kind: group
+    when: "$.show_tiles"
+    each: "$.tasks"
+    panels:
+      - { id: task, kind: prose, title: "", text: "[${@.label}](route:build?type=${@.first}) ${@.blurb} ${@.count}" }
+  - id: continue
+    kind: prose
+    title: ""
+    when: "$.show_tiles"
+    text: "## Continue where you left off"
+  - id: recent
+    kind: group
+    when: "$.show_tiles"
+    each: "$.recent3"
+    empty: "Nothing yet: pick a tile to start."
+    panels:
+      - { id: recent-item, kind: prose, title: "", text: "[${@.name}](route:item?href=${@.href}) ${@.words}" }
+  - id: waiting
+    kind: prose
+    title: ""
+    when: "$.show_tiles"
+    text: "## Waiting for you\n\n${$.waiting_text != '' ? '[' + $.waiting_text + '](route:build?type=review)' : 'Nothing waiting.'}"
+  - id: hide-tiles
+    kind: prose
+    title: ""
+    when: "$.show_tiles"
+    text: "[Hide these tiles](route:build?tiles=0&type=${$.chosen.id})"
   - id: designs
     kind: prose
-    title: "Screen designs"
-    text: "A design is your work on one screen: the data you brought, the Sutra, notes. Only you can open yours. They are kept on the server: up to ${$.limits.maxPerUser} named designs (and ${$.limits.maxScratch} scratch ones; the oldest scratch design makes room for a new one), ${$.limits.maxSamples} samples and ${$.limits.maxMb} MB each; an unnamed design is forgotten after ${$.limits.scratchHours} hours, a named one after ${$.limits.namedDays} days untouched.\n\n[New screen](route:build.new)\n\nExamples\n\n${count($.designs) == 0 ? 'Nothing here yet. [Start a new screen](route:build.new).' : ''}"
+    title: ""
+    text: "# Screen designs\n\nA design is your work on one screen: the data you brought, the Sutra, notes. Only you can open yours. They are kept on the server: up to ${$.limits.maxPerUser} named designs (and ${$.limits.maxScratch} scratch ones; the oldest scratch design makes room for a new one), ${$.limits.maxSamples} samples and ${$.limits.maxMb} MB each; an unnamed design is forgotten after ${$.limits.scratchHours} hours, a named one after ${$.limits.namedDays} days untouched.\n\n[New screen](route:build.new)\n\nExamples\n\n${count($.designs) == 0 ? 'Nothing here yet. [Start a new screen](route:build.new#examples).' : ''}"

@@ -67,13 +67,14 @@ window.Drishti.ROUTES = Object.freeze({
   search: function (a) { return drishti_url('/search' + (a.q ? '?q=' + encodeURIComponent(a.q) : '')); },
   home: function () { return drishti_url('/home'); },
   root: function () { return drishti_url('/'); },
+  item: function (a) { return /^\/(?!\/)/.test(String(a.href || '')) ? drishti_url(String(a.href)) : null; },     /* a same-site path the host itself gave (a list item's own address) */
   help: function (a) { return drishti_url('/help' + (a.page ? '/' + encodeURIComponent(a.page) : '')); }
 });
 window.Drishti.routeHref = function (ref) {
   if (ref && ref.route === 'entity') { var ea = ref.args && typeof ref.args === 'object' ? ref.args : {}; return window.Drishti.entityHref(ea.kind, ea.id); }   /* an entity route is the published map's, not a console route */
   var make = ref && typeof ref.route === 'string' && Object.prototype.hasOwnProperty.call(window.Drishti.ROUTES, ref.route) ? window.Drishti.ROUTES[ref.route] : null;
   var to = make ? make(ref.args && typeof ref.args === 'object' ? ref.args : {}) : null;
-  return to || null;
+  return to ? to + (ref.anchor ? '#' + ref.anchor : '') : null;      /* the place in the page the address ends at (RouteRef.anchor) */
 };
 /* The page's own arguments (Rachana level 1.4: args.<id>=<text> in the address), as a bind request carries them. */
 window.Drishti.pageArgs = function (search) {

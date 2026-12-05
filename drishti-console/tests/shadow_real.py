@@ -31,6 +31,10 @@ def _count_types(rec: dict) -> dict:
             t["n"] = "–" if n is None else len(n)
     chosen = rec.get("chosen") or {}
     rec["chosen_group"] = next((g["label"] for g in rec.get("groups") or [] if g["id"] == chosen.get("group")), "")
+    recent = (rows.get("recent") or [])[:3]
+    rec["recent3"] = [{"name": it.get("name"), "href": it.get("href"), "words": f"{it.get('kind')} · {it.get('status')}"} for it in recent]
+    waiting = rows.get("review") or []
+    rec["waiting_text"] = f"{len(waiting)} to review" if waiting else ""
     return rec
 
 

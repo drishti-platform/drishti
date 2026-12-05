@@ -479,6 +479,16 @@
     <!-- TestRoots: where a test finds the repository and its module, with or without surefire's properties. Only a module with tests of
          its own takes it (a module built alone then needs nothing from the local repository) -->
     <profile>
+      <!-- every test class of a module in ONE JVM (-Ddrishti.test.forks=1, as an owner runs a module serially): the server tests there share
+           one heap, so the busy protection (DRS-9502, an open date waits) fired ten times in a single-fork banking-service run on 2g. The
+           heap is the cap of JvmStartsBoundedTest, 4g, only then; the usual forks keep 2g each. A -Ddrishti.test.heap on the command line wins. -->
+      <id>single-fork-heap</id>
+      <activation><property><name>drishti.test.forks</name><value>1</value></property></activation>
+      <properties>
+        <drishti.test.heap>4g</drishti.test.heap>
+      </properties>
+    </profile>
+    <profile>
       <id>testroots</id>
       <activation><file><exists>${project.basedir}/src/test/java</exists></file></activation>
       <dependencies>

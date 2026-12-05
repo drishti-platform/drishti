@@ -168,10 +168,14 @@ LETTERS = ("N", "E-pristine", "E", "P", "V", "O", "L", "X", "T")
 
 
 def part(name: str) -> Part:
-    """The part ``name`` with its overrides: DRILL_PART_<NAME>_WORKERS, _THREADS, _GB (upper case, - as _). Workers scale threads and GB."""
+    """The part ``name`` with its overrides: DRILL_PART_<NAME>_WORKERS, _THREADS, _GB (upper case, - as _). Workers scale threads and GB.
+    DRILL_BROWSER_WORKERS caps the workers of every browser-lane part (the parts' own widths are kept below it)."""
     p = BY_NAME[name]
     env = "DRILL_PART_" + name.upper().replace("-", "_")
     w = os.environ.get(env + "_WORKERS", "")
+    cap = os.environ.get("DRILL_BROWSER_WORKERS", "")      # the owner's ceiling on every browser part's workers (an explicit DRILL_PART_<NAME>_WORKERS wins)
+    if not (w.isdigit() and int(w) > 0) and p.lane == "browser" and cap.isdigit() and 0 < int(cap) < p.workers:
+        w = cap
     if w.isdigit() and int(w) > 0 and p.workers:
         k = int(w) / p.workers
         p = replace(p, workers=int(w), threads=round(p.threads * k, 2), gb=round(p.gb * k, 2))

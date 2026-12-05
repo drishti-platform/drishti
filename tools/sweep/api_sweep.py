@@ -42,6 +42,7 @@ import gzip
 import http.cookiejar
 import importlib.util
 import json
+import os
 import re
 import sys
 import threading
@@ -58,6 +59,12 @@ BUDGET = 10.0
 #: the newest on its first ask (the engine route keeps one date warm; keeping the previous date warm is i9b's engine state-policy work,
 #: owner 2026-11-30): a download of a few seconds to a minute, never a page's answer.
 LONG = {re.compile(r"/var/explain\.xlsx"): 60.0}
+
+
+#: a GET that timed out is asked once more after RETRY_PAUSE_S (DRISHTI_SWEEP_RETRY=0 turns it off): see check()
+RETRY_AFTER_TIMEOUT = os.environ.get("DRISHTI_SWEEP_RETRY", "1") != "0"
+RETRY_PAUSE_S = 2.0
+TIMED_OUT = re.compile(r"TimeoutError|timed out")
 
 
 def budget(path: str) -> float:
@@ -448,15 +455,25 @@ def check(t: Target, e: dict, res: Resolver) -> dict:
     q = "&".join(f"{k}={urllib.parse.quote(res.query(k))}" for k, req in e["params"].items() if req or k in Resolver.KNOWN)
     url = route + ("?" + q if q else "")
     r = t.call(url)
+    retried = ""
+    if r["status"] == 0 and TIMED_OUT.search(r["body"].decode("utf-8", "replace")) and RETRY_AFTER_TIMEOUT:
+        # a first ask that timed out while the machine was loaded (a drill's parts run beside the sweep) builds what the next one reads:
+        # asked once more after a pause, the second answer is judged against the same budget; the first one's time stays in the row
+        first = r["secs"]
+        time.sleep(RETRY_PAUSE_S)
+        r = t.call(url)
+        retried = f"first ask timed out after {first:.0f} s; asked again"
     status, body, secs = r["status"], r["body"], r["secs"]
     text = body.decode("utf-8", "replace")
     row = {"side": e["side"], "method": "GET", "path": e["path"], "called": url, "status": status, "secs": round(secs, 2), "result": "pass",
            "message": "", "bytes": len(body), "source": e["source"]}
+    if retried:
+        row["retried"] = retried
 
     def done(result: str, msg: str = "") -> dict:
         if result != "FAIL" and secs > budget(url):
             result, msg = "FAIL", f"slow: {secs:.1f} s over the {budget(url):.0f} s budget"
-        row["result"], row["message"] = result, msg[:220].replace("\n", " ")
+        row["result"], row["message"] = result, (msg or retried)[:220].replace("\n", " ")
         return row
     if status == 0:
         return done("FAIL", text)

@@ -46,7 +46,7 @@
 #   tools/drill.sh --affected [--base REF] [--dry-run]   only the Maven modules and test files the diff against REF (default origin/develop) can reach
 #                               (tools/drillkit/affected.py; for builders, never a release proof; working-tree edits included; no push)
 #   DRILL_MVN_ARGS="..."        extra Maven arguments for every Maven run (e.g. -Ddrishti.test.forks=1 to run the test classes serially)
-#   DRILL_BROWSER_WORKERS, DRILL_OTHER_WORKERS, DRILL_TOOLS_WORKERS   the pytest workers of the console lanes and of each tools lane (default by
+#   DRILL_BROWSER_WORKERS, DRILL_OTHER_WORKERS, DRILL_TOOLS_WORKERS   the pytest workers of the console lanes and of each tools lane (DRILL_BROWSER_WORKERS also caps every browser part's workers; default by
 #                               the machine: browser max(2, CPUs/3) at most 12, other max(2, CPUs/4), tools max(2, CPUs/6); 24 CPUs: 8, 6 and 4;
 #                               tools/drillkit/drill_plan.py sized). The browser workers share the lane servers (TEST_HARNESS.md, "Lane servers")
 #   Priorities (nice): browser 0; other, tools-a, tools-b, containers, anywhere, dropin 5; the Java lanes 10 (their test forks inherit it)
@@ -714,7 +714,8 @@ java_part() {
   local -a MVN_RUNS=() args
   for line in "${runs[@]}"; do
     IFS=$'\t' read -r pl tests excl <<< "$line"
-    args=(-pl "$pl" -Ddrishti.timing.skip=$skip -Dsurefire.failIfNoSpecifiedTests=false)
+    # the heap stays the drill's measured 2g in every part, also in a one-fork part (the pom's single-fork-heap profile gives 4g to a hand run of one fork)
+    args=(-pl "$pl" -Ddrishti.timing.skip=$skip -Dsurefire.failIfNoSpecifiedTests=false -Ddrishti.test.heap="${DRILL_TEST_HEAP:-2g}")
     if [[ $pl == testing/drishti-modules-it ]]; then args+=(-am -Ddrishti.only-modules-it -Ddrishti.modules-it.forks="$forks")
     else args+=(-Ddrishti.test.forks="$forks"); fi
     exf="$LOGS/excludes-$part-$i.txt"; i=$(( i + 1 )); : > "$exf"

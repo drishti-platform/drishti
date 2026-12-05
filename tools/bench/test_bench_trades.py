@@ -53,12 +53,17 @@ class TradesTest(unittest.TestCase):
 
 
 class CalendarTest(unittest.TestCase):
+    """Flaked in some drills with no cause found (i9d): the assertions now carry what a failure needs (the days, the calendar module's file and
+    its holidays of the year), so the first failure says whether the module was another one or the days were wrong."""
+
     def test_no_dump_is_dated_on_a_holiday_of_the_servers_calendar(self):
         days = trades.business_days("2026-10-16", 30, "USNY")
-        self.assertNotIn("2026-09-07", days)                                   # Labor Day
-        self.assertNotIn("2026-10-12", days)                                   # Columbus Day
-        self.assertEqual((days[0], days[-1], len(days)), ("2026-09-03", "2026-10-16", 30))
-        self.assertIn("2026-10-12", trades.business_days("2026-10-16", 30, "GBLO"))
+        dates = trades._samplegen_dates()
+        why = f"days={days} module={getattr(dates, '__file__', None)} holidays={sorted(map(str, dates._holidays('USNY', 2026)))}"
+        self.assertNotIn("2026-09-07", days, why)                              # Labor Day
+        self.assertNotIn("2026-10-12", days, why)                              # Columbus Day
+        self.assertEqual((days[0], days[-1], len(days)), ("2026-09-03", "2026-10-16", 30), why)
+        self.assertIn("2026-10-12", trades.business_days("2026-10-16", 30, "GBLO"), why)
 
 
 if __name__ == "__main__":

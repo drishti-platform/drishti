@@ -272,7 +272,7 @@ def test_select_a_row_switch_the_values_filter_and_export(browser, smat_console)
         assert keys == sorted(keys, reverse=True)
         _drawn_rows(page).first.locator(".dg-cell").nth(1).click()
         page.keyboard.press("ArrowDown")                                                         # the grid's keys move the selection
-        page.wait_for_function("(" + ROWS_JS + ")().sel === 1")
+        page.wait_for_function("() => (" + ROWS_JS + ")().sel === 1")
         assert _drawn_rows(page).nth(1).is_visible()
         csv = page.locator("[data-sm-csv]").get_attribute("href")
         assert csv.startswith("/api/smat/matrix.csv?") and "id=POS-X" in csv
@@ -393,7 +393,7 @@ def test_the_scenarios_chart_is_chronological_and_a_click_selects(browser, smat_
         tail = sorted(newest["tail"], key=lambda t: t["scenario"])
         target = next(t for t in tail if t["scenario"] != newest["varScenario"])
         _click_point(page, target["scenario"], target["pnl"])
-        page.wait_for_function("(() => { const r = (" + ROWS_JS + ")(); return r.sel >= 0 && r.keys[r.sel] === %r; })()" % target["scenario"])
+        page.wait_for_function("() => { const r = (" + ROWS_JS + ")(); return r.sel >= 0 && r.keys[r.sel] === %r; }" % target["scenario"])
         assert page.locator(f"[data-sm-scroll] .dg-row[data-key='{target['scenario']}']").is_visible()   # selected and scrolled to
         assert target["scenario"] in page.locator("[data-sm-kv]").inner_text()
         page.locator("[data-sm-by='trade']").click()

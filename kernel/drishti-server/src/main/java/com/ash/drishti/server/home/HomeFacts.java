@@ -65,6 +65,8 @@ public final class HomeFacts implements HomeTable {
     public static final long CACHE_SECONDS = 21600;
     /** The longest one ask waits for the computation. */
     public static final long TIMEOUT_SECONDS = 90;
+    /** How often a computation is run again when a search answered partially (the data is warm by then); after that its rows are answered but not kept. */
+    private static final int ATTEMPTS = 3;
 
     private final long ttlMillis;
     private final long timeoutMillis;
@@ -98,12 +100,21 @@ public final class HomeFacts implements HomeTable {
 
     @Override
     public List<Map<String, Object>> rows(Context c) {
+        return rowsWithin(c, timeoutMillis).orElse(List.of());
+    }
+
+    /**
+     * The facts, or empty while they are still being worked out and {@code waitMillis} passed (the computation goes on; the next ask has them):
+     * a page's tile asks this way, so a cold first computation over a large lake never holds the request, and the answer says it is pending
+     * instead of saying there are no facts.
+     */
+    public java.util.Optional<List<Map<String, Object>>> rowsWithin(Context c, long waitMillis) {
         if (c.person() == null) {
-            return List.of();
+            return java.util.Optional.of(List.of());
         }
         List<FactService.PackFacts> mine = factsOf(c.person());
         if (mine.isEmpty()) {
-            return List.of();
+            return java.util.Optional.of(List.of());
         }
         LocalDate day = c.today();
         String key = c.person().user() + "|" + new TreeSet<>(c.person().roles()) + "|" + day + "|"
@@ -115,22 +126,43 @@ public final class HomeFacts implements HomeTable {
             held.keySet().stream().findFirst().ifPresent(held::remove);
         }
         try {
-            return h.rows().get(timeoutMillis, TimeUnit.MILLISECONDS);
+            return java.util.Optional.of(h.rows().get(waitMillis, TimeUnit.MILLISECONDS));
         } catch (java.util.concurrent.TimeoutException e) {
-            return List.of();                               // still working: the next ask has them
+            return java.util.Optional.empty();              // still working: the next ask has them
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return List.of();
+            return java.util.Optional.empty();
         } catch (java.util.concurrent.ExecutionException e) {
             held.remove(key);
+            if (e.getCause() instanceof IncompleteFacts i) {
+                return java.util.Optional.of(i.rows);        // the facts that could be computed completely; the next ask tries the others again
+            }
             LOG.info("home facts not computed: {}", String.valueOf(e.getCause()));
-            return List.of();
+            return java.util.Optional.of(List.of());
         }
     }
 
     private List<Map<String, Object>> compute(Principal person, List<FactService.PackFacts> mine, LocalDate day) {
-        HomeFactFetcher f = new HomeFactFetcher(person, day, HomeFacts::source, searches, reads, json);
-        return FactService.rows(service.today(mine, f, day));
+        List<Map<String, Object>> rows = List.of();
+        for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
+            HomeFactFetcher f = new HomeFactFetcher(person, day, HomeFacts::source, searches, reads, json);
+            rows = FactService.rows(service.today(mine, f, day));
+            if (f.incomplete() == 0) {
+                return rows;
+            }
+            LOG.info("home facts: {} search(es) answered partially (attempt {} of {}); the facts that needed them are left out", f.incomplete(), attempt, ATTEMPTS);
+        }
+        throw new IncompleteFacts(rows);
+    }
+
+    /** The computation left facts out because a search answered partially, every attempt: its rows are answered but never kept. */
+    private static final class IncompleteFacts extends RuntimeException {
+        final transient List<Map<String, Object>> rows;
+
+        IncompleteFacts(List<Map<String, Object>> rows) {
+            super("a search answered partially", null, false, false);
+            this.rows = rows;
+        }
     }
 
     /** The packs the person has on, each with its facts file as data (none for a pack without one; a file that does not read is none). */

@@ -40,7 +40,10 @@ sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (
 TABS = 8                          # more than the six connections a browser allows a site over HTTP/1.1
 PANES = 4                         # a two-by-two workspace of live panes
 SETTLE_S = 20.0                   # how long a live condition (an election, a first frame) may take on a loaded machine
-PAGE_LOAD_S = 5.0                 # "promptly": a page load never waits for a live connection
+# "promptly": a page load never waits for a live connection. A starved browser (the six-connection limit) never loads the page at all, so the
+# budget only has to tell "hangs" from "slow": 15 s, as the drill runs this beside 20 other browser tests (24 threads) and a console page
+# render took more than 5 s there (the drill of 2026-12-05: the 5 s budget failed three runs, the same test passed alone every time).
+PAGE_LOAD_S = 15.0
 
 
 class TickingBackend(FakeBackend):

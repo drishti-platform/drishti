@@ -2080,7 +2080,7 @@ Afterwards stop both, and check that `git status` (in a clone) shows nothing new
 | *documents are not cached on disk* in the log | a second server uses the same data folder: one data folder per server |
 | A module's pages are missing | `GET /api/v1/modules`: the module under `off` with its reason; switch it on and restart |
 | A lens is not offered | `DRISHTI_LENSES` names it, and its modules are on |
-| Home draws without its fact of the day, or `GET /api/v1/homes/facts` takes up to its 15 s limit | a known limit on a full lake: the fact is worked out on the server and kept six hours per person; the page draws without it and the next visit has it |
+| Home draws without its fact of the day, or `GET /api/v1/homes/facts` answers `pending: true` | the first computation on a full lake is long: the server works the facts out in the background (kept six hours per person) and the request waits at most 5 s; the page draws without the tile and the next visit has it |
 | An engine is *off* in Admin → Engines with a sentence naming a setting | read the sentence: `python` follows `compute.enabled`, `query` is shipped off, a Python worker set that does not fit `drishti.python-workers-max` is `ENG-7001`, two JARs of one engine are `ENG-1006` |
 | A VaR answer carries a warning `DRS-5203` and shows the day before | the date's vectors are not one run of one scenario set: load the date again as one run ([9.6a](#96a-var-on-the-engine)) |
 

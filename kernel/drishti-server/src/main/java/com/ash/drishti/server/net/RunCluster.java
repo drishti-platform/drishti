@@ -20,7 +20,7 @@ import com.ash.drishti.net.member.MemberState;
 import com.ash.drishti.net.security.NetHeaders;
 import com.ash.drishti.net.security.OnBehalfOf;
 import com.ash.drishti.net.transport.PeerHttp;
-import com.ash.drishti.server.bi.mq.ShardDirectory;
+import com.ash.drishti.server.shard.ShardDirectory;
 import com.ash.drishti.server.bi.runs.RunService;
 import com.ash.drishti.server.bi.runs.RunsProperties;
 import com.ash.drishti.kernel.api.security.Principal;

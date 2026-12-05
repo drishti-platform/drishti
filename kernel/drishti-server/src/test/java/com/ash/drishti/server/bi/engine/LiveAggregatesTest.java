@@ -21,7 +21,7 @@ import com.ash.drishti.api.EntityDocument;
 import com.ash.drishti.api.EntityRef;
 import com.ash.drishti.api.Provenance;
 import com.ash.drishti.server.bi.dataset.DatasetParser;
-import com.ash.drishti.server.bi.dataset.UserAttributes;
+import com.ash.drishti.server.security.UserAttributes;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import java.time.Duration;

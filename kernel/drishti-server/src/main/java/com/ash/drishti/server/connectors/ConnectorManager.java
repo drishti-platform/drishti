@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.connectors;
 
+import com.ash.drishti.server.node.DirectoryWatcher;
 import java.util.concurrent.locks.ReentrantLock;
 import com.ash.tools.settings.SettingSpec;
 import com.ash.drishti.common.ConnectorSecrets;

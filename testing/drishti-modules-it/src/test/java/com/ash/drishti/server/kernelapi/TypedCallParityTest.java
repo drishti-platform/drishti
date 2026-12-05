@@ -23,7 +23,7 @@ import com.ash.drishti.kernel.api.services.InlineRequest;
 import com.ash.drishti.kernel.api.services.Kernel;
 import com.ash.drishti.kernel.api.services.Person;
 import com.ash.drishti.module.runtime.InlinePivotFigures;
-import com.ash.drishti.server.api.AsOfResolver;
+import com.ash.drishti.server.http.AsOfResolver;
 import com.ash.drishti.server.edition.EditionContext;
 import com.ash.drishti.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;

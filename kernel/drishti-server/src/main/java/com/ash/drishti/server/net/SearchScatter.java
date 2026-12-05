@@ -22,7 +22,7 @@ import com.ash.drishti.engine.search.StructuredSearch;
 import com.ash.drishti.net.security.NetHeaders;
 import com.ash.drishti.net.security.OnBehalfOf;
 import com.ash.drishti.net.transport.PeerHttp;
-import com.ash.drishti.server.api.AsOfResolver;
+import com.ash.drishti.server.http.AsOfResolver;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;

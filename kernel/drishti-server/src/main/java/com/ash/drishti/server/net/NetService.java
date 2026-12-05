@@ -29,7 +29,7 @@ import com.ash.drishti.net.member.NodeIdentity;
 import com.ash.drishti.net.member.PeersFile;
 import com.ash.drishti.net.security.ClusterKey;
 import com.ash.drishti.net.transport.PeerHttp;
-import com.ash.drishti.server.connectors.DirectoryWatcher;
+import com.ash.drishti.server.node.DirectoryWatcher;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayDeque;

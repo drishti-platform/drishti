@@ -1,19 +1,9 @@
 # Upward references between capability modules (CapabilityDependencyGuardTest): file source>target count. Only shrinks.
-net/DigestService.java cluster>lake-access 1
-net/DigestService.java cluster>shell 1
 net/NetConfiguration.java cluster>bi 7
-net/NetConfiguration.java cluster>shell 1
 net/NetDataController.java cluster>shell 2
-net/NetRouting.java cluster>lake-access 1
 net/NetSecurityController.java cluster>lake-access 1
-net/NetService.java cluster>lake-access 1
-net/PeerSource.java cluster>shell 1
-net/RunCluster.java cluster>bi 3
+net/RunCluster.java cluster>bi 2
 net/RunForwardFilter.java cluster>bi 3
-net/SearchScatter.java cluster>shell 1
-net/SelectionForwardFilter.java cluster>shell 1
 net/ViewForwardFilter.java cluster>bi 2
-security/SecurityConfiguration.java entitlements>bi 1
 security/SecurityConfiguration.java entitlements>links 1
-security/SecurityConfiguration.java entitlements>shell 4
 security/TokenFilter.java entitlements>links 8

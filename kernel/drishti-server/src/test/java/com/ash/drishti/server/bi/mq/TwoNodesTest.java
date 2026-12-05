@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.bi.mq;
 
+import com.ash.drishti.server.shard.ShardDirectory;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.server.bi.engine.BiLiveProperties;
@@ -104,8 +105,8 @@ class TwoNodesTest {
     }
 
     /** A peer as another node reaches it (in process here). */
-    ShardDirectory.Peer peer(String name) {
-        return new ShardDirectory.Peer() {
+    ShardPeer peer(String name) {
+        return new ShardPeer() {
             @Override
             public String name() {
                 return name;

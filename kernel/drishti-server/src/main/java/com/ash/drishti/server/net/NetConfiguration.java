@@ -125,7 +125,7 @@ public class NetConfiguration {
     @Bean(destroyMethod = "close")
     public DigestService digestService(NetService net, com.ash.drishti.packs.PackRegistry packs, com.ash.drishti.server.security.PackAccess packAccess,
             com.ash.drishti.engine.command.Mnemonics mnemonics, com.ash.drishti.engine.source.SourceRegistry sources,
-            com.ash.drishti.engine.time.BusinessDates dates, com.ash.drishti.server.api.RequestActivity activity,
+            com.ash.drishti.engine.time.BusinessDates dates, com.ash.drishti.server.http.RequestActivity activity,
             com.ash.drishti.server.security.SecurityProperties security, com.ash.drishti.packs.edition.Edition edition) {
         DigestService d = new DigestService(net, packs, packAccess, mnemonics, sources, () -> dates.calendar().name(), activity, security);
         if (edition.active()) {                 // every member should run the same edition: Admin -> Net warns when they do not (LENSES.md 6)

@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.memlake;
 
+import com.ash.drishti.server.placement.MemoryBinding;
 import com.ash.drishti.engine.command.Mnemonics;
 import com.ash.drishti.engine.source.SourceRegistry;
 import com.ash.drishti.server.security.RetentionHolder;

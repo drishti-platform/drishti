@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.api;
 
+import com.ash.drishti.server.http.RequestActivity;
 import com.ash.drishti.kernel.api.health.HealthFigures;
 import com.ash.drishti.api.SourcePlugin;
 import com.ash.drishti.engine.live.LiveMetrics;

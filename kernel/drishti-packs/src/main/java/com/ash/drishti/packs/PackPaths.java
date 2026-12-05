@@ -155,6 +155,17 @@ public final class PackPaths {
         return com.ash.drishti.api.resolution.ModuleResources.resolve(resourceDirs(env), r.packs().modules(), r.active(), java.util.Set.of(kind)).all(kind);
     }
 
+    /**
+     * The folders of a module resource kind inside the modules that are on (lenses, homes, feeds, tables, bi, reports, lakes, engines): where a
+     * watcher listens for a file added, changed or removed there. Only folders that exist now.
+     */
+    public static java.util.List<java.nio.file.Path> moduleDirs(Environment env, String kind) {
+        com.ash.drishti.api.resolution.ConfigResolution r = resolution(env);
+        String sub = com.ash.drishti.api.resolution.ModuleResources.kind(kind).orElseThrow().module();
+        return r.packs().modules().values().stream().filter(m -> r.active().test(m.id())).map(m -> m.home().resolve(sub))
+                .filter(java.nio.file.Files::isDirectory).sorted().toList();
+    }
+
     /** This environment's context closes: its resolution leaves the process-wide slot (see {@link com.ash.drishti.api.resolution.ConfigResolution#release}). */
     public static void releaseProcessResolution(Environment env) {
         java.util.concurrent.atomic.AtomicReference<com.ash.drishti.api.resolution.ConfigResolution> held = holder(env);

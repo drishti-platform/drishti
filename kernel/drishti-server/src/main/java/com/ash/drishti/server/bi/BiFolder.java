@@ -98,6 +98,9 @@ public final class BiFolder implements AutoCloseable {
     private volatile long loadedAt = Long.MIN_VALUE;
     private volatile DirectoryWatcher watcher;
     private volatile DirectoryWatcher tablesWatcher;
+    /** The folders of the modules that are on, by kind ({@code bi}, {@code tables}): watched beside the site's (null: none). */
+    private volatile java.util.function.Function<String, List<Path>> moduleDirs;
+    private final List<DirectoryWatcher> moduleWatchers = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     /** Whether a domain folder's content is read: false for the folder of a module that is off ({@link #withDomains}). */
     private volatile java.util.function.Predicate<String> domainOn = d -> true;
@@ -122,6 +125,12 @@ public final class BiFolder implements AutoCloseable {
         this.scan = scan;
         this.resolvedDirs = dirs;
         this.resolved = true;
+        return this;
+    }
+
+    /** The folders of the modules that are on, by resolution kind: watched with the site's, so a file added to a module's BI or table folder is seen. */
+    public BiFolder withModuleDirs(java.util.function.Function<String, List<Path>> dirs) {
+        this.moduleDirs = dirs;
         return this;
     }
 
@@ -167,6 +176,18 @@ public final class BiFolder implements AutoCloseable {
                 t.start();
                 tablesWatcher = t;
             }
+            if (moduleDirs != null) {
+                java.util.Set<Path> seen = new java.util.LinkedHashSet<>();
+                for (String kind : List.of("bi", "tables")) {            // the module's bi folder holds its tables folder: one watcher each folder, once
+                    for (Path d : moduleDirs.apply(kind)) {
+                        if (seen.add(d.toAbsolutePath().normalize())) {
+                            DirectoryWatcher m = new DirectoryWatcher(d, watchMode, Math.max(50, refresh.toMillis()), this::reload, "drishti-bi-module-watch");
+                            m.start();
+                            moduleWatchers.add(m);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -182,6 +203,8 @@ public final class BiFolder implements AutoCloseable {
         if (t != null) {
             t.close();
         }
+        moduleWatchers.forEach(DirectoryWatcher::close);
+        moduleWatchers.clear();
     }
 
     /** OFF, WATCHING or POLLING. */

@@ -43,6 +43,7 @@ public class KernelHostKinds {
     private static final Object LOCK = new Object();
     private static final List<Runnable> LEAVE = new ArrayList<>();
     private static int users;
+    private static final java.util.Set<String> REGISTERED = new java.util.LinkedHashSet<>();
 
     private boolean joined;
 
@@ -50,19 +51,31 @@ public class KernelHostKinds {
     @PostConstruct
     void join() {
         synchronized (LOCK) {
-            if (users++ == 0) {
+            if (users == 0 || !present()) {                       // or the profile was reset under a running server (a test starting clean): the kinds join afresh
+                int before = users;
+                users = 1;
                 try {
                     register();
                 } catch (RuntimeException e) {
-                    users--;
+                    users = before;
                     throw e;
                 }
+            } else {
+                users++;
             }
             joined = true;
         }
     }
 
+    private static boolean present() {
+        java.util.Set<String> now = new java.util.HashSet<>();
+        DrishtiRachana.hostKinds().forEach(k -> now.add(k.kind()));
+        return now.containsAll(REGISTERED);
+    }
+
     private static void register() {
+        LEAVE.clear();
+        REGISTERED.clear();
         try (InputStream in = KernelHostKinds.class.getClassLoader().getResourceAsStream(RESOURCE)) {
             if (in == null) {
                 throw new IllegalStateException(RESOURCE + " is missing from the server");
@@ -70,6 +83,7 @@ public class KernelHostKinds {
             Map<String, List<Map<String, Object>>> byGroup = new LinkedHashMap<>();
             for (Map<String, Object> k : ModuleHostKinds.read(in)) {
                 String kind = String.valueOf(k.get("kind"));
+                REGISTERED.add(kind);
                 byGroup.computeIfAbsent(kind.substring(0, Math.max(0, kind.indexOf('.'))), g -> new ArrayList<>()).add(k);
             }
             byGroup.forEach((group, kinds) -> LEAVE.add(DrishtiRachana.addHostKinds(group, kinds)));
@@ -86,9 +100,10 @@ public class KernelHostKinds {
                 return;
             }
             joined = false;
-            if (--users == 0) {
+            if (users > 0 && --users == 0) {
                 LEAVE.forEach(Runnable::run);
                 LEAVE.clear();
+                REGISTERED.clear();
             }
         }
     }

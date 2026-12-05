@@ -113,8 +113,7 @@ final class VarMatrixExport {
             return "";
         }
         String s = v instanceof Double || v instanceof Float ? BigDecimal.valueOf(((Number) v).doubleValue()).toPlainString() : String.valueOf(v);
-        boolean quote = s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
-        return quote ? '"' + s.replace("\"", "\"\"") + '"' : s;
+        return com.ash.tools.csv.CsvWriter.quote(s, ',');
     }
 
     static String jsonl(Map<String, Object> answer) {

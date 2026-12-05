@@ -74,7 +74,7 @@ def environment(base: dict, port: int, distribution: str) -> dict:
 
 def check(about: dict, manifests: dict, expect: list[str], only: bool, forbid: list[str], text: str = "") -> list[str]:
     """The failures (empty = all passed): the expected modules are listed, with ``only`` no other module is, and no forbidden word is in the
-    public answers (a banking word in a genomics install, or a genomics word in the kernel-only one)."""
+    public answers (a banking word in another module's install, or that module's word in the kernel-only one)."""
     listed = [m.get("id", "") for m in manifests.get("modules", [])]
     failures = [f"module '{m}' is not loaded (listed: {', '.join(listed) or 'none'})" for m in expect if m not in listed]
     if only:

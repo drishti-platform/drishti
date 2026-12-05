@@ -65,8 +65,7 @@ def _commands(client, q: str) -> list[str]:
     return [s.get("mnemonic") for s in client.get("/api/search", params={"in": "command", "q": q}).json()["items"]]
 
 
-@pytest.mark.parametrize("name,product", [("all", "Drishti"), ("risk", "Drishti Risk"), ("finance", "Drishti Finance"),
-                                          ("genomics", "Drishti Genomics")])
+@pytest.mark.parametrize("name,product", [("all", "Drishti"), ("risk", "Drishti Risk"), ("finance", "Drishti Finance")])
 def test_each_distribution_is_drawn_from_the_servers_answer_alone(backend, monkeypatch, name, product):
     app = _app(backend, monkeypatch)
     app.state.editions.follow(server_answers.bootstrap(name))
@@ -186,7 +185,7 @@ def test_admin_white_label_shows_the_distributions_side_by_side(backend, monkeyp
     page = _client(app).get("/admin/white-label")
     assert page.status_code == 200, page.text[:300]
     t = page.text
-    for d in ("drishti.all", "drishti.risk", "drishti.finance", "drishti.genomics"):
+    for d in ("drishti.all", "drishti.risk", "drishti.finance"):
         assert f'data-distribution="{d}"' in t, d
     assert t.index('data-distribution="drishti.finance"') < t.index('data-distribution="drishti.risk"')   # the running one first
     assert "data-white-label-running" in t and "Drishti Finance Help" in t and "python tools/drishti.py start all --distribution finance" in t

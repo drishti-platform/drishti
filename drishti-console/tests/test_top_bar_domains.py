@@ -77,29 +77,6 @@ def test_finance_has_no_risk(backend, monkeypatch):
     assert "Economies" in cols and "Companies" in cols and "Risk" not in cols and "Blotter" not in cols
 
 
-def test_genomics_shows_its_one_domain_by_name(backend, monkeypatch):
-    app = _app(backend, monkeypatch, "--distribution=genomics")
-    reg = Registry()
-    reg.install(backend, monkeypatch)
-    reg.listed(app, monkeypatch)
-    from core import modules
-    here = modules.module_on                                                    # this distribution runs the genomics module only (and the stand-in)
-    monkeypatch.setattr(modules, "module_on", lambda m: here(m) and str(m or "core") in {"core", "genomics", "greeter"})
-    old = app.state.module_parts
-    with tempfile.TemporaryDirectory() as d:                                    # the session's own temp folder, never the checkout's data/
-        parts = ModuleParts(Path(d) / "parts", old.web, 0.0)
-        monkeypatch.setattr(app.state, "module_parts", parts)
-        monkeypatch.setattr(app.state.editions.modules, "parts", parts)
-        reg.state = "off"
-        assert _menus(_client(app).get("/t").text) == ["Views", "Create", "Admin", "Help"]  # no module hosted: no Domains
-        reg.state = "active"
-        assert _menus(_client(app).get("/t").text) == ["Views", "Create", "Admin", "Help"]  # hosted, not of this distribution: not drawn
-        dist = app.state.editions.distribution         # a distribution draws only its own modules' menus (KERNEL_AND_MODULES.md, menus.hosted_shown)
-        monkeypatch.setitem(dist.doc, "modules", [*dist.modules, "greeter"])      # the stand-in as a module of this distribution
-        page = _client(app).get("/t").text
-    assert _menus(page) == ["Views", "greeter", "Create", "Admin", "Help"]                   # the one hosted domain, by its own name
-
-
 def test_create_holds_the_designers_and_bi_and_the_old_menus_are_gone(backend, monkeypatch):
     page = _bar(backend, monkeypatch)
     assert "BI" not in _menus(page) and "Build" not in _menus(page)
@@ -127,7 +104,7 @@ def test_the_old_per_module_top_menus_are_not_drawn_beside_domains(backend, monk
         assert not {"Blotter", "Positions", "Counterparties", "Curves", "Companies", "Economies", "BI", "Build"} & set(_menus(page)), argv
 
 
-@pytest.mark.parametrize("name", ["all", "risk", "finance", "genomics"])
+@pytest.mark.parametrize("name", ["all", "risk", "finance"])
 def test_every_distribution_names_only_menus_the_sitemap_has(name):
     have = {m["id"] for m in spec_of(CONSOLE, server_answers.installed())["menus"]}
     d = yaml.safe_load((CONSOLE.parent / "config" / "distributions" / f"drishti.{name}.yaml").read_text(encoding="utf-8"))

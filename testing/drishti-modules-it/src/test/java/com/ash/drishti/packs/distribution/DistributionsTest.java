@@ -68,7 +68,7 @@ class DistributionsTest {
 
     @Test
     void eachDistributionBootsFromItsFileAlone() {
-        for (String n : List.of("all", "risk", "finance", "genomics")) {
+        for (String n : List.of("all", "risk", "finance")) {
             StandardEnvironment env = boot("drishti.distribution", n);
             assertThat(env.getProperty(EditionEnvironmentPostProcessor.INFO + ".id")).isEqualTo("drishti." + n);
             assertThat(env.getProperty("drishti.branding.product")).startsWith("Drishti");
@@ -186,7 +186,7 @@ class DistributionsTest {
         assertThat(env.getProperty("drishti.branding.product")).isEqualTo("Drishti");
         assertThat(env.getProperty("drishti.lenses")).isEqualTo("default");          // every lens of the modules that are on (LensOffer)
         assertThat(PackPaths.enabled(env)).isEqualTo(PackPaths.defaultEnabled(env));
-        assertThat(PackPaths.enabled(env).split(",")).contains("genomics-showcase", "us-equities");   // every pack on by default (owner 2026-11-28)
+        assertThat(PackPaths.enabled(env).split(",")).contains("us-equities");   // every pack on by default (owner 2026-11-28)
         assertThat(read("all").all()).isTrue();
         assertThat(Distributions.builtInAll().all()).isTrue();
     }
@@ -216,20 +216,5 @@ class DistributionsTest {
         assertThat(env.getProperty("drishti.calc.enabled")).isEqualTo("false");
         assertThat(env.getProperty("drishti.engines.exposure.enabled")).as("off: it does not exist here").isEqualTo("false");
         assertThat(env.getProperty("drishti.engines.var.enabled")).as("on is the engine switch's to say, never the distribution's").isNull();
-    }
-
-    @Test
-    void genomicsBootsOnTheKernelAlone() {
-        Distribution g = read("genomics");
-        assertThat(g.packs()).as("none of the kernel's packs (no counterparty, book or desk): only the module's own showcase packs")
-                .containsExactlyInAnyOrder("genomics", "genomics-showcase", "protein-engineering");
-        assertThat(g.wordsOff()).contains("VAR", "EXP");
-        assertThat(g.modules()).containsExactly("genomics");                            // its manifest: modules/genomics (the SDK's layout)
-        assertThat(g.domains()).containsEntry("genomics", "genomics");
-        assertThat(g.lenses()).containsExactly("research");
-        StandardEnvironment env = boot("drishti.distribution", "genomics");
-        assertThat(Editions.of(env).commandShown("CRV")).isFalse();
-        assertThat(Editions.of(env).commandShown("CPTY")).isFalse();
-        assertThat(env.getProperty("drishti.packs.enabled")).as("only the module's own packs").isEqualTo("genomics,genomics-showcase,protein-engineering");
     }
 }

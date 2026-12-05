@@ -160,15 +160,15 @@ class LaunchRootsTest {
         assertThat(String.join("; ", problems)).contains("drishti.collab.dir is 'collab', a relative path").contains("drishti.home");
     }
 
-    private static final String GENOMICS = """
+    private static final String SAMPLE = """
             format: 1
-            id: genomics
+            id: sample
             version: 0.1.0
-            title: Genomics
+            title: Sample
             about: A module built in tests
             domain: testing
             publisher: {name: Drishti tests, id: drishti-tests}
-            licence: {feature: genomics}
+            licence: {feature: sample}
             kernel: ">=0.4"
             rachana: ">=1.0"
             contracts: ">=1.0"
@@ -193,10 +193,10 @@ class LaunchRootsTest {
     @Test
     void theModuleBootRunsOnPackagesWhenTheModulesFolderHoldsAny(@TempDir Path tmp) throws Exception {
         Path home = install(tmp.resolve("home"));
-        Path src = tmp.resolve("src/genomics");
-        com.ash.drishti.module.runtime.Dmod.write(src.resolve("module.yaml"), GENOMICS);
+        Path src = tmp.resolve("src/sample");
+        com.ash.drishti.module.runtime.Dmod.write(src.resolve("module.yaml"), SAMPLE);
         com.ash.drishti.module.runtime.Dmod.write(src.resolve("packs/genes/pack.yaml"), "pack: genes\n");
-        com.ash.drishti.module.runtime.Dmod.pack(src, home.resolve("modules/genomics-0.1.0.dmod"));
+        com.ash.drishti.module.runtime.Dmod.pack(src, home.resolve("modules/sample-0.1.0.dmod"));
         Files.createDirectories(home.resolve("modules/trading"));                          // a source folder beside the packages: not read
         Files.writeString(home.resolve("modules/trading/module.yaml"), "id: trading\nversion: 1.0.0\n");
         Path data = home.resolve("data");
@@ -204,21 +204,21 @@ class LaunchRootsTest {
             LaunchRoots.Booted b = LaunchRoots.bootModules(home.resolve("modules"), data, false, java.util.List.of(),
                     data.resolve("overrides/modules"), false);
 
-            assertThat(b.homes().homes().keySet()).containsExactly("genomics");
-            Path dir = b.homes().dir("genomics").orElseThrow();
+            assertThat(b.homes().homes().keySet()).containsExactly("sample");
+            Path dir = b.homes().dir("sample").orElseThrow();
             assertThat(dir).startsWith(data.resolve("cache")).isNotEqualTo(src);
-            assertThat(b.properties()).containsKeys(com.ash.drishti.api.resolution.ModuleHomes.PROPERTY, "drishti.module.dir.genomics");
+            assertThat(b.properties()).containsKeys(com.ash.drishti.api.resolution.ModuleHomes.PROPERTY, "drishti.module.dir.sample");
             assertThat(com.ash.drishti.api.resolution.ModuleHomes.current()).contains(b.homes());
             assertThat(resolution(home, b.properties()).packDir("genes")).isEqualTo(dir.resolve("packs/genes"));
-            assertThat(resolution(home, b.properties()).packs().modules()).containsOnlyKeys("genomics");
+            assertThat(resolution(home, b.properties()).packs().modules()).containsOnlyKeys("sample");
 
             Path site = tmp.resolve("site-overrides");
-            Files.createDirectories(site.resolve("genomics/packs/genes"));
-            Files.writeString(site.resolve("genomics/packs/genes/notes.yaml"), "note: the site's\n");
+            Files.createDirectories(site.resolve("sample/packs/genes"));
+            Files.writeString(site.resolve("sample/packs/genes/notes.yaml"), "note: the site's\n");
             LaunchRoots.Booted v = LaunchRoots.bootModules(home.resolve("modules"), data, false, java.util.List.of(site),
                     data.resolve("overrides/modules"), false);
-            Path view = v.homes().dir("genomics").orElseThrow();
-            assertThat(view).startsWith(data.resolve("overrides/modules/genomics"));
+            Path view = v.homes().dir("sample").orElseThrow();
+            assertThat(view).startsWith(data.resolve("overrides/modules/sample"));
             assertThat(view.resolve("packs/genes/notes.yaml")).isRegularFile();
             assertThat(dir.resolve("packs/genes/notes.yaml")).as("the cache folder is never written").doesNotExist();
             assertThat(v.overrides().view()).isEqualTo(data.resolve("overrides/modules"));
@@ -232,7 +232,7 @@ class LaunchRootsTest {
     void withNoPackageNoModuleIsBootedUnlessDevelopment(@TempDir Path tmp) throws Exception {
         Path home = install(tmp.resolve("home"));
         Files.createDirectories(home.resolve("modules/trading"));
-        Files.writeString(home.resolve("modules/trading/module.yaml"), GENOMICS.replace("genomics", "trading"));
+        Files.writeString(home.resolve("modules/trading/module.yaml"), SAMPLE.replace("sample", "trading"));
 
         LaunchRoots.Booted b = LaunchRoots.bootModules(home.resolve("modules"), home.resolve("data"), false, java.util.List.of(),
                 home.resolve("data/overrides/modules"), true);

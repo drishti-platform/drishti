@@ -57,9 +57,7 @@ class PacksServedWithoutDemoTest {
             // the seeded synthetic history: demo-only by decision (i9a D1), written by the server's own seeding into its own table, never test data
             "market-risk/var-official-synthetic",
             // SIMM's licensed parameter files: a site loads the version it licenses, nothing is shipped (DRISHTI_RISK: SIMM inputs)
-            "counterparty-risk/simm-parameters",
-            // a site's own cohort tables, read in by the loader with its samples; the demo data has samples, genes and variants only
-            "genomics/cohort");
+            "counterparty-risk/simm-parameters");
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
 
     @Test
@@ -141,7 +139,7 @@ class PacksServedWithoutDemoTest {
                 }
                 for (JsonNode ds : feed.path("datasets")) {
                     out.add(feed.path("lake").asText() + "/" + ds.path("pack").asText() + "/" + ds.path("kind").asText());
-                    if (ds.path("table").isTextual()) {        // a feed's own table, read as a kind of that name (genomics: clinvar-variant, ensembl-gene)
+                    if (ds.path("table").isTextual()) {        // a feed's own table, read as a kind of that name (a module feed names its own table)
                         out.add(feed.path("lake").asText() + "/" + ds.path("pack").asText() + "/" + ds.path("table").asText());
                     }
                 }

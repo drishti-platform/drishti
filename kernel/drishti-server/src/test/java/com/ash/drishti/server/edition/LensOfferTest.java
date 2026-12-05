@@ -34,11 +34,11 @@ class LensOfferTest {
      * a declared lens while its modules are on); banking's risk, trading and market are known by their lens files only
      * (config/lenses/banking/); markets is marked offered-by-default: false; mysite is a site's own lens file at the top of the folder.
      */
-    private static LensOffer.Catalogue catalogue(boolean genomicsOn, boolean bankingOn) {
-        List<String> offered = genomicsOn ? List.of("world", "markets", "research", "cio", "publicsector") : List.of("world", "markets", "cio", "publicsector");
+    private static LensOffer.Catalogue catalogue(boolean sampleOn, boolean bankingOn) {
+        List<String> offered = sampleOn ? List.of("world", "markets", "research", "cio", "publicsector") : List.of("world", "markets", "cio", "publicsector");
         Set<String> declared = Set.of("world", "markets", "research", "cio", "publicsector");
         java.util.Map<String, String> files = new java.util.TreeMap<>(java.util.Map.of("market", "banking", "risk", "banking", "trading", "banking",
-                "markets", "capitalmarkets", "world", "economy", "research", "genomics", "mysite", ""));
+                "markets", "capitalmarkets", "world", "economy", "research", "sample", "mysite", ""));
         return new LensOffer.Catalogue() {
             @Override
             public List<String> offered() {
@@ -58,7 +58,7 @@ class LensOfferTest {
             @Override
             public boolean fileModuleOn(String name) {
                 String m = files.get(name);
-                return m == null || m.isEmpty() || !m.equals("banking") && !m.equals("genomics") || m.equals("banking") && bankingOn || m.equals("genomics") && genomicsOn;
+                return m == null || m.isEmpty() || !m.equals("banking") && !m.equals("sample") || m.equals("banking") && bankingOn || m.equals("sample") && sampleOn;
             }
 
             @Override
@@ -68,8 +68,8 @@ class LensOfferTest {
         };
     }
 
-    private static LensOffer.Catalogue catalogue(boolean genomicsOn) {
-        return catalogue(genomicsOn, true);
+    private static LensOffer.Catalogue catalogue(boolean sampleOn) {
+        return catalogue(sampleOn, true);
     }
 
     @Test
@@ -78,7 +78,7 @@ class LensOfferTest {
         assertThat(on.names()).containsExactlyInAnyOrder("world", "research", "risk", "trading", "market", "mysite");   // no file: cio; off by default: markets
         assertThat(on.problems()).isEmpty();
         LensOffer off = LensOffer.of(List.of("default"), catalogue(false));
-        assertThat(off.names()).containsExactlyInAnyOrder("world", "risk", "trading", "market", "mysite");     // genomics off: no Research
+        assertThat(off.names()).containsExactlyInAnyOrder("world", "risk", "trading", "market", "mysite");     // sample off: no Research
         assertThat(LensOffer.of(List.of("default"), catalogue(true, false)).names()).doesNotContain("risk", "trading", "market");   // banking off
         assertThat(off.problems()).isEmpty();
     }

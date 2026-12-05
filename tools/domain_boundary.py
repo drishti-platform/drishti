@@ -24,6 +24,8 @@ baseline is NEW (fix it, never add it), a baseline line no longer found is stale
     G17  the core's source names no word of a module's vocabulary (taken from the module's manifest: engine ids, connectors, packs, hyphenated
          kinds, function words of four letters or more), counted per file
     G18  no module source names a lake, a table path or a store format; no core source names a domain's lake
+    G19  no framework file (code, tests, docs, config, data) names a domain application of its own repository (FOREIGN below); the baseline is
+         empty and stays so. CHANGELOG.md and RELEASE_NOTES.md, the history of what shipped, are the only files exempt
 
     python3 tools/domain_boundary.py            # check
     python3 tools/domain_boundary.py --write    # write the baseline from the tree (once, on purpose, in review; ceilings are edited by hand)
@@ -45,7 +47,7 @@ import domain_strings as ds  # noqa: E402
 OWNERS = HERE / "domain_boundary_owners.yaml"
 BASELINE = HERE / "domain_boundary.baseline"
 CEILINGS = HERE / "domain_boundary.ceilings"
-GUARDS = ("G14", "G15", "G16", "G17", "G18")
+GUARDS = ("G14", "G15", "G16", "G17", "G18", "G19")
 SKIP_DIRS = {"node_modules", "target", "__pycache__", ".pytest_cache", "vendor"}
 MARK = ds.MARK
 
@@ -248,10 +250,44 @@ def g18() -> list[str]:
     return found
 
 
+# ---------------------------------------------------------------- G19
+
+#: the vocabulary of the applications that live in their own repositories (the framework is the mothership and names none of them)
+FOREIGN = re.compile(r"genomic|helixlab|genomicist", re.IGNORECASE)
+FOREIGN_EXEMPT = {"CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py"}
+
+
+def _tracked() -> list[Path]:
+    import subprocess
+    try:
+        out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True).stdout.decode("utf-8", "ignore")
+        return [ROOT / f for f in out.split("\0") if f]
+    except (OSError, subprocess.CalledProcessError):
+        return [p for p in _files(ROOT)]
+
+
+def g19() -> list[str]:
+    found = []
+    for p in _tracked():
+        rel = p.relative_to(ROOT).as_posix()
+        if rel in FOREIGN_EXEMPT or not p.is_file() or p.stat().st_size > 5_000_000:
+            continue
+        try:
+            raw = p.read_bytes()
+        except OSError:
+            continue
+        if b"\0" in raw[:4096]:
+            continue
+        n = len(FOREIGN.findall(raw.decode("utf-8", "ignore")))
+        if n or FOREIGN.search(rel):
+            found.append(f"G19 {rel} ({n})")
+    return found
+
+
 # ---------------------------------------------------------------- the baseline
 
 def found() -> list[str]:
-    return sorted(set(g14() + g15() + g16() + g17() + g18()))
+    return sorted(set(g14() + g15() + g16() + g17() + g18() + g19()))
 
 
 def baseline() -> list[str]:
@@ -282,7 +318,7 @@ def problems(now: list[str], base: list[str], ceil: dict[str, int]) -> list[str]
     return bad
 
 
-HEADER = ("# Today's violations of guards G14 to G18 (tools/domain_boundary.py). The list only shrinks: a NEW violation is fixed, never added here.\n")
+HEADER = ("# Today's violations of guards G14 to G19 (tools/domain_boundary.py). The list only shrinks: a NEW violation is fixed, never added here.\n")
 
 
 def main(argv: list[str]) -> int:

@@ -40,7 +40,7 @@ class ModuleEngineFilesTest {
         ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
         List<String> files = new java.util.ArrayList<>(c.all().stream().map(EngineCatalogue.Entry::file).toList());
         // the platform engines (drishti-engines 0.1.0: capacity, indicators, query, and the Python worker) ship in lib/engines: their files sit in the site folder,
-        // "not installed" without the jar; a module's own engines' files (banking's, Drishti Risk's two, the genomics workbench) sit in the module's engines folder
+        // "not installed" without the jar; a module's own engines' files (banking's, Drishti Risk's two) sit in the module's engines folder
         files.addAll(List.of("capacity.yaml", "indicators.yaml", "query.yaml", "python.yaml"));
         try (var listed = Files.list(site)) {
             assertThat(listed.map(f -> f.getFileName().toString()).sorted().toList()).as("a file without an engine")

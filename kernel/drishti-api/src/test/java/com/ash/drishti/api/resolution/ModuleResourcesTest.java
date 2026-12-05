@@ -48,7 +48,7 @@ class ModuleResourcesTest {
         Path config = tmp.resolve("config");
         Path site = config.resolve("packs");
         ModuleHomes homes = ModuleHomes.of(List.of(ModuleHomes.development(tmp.resolve("modules/banking").toAbsolutePath()),
-                ModuleHomes.development(tmp.resolve("modules/genomics").toAbsolutePath())));
+                ModuleHomes.development(tmp.resolve("modules/sample").toAbsolutePath())));
         return ConfigResolution.build(new ResolutionSettings(site, site.resolve("none"), site.resolve("core"), tmp.resolve("modules"), List.of(), homes,
                 ModuleResources.dirsOf(config)), active::on);
     }
@@ -59,7 +59,7 @@ class ModuleResourcesTest {
 
     private void modules() throws IOException {
         write(tmp.resolve("modules/banking/module.yaml"), "id: banking\nversion: 1.0.0\n");
-        write(tmp.resolve("modules/genomics/module.yaml"), "id: genomics\nversion: 0.1.0\n");
+        write(tmp.resolve("modules/sample/module.yaml"), "id: sample\nversion: 0.1.0\n");
     }
 
     @Test
@@ -92,13 +92,13 @@ class ModuleResourcesTest {
     @Test
     void aModuleThatIsOffBringsNothingAndItsNamesAreListedOff() throws IOException {
         modules();
-        write(tmp.resolve("modules/genomics/feeds/clinvar.yaml"), "title: ClinVar\n");
-        write(tmp.resolve("modules/genomics/feeds/clinvar.md"), "# ClinVar\n");
-        ModuleResources.Result res = resolve(id -> !id.equals("genomics")).resources();
+        write(tmp.resolve("modules/sample/feeds/reference.yaml"), "title: Reference\n");
+        write(tmp.resolve("modules/sample/feeds/reference.md"), "# Reference\n");
+        ModuleResources.Result res = resolve(id -> !id.equals("sample")).resources();
         assertThat(res.all("feeds")).isEmpty();
-        assertThat(res.off().get("feeds")).containsEntry("clinvar.yaml", "genomics").containsEntry("clinvar.md", "genomics");
-        assertThat(res.why("feeds", "clinvar.yaml")).endsWith("its module genomics is off");
-        assertThat(resolve(id -> true).resources().find("feeds", "clinvar.yaml")).isPresent();
+        assertThat(res.off().get("feeds")).containsEntry("reference.yaml", "sample").containsEntry("reference.md", "sample");
+        assertThat(res.why("feeds", "reference.yaml")).endsWith("its module sample is off");
+        assertThat(resolve(id -> true).resources().find("feeds", "reference.yaml")).isPresent();
     }
 
     @Test
@@ -120,7 +120,7 @@ class ModuleResourcesTest {
     void theSameNameTwiceInOneLayerIsReadFromNeither() throws IOException {
         modules();
         write(tmp.resolve("modules/banking/homes/trader.home.yaml"), "home: trader\n");
-        write(tmp.resolve("modules/genomics/homes/trader.home.yaml"), "home: trader\n");
+        write(tmp.resolve("modules/sample/homes/trader.home.yaml"), "home: trader\n");
         write(tmp.resolve("config/homes/a/x.panels.yaml"), "panels: {}\n");
         write(tmp.resolve("config/homes/b/x.panels.yaml"), "panels: {}\n");
         ConfigResolution r = resolve(id -> true);

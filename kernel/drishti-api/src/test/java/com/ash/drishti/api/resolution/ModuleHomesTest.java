@@ -54,9 +54,9 @@ class ModuleHomesTest {
 
     @Test
     void aDevelopmentFolderHasNoContentHashAndAPackageAlwaysHasOne() {
-        ModuleHomes.Home dev = new ModuleHomes.Home("genomics", "0.1.0", Path.of("/src/genomics").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT);
+        ModuleHomes.Home dev = new ModuleHomes.Home("sample", "0.1.0", Path.of("/src/sample").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT);
 
-        assertThat(dev.identity()).isEqualTo("genomics 0.1.0 development");
+        assertThat(dev.identity()).isEqualTo("sample 0.1.0 development");
         assertThat(dev.contentHash16()).isNull();
         assertThatThrownBy(() -> new ModuleHomes.Home("x", "1", Path.of("/x"), null, ModuleHomes.Origin.THIRD_PARTY))
                 .hasMessageContaining("has a content hash");
@@ -78,7 +78,7 @@ class ModuleHomesTest {
     @Test
     void theFingerprintIsTheSha256OfTheIdentityLines() {
         ModuleHomes h = ModuleHomes.of(List.of(home("banking", A),
-                new ModuleHomes.Home("genomics", "0.1.0", Path.of("/src/genomics").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT)));
+                new ModuleHomes.Home("sample", "0.1.0", Path.of("/src/sample").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT)));
 
         assertThat(h.fingerprint()).isEqualTo("f7339103d32cab19ed228794976e07e9be7eb28dc4f104c10dceaba7d2cf2f29");
     }
@@ -88,8 +88,8 @@ class ModuleHomesTest {
 
     @Test
     void theValueTravelsAsOneSettingWhateverItsFolders() {
-        ModuleHomes h = ModuleHomes.of(List.of(home("banking", A), new ModuleHomes.Home("genomics", "0.1.0",
-                Path.of(WINDOWS ? "/src/a folder, with; odd%chars/genomics" : "/src/a folder, with: odd%chars/genomics").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT)));
+        ModuleHomes h = ModuleHomes.of(List.of(home("banking", A), new ModuleHomes.Home("sample", "0.1.0",
+                Path.of(WINDOWS ? "/src/a folder, with; odd%chars/sample" : "/src/a folder, with: odd%chars/sample").toAbsolutePath(), null, ModuleHomes.Origin.DEVELOPMENT)));
 
         assertThat(ModuleHomes.fromProperty(h.toProperty())).isEqualTo(h);
         assertThat(ModuleHomes.fromProperty("")).isEqualTo(ModuleHomes.none());
@@ -118,8 +118,8 @@ class ModuleHomesTest {
     /** With no published value the readers take no module; a boot's value is the one they take. */
     @Test
     void withNoBootThereIsNoModule(@org.junit.jupiter.api.io.TempDir Path tmp) throws java.io.IOException {
-        java.nio.file.Files.createDirectories(tmp.resolve("modules/genomics"));
-        java.nio.file.Files.writeString(tmp.resolve("modules/genomics/module.yaml"), "id: genomics\nversion: 0.1.0\n");
+        java.nio.file.Files.createDirectories(tmp.resolve("modules/sample"));
+        java.nio.file.Files.writeString(tmp.resolve("modules/sample/module.yaml"), "id: sample\nversion: 0.1.0\n");
         java.util.Map<String, String> p = java.util.Map.of("drishti.data.dir", tmp.toString());
 
         assertThat(ModuleHomes.resolve(p::get).homes()).as("a folder of modules is not read here").isEmpty();

@@ -192,12 +192,12 @@ class EngineSlicesTest {
     }
 
     /**
-     * Lane P5: the seven engine files the build ships (Drishti Risk's market-risk and ccr, the five platform engines) name their floors as shares
-     * of the heap; with every one of the seven switched on they fit the engines pool (heap x (squeeze-at 0.85 - cache share 0.35 - in-flight
+     * Lane P5: the six engine files the build ships (Drishti Risk's market-risk and ccr, the four platform engines) name their floors as shares
+     * of the heap; with every one of the six switched on they fit the engines pool (heap x (squeeze-at 0.85 - cache share 0.35 - in-flight
      * share 0.25) = a quarter) at 1024m and at 1536m, so the host never writes its scaling line for the shipped files.
      */
     @Test
-    void theSevenShippedEngineFilesFitTheEnginesPoolAtOneAndAHalfGigabytesAndAt1024m() throws IOException {
+    void theSixShippedEngineFilesFitTheEnginesPoolAtOneAndAHalfGigabytesAndAt1024m() throws IOException {
         String root = System.getProperty("lake.repo.root");       // anchored on lake.repo.root (TestPathsGuardTest), never the working folder
         if (root == null) {
             throw new IllegalStateException("lake.repo.root is not set: run the test through Maven (the root pom names it)");
@@ -213,14 +213,14 @@ class EngineSlicesTest {
                 }
             }
         }
-        assertThat(shares.keySet()).as("every file of the shipped engines that names a floor").containsExactly("capacity", "ccr", "genomics-workbench",
+        assertThat(shares.keySet()).as("every file of the shipped engines that names a floor").containsExactly("capacity", "ccr",
                 "indicators", "market-risk", "python", "query");
         double sum = shares.values().stream().mapToDouble(Double::doubleValue).sum();
         for (long heapMb : new long[] {1024, 1536}) {
             long heap = heapMb * MB;
             long pool = (long) (heap * (0.85 - 0.35 - 0.25));
             long floors = shares.values().stream().mapToLong(v -> (long) (heap * v)).sum();
-            assertThat(floors).as("the seven floors at " + heapMb + "m (" + sum + " of the heap) against the engines pool of " + (pool >> 20) + " MB").isLessThanOrEqualTo(pool);
+            assertThat(floors).as("the six floors at " + heapMb + "m (" + sum + " of the heap) against the engines pool of " + (pool >> 20) + " MB").isLessThanOrEqualTo(pool);
         }
         assertThat(shares.get("market-risk") + shares.get("ccr")).as("Risk's two keep their floors").isCloseTo(0.22, org.assertj.core.data.Offset.offset(1e-9));
     }

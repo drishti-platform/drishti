@@ -35,12 +35,11 @@ import org.junit.jupiter.api.Test;
 class ServerJarHoldsNoModuleTest {
 
     /** The module packages a class of the kernel's jar must never be in. */
-    static final List<String> MODULE_PACKAGES = List.of("com/ash/drishti/banking/", "com/ash/drishti/trading/", "com/ash/drishti/marketdata/",
-            "com/ash/drishti/genomics/");
+    static final List<String> MODULE_PACKAGES = List.of("com/ash/drishti/banking/", "com/ash/drishti/trading/", "com/ash/drishti/marketdata/");
 
     /** The jars of the modules (and of the build that packs them): never among the server jar's nested libraries. */
     static final List<String> MODULE_JARS = List.of("drishti-modules-", "drishti-banking-", "drishti-compute-banking-", "drishti-trading-",
-            "drishti-market-data-", "genomics-");
+            "drishti-market-data-");
 
     @Test
     void theExecJarHoldsNoModule() throws IOException {

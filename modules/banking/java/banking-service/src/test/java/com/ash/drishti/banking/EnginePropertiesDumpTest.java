@@ -82,7 +82,7 @@ class EnginePropertiesDumpTest {
         }
         assertThat(env).isNotNull();
         TreeSet<String> keys = new TreeSet<>();
-        for (Path folder : List.of(REPO.resolve("config/engines"), REPO.resolve("modules/banking/engines"), REPO.resolve("modules/genomics/engines"))) {
+        for (Path folder : List.of(REPO.resolve("config/engines"), REPO.resolve("modules/banking/engines"))) {
             try (var files = Files.list(folder)) {         // the site's engine files and each module's own
                 for (Path f : files.filter(p -> p.toString().endsWith(".yaml")).toList()) {
                     flatten("", new org.yaml.snakeyaml.Yaml().load(Files.readString(f)), keys);

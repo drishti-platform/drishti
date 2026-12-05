@@ -49,7 +49,7 @@ class HomeTemplateTest {
 
     @ParameterizedTest
     @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
-            "administrator", "genomicist"})
+            "administrator"})
     void everyLayoutCompilesWithEveryTableAndWithNone(String home) throws IOException {
         HomeCatalogue c = catalogue();
         assertEquals(Map.of(), c.faults());
@@ -79,7 +79,7 @@ class HomeTemplateTest {
     /** One way: every templated Home, in every layout, shows the person's own (needs you) and the visit (since you were here). */
     @ParameterizedTest
     @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
-            "administrator", "genomicist"})
+            "administrator"})
     void everyLayoutCarriesNeedsYouAndTheVisit(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();
@@ -95,7 +95,7 @@ class HomeTemplateTest {
      */
     @ParameterizedTest
     @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist",
-            "administrator", "genomicist"})
+            "administrator"})
     void theFoldBudgetHoldsInBothDirections(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();
@@ -143,7 +143,7 @@ class HomeTemplateTest {
         assertTrue(b.panels().contains("exposure"));
     }
 
-    /** The template and the kernel's panels are domain-neutral: no measure, engine or business word of a module (the genomics Home proves it later). */
+    /** The template and the kernel's panels are domain-neutral: no measure, engine or business word of a module. */
     @Test
     void theKernelsPanelsNameNoDomain() throws IOException {
         String core = Files.readString(RoleHomesTest.homes().resolve("core/core.panels.yaml"));

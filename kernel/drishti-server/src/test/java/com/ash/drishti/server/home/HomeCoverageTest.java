@@ -51,17 +51,16 @@ import org.junit.jupiter.params.provider.CsvSource;
 @Tag("kernel")
 class HomeCoverageTest {
 
-    static final String ALL = "risk-manager, trader, operations, risk-officer, credit-officer, desk-head, risk-controller, quant, market-data, economist, administrator, genomicist";
+    static final String ALL = "risk-manager, trader, operations, risk-officer, credit-officer, desk-head, risk-controller, quant, market-data, economist, administrator";
 
-    /** The measures each engine word answers (the sources' own codes: PlatformHome, VarHomeMeasures, ExposureHomeMeasures, TradingHome, MarketHome, GenomicsHome). */
+    /** The measures each engine word answers (the sources' own codes: PlatformHome, VarHomeMeasures, ExposureHomeMeasures, TradingHome, MarketHome). */
     static final Map<String, Set<String>> MEASURES = Map.of(
             "platform", Set.of("SOURCES", "SOURCES_UP", "SOURCES_STALE", "SOURCES_DOWN", "KINDS", "KINDS_BEHIND", "LOADS_TODAY", "LOADS_FAILED", "LOADS_LATE", "ENGINES",
                     "ENGINES_UP", "MODULES", "MODULES_UP", "ALERTS", "APPROVALS", "NODES", "NODES_UP"),
             "var", Set.of("VAR", "ES", "LIM_USE", "LIMIT", "PNL_DAY", "BREACHES", "DV01", "DESKS", "DESKS_NEAR", "DESKS_AT", "BOOKS", "BOOKS_NEAR", "BOOKS_AT"),
             "exposure", Set.of("PFE", "EXPOSURE", "CPTY", "CPTY_NEAR", "CPTY_AT", "CPTY_NOLIMIT"),
             "trading", Set.of("DAY_PNL", "MTM", "DV01", "TRADES", "BOOKS", "NEW_TODAY", "AMENDED_TODAY", "CANCELLED_TODAY"),
-            "marketdata", Set.of("TILE1", "TILE2", "TILE3", "TILE4", "CHECKED", "CLEAN", "CRITICAL", "WARNINGS", "MOVES", "MOVES_3S"),
-            "genomics", Set.of("SAMPLES", "VARIANTS", "HITS", "COHORTS", "GENES", "TRAITS", "CLINVAR_NEW", "FEEDS", "FEEDS_ALL"));
+            "marketdata", Set.of("TILE1", "TILE2", "TILE3", "TILE4", "CHECKED", "CLEAN", "CRITICAL", "WARNINGS", "MOVES", "MOVES_3S"));
 
     /** The tables served: the server's own, the platform's, the modules'; and the tables not built yet (a panel over one is left out, not empty). */
     static final Set<String> SERVED = new LinkedHashSet<>(HomeTables.BUILT_IN);
@@ -71,8 +70,7 @@ class HomeCoverageTest {
         SERVED.addAll(List.of("home_status", "home_health", "home_table_days", "home_load_log", "home_components", "home_checks", "home_nodes",       // the platform's
                 "home_backtest_summary", "home_book_limits", "home_desk_limits", "home_exposure",                                                       // banking's
                 "home_positions", "home_book_pnl", "home_movers", "home_blotter", "home_traders",                                                       // trading's
-                "market_tiles", "market_curve", "market_moves", "market_freshness", "market_groups",                                                    // market-data's
-                "genomics_gwas_top", "genomics_manhattan", "genomics_clinvar", "genomics_loads", "genomics_needs", "genomics_cohorts"));             // genomics'
+                "market_tiles", "market_curve", "market_moves", "market_freshness", "market_groups"));                                                  // market-data's
     }
 
     @TempDir Path data;
@@ -90,7 +88,7 @@ class HomeCoverageTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist", "administrator", "genomicist"})
+    @CsvSource({"risk-manager", "trader", "operations", "risk-officer", "credit-officer", "desk-head", "risk-controller", "quant", "market-data", "economist", "administrator"})
     void everyKpiNamesAMeasureItsEngineAnswersAndEveryPanelTableIsServed(String home) {
         HomeCatalogue c = catalogue();
         HomeDefinition d = c.find(home).orElseThrow();
@@ -102,7 +100,7 @@ class HomeCoverageTest {
             }
         }
         for (HomeDefinition.Follow f : d.measures().follow()) {
-            assertTrue(Set.of("var", "exposure", "genomics").contains(f.engine()), home + " follows a measure of " + f.engine());
+            assertTrue(Set.of("var", "exposure").contains(f.engine()), home + " follows a measure of " + f.engine());
         }
         for (String layout : d.layouts().keySet()) {
             for (String panel : HomeTemplate.build(d, layout, c.panels(), t -> true, m -> true).panels()) {

@@ -60,7 +60,7 @@ class PlatformEnginesHostedTest {
 
     @Test
     void everyEngineThatIsOnReadsRunningAndUp() throws Exception {
-        for (String id : new String[] {"capacity", "indicators", "genomics-workbench"}) {
+        for (String id : new String[] {"capacity", "indicators"}) {
             JsonNode e = engine(id);
             assertThat(e).as(id + " is listed by /api/v1/engines").isNotNull();
             assertThat(e.path("state").asText()).as(id + ": " + e).isEqualTo("running");
@@ -184,16 +184,6 @@ class PlatformEnginesHostedTest {
         }
     }
 
-    @Test
-    void genomicsWorkbenchAnswersATableOrSaysWhichTableIsMissing() throws Exception {
-        PackagedServer.Answer a = server.send("GET", "/api/v1/engines/genomics-workbench/outputs/summary");
-        assertThat(a.status()).as(a.text()).isLessThan(500);
-        String status = a.json().path("status").asText();
-        assertThat(status.equals("COMPLETE") || a.json().path("missing").size() > 0 || a.status() >= 400)
-                .as("genomics-workbench answers a table or says in words what it did not find: " + a.text()).isTrue();
-        System.out.println("P5 genomics-workbench/summary: http " + a.status() + ", status " + status + ", missing " + a.json().path("missing"));
-    }
-
     /** G-D1 on the server: the engines' table files are a direct-memory pool of the memory budget, named, capped and empty at rest. */
     @Test
     void theTableFilesBudgetIsAnOffHeapPoolOfTheMemoryBudget() throws Exception {
@@ -251,9 +241,9 @@ class PlatformEnginesHostedTest {
             files.add(j.path("file").asText());
             System.out.println("P5 jar " + j.path("file").asText() + " engines " + j.path("engines") + " notes " + j.path("notes"));
         }
-        assertThat(files).as("the seven JARs of lib/engines (python is ONE jar)").noneMatch(f -> f.startsWith("engines-python-pool-"));
-        assertThat(files).as("the seven engines' JARs of lib/engines").anyMatch(f -> f.startsWith("engine-capacity-")).anyMatch(f -> f.startsWith("engine-indicators-"))
-                .anyMatch(f -> f.startsWith("engine-genomics-workbench-")).anyMatch(f -> f.startsWith("engine-query-")).anyMatch(f -> f.startsWith("engines-python-")).anyMatch(f -> f.startsWith("drishti-risk-market-"))
+        assertThat(files).as("the six JARs of lib/engines (python is ONE jar)").noneMatch(f -> f.startsWith("engines-python-pool-"));
+        assertThat(files).as("the six engines' JARs of lib/engines").anyMatch(f -> f.startsWith("engine-capacity-")).anyMatch(f -> f.startsWith("engine-indicators-"))
+                .anyMatch(f -> f.startsWith("engine-query-")).anyMatch(f -> f.startsWith("engines-python-")).anyMatch(f -> f.startsWith("drishti-risk-market-"))
                 .anyMatch(f -> f.startsWith("drishti-risk-ccr-"));
         for (JsonNode e : host.path("engines")) {
             System.out.println("P5 engine " + e.path("id").asText() + " state " + e.path("state").asText() + " words " + e.path("words").asText());

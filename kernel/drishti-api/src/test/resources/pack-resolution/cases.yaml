@@ -67,16 +67,16 @@ cases:
 
 - name: a booted module is read from the boot's folder; the modules tree is not read
   tree:
-    modules/genomics/module.yaml: "id: genomics\npacks: {folder: packs, list: [genes]}"
-    modules/genomics/packs/genes/pack.yaml: "pack: genes"
+    modules/sample/module.yaml: "id: sample\npacks: {folder: packs, list: [genes]}"
+    modules/sample/packs/genes/pack.yaml: "pack: genes"
     modules/trading/module.yaml: "id: trading\npacks: {folder: packs, list: [trading]}"
     modules/trading/packs/trading/pack.yaml: "pack: trading"
-    cache/genomics/1.3.0-0123456789abcdef/module.yaml: "id: genomics\npacks: {folder: packs, list: [genes]}"
-    cache/genomics/1.3.0-0123456789abcdef/packs/genes/pack.yaml: "pack: genes"
-  booted: {genomics: cache/genomics/1.3.0-0123456789abcdef}
-  active: [genomics, trading]
-  packs: {genes: "module:genomics"}
-  dirs: {genes: cache/genomics/1.3.0-0123456789abcdef/packs/genes}
+    cache/sample/1.3.0-0123456789abcdef/module.yaml: "id: sample\npacks: {folder: packs, list: [genes]}"
+    cache/sample/1.3.0-0123456789abcdef/packs/genes/pack.yaml: "pack: genes"
+  booted: {sample: cache/sample/1.3.0-0123456789abcdef}
+  active: [sample, trading]
+  packs: {genes: "module:sample"}
+  dirs: {genes: cache/sample/1.3.0-0123456789abcdef/packs/genes}
   problems: []
 
 - name: a boot that took no module brings no module pack
@@ -166,9 +166,9 @@ cases:
 
 - name: a module with code keeps its manifest at its top, its Maven projects under java/ are not read
   tree:
-    modules/genomics/module.yaml: "id: genomics\npacks: {folder: packs, list: [genes]}"
-    modules/genomics/packs/genes/pack.yaml: "pack: genes"
-    modules/genomics/java/genomics/pom.xml: "<project/>"
-  active: [genomics]
-  packs: {genes: "module:genomics"}
+    modules/sample/module.yaml: "id: sample\npacks: {folder: packs, list: [genes]}"
+    modules/sample/packs/genes/pack.yaml: "pack: genes"
+    modules/sample/java/sample/pom.xml: "<project/>"
+  active: [sample]
+  packs: {genes: "module:sample"}
   problems: []

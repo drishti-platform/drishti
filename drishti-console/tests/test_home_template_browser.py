@@ -13,8 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The Home template in a real browser, on the lane's shared server (docs/architecture/ROLE_HOME_SUTRAS.md 7; TEST_HARNESS 3.32):
-all twelve Homes (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist,
-administrator, genomicist), each drawn dense by the Drishti Elements painter, and the density guard in both
+all eleven Homes (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist,
+administrator), each drawn dense by the Drishti Elements painter, and the density guard in both
 directions at 1366x768 and 1920x1080: at least the Home's minimum of panels and figures above the fold (not sparse), no panel taller than the
 fold with fewer than ten figures and nothing scrolling sideways (not cluttered into overflow), every KPI tile with a change or a note. Signed in,
 ``/`` opens the Home; a row opens its command; a layout can be picked. Pictures go to $DRISHTI_HOME_SHOTS (default a temporary folder of the run; set it to snapshots/homes to record the committed ones).
@@ -45,13 +45,12 @@ FOLD = {
     "market-data": ((5, 40), (6, 50)),
     "economist": ((5, 40), (6, 50)),        # the economy tables are not served yet: the platform's panels carry it
     "administrator": ((6, 50), (7, 70)),
-    "genomicist": ((4, 20), (5, 30)),       # the genomics module's own tables, as far as the shared lake holds its files
 }
 #: the panels whose first row opens a command on the shared lake, per Home (tried in order: the first with a row is clicked for real)
 ROWS = {
     "risk-manager": ("desk-limits",), "trader": ("book-limits",), "operations": ("table-days", "load-log"), "risk-officer": ("desk-limits", "exposure"),
     "credit-officer": ("exposure",), "desk-head": ("book-limits",), "risk-controller": ("table-days", "checks"), "quant": ("desk-limits",),
-    "market-data": ("market-moves", "table-days"), "economist": ("table-days", "health"), "administrator": ("components", "checks"), "genomicist": ("gwas-top", "cohorts"),
+    "market-data": ("market-moves", "table-days"), "economist": ("table-days", "health"), "administrator": ("components", "checks"),
 }
 SIZES = ({"width": 1366, "height": 768}, {"width": 1920, "height": 1080})
 
@@ -236,7 +235,7 @@ def test_while_arranging_every_panels_hide_button_takes_a_real_click(browser, li
 
 @pytest.mark.parametrize("home", sorted(FOLD))
 def test_every_home_opens_a_row_for_real_and_a_phone_does_not_scroll_sideways(browser, live_console, home):  # noqa: F811
-    """Each of the twelve Homes: at 1366 a real click on the first row of its working table opens the command that row names (the page leaves
+    """Each of the eleven Homes: at 1366 a real click on the first row of its working table opens the command that row names (the page leaves
     /home), and on a phone (390 px) the Home draws with no sideways scroll and every panel's Hide while arranging takes a 44 px click."""
     base = str(live_console)
     pg = open_home(browser, base, home, SIZES[0])
@@ -249,7 +248,7 @@ def test_every_home_opens_a_row_for_real_and_a_phone_does_not_scroll_sideways(br
             assert "/home" not in pg.url, f"{home}: a row of {panel} opens its command: {pg.url}"
             clicked = True
             break
-    assert clicked or home in ("genomicist", "desk-head", "market-data", "economist", "trader"), f"{home}: none of {ROWS[home]} had a row to click on the shared lake"
+    assert clicked or home in ("desk-head", "market-data", "economist", "trader"), f"{home}: none of {ROWS[home]} had a row to click on the shared lake"
     pg.close()
     phone = open_home(browser, base, home, {"width": 390, "height": 800}, "light")
     assert phone.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), f"{home} scrolls sideways on a phone"
@@ -262,7 +261,7 @@ def test_the_administrator_is_offered_the_homes_whose_modules_are_on(browser, li
     pg = open_home(browser, str(live_console), "operations", SIZES[0])
     offered = set(pg.evaluate("() => [...document.querySelectorAll('[data-home-viewas] button')].map(b => b.textContent.trim())"))
     assert {"Operations", "Risk controller", "Administrator"} <= offered, f"the Homes with no module are offered: {sorted(offered)}"
-    assert len(offered - {"My Home"}) <= len(FOLD), f"more Homes than the twelve: {sorted(offered)}"
+    assert len(offered - {"My Home"}) <= len(FOLD), f"more Homes than the eleven: {sorted(offered)}"
     pg.close()
 
 

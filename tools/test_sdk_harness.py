@@ -50,9 +50,9 @@ def test_no_server_jar_is_refused_by_name(tmp_path):
 
 
 def test_the_checks_name_each_failure():
-    about, man = {"product": "X"}, {"modules": [{"id": "genomics"}, {"id": "banking"}]}
-    assert H.check(about, man, ["genomics", "banking"], True, []) == []
-    assert H.check(about, man, ["genomics"], True, []) == ["module 'banking' is loaded but not expected"]
+    about, man = {"product": "X"}, {"modules": [{"id": "sample"}, {"id": "banking"}]}
+    assert H.check(about, man, ["sample", "banking"], True, []) == []
+    assert H.check(about, man, ["sample"], True, []) == ["module 'banking' is loaded but not expected"]
     assert "module 'trading' is not loaded" in H.check(about, man, ["trading"], False, [])[0]
     assert H.check(about, {"modules": []}, [], True, ["var"], text="no words here") == []
     assert H.check(about, {"modules": []}, [], True, ["VaR"], text="the VAR desk") == ["the public answers name 'VaR'"]
@@ -68,6 +68,6 @@ def test_the_kernel_distribution_lists_no_module_and_no_pack():
 @pytest.mark.skipif(not list((ROOT / "lib").glob("drishti-server-*-exec.jar")), reason="needs the server jar in lib/ (python tools/drishti.py build jar)")
 def test_the_kernel_starts_with_no_module_at_all():
     """G16: the install of this checkout, the kernel distribution, no .dmod dropped in: it is ready, lists no module and names no domain word."""
-    code = H.main(["start-check", "--home", str(ROOT), "--distribution", "kernel", "--only-modules", "--forbid-word", "genomics", "--forbid-word", "simm",
+    code = H.main(["start-check", "--home", str(ROOT), "--distribution", "kernel", "--only-modules", "--forbid-word", "simm",
                    "--forbid-word", "counterparty"])
     assert code == 0

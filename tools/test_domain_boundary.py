@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Guards G14 to G18 (tools/domain_boundary.py): the tree holds no more domain in the framework's root than the baseline says, and the
+"""Guards G14 to G19 (tools/domain_boundary.py): the tree holds no more domain in the framework's root than the baseline says, and the
 baseline only shrinks (its ceilings are edited by hand, down)."""
 from __future__ import annotations
 
@@ -37,6 +37,12 @@ def test_the_check_names_new_stale_and_a_raised_ceiling():
     assert any(b.startswith("STALE") for b in db.problems([], ["G14 a"], {**{g: 0 for g in db.GUARDS}, "G14": 1}))
     assert any("ceiling" in b for b in db.problems(["G14 a"], ["G14 a"], {g: 0 for g in db.GUARDS}))
     assert not db.problems(["G14 a"], ["G14 a"], {**{g: 0 for g in db.GUARDS}, "G14": 1})
+
+
+def test_the_framework_names_no_domain_application():
+    """G19: the mothership names none of the applications that live in their own repositories (no baseline: it is empty)."""
+    assert db.g19() == []
+    assert db.FOREIGN.search("Genomics") and db.FOREIGN.search("a genomicist") and not db.FOREIGN.search("banking")
 
 
 def test_every_owner_pattern_is_real():

@@ -53,7 +53,7 @@ class HomeBackend(FakeBackend):
     def _page(self, user):
         if user == "qa-broken":
             raise BackendError(400, "DRS-2002", "studio.sutra.yaml:17:1 DRS-2010 missing 'match' mapping with at least 'kind'")
-        homes = {"qa-risk": ["risk-manager"], "qa-admin": ["risk-manager", "trader", "genomicist"]}.get(user)
+        homes = {"qa-risk": ["risk-manager"], "qa-admin": ["risk-manager", "trader", "quant"]}.get(user)
         if not homes:
             raise BackendError(404, "DRS-1001", "no Home is offered to you")
         st = self.state.setdefault(user, {"hidden": [], "viewAs": ""})

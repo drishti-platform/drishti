@@ -56,7 +56,7 @@ class RoleHomesTest {
 
     static final Map<String, List<String>> ROLES = Map.ofEntries(Map.entry("risk-manager", List.of("risk-manager")), Map.entry("trader", List.of("trader")),
             Map.entry("risk-officer", List.of("risk-officer")), Map.entry("credit-officer", List.of("credit-officer")),
-            Map.entry("operations", List.of("operations")), Map.entry("quant", List.of("quant")), Map.entry("economist", List.of("economist")), Map.entry("genomicist", List.of("genomicist")),
+            Map.entry("operations", List.of("operations")), Map.entry("quant", List.of("quant")), Map.entry("economist", List.of("economist")),
             Map.entry("market-data-reader", List.of("market-data")), Map.entry("desk-head", List.of("desk-head")),
             Map.entry("risk-controller", List.of("risk-controller")), Map.entry("platform-admin", List.of("administrator")));
 
@@ -80,7 +80,7 @@ class RoleHomesTest {
     void everyHomeFileLoads() {
         HomeCatalogue c = catalogue();
         assertEquals(Map.of(), c.faults());
-        assertEquals(Set.of("risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "genomicist", "market-data", "desk-head",
+        assertEquals(Set.of("risk-manager", "trader", "risk-officer", "credit-officer", "operations", "quant", "economist", "market-data", "desk-head",
                 "risk-controller", "administrator"),
                 c.all().stream().map(HomeDefinition::name).collect(java.util.stream.Collectors.toSet()));
     }
@@ -108,7 +108,7 @@ class RoleHomesTest {
 
     @ParameterizedTest
     @CsvSource({"risk-manager,risk-manager", "trader,trader", "risk-officer,risk-officer", "credit-officer,credit-officer", "operations,operations",
-            "quant,quant", "economist,economist", "genomicist,genomicist", "market-data-reader,market-data", "desk-head,desk-head",
+            "quant,quant", "economist,economist", "market-data-reader,market-data", "desk-head,desk-head",
             "risk-controller,risk-controller", "platform-admin,administrator"})
     void aRoleOpensItsHomeAndOnlyItsHome(String role, String home) {
         HomeCatalogue c = catalogue();
@@ -422,11 +422,11 @@ class RoleHomesTest {
     void loadStatesAndFeedEventsAreThePersonsPacksOnly() {
         HomeStore store = new HomeStore(data, 30);
         store.addEvent(LocalDate.parse("2026-11-20"), new HomeData.Event("feed", "market-data/curve", "load", Instant.parse("2026-11-20T09:00:00Z"), "curve loaded"));
-        store.addEvent(LocalDate.parse("2026-11-20"), new HomeData.Event("feed", "genomics/variant", "load", Instant.parse("2026-11-20T09:01:00Z"), "variant loaded"));
+        store.addEvent(LocalDate.parse("2026-11-20"), new HomeData.Event("feed", "sample/record", "load", Instant.parse("2026-11-20T09:01:00Z"), "record loaded"));
         BusinessDates dates = new BusinessDates(new BusinessDateProperties(null, "UTC", null, "2026-11-20"), Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC));
         List<com.ash.drishti.server.loads.ExpectationService.State> states = List.of(
                 new com.ash.drishti.server.loads.ExpectationService.State("market-data", "curve", LocalDate.parse("2026-11-20"), "08:00", "UTC", null, "LATE", null, null),
-                new com.ash.drishti.server.loads.ExpectationService.State("genomics", "variant", LocalDate.parse("2026-11-20"), "08:00", "UTC", null, "FAILED", null, null));
+                new com.ash.drishti.server.loads.ExpectationService.State("sample", "record", LocalDate.parse("2026-11-20"), "08:00", "UTC", null, "FAILED", null, null));
         HomeTables t = new HomeTables(new HomeProperties(true, null, data.toString(), null, null, null), store,
                 new HomeClock(dates, Clock.fixed(Instant.parse("2026-11-20T18:00:00Z"), ZoneOffset.UTC)), List.of(new FakeVar()), List.of(), ChangeEngineHost.NOT_HOSTED,
                 () -> states, (who, kind) -> who.roles().contains("admin") || kind.equals("curve"));
@@ -435,7 +435,7 @@ class RoleHomesTest {
         assertEquals(List.of("curve"), t.rows("home_loads", market, d).orElseThrow().stream().map(r -> r.get("KIND")).toList());
         assertEquals(2, t.rows("home_loads", admin, d).orElseThrow().size());
         List<String> digest = t.rows("home_digest", market, d, Instant.parse("2026-11-20T00:00:00Z")).orElseThrow().stream().map(r -> String.valueOf(r.get("TEXT"))).toList();
-        assertTrue(digest.contains("curve loaded") && !digest.contains("variant loaded"), digest.toString());
+        assertTrue(digest.contains("curve loaded") && !digest.contains("record loaded"), digest.toString());
     }
 
     /** A fake engine whose desk VaR moved: DESK-A now 150 (was 100), DESK-B unchanged. */

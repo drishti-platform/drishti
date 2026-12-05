@@ -52,7 +52,7 @@ Commands are shown for Linux (`python3.13 tools/drishti.py ...`) and Windows (`p
 
 - **Python and the server jar.** `drishti.py setup` checks the libraries and prints the `pip` command for anything missing (you run it; nothing is installed for you, and there is no virtual environment). Loading needs Java 21 and `lib/drishti-server-<version>-exec.jar` (`drishti.py build jar`). `drishti.py doctor` checks all of it (green, yellow and red lines with a fix; exit 1 on a red).
 - **A contact in the User-Agent** for the public feeds: `DRISHTI_FEEDS_USER_AGENT` (Linux `export`, in a crontab as a `NAME=value` line; Windows `setx`, then a new window). Use your own organisation's contact; the SEC and others require a real one.
-- **The data folder** is `data/` (or `DRISHTI_DATA_DIR`). Everything a load creates is under it: `data/datafeeds/<feed>/<date>/` (the feeds), `data/dataload/inbox` (the inbox), `data/genomics/inbox` (your genomics files).
+- **The data folder** is `data/` (or `DRISHTI_DATA_DIR`). Everything a load creates is under it: `data/datafeeds/<feed>/<date>/` (the feeds), `data/dataload/inbox` (the inbox).
 - **Exit codes** tell a scheduler how it went: 0 done, 1 failed or refused, 2 loaded with rejected rows (or refused: a setting), 3 another load holds the lock, 4 partial. A feed prints one closing line (`feed ok exit=0 feed=... rows=... loaded=...`) and appends it to `data/datafeeds/ledger.jsonl`.
 - **Re-running is safe.** Every load replaces its business date **whole** in its table and leaves the other dates alone.
 

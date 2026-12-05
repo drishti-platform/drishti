@@ -10,6 +10,7 @@ page:
   breadcrumb: [ { label: Admin, link: { route: admin } }, { label: Ad-hoc scopes } ]
 controls:
   - { id: owner, kind: search, label: Owner, placement: strip }
+submit: { label: Filter }
 panels:
   - id: what
     kind: prose

@@ -133,6 +133,27 @@ Open now, by family, with the cause. Each was looked at and needs a grammar or a
 
 (The exact open list is `page_compare.open_gaps()`; the banking Filter button counts as two gap lines, its action and its text.) The 292 owner-accepted designer "New screen" gaps and the few BI runs gaps stay accepted (i9e pilots); the accepted file is rebuilt by `shadow_accept.py` (290 now; none of this round's gaps was in it).
 
+## Remaining open gaps after the final gap round (i9d, 2026-12-04)
+
+The final round took the open (not owner-accepted) gaps from 20 to 4, against Rachana `i9d/domain-libs` at 86c40022 (jars installed 20:48), Elements `i9d/elements-parity` at 591c1b4 (re-vendored once) and the shadow Sutras below. Grammar added at level 1.4 (SPEC 2.11.22, contract 1.5; levels 1.2 and 1.3 unchanged):
+
+- **Named landmarks (6 gaps).** `landmark: {role, label}` on any panel (`navigation`, `region`, `form`, `search`; the label a template). The painter makes the panel's frame that role, named by the label. Closed: build_home "What you can build" (on the rail group) and "What do you want to build?" (on the task group), the terminal search pager "Pages of BOOK", reports "Reports" (the links are their own panel now), bi runs "Which server", and confirm_post's form (the alert that carries the POST button is a form named by what it does; the comparison now also reads `[role=form]`).
+- **Submit-style controls (5 gaps).** `submit: {label}`, or a list of `{label, controls: [ids]}` beside `controls:`: the controls hold what is typed and apply together on the button or on Enter (the lazy pages part draws the buttons after the last control each applies). Closed: banking "Filter", terminal "Search" and "Make the search" (two forms, two buttons), build_home's visually hidden "Search".
+- **A table's Actions header (1 gap).** `Table.rowActions` (the Sutra's `row-actions` on a table in which no row shows an action, e.g. no rows): banking scopes "Actions".
+- **Count in panel text (1 gap).** A panel's `code` is a template at level 1.4, so reports says its count (`code: "${count($.items)}"`, was "0").
+- **Hidden caption (1 gap).** `caption` on a table or ladder (a visually hidden `<caption>`): bi usage "Questions by model or dataset".
+- **The map's "No regions available" (1 gap): a harness fault, fixed.** The console's map script (`drishti_charts.js`) asks `Drishti.entityHref` for every place it links; the harness page had no `drishti_app.js`, so the call threw and the script printed its failure words. `render_harness.py` now serves the published link map's default template as `/render-test/entityhref.js`, as the console's own page does.
+- **`test_one_version`.** The vendored gallery file `drishti_gallery-demos-shell.js` carried the product version in its captured shell model; the gallery now stamps Elements' own version (`ELEMENTS_VERSION`) when it draws, and the file holds no product version.
+
+Open now, 4 gaps, each looked at and left with its reason:
+
+| Family (open) | Gaps | Why it remains |
+|---|---|---|
+| build-designer (1) | build_home: the title's place | the Jinja page's first heading is the rail's h2 ("Data"); the painted page's first heading is the title's h1, drawn first by the Shell. An order of the headings in the Shell, not a key of the Sutra |
+| entity-view (3) | edge-more-shapes: drill rows "A 2" and "B 1"; the "inner bars INR" h4 | the two bars carry only the bar's `ev`, a wire detail the console's own scripts act on: the painter draws a bar as a button when the ViewModel's `selects` names its panel (now `role=button`, as the console's bar is) and a bar with `ev` alone stays a list item, because a button that does nothing would be a lie; the h4 is the tab part under a columns layout, one level deeper in the painter, and its unit code is not in the heading: a structure choice of the console's own macro |
+
+(The exact open list is `page_compare.open_gaps()`. The owner-accepted gaps are unchanged: the designer "New screen" page and the few BI runs and BI usage lines (the `details` summary of the engine); `shadow/accepted.json` was not touched.) Note: bi_runs_admin's "Accept or dismiss" and "Cancel" and bi_usage's engine summary stay accepted.
+
 ## Real shadows: measured after lane S1 (2026-12-04)
 
 Every page family but the entity view is now a real level 1.4 Sutra under `drishti-console/tests/shadow/sutras/<family>/`, compiled and bound by the Rachana runtime bundle

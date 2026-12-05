@@ -12,6 +12,10 @@ controls:
   - { id: q, kind: text, label: Search, placement: strip, initial: "$.q" }
   - { id: vs, kind: date, label: Compare with, placement: strip }
   - { id: words, kind: text, label: In words, placement: strip }
+# the page's two forms: each has its own button, and what is typed applies on it or on Enter, as the forms do
+submit:
+  - { label: Search, controls: [ q, vs ] }
+  - { label: Make the search, controls: [ words ] }
 panels:
   - id: schedule
     kind: prose
@@ -39,6 +43,13 @@ panels:
       - { label: Trade count, bind: "@.c3" }
       - { label: MTM (USD), bind: "@.c4" }
       - { label: DV01, bind: "@.c5" }
+  # the pager: a navigation named by the kind it pages; its two links are the host's addresses (the captured page has neither, so it is empty)
+  - id: pager
+    kind: prose
+    title: ""
+    when: "$.pages"
+    landmark: { role: navigation, label: "Pages of ${$.data.mnemonic ?? $.data.kind}" }
+    text: "${$.pages.prev ? 'Previous' : ''} ${$.pages.next ? 'Next' : ''}"
   - use: core/entry-form@1
     as: watch
     with:

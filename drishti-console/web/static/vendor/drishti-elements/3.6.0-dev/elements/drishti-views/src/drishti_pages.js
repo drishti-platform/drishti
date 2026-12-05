@@ -22,7 +22,8 @@ import { alertKind, alertEl, bannerEls } from './drishti_pages-alert.js';
 import { groupKind } from './drishti_pages-group.js';
 import { proseKind, imageKind } from './drishti_pages-prose.js';
 import { rowActions } from './drishti_pages-rows.js';
-export { PAGES_WORDS, icon, alertEl, bannerEls, rowActions };
+import { submitBar } from './drishti_pages-submit.js';
+export { PAGES_WORDS, icon, alertEl, bannerEls, rowActions, submitBar };
 
 /** The part's name. */
 export const PAGES_PART = 'pages';

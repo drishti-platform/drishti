@@ -200,7 +200,7 @@ const markdown = {
 const links = {
   paint(body, panel, ctx) {
     const doc = ctx.doc, ul = h(doc, 'ul', { cls: 'dv-links' });
-    list(panel.data.links).forEach((it) => {          // a denied target is never a link; a missing one is (its chip says so: it may be found when opened)
+    list(panel.data.links).forEach((it) => {          // a denied target is never a link; a missing one is
       it = it || {};
       const label = typeof it.label === 'string' ? it.label : '', text = typeof it.text === 'string' && it.text ? it.text : label;
       const name = it.link && typeof it.link === 'object' && it.status !== 'denied' ? linkTo(ctx, it.link, text) : h(doc, 'span', { cls: 'dv-links-text', text: text });

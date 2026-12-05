@@ -154,7 +154,7 @@ export class ViewHandle {
     let timeFmt = null;
     return {
       doc: doc, messages: messages, label: o.label || '',
-      hb: Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)), hl: o.panelLevel ? Math.max(2, Math.min(6, Math.floor(o.panelLevel) || 3)) : Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)) + 1, pl: o.panelLevel ? Math.max(2, Math.min(6, Math.floor(o.panelLevel) || 3)) : 0,      // heading levels: the view's title, then its panels (options.headingLevel: the host's starting level, default 2)
+      hb: Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)), hl: o.panelLevel ? Math.max(2, Math.min(6, Math.floor(o.panelLevel) || 3)) : Math.max(1, Math.min(5, Math.floor(o.headingLevel) || 2)) + 1, pl: o.panelLevel ? Math.max(2, Math.min(6, Math.floor(o.panelLevel) || 3)) : 0,      // heading levels: the title, then its panels (options.headingLevel, default 2)
       uid: (s) => self.prefix + String(s).replace(/[^A-Za-z0-9_-]/g, '_'),
       hrefOf: (link) => (o.links && typeof o.links.href === 'function' ? safeHref(o.links.href(link)) : null),
       pivotHref: (source) => (o.links && typeof o.links.pivot === 'function' ? safeHref(o.links.pivot(source)) : null),                // host hook: where a table's rows open as a pivot
@@ -347,7 +347,7 @@ export class ViewHandle {
     this.root.classList.toggle('dv-dense', !!(vm.layout && typeof vm.layout === 'object' && vm.layout.density === 'compact'));   // layout.density: the dense screen
     this.root.setAttribute('aria-labelledby', this.screen.title.id);
     if (this.options.label) { this.root.setAttribute('aria-label', this.options.label); this.root.removeAttribute('aria-labelledby'); }
-    this.controls = this.options.controls === false ? null : new Controls(this, vm.controls, { drawn: panels.map((p) => String(p.id)), all: !only });
+    this.controls = this.options.controls === false ? null : new Controls(this, vm.controls, { drawn: panels.map((p) => String(p.id)), all: !only, submit: vm.submit });
     const side = this.controls ? this.controls.mount(this.screen, this.frames, focus) : null;
     const ps = vm.pageState && typeof vm.pageState === 'object' ? vm.pageState : null;
     const page = ps ? h(doc, 'div', { cls: 'dv-pagestate' }) : this.layout.element;      // contract 1.5: a whole-page state is drawn in place of the body, announced as an alert
@@ -629,7 +629,7 @@ export class ViewHandle {
       found = resolveWire(null, String(control), 'change', { control: ctl || null, value: value });
       where = { control: String(control), trigger: 'change', value: value };
       id = control;
-    } else if (direct) {        // contract 1.5: a row's or a menu's own action: the effects it carries, run as an action's are (a disabled one runs nothing)
+    } else if (direct) {        // contract 1.5: a row's or a menu's own action: its effects run as an action's
       const off = mark && typeof mark.disabled === 'string';
       found = { problems: off ? [{ code: 'RCH-5001', message: "action '" + (mark && mark.id) + "' is disabled: " + mark.disabled }] : [], effects: mark && Array.isArray(mark.effects) ? mark.effects.filter(isObject) : [], event: null };
       where = { panel: String(id), trigger: trigger, actionId: mark && mark.id };
@@ -735,7 +735,7 @@ export class ViewHandle {
       if ((!controls.length && !only) || typeof this.src !== 'string') { return false; }
       bind = (req) => this.reread(req);
     }
-    let readers = only ? only.slice() : [];           // the panels the changed states and controls read (null: one of them does not say, so the whole view)
+    let readers = only ? only.slice() : [];           // the panels the changed states and controls read (null: the whole view)
     const add = (names) => { if (only || readers === null) { return; } if (!Array.isArray(names)) { readers = null; return; } names.forEach((r) => { if (readers.indexOf(r) < 0) { readers.push(r); } }); };
     if (changed.length) { add(this.state.readers(changed)); }
     controls.forEach((c) => { const v = (Array.isArray(this.vm && this.vm.controls) ? this.vm.controls : []).find((x) => x && String(x.id) === c.id); add(v ? v.reads : null); });
@@ -916,7 +916,7 @@ export class ViewHandle {
     this.styled = this.styled || new Set();
     const doc = this.el.ownerDocument;
     const pack = this.packSheet(doc);
-    if (pack) {                                          // a pack's one stylesheet (the page links it): the shadow root takes it once, in place of one file per library
+    if (pack) {                                          // a pack's one stylesheet: the shadow root takes it once
       if (!this.styled.has(pack.href)) {
         this.styled.add(pack.href);
         const l = doc.createElement('link');

@@ -14,7 +14,12 @@ panels:
   - id: intro
     kind: prose
     title: ""
-    text: "Everything that runs for you on a schedule, in one list. A scheduled report is a search, run as you and delivered as a CSV or JSON Lines file: to the server's reports folder, or posted to a webhook your administrator allows. A subscription is a BI report, page or visual, or a view, sent by email on a schedule (or after the day's data lands), rendered for each recipient with their own masks and row rules. Press Subscribe on a report or a view to make one.\n\n[My subscriptions](#subscriptions) · [My alerts](route:alerts#measure)${$.bi_on ? ' · [BI reports and boards](route:bi.catalogue?kind=report)' : ''}${$.me.is_admin ? ' · [All subscriptions](route:reports.all) · [All alerts](route:alerts.all)' : ''}"
+    text: "Everything that runs for you on a schedule, in one list. A scheduled report is a search, run as you and delivered as a CSV or JSON Lines file: to the server's reports folder, or posted to a webhook your administrator allows. A subscription is a BI report, page or visual, or a view, sent by email on a schedule (or after the day's data lands), rendered for each recipient with their own masks and row rules. Press Subscribe on a report or a view to make one."
+  - id: links
+    kind: prose
+    title: ""
+    landmark: { role: navigation, label: Reports }
+    text: "[My subscriptions](#subscriptions) · [My alerts](route:alerts#measure)${$.bi_on ? ' · [BI reports and boards](route:bi.catalogue?kind=report)' : ''}${$.me.is_admin ? ' · [All subscriptions](route:reports.all) · [All alerts](route:alerts.all)' : ''}"
   - id: msg
     kind: alert
     when: "$.msg"
@@ -28,6 +33,7 @@ panels:
   - id: rows
     kind: table
     title: "Your reports and subscriptions"
+    code: "${count($.items)}"
     rows: "$.items"
     empty: "None yet. Make a scheduled report below, press Schedule… on a search, or press Subscribe on a BI report or a view."
     columns:

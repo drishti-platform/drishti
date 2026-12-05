@@ -13,6 +13,12 @@ panels:
     kind: prose
     title: ""
     text: "Every BI question goes through one bounded pipeline. Long ones run in the background with their own slots, memory and threads, so they never slow the people reading dashboards. This page shows the gate, the queue, the result store and how honest the estimates were. It shows state, sizes and nodes, never a value.\n\n[BI settings](route:admin.bi) · [BI usage](route:admin.bi.usage)"
+  # the server filter: a form named by what it chooses (the node list is filled by the page's script, a host kind's skeleton)
+  - id: which-server
+    kind: prose
+    title: ""
+    landmark: { role: form, label: Which server }
+    text: "Node"
   - id: running
     kind: table
     title: "Running"

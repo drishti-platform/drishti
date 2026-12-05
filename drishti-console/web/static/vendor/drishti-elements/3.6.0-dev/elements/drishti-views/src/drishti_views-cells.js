@@ -223,7 +223,7 @@ export function drawCell(ctx, cell, tag) {
   else if (url && !(cell.link && typeof cell.link === 'object')) {
     content = h(doc, 'a', { cls: 'dv-link dv-ext', text: text, attrs: { href: url, target: '_blank', rel: 'noopener noreferrer nofollow', title: text } });
   }
-  const ref = !mask && !items && !(cell.link && typeof cell.link === 'object') && cell.route && typeof cell.route === 'object' ? cell.route : null, rhref = ref ? ctx.routeHref(ref) : null;      // contract 1.5: Cell.route, a route link in a cell: the host's address, a click still raises the cancelable route event
+  const ref = !mask && !items && !(cell.link && typeof cell.link === 'object') && cell.route && typeof cell.route === 'object' ? cell.route : null, rhref = ref ? ctx.routeHref(ref) : null;      // contract 1.5: Cell.route: the host's address; a click still raises the route event
   const inner = cell.link && typeof cell.link === 'object' ? linkTo(ctx, cell.link, content, mask ? maskLabel(mask) : undefined) : rhref ? h(doc, 'a', { cls: 'dv-link', text: text, attrs: { href: rhref, 'data-route': ref.route || null }, on: { click: (e) => { if (!ctx.route(ref)) { e.preventDefault(); } } } }) : content;
   const node = h(doc, tag || 'span', { cls: cls }, [inner]);
   if (typeof cell.path === 'string' && cell.path) { node.setAttribute('data-path', cell.path); }      // the explain and lineage hooks of a host read it

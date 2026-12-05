@@ -115,7 +115,8 @@ class TableView {
     this.thead = h(doc, 'thead');
     this.tbody = h(doc, 'tbody');
     this.tfoot = h(doc, 'tfoot');
-    this.table.append(this.thead, this.tbody, this.tfoot);
+    this.cap = h(doc, 'caption', { cls: 'drishti-visually-hidden' });
+    this.table.append(this.cap, this.thead, this.tbody, this.tfoot);
     this.scroll = h(doc, 'div', { cls: 'dv-tbl-scroll', attrs: { tabindex: '0', role: 'region', 'aria-label': panel.title || panel.id } }, [this.table]);
     this.more = tbtn(doc, { cls: 'dv-more-btn', attrs: { type: 'button' }, on: { click: () => { this.shown += PAGE_ROWS; this.drawRows(); } } });
     this.note = h(doc, 'p', { cls: 'dv-more' });
@@ -136,7 +137,8 @@ class TableView {
     this.columns = list(d.columns).length ? list(d.columns).map(String) : (list(d.levels)[0] && list(list(d.levels)[0].columns)) || [];
     this.numeric = list(d.numeric);
     const acts = (rows) => rows.some((r) => r && typeof r === 'object' && (list(r.actions).length || acts(list(r.children))));
-    this.hasActs = acts(list(d.rows));                           // contract 1.5: Row.actions, drawn in a last column by the pages part
+    this.hasActs = d.rowActions === true || acts(list(d.rows));
+    this.cap.textContent = d.caption || '';
     const place = this.ctx.place ? this.ctx.place(panel.id) : null;
     this.wraps = this.columns.map((c) => !!place && Array.isArray(place.wrap) && place.wrap.indexOf(c) >= 0);   // layout.place wrap: header labels of the free-text columns that wrap
     this.draws = drawsOf(place, this.columns);                    // layout.place draw hints: a column's cells drawn (spark, bullet, strip, chip, toned)
@@ -144,7 +146,7 @@ class TableView {
     this.scroll.classList.toggle('dv-rows-cap', cap > 0);         // layout.place rows: at most that many rows in the box, then it scrolls inside
     if (cap) { this.scroll.style.setProperty('--dv-show-rows', String(cap)); } else { this.scroll.style.removeProperty('--dv-show-rows'); }
     this.expandDepth = Number.isInteger(d.expand) ? d.expand : 0;
-    this.filter.hidden = d.search === false || !list(d.rows).length;                    // search is on unless the producer says search: false (the compiler writes it into every ViewModel)
+    this.filter.hidden = d.search === false || !list(d.rows).length;                    // on unless the producer says search: false
     this.chartBtn.hidden = !(this.ctx.tools || {}).chart;
     this.cf.forEach((f, i) => { if (i >= this.columns.length) { this.cf.delete(i); } });
     if (this.multi) { const known = new Set(this.rowKeys(true)); this.chosen.forEach((k) => { if (!known.has(k)) { this.chosen.delete(k); } }); }   // a rebind that drops rows drops their ticks

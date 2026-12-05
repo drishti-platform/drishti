@@ -81,7 +81,7 @@ def console_html(vm: dict, theme: str = "", design_on: bool = True) -> str:
     view = (f'<div class="view" data-view data-kind="{ref.get("kind", "")}" data-id="{ref.get("id", "")}">'
             + str(parts.provenance_banners(vm, "live", {}, False, "")) + str(parts.vhead(vm)) + body + "</div>")
     links = "".join(f'<link rel="stylesheet" href="{_pin.static_url(s.removeprefix("static/"))}">' for s in CONSOLE_SHEETS)   # Elements' sheets from the vendored tree
-    scripts = "".join(f'<script src="{s}"></script>' for s in ("/render-test/csp.js", _pin.URL + "/vendor/echarts/echarts.min.js", _pin.URL + "/elements/drishti-inputs/drishti_inputs.js", _pin.URL + "/elements/drishti-chart/drishti_chart.js", _pin.URL + "/elements/drishti-chart/drishti_chart-geohelper.js",
+    scripts = "".join(f'<script src="{s}"></script>' for s in ("/render-test/csp.js", "/render-test/entityhref.js", _pin.URL + "/vendor/echarts/echarts.min.js", _pin.URL + "/elements/drishti-inputs/drishti_inputs.js", _pin.URL + "/elements/drishti-chart/drishti_chart.js", _pin.URL + "/elements/drishti-chart/drishti_chart-geohelper.js",
                                                                      "/static/js/drishti_charts.js", "/static/js/drishti_view.js",
                                                                      _pin.URL + "/elements/drishti-grid/drishti_grid.js", "/render-test/trees.js", "/render-test/chips.js"))
     # the resize component (drishti-core) in the head: the grid's split is its handle (drishti_screen-grid.js)
@@ -130,6 +130,11 @@ CSP_JS = "window.__csp = []; document.addEventListener('securitypolicyviolation'
 # the console's tables with children, drawn as drishti_tree-rows.js draws them (drishti-tree's treeTables), without its nested pivots
 TREES_JS = ("(function () { var E = window.Drishti && window.Drishti.elements; if (E && document.querySelector('table.tbl-tree')) {"
             " E.core.load('drishti-tree').then(function (T) { T.treeTables(document, { scope: location.pathname }); }); } })();")
+
+# where a record of a kind opens, as the console's drishti_app.js answers it from the published link map (the page's drishti-links meta): the default template, as env()'s entity_href
+# has it. The console's map script (drishti_charts.js) asks it for every place it links, so without it a map with links fails to draw ("No regions available").
+ENTITY_HREF_JS = ("window.Drishti = window.Drishti || {}; window.Drishti.entityHref = function (kind, id) {"
+                  " return kind && id != null && String(id) !== '' ? '/v/' + encodeURIComponent(String(kind)) + '/' + encodeURIComponent(String(id)) : null; };")
 
 # the list values the macros wrote (span[data-drishti-chips]) as chips, as drishti_app.js upgrades them on every console page
 CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && window.Drishti.elements.core; if (C && C.upgradeChips) { C.upgradeChips(document); } })();"
@@ -231,7 +236,7 @@ class Site:
     """The made-up origin: static files from web/static, test pages and ViewModels from memory; every request is recorded."""
 
     def __init__(self):
-        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shadow-harness.js": SHADOW_HARNESS_JS, "/render-test/shadowlib.html": shadow_library_html(), "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS, "/render-test/paint.html": paint_html(), "/render-test/paint.js": PAINT_PAGE_JS,
+        self.pages: dict[str, str] = {"/render-test/library.html": library_html(), "/render-test/csp.js": CSP_JS, "/render-test/entityhref.js": ENTITY_HREF_JS, "/render-test/trees.js": TREES_JS, "/render-test/chips.js": CHIPS_JS, "/render-test/harness.js": HARNESS_JS, "/render-test/shadow-harness.js": SHADOW_HARNESS_JS, "/render-test/shadowlib.html": shadow_library_html(), "/render-test/shell.html": shell_html(), "/render-test/shell.js": SHELL_JS, "/render-test/shellpage.html": shellpage_html(), "/render-test/shellpage.js": SHELLPAGE_JS, "/render-test/paint.html": paint_html(), "/render-test/paint.js": PAINT_PAGE_JS,
                                      "/render-test/page.css": "body { margin: 0; }", "/render-test/lab.html": LAB_HTML, "/render-test/lab.js": LAB_JS}
         self.requests: list[str] = []
 

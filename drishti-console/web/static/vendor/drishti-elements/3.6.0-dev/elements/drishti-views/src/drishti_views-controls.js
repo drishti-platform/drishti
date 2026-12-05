@@ -86,6 +86,8 @@ export class Controls {
     const reads = (d) => !Array.isArray(d.reads) || panels.all || d.reads.some((r) => r === 'strip' || r === 'title' || drawn.has(String(r)));
     this.defs = (Array.isArray(list) ? list : []).filter((d) => isObject(d) && typeof d.id === 'string' && d.id && (d.placement === 'header' && d.panel ? drawn.has(String(d.panel)) : reads(d)));
     this.defs.forEach((d) => { if ('value' in d || 'values' in d || !store.touched.has(d.id)) { store.values[d.id] = controlText(d); } });
+    this.subs = (Array.isArray(panels.submit) ? panels.submit : []).filter((b) => isObject(b) && b.label);
+    this.pend = new Map();
     this.bars = {};
     this.status = h(this.doc, 'span', { cls: 'dv-ctl-status', attrs: { role: 'status', 'aria-live': 'polite', 'data-ctl-status': '' } });
   }
@@ -123,7 +125,7 @@ export class Controls {
    * @param {string} id
    * @returns {string} its text (empty when none)
    */
-  value(id) { const v = this.view.ctl.values[id]; return v == null ? '' : String(v); }
+  value(id) { const v = this.pend.has(id) ? this.pend.get(id) : this.view.ctl.values[id]; return v == null ? '' : String(v); }
 
   /**
    * Draws every control's holder in its place (the frames exist), then fills them with drishti-inputs' components.
@@ -147,6 +149,7 @@ export class Controls {
       }
     });
     screen.element.appendChild(this.status);
+    if (this.subs.length) { this.view.library('drishti-views:pages').then((P) => { if (!this.gone) { P.submitBar(this); } }).catch(() => undefined); }
     this.ready = Promise.all([this.view.library('drishti-inputs'), this.view.styles('drishti-inputs')]).then(([I]) => {
       if (this.gone) { return; }
       this.defs.forEach((d) => this.fill(I, d));
@@ -196,7 +199,7 @@ export class Controls {
       const known = (v) => (choices.some((o) => o.value === v) ? v : '');
       const el = host('drishti-select');
       comp = new I.Select(el, { options: choices, value: known(cur()), label: label });
-      el.component = comp;                          // the element's API (as <drishti-select>'s): set before it joins the page, so it makes no second one
+      el.component = comp;                          // the element's API (as <drishti-select>'s), set before it joins the page
       comp.on('change', (e) => put(e.value === null || e.value === undefined ? '' : String(e.value)));
       focusEl = comp.control;
       set = () => comp.setValue(known(cur()));
@@ -275,6 +278,7 @@ export class Controls {
   /** @private a reader's pick: kept and shown at once; handed to the view's change() now, or once the reader pauses */
   pick(d, text, pause) {
     if (this.gone || text === this.value(d.id)) { return; }
+    if (this.subs.some((b) => !b.controls || b.controls.indexOf(d.id) >= 0)) { this.pend.set(d.id, text); return; }
     const was = this.timers.get(d.id);
     if (was) { clearTimeout(was); }
     const go = () => { this.timers.delete(d.id); if (!this.gone) { this.view.change(d.id, handed(d, text)); } };

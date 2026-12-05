@@ -12,10 +12,12 @@ page:
     - { id: new, label: New, icon: plus, menu: [ { label: Connector, do: [ { host: build.new, with: { kind: connectors } } ] } ] }
 controls:
   - { id: q, kind: search, label: Search everything you can build, placement: strip }
+submit: { label: Search }
 panels:
   # the rail: a nav of groups, each group's name an h2 above its kinds
   - id: rail
     kind: group
+    landmark: { role: navigation, label: What you can build }
     each: "$.groups"
     groupTitle: "${@.label}"
     panels:
@@ -41,6 +43,7 @@ panels:
     text: "# What do you want to build?"
   - id: tasks
     kind: group
+    landmark: { role: region, label: "What do you want to build?" }
     when: "$.show_tiles"
     each: "$.tasks"
     panels:

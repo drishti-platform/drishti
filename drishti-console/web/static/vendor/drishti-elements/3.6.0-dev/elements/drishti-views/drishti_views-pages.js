@@ -264,6 +264,29 @@
     }
     return { "rowActions": rowActions };
   })();
+  /* ---- src/drishti_pages-submit.js ---- */
+  __m["src/drishti_pages-submit.js"] = (function () {
+    var buttonEl = __lib("drishti-core").buttonEl;
+    const handed = (d, text) => (d.kind === 'multi-select' ? (text ? text.split(',') : []) : text);
+    const idsOf = (ctl, b) => ctl.defs.map((d) => d.id).filter((id) => !b.controls || b.controls.indexOf(id) >= 0);
+    function applyPicks(ctl, b) {
+      const ids = idsOf(ctl, b), defs = ctl.defs.filter((d) => ids.indexOf(d.id) >= 0), order = defs.filter((d) => ctl.pend.has(d.id));
+      if (!order.length) { if (defs.length) { ctl.view.change(defs[0].id, handed(defs[0], ctl.value(defs[0].id))); } return; }
+      const picks = order.map((d) => [d, ctl.pend.get(d.id)]);
+      picks.forEach(([d]) => ctl.pend.delete(d.id));
+      picks.forEach(([d, v], i) => { if (i < picks.length - 1) { ctl.view.takeControl(d.id, handed(d, v)); } else { ctl.view.change(d.id, handed(d, v)); } });
+    }
+    function submitBar(ctl) {
+      ctl.subs.forEach((b, i) => {
+        const ids = idsOf(ctl, b).filter((id) => ctl.ui.has(id));
+        if (!ids.length || ctl.ui.get(ids[0]).wrap.parentNode.querySelector('[data-ctl-submit="' + i + '"]')) { return; }
+        const last = ctl.ui.get(ids[ids.length - 1]).wrap;
+        last.after(buttonEl(ctl.doc, { cls: 'dv-btn dv-ctl-submit', text: String(b.label), attrs: { type: 'submit', 'data-ctl-submit': String(i) }, on: { click: () => applyPicks(ctl, b) } }));
+        ids.forEach((id) => ctl.ui.get(id).wrap.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.localName === 'input') { e.preventDefault(); applyPicks(ctl, b); } }));
+      });
+    }
+    return { "applyPicks": applyPicks, "submitBar": submitBar };
+  })();
   /* ---- src/drishti_pages-words.js ---- */
   __m["src/drishti_pages-words.js"] = (function () {
     var LAZY_MESSAGES = __lib("drishti-views").LAZY_MESSAGES;
@@ -288,6 +311,7 @@
     var groupKind = __m["src/drishti_pages-group.js"].groupKind;
     var proseKind = __m["src/drishti_pages-prose.js"].proseKind, imageKind = __m["src/drishti_pages-prose.js"].imageKind;
     var rowActions = __m["src/drishti_pages-rows.js"].rowActions;
+    var submitBar = __m["src/drishti_pages-submit.js"].submitBar;
     const PAGES_PART = 'pages';
     const PAINTERS = Object.freeze({ group: groupKind, prose: proseKind, image: imageKind, alert: alertKind });
     const PAGE_KINDS = Object.freeze(Object.keys(PAINTERS));
@@ -296,7 +320,7 @@
       if (!f) { throw new Error('the pages part draws no kind "' + kind + '"'); }
       return f(body, panel, ctx);
     }
-    return { "PAGES_WORDS": PAGES_WORDS, "icon": icon, "alertEl": alertEl, "bannerEls": bannerEls, "rowActions": rowActions, "PAGES_PART": PAGES_PART, "PAGE_KINDS": PAGE_KINDS, "paint": paint };
+    return { "PAGES_WORDS": PAGES_WORDS, "icon": icon, "alertEl": alertEl, "bannerEls": bannerEls, "rowActions": rowActions, "submitBar": submitBar, "PAGES_PART": PAGES_PART, "PAGE_KINDS": PAGE_KINDS, "paint": paint };
   })();
   return Object.freeze(Object.assign({ library: "drishti-views:pages", version: "3.6.0-dev" }, __m["src/drishti_pages.js"]));
 });

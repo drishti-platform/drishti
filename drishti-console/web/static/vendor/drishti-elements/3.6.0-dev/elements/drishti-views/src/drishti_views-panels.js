@@ -65,7 +65,7 @@ export class PanelFrame {
     this.tags = h(doc, 'span', { cls: 'dv-panel-tags' });
     this.acts = h(doc, 'span', { cls: 'dv-panel-acts', attrs: { hidden: '' } });
     this.head = h(doc, 'header', { cls: 'dv-panel-h' }, [this.title, this.tags, this.acts]);
-    this.notices = noticeSlot(doc, []);          // the facts about the panel's whole scope ("partial data"): one status line under the header
+    this.notices = noticeSlot(doc, []);          // the facts about the panel's whole scope: one status line
     this.bulk = h(doc, 'div', { cls: 'dv-bulk', attrs: { role: 'toolbar', 'aria-label': say(ctx.messages, 'bulkBar'), hidden: '' } });   // select: multi (contract 1.4)
     this.strip = h(doc, 'div', { cls: 'dv-cmp', attrs: { hidden: '' } });          // a computed source's state: computing (a bar), stale, failed, refused
     this.body = h(doc, 'div', { cls: 'dv-panel-b', attrs: { id: ctx.uid('b-' + this.id) } });
@@ -111,6 +111,9 @@ export class PanelFrame {
     const bare = panel.kind === 'table' && at && PRESENTS.indexOf(at.present) >= 0 ? at.present : null;
     el.classList.toggle('dv-bare', !!bare);
     if (bare) { el.setAttribute('data-present', bare); } else { el.removeAttribute('data-present'); }
+    const lm = panel.landmark;
+    el.setAttribute('role', lm ? lm.role : 'group');
+    if (lm) { el.setAttribute('aria-label', lm.label); el.removeAttribute('aria-labelledby'); } else { el.removeAttribute('aria-label'); el.setAttribute('aria-labelledby', this.title.id); }
     this.title.textContent = typeof panel.title === 'string' && panel.title ? panel.title : this.id;
     iconInto(ctx, this.title, panel.icon);
     this.headTags(panel);

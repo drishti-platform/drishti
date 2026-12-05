@@ -10,6 +10,7 @@ page:
 panels:
   - id: state
     kind: alert
+    landmark: { role: form, label: "${$.title}" }      # the console wraps the button in a form (a POST): the form is named by what it does
     is: info
     heading: "${$.title}"
     text: "${$.text}"

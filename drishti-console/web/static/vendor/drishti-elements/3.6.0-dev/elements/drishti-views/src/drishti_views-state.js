@@ -271,7 +271,7 @@ export function resolveWire(panel, id, trigger, o) {
     if (typeof acts[ix].disabled === 'string') { return refuse('action ' + ix + " of panel '" + id + "' is disabled: " + acts[ix].disabled); }      // contract 1.5: the host's words, nothing runs
     return { problems: [], effects: list(acts[ix].effects).filter(isObject), event: null };
   }
-  if (panel.kind === 'host') {                  // contract 1.5: a host kind's component fires the triggers its manifest lists; the event is what it hands over
+  if (panel.kind === 'host') {                  // contract 1.5: a host kind's component fires the triggers its manifest lists
     const own = panel.data && isObject(panel.data.on) && Array.isArray(panel.data.on[trigger]) ? panel.data.on[trigger].filter(isObject) : null;
     return own ? { problems: [], effects: own, event: o.values === undefined ? null : o.values } : refuse("panel '" + id + "' (host) does not fire " + trigger);
   }

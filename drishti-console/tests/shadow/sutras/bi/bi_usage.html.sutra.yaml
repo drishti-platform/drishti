@@ -26,6 +26,7 @@ panels:
   - id: models
     kind: table
     title: "By model"
+    caption: "Questions by model or dataset"
     when: "$.usage"
     rows: "$.usage.models"
     empty: "No BI question in these events yet."

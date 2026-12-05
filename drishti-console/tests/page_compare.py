@@ -78,7 +78,7 @@ async (scopeSel) => {
   const states = [...root.querySelectorAll('[role=status], [role=alert], [aria-live], .alert, .asof-banner')].filter(vis)
     .map((s) => [attr(s, 'role') || (attr(s, 'aria-live') ? 'live' : 'alert-box'), norm(s.textContent)]).filter((s) => s[1]);
   const landmarkTag = { MAIN: 'main', NAV: 'navigation', ASIDE: 'complementary', HEADER: 'banner', FOOTER: 'contentinfo', FORM: 'form', SECTION: 'region' };
-  const landmarks = [...root.querySelectorAll('main, nav, aside, header, footer, form, section[aria-label], [role=main], [role=navigation], [role=complementary], [role=region], [role=search]')]
+  const landmarks = [...root.querySelectorAll('main, nav, aside, header, footer, form, section[aria-label], [role=main], [role=navigation], [role=complementary], [role=region], [role=search], [role=form]')]
     .filter(vis).map((l) => [attr(l, 'role') || landmarkTag[l.tagName], norm(attr(l, 'aria-label') || (attr(l, 'aria-labelledby') && (root.querySelector('#' + CSS.escape(attr(l, 'aria-labelledby'))) || {}).textContent) || '')]);
   const headings = [...root.querySelectorAll('h1, h2, h3, h4, h5, h6, [role=heading]')].filter(vis).map((h) =>
     [h.tagName.match(/^H([1-6])$/) ? Number(h.tagName[1]) : Number(attr(h, 'aria-level') || 2), norm(h.textContent)]).filter((h) => h[1]);

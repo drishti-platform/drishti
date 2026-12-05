@@ -115,7 +115,7 @@ export class Screen {
     if (str(p.source)) { s.appendChild(h(doc, 'span', { cls: 'dv-fact dv-source', text: p.source })); }
     if (Number.isInteger(p.masked) && p.masked > 0) { s.appendChild(h(doc, 'span', { cls: 'dv-fact dv-masked', text: say(m, 'masked', { count: p.masked }) })); }
     s.hidden = !s.firstChild;
-    const t = this.bt = (p.partial === true || p.stale === true) ? {} : null;      // the banners are the lazy pages part's, in the words of the console: drawn once it is loaded (a later provenance supersedes)
+    const t = this.bt = (p.partial === true || p.stale === true) ? {} : null;      // the banners: the lazy pages part's, drawn once loaded
     if (t) { Promise.all([this.ctx.library('drishti-views:pages'), this.ctx.styles('drishti-views:pages')]).then(([P]) => { if (this.bt === t) { P.bannerEls(this.ctx, p).forEach((b) => this.banner.appendChild(b)); } }).catch((e) => this.ctx.emit('error', { code: 'view.banner', error: e })); }
   }
 

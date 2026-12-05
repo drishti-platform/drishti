@@ -662,12 +662,12 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
   # each finished test class reaches the journal as Surefire writes its report (a watcher; the last scan after Maven ends)
   local wpid=""
   python3 "$REPO/$JOURNAL_PY" java-watch --root "$copy" --lane "$name" & wpid=$!
-  if (( ${COPY_FROM_GATE:-0} )); then   # each run of the part (MVN_RUNS, quoted words): only its tests, on the gate's classes (no recompile)
+  if (( ${COPY_FROM_GATE:-0} )); then   # each run of the part (MVN_RUNS, quoted words): only its tests, on the gate's classes (no recompile, and the kernel's build-info.properties is the gate's, not stamped again: the modules the gate packed are stamped for it, a new stamp would have the in-process server refuse them)
     local run
     for run in "${MVN_RUNS[@]}"; do
       eval "local -a words=($run)"
       DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o test-compile "surefire:test@${COPY_EXEC:-default-test}" -Dmaven.compiler.useIncrementalCompilation=false \
-        --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "${words[@]}" "$@" ${DRILL_MVN_ARGS:-} || rc=$?
+        -Dspring-boot.build-info.skip=true --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "${words[@]}" "$@" ${DRILL_MVN_ARGS:-} || rc=$?
     done
   else
     DRISHTI_NET_IT_PORTS="$ports" JAVA_HOME="$jdk" ./mvnw -q -o "${goals[@]}" --fail-at-end -Dsurefire.rerunFailingTestsCount=1 "$@" ${DRILL_MVN_ARGS:-} || rc=$?

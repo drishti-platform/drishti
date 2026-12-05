@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The published surface of the kernel API (docs/architecture/KERNEL_AND_MODULES.md section 2.2): the types and the public methods, against
  * {@code src/test/resources/kernel-api-surface.txt}. A change here is an API change: regenerate with {@code -Dsurface.write=true} and say so.
- * Until 1.0 (i2, with japicmp) this baseline and the {@code 0.x} version in META-INF/drishti/kernel-api.properties are the whole check.
+ * From 1.0 on, kernel-api-surface-1.0.txt (a copy of this pin, never edited) is the freeze: see everyRecordedSurfaceIsStillInTheLiveOne.
  */
 @Tag("kernel")
 class ApiSurfaceTest {
@@ -98,12 +98,69 @@ class ApiSurfaceTest {
         assertThat(now).isEqualTo(Files.readAllLines(file, StandardCharsets.UTF_8));
     }
 
-    @Test
-    void versionIsZeroDotSomething() throws Exception {
+    private static List<String> live() throws Exception {
+        List<String> now = new ArrayList<>();
+        for (Class<?> c : types()) {
+            now.add(shortName(c));
+            for (Method m : c.getDeclaredMethods()) {
+                if (Modifier.isPublic(m.getModifiers()) && !m.isSynthetic()) {
+                    now.add("  " + shortName(c) + " " + m.toGenericString());
+                }
+            }
+        }
+        java.util.Collections.sort(now);
+        return now;
+    }
+
+    private static String version() throws IOException {
         Properties p = new Properties();
         try (var in = ApiSurfaceTest.class.getResourceAsStream("/META-INF/drishti/kernel-api.properties")) {
             p.load(in);
         }
-        assertThat(p.getProperty("kernelApi")).matches("0\\.\\d+");
+        return p.getProperty("kernelApi");
+    }
+
+    /** The recorded surfaces {@code kernel-api-surface-1.<n>.txt}, by minor. Each is copied once from the live pin and never edited. */
+    private static java.util.TreeMap<Integer, Path> recorded() throws IOException {
+        java.util.TreeMap<Integer, Path> out = new java.util.TreeMap<>();
+        Path dir = Path.of(TestRoots.module(), "src", "test", "resources");
+        try (Stream<Path> s = Files.list(dir)) {
+            for (Path f : s.toList()) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("kernel-api-surface-1\\.(\\d+)\\.txt").matcher(f.getFileName().toString());
+                if (m.matches()) {
+                    out.put(Integer.parseInt(m.group(1)), f);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The freeze (docs: i9f W01 spec 2.4): inside 1.x only additions, so every recorded line is still in the live surface. No outside tool. */
+    @Test
+    void everyRecordedSurfaceIsStillInTheLiveOne() throws Exception {
+        Set<String> now = new java.util.HashSet<>(live());
+        assertThat(recorded()).as("kernel-api-surface-1.0.txt is the 1.0 record").containsKey(0);
+        for (var e : recorded().entrySet()) {
+            List<String> gone = Files.readAllLines(e.getValue(), StandardCharsets.UTF_8).stream().filter(l -> !now.contains(l)).toList();
+            assertThat(gone).as("kernel API 1.%d: a type or method was removed or changed; inside 1.x only additions (removal is a 2.0)", e.getKey()).isEmpty();
+        }
+    }
+
+    /** From the 1.x version on: the newest recorded file is the live surface, so an addition cannot ship without its minor being raised and recorded. */
+    @Test
+    void anAdditionRaisesTheMinorAndIsRecorded() throws Exception {
+        String v = version();
+        if (!v.startsWith("1.")) {
+            return;   // 0.x until the 1.0 bump (W09 adds the two ports, raises kernelApi to 1.0 and rewrites the 1.0 record once before release)
+        }
+        int minor = Integer.parseInt(v.substring(2));
+        var rec = recorded();
+        assertThat(rec.lastKey()).as("kernelApi=%s: the highest recorded surface must be 1.%d", v, minor).isEqualTo(minor);
+        assertThat(live()).isEqualTo(Files.readAllLines(rec.lastEntry().getValue(), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void versionIsZeroOrOneDotSomething() throws Exception {
+        assertThat(version()).matches("[01]\\.\\d+");
     }
 }

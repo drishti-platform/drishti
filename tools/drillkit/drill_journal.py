@@ -21,7 +21,9 @@ test that changed never counts as done. Lines are appended with O_APPEND in one 
 
 Commands: ``rebase`` (a resume at a new commit: carry over the lines the changed main sources do not reach), ``prune`` (drop the lines of other commits), ``snapshot`` (the passed tests of a lane at a commit whose key still matches, for
 the pytest plugin's --deselect), ``java-watch`` / ``java-scan`` (Surefire's TEST-*.xml of a tree into the journal as classes finish),
-``java-done`` (the classes whose every method passed: the exclusion file, or a -Dtest list less those classes), ``summary``.
+``java-done`` (the classes whose every method passed: the exclusion file, or a -Dtest list less those classes), ``status`` (the run's
+first line: whether it skips anything or is effectively a full run; the journal keeps 0 lines for a first run, a missing file, or when the rebase
+drops them all), ``summary``.
 """
 from __future__ import annotations
 
@@ -198,10 +200,24 @@ def rebase(journal: str, commit: str, root: Path) -> tuple[int, int]:
     return kept, dropped
 
 
+def status_line(recs: list[dict], commit: str, resume: bool) -> str:
+    """One line for the start of a run: how many finished tests the journal holds for this commit, and what that means. A journal of 0 lines
+    (a first run, a fresh data folder, every line dropped by the rebase because failed or reached by changed main sources, or a --resume
+    after the journal was deleted) makes the run a FULL run: no test is skipped, whatever the flags say."""
+    passed_n = sum(1 for r in recs if r.get("commit") == commit and r.get("outcome") == "passed")
+    if passed_n == 0:
+        return ("drill: journal: 0 passed tests at this commit: EFFECTIVELY A FULL RUN, every test runs"
+                + ("" if not resume else " (--resume found nothing to skip: first run, journal missing, or every line dropped)"))
+    if not resume:
+        return (f"drill: journal: {passed_n} passed tests at this commit, but this run is not --resume: nothing is skipped, "
+                "EFFECTIVELY A FULL RUN (a part shed during the run resumes from these lines)")
+    return f"drill: journal: {passed_n} passed tests at this commit are skipped: this is a RESUME, not a full run"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("prune", "rebase", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed", "skipped"):
+    for name in ("prune", "rebase", "snapshot", "java-watch", "java-scan", "java-done", "summary", "resumed", "skipped", "status"):
         p = sub.add_parser(name)
         p.add_argument("--journal", default=os.environ.get("DRILL_JOURNAL", str(ROOT / "data" / "drill" / "journal.jsonl")))
         p.add_argument("--commit", default=os.environ.get("DRILL_COMMIT", ""))
@@ -210,6 +226,7 @@ def main() -> int:
         p.add_argument("--root", default=str(ROOT))
         p.add_argument("--list", default="", help="java-done: a comma list of simple class names to filter")
         p.add_argument("--count", type=int, default=0)
+        p.add_argument("--resume", action="store_true", help="status: the drill was started with --resume")
         p.add_argument("--resumed-file", default=os.environ.get("DRILL_RESUMED", ""))
     a = ap.parse_args()
     if a.cmd == "rebase":   # --resume at a new commit: carry over what the changed main sources do not reach (then prune drops the rest)
@@ -242,6 +259,8 @@ def main() -> int:
         append(a.resumed_file, {"lane": a.lane, "count": a.count})
     elif a.cmd == "skipped":   # the number of skipped tests of a lane at the commit (the drill fails a lane that skipped too many)
         print(sum(1 for r in passed(a.journal, a.lane, a.commit) if r["outcome"] == "skipped"))
+    elif a.cmd == "status":    # right after prune/rebase: what this run skips, and whether it is effectively a full run
+        print(status_line(read(a.journal), a.commit, a.resume))
     elif a.cmd == "summary":
         lanes: dict[str, dict] = {}
         for r in read(a.journal):

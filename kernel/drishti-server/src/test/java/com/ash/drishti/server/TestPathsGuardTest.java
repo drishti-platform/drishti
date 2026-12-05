@@ -86,13 +86,12 @@ class TestPathsGuardTest {
 
     private static List<Path> testSources() throws IOException {
         List<Path> out = new ArrayList<>();
-        try (Stream<Path> s = Files.walk(REPO)) {
-            s.filter(p -> p.toString().endsWith(".java"))
-                    .filter(p -> REPO.relativize(p).toString().replace('\\', '/').contains("/src/test/java/"))
-                    .filter(p -> !REPO.relativize(p).toString().contains("/target/") && !REPO.relativize(p).toString().contains("node_modules"))
-                    .filter(p -> !p.endsWith("TestPathsGuardTest.java"))
-                    .forEach(out::add);
-        }
+        // only what git tracks (a drill part's temporary clone under data/tmp is never read)
+        TrackedFiles.withSuffix(REPO, ".java").stream()
+                .filter(p -> REPO.relativize(p).toString().replace('\\', '/').contains("/src/test/java/"))
+                .filter(p -> !REPO.relativize(p).toString().contains("/target/") && !REPO.relativize(p).toString().contains("node_modules"))
+                .filter(p -> !p.endsWith("TestPathsGuardTest.java"))
+                .forEach(out::add);
         return out;
     }
 }

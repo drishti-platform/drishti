@@ -218,7 +218,7 @@ def _parts(*names):
 class Admission(unittest.TestCase):
     OWNER = (2.0, 8.0)
 
-    def decide(self, status, monitor=None, cap=(22.0, 40.0)):
+    def decide(self, status, monitor=None, cap=(20.0, 40.0)):
         return A.decide(_parts(*status), status, monitor or {}, self.OWNER, cap, list(status))
 
     def test_ready_parts_start_by_priority_while_they_fit(self):
@@ -239,8 +239,8 @@ class Admission(unittest.TestCase):
 
     def test_a_lower_part_leaves_room_for_a_higher_blocked_one(self):
         st = {"N-java": "running", "E-console": "pending", "O-anywhere": "pending"}
-        # E-console (6) does not fit beside N-java in 16 threads; O-anywhere (2) would, but takes room E-console waits for
-        self.assertEqual("wait", self.decide(st, cap=(16.0, 40.0))[0][0])
+        # E-console (5) does not fit beside N-java in 14 threads; O-anywhere (2) would, but takes room E-console waits for
+        self.assertEqual("wait", self.decide(st, cap=(14.0, 40.0))[0][0])
 
     def test_the_exclusive_part_runs_alone_and_last(self):
         self.assertEqual("wait", self.decide({"T-java": "pending", "N-java": "running"})[0][0])

@@ -20,7 +20,7 @@
       <part>.rc (ended: an exit code, "stopped", "shed", "refused"), <part>.shed (times shed), monitor.json (drill_monitor.py guard).
 
 The rules (:func:`decide`): a part starts once every part of its ``after`` has ended, and only when its threads and GB fit the drill's budget
-(22 threads, 40 GB) beside the servers still needed (S1 and S2 while a part that uses them has not ended, the three own slots while an O part
+(20 threads, 40 GB) beside the servers still needed (S1 and S2 while a part that uses them has not ended, the three own slots while an O part
 has not) and the owner's stack (at least 8 GB / 2 threads, more when it measures more); parts start by priority. A part never takes room a
 higher one that is ready but waiting needs, and a filler never takes room any E/P/O/X/V part still to start needs (fillers never displace
 them). An exclusive part (T) starts alone, after everything else. No part starts while the monitor has closed admission (load1 > 26 for 3
@@ -48,10 +48,13 @@ def held_servers(parts: dict, status: dict[str, str]) -> list[str]:
 
 
 def decide(parts: dict, status: dict[str, str], monitor: dict | None = None, owner: tuple[float, float] = drill_plan.OWNER_FLOOR,
-           cap: tuple[float, float] = (drill_plan.MAX_THREADS, drill_plan.MAX_GB), order: list[str] | None = None) -> list[tuple[str, str]]:
+           cap: tuple[float, float] = (drill_plan.MAX_THREADS, drill_plan.MAX_GB), order: list[str] | None = None,
+           sheds: dict[str, int] | None = None) -> list[tuple[str, str]]:
     """[(action, part or reason)] for this moment. ``parts``: {name: Part} of the drill; ``status``: {name: pending|running|ended};
     ``monitor``: the last monitor.json ({admit, shed, reason, avail_gb}); ``order``: the start order of the running parts (shed the last
-    started of the lowest priority)."""
+    started of the lowest priority); ``sheds``: {part: times shed}, a shed part waits behind every part not shed (it is tried again when
+    the monitor admits and room is left, instead of ending "shed")."""
+    sheds = sheds or {}
     monitor = monitor or {}
     if all(st == "ended" for st in status.values()):
         return [("done", "")]
@@ -69,7 +72,7 @@ def decide(parts: dict, status: dict[str, str], monitor: dict | None = None, own
     pending = [n for n, st in status.items() if st == "pending"]
     ended = {n for n, st in status.items() if st == "ended"}
     ready = lambda n: all(a in ended or a not in status for a in parts[n].after)   # noqa: E731
-    seq = sorted(pending, key=lambda n: (parts[n].priority, list(drill_parts.BY_NAME).index(n) if n in drill_parts.BY_NAME else 99))
+    seq = sorted(pending, key=lambda n: (sheds.get(n, 0) > 0, parts[n].priority, list(drill_parts.BY_NAME).index(n) if n in drill_parts.BY_NAME else 99))
     # the room fillers must leave: the largest E/P/O/X/V part still to start (ready or not)
     later = [parts[n] for n in pending if not parts[n].filler and not parts[n].exclusive]
     keep = (max((p.threads for p in later), default=0.0), max((p.gb for p in later), default=0.0))
@@ -114,6 +117,17 @@ def read_state(d: Path) -> tuple[dict[str, str], list[str], dict]:
     return status, [n for _, n in sorted(started)], monitor
 
 
+def read_sheds(d: Path) -> dict[str, int]:
+    """{part: times shed} from <part>.shed."""
+    out = {}
+    for f in d.glob("*.shed"):
+        try:
+            out[f.stem] = int(f.read_text(encoding="utf-8").strip() or 0)
+        except (OSError, ValueError):
+            pass
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="drill_admit.py", description=__doc__.split("\n", 1)[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -128,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     parts = {p.name: p for p in drill_parts.parts() if p.name in status}
     measured = monitor.get("owner_gb")
     owner = drill_plan.owner_cost(float(measured) if measured is not None else None)[:2]
-    for action, what in decide(parts, status, monitor, owner, drill_plan.caps(), order):
+    for action, what in decide(parts, status, monitor, owner, drill_plan.caps(), order, read_sheds(d)):
         print(f"{action} {what}".rstrip())
     return 0
 

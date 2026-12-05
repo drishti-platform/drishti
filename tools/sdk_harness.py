@@ -17,11 +17,13 @@
 with no framework source (docs/plans: drishti-domain-applications.md, phase 1).
 
     python sdk_harness.py start-check --home <install> [--module a.dmod ...] [--distribution <name or file>]
-                          [--expect-module ID ...] [--only-modules] [--forbid-word WORD ...] [--timeout 240]
+                          [--expect-module ID ...] [--only-modules] [--forbid-word WORD ...] [--first-party FILE] [--timeout 240]
 
 What it does, in order: copies the modules into a scratch ``modules`` folder (never the install's); starts the install's server jar on a free
 port with the scratch data folder, the demo, the network and the console off; waits for readiness; reads the public answers
-(``/public/about``, ``/public/modules/manifests``); checks them against the expectations; stops the server by its exact process id.
+(``/public/about``, ``/public/modules/manifests``); checks them against the expectations and the server log for a refused module (a package
+stamped for another exec jar, or one claiming the kernel-internals allowance without being in the first-party list, is refused with one log line and is
+simply missing: ``--first-party`` gives the scratch folder the list ``module install`` writes); stops the server by its exact process id.
 Exit 0 = every check passed, 1 = a check failed (each is printed), 2 = the server did not start.
 
 The pure parts (command, environment, the checks) are functions with their own tests (tools/test_sdk_harness.py); only ``run`` starts a process."""
@@ -86,6 +88,11 @@ def check(about: dict, manifests: dict, expect: list[str], only: bool, forbid: l
     return failures
 
 
+def refused(log_text: str) -> list[str]:
+    """The log lines in which the server refused a module (``module refused: ...``): a refusal is a failure, never a silent kernel."""
+    return [f"{line.split('module refused:', 1)[1].strip()}" for line in log_text.splitlines() if "module refused:" in line]
+
+
 def get(url: str, timeout: float = 5.0) -> tuple[int, str]:
     try:
         with urllib.request.urlopen(url, timeout=timeout) as r:
@@ -113,6 +120,8 @@ def run(a: argparse.Namespace) -> int:
     (work / "tmp").mkdir(parents=True, exist_ok=True)
     for dmod in a.module or []:
         shutil.copy2(dmod, work / "modules" / Path(dmod).name)          # dropped in, as an administrator would
+    if a.first_party:
+        shutil.copy2(a.first_party, work / "modules" / "first-party.yaml")      # what `module install` writes beside the packages
     port = free_port()
     java = os.environ.get("DRISHTI_JAVA") or shutil.which("java") or "java"
     log = (work / "server.log").open("wb")
@@ -127,6 +136,7 @@ def run(a: argparse.Namespace) -> int:
         about = json.loads(get(base + ABOUT)[1] or "{}")
         manifests = json.loads(get(base + MANIFESTS)[1] or "{}")
         failures = check(about, manifests, a.expect_module or [], a.only_modules, a.forbid_word or [])
+        failures += [f"module refused: {line}" for line in refused((work / "server.log").read_text(errors="replace"))]
         for f in failures:
             print("FAIL " + f)
         if not failures:
@@ -154,6 +164,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--expect-module", action="append", help="a module id that must be loaded (repeat)")
     s.add_argument("--only-modules", action="store_true", help="no module other than the expected ones may be loaded")
     s.add_argument("--forbid-word", action="append", help="a word the public answers must not contain (repeat)")
+    s.add_argument("--first-party", help="a first-party.yaml (the list `module install` writes) to place beside the dropped modules")
     s.add_argument("--timeout", type=float, default=240.0)
     s.add_argument("--heap", default="1024m")
     s.add_argument("--work", help="a scratch folder (default: a new temporary one, removed afterwards)")

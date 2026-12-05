@@ -71,3 +71,9 @@ def test_the_kernel_starts_with_no_module_at_all():
     code = H.main(["start-check", "--home", str(ROOT), "--distribution", "kernel", "--only-modules", "--forbid-word", "simm",
                    "--forbid-word", "counterparty"])
     assert code == 0
+
+
+def test_a_refused_module_is_a_failure_by_its_log_line():
+    log = "x INFO loaded\nWARN ... ModuleRuntime : module refused: banking 1.0.0: no first-party list\nok"
+    assert H.refused(log) == ["banking 1.0.0: no first-party list"]
+    assert H.refused("all fine") == []

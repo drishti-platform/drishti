@@ -77,3 +77,10 @@ def test_a_refused_module_is_a_failure_by_its_log_line():
     log = "x INFO loaded\nWARN ... ModuleRuntime : module refused: banking 1.0.0: no first-party list\nok"
     assert H.refused(log) == ["banking 1.0.0: no first-party list"]
     assert H.refused("all fine") == []
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

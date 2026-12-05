@@ -22,7 +22,9 @@ A third party builds a module from this folder alone, with no kernel source::
                                          the version the product's pom pins, copied from the local Maven repository (the owner installs a
                                          released product there from its tag) - one rule for all three, never a build of them here
     <home>/sdk/repo/com/ash/drishti/     with ``--framework``: every artifact of the reactor (the lockstep tier), and the ``-tests`` jar of each
-                                         module that builds one (drishti-engine, drishti-server); an application builds against that exact revision
+                                         module that builds one (drishti-engine, drishti-server); an application builds against that exact revision.
+                                         Every jar the install's exec jar carries is copied out of it (one build: the SDK's drishti-server jar
+                                         is checked to be the exec jar's, byte for byte), the rest from the reactor's target/
     <home>/sdk/settings.xml              a Maven settings file naming that repository by its absolute path (``mvn -s``)
     <home>/sdk/drishti-module-parent/    the parent pom a module project names as its parent (relativePath), beside its repository
     <home>/sdk/kernel-libraries.txt      the libraries the kernel ships (META-INF/drishti/kernel-libraries.txt of the server jar in <home>/lib); the
@@ -173,6 +175,35 @@ def kernel_libraries(jar: Path | None) -> str | None:
             return None
 
 
+#: where a Spring Boot exec jar keeps its libraries
+BOOT_LIB = "BOOT-INF/lib/"
+
+
+def exec_jar_libs(exec_jar: Path | None) -> dict[str, str]:
+    """``{jar file name: entry}`` of the framework jars (``drishti-*``) the exec jar carries. A ``--framework`` SDK needs the exec jar: without
+    one it would ship jars of a build no install runs."""
+    if exec_jar is None or not exec_jar.is_file():
+        raise LaunchError("build sdk --framework ships the jars of the install's exec jar (one build), and there is no exec jar in <home>/lib: "
+                          "python tools/drishti.py build jar, then build sdk --framework")
+    with zipfile.ZipFile(exec_jar) as z:
+        return {n[len(BOOT_LIB):]: n for n in z.namelist()
+                if n.startswith(BOOT_LIB + "drishti-") and n.endswith(".jar") and "/" not in n[len(BOOT_LIB):]}
+
+
+def check_one_build(exec_jar: Path, repo: Path, version: str) -> None:
+    """The SDK's drishti-server jar is byte for byte the one inside the exec jar: an application's in-process tests then run the kernel its
+    packaged tests run, and both take the modules stamped for that exec jar."""
+    name = f"drishti-server-{version}.jar"
+    sdk_jar = repo.joinpath(*GROUP.split("."), "drishti-server", version, name)
+    with zipfile.ZipFile(exec_jar) as z:
+        try:
+            inside = z.read(BOOT_LIB + name)
+        except KeyError:
+            raise LaunchError(f"{exec_jar} carries no {name}: it is not the exec jar of revision {version}") from None
+    if not sdk_jar.is_file() or sdk_jar.read_bytes() != inside:
+        raise LaunchError(f"the SDK's {name} is not the one inside {exec_jar.name}: the SDK and the install would be two builds")
+
+
 def managed_rows(text: str, already: str) -> str:
     """``dependencyManagement`` rows (scope ``provided``) for every ``group:artifact:version`` line of the kernel's list; a library the pom
     already manages is left to its own row."""
@@ -236,6 +267,9 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
     ``framework``: every reactor artifact (``framework_artifacts``), with the ``-tests`` jar of each module that builds one (the lockstep tier)."""
     version = _version(root)
     artifacts = framework_artifacts(root) if framework else ARTIFACTS
+    # the lockstep tier is the exec jar's own build: a jar the exec jar carries is copied from it, never from a later build in target/
+    # (a kernel jar of another build has another build.time and refuses every module packed for the exec jar)
+    shipped = exec_jar_libs(server_jar) if framework else {}
     repo = sdk / "repo"
     if sdk.exists():
         shutil.rmtree(sdk)
@@ -248,11 +282,15 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
         written.append(f"{artifact}-{version}.pom")
         if packaging == "jar":
             jar = folder / "target" / f"{artifact}-{version}.jar"
-            if not jar.is_file() and lenient:
+            if jar.name in shipped:
+                with zipfile.ZipFile(server_jar) as z:
+                    (out / jar.name).write_bytes(z.read(shipped[jar.name]))
+            elif not jar.is_file() and lenient:
                 continue                       # no Maven run here: the jars the gate's build left are all there is (the archetype's is not among them)
-            if not jar.is_file():
+            elif not jar.is_file():
                 raise LaunchError(f"Maven finished but {jar} is not there")
-            shutil.copy2(jar, out / jar.name)
+            else:
+                shutil.copy2(jar, out / jar.name)
             written.append(jar.name)
             tests = folder / "target" / f"{artifact}-{version}-tests.jar"
             if framework and tests.is_file():      # the module's own pom builds it (maven-jar-plugin test-jar): drishti-engine and drishti-server
@@ -281,6 +319,7 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
     (sdk / "settings.xml").write_text(_settings(repo), encoding="utf-8")
     written.append("settings.xml")
     if framework:
+        check_one_build(server_jar, repo, version)
         (sdk / "README.md").write_text(_framework_readme(version, [a for _, a, _ in artifacts]), encoding="utf-8")
         written.append("README.md")
     return written
@@ -344,6 +383,12 @@ def build_sdk(a, env: dict | None = None) -> int:
     cmd = [*envsetup.maven_command(home), "-q", *(["-o"] if a.offline else []), "clean", "package", "-DskipTests", "-pl", maven_projects(artifacts), "-am"]
     say(f"building the SDK: {' '.join(cmd[-6:])}")
     no_maven = getattr(a, "no_maven", False)
+    if framework and not a.dry_run:
+        try:
+            exec_jar_libs(javacmd.server_jar(None, home))
+        except (javacmd.ResolveError, LaunchError) as e:
+            say(f"build sdk --framework: {e}")
+            return 1
     if a.dry_run:
         say(f"(dry run: nothing built) then {sdk} is written")
         return 0

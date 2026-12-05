@@ -107,11 +107,8 @@ class ModuleEnginesTest {
     /** Every manifest of the repository is in the new form: the old one has no alias. */
     @Test
     void everyModuleManifestOfTheRepositoryIsInTheNewForm() throws IOException {
-        Path root = Path.of("").toAbsolutePath();
-        while (root != null && !Files.isRegularFile(root.resolve("modules/banking/module.yaml"))) {
-            root = root.getParent();
-        }
-        assertThat(root).as("the repository root").isNotNull();
+        Path root = Path.of(com.ash.lake.tck.TestRoots.repo()).toAbsolutePath().normalize();     // anchored, not the working folder
+        assertThat(root.resolve("modules/banking/module.yaml")).as("the repository root").isRegularFile();
         ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
         List<Path> manifests;
         try (Stream<Path> s = Files.list(root.resolve("modules"))) {

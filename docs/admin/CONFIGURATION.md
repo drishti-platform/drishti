@@ -6789,6 +6789,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_SUTRA_REVIEW` | `drishti.governance.enabled` | `true` | server | With review on, a Studio save is a proposal; an approver (role flag approve, or an admin) makes it live. |
 | `DRISHTI_SUTRA_WATCH` | `drishti.rachana.watch` | `auto` | server | auto: file events, else polling (inotify limit reached); poll: always poll (network file systems) |
 | `DRISHTI_SWAPONE_TOPIC` | trade-swapone-live topic | `drishti.trading.swapone.trades` | packs | The topic of the swapone pack's live trades |
+| `DRISHTI_SWEEP_RETRY` | whether the API sweep asks a timed-out GET once more | `1` | tools | 1: a GET of the API sweep that timed out is asked once more after two seconds and judged on the second answer, the first one named in its row; 0: a timeout fails at once (tools/sweep/api\_sweep.py) |
 | `DRISHTI_SYNTHETIC_HISTORY` | `drishti.regulatory.synthetic-history` (engine) | `false` | engine | a demo server may seed synthetic official records before its oldest one; never on a bank's server |
 | `DRISHTI_T35_PASSWORD` | screenshot tools | none | tools | Tutorial 17's shots: that reader's password |
 | `DRISHTI_T35_TOKEN_FILE` | screenshot tools | none | tools | Tutorial 17's shots: a scratch file the new token is kept in for the later steps |

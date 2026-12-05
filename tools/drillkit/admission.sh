@@ -23,7 +23,7 @@
 # errors in a row, or a server JVM beyond 2 + 3) by its process group, asks tools/drillkit/drill_admit.py what to start or shed, and starts
 # each part in a process group of its own (DIR/<part>.pid; DIR/running.tsv: part and group, for the monitor). HEAD, the jar's digest and
 # the lake's hash are re-checked at each part's start (DIR/pins.json, written at the gate): a change refuses the part. A part shed twice
-# fails. Returns 1 when any part failed. ADMIT_KEEP_GOING=0 stops the running parts at the first failure.
+# fails. A running part quiet for 20 minutes (tools/drillkit/drill_stall.py) is flagged STALLED in the admission line and the live-failures log; nothing is killed. Returns 1 when any part failed. ADMIT_KEEP_GOING=0 stops the running parts at the first failure.
 #
 # Run directly, it is the loop's dry run (no gate, no servers, no tests: each part sleeps its budget / --scale seconds):
 #   bash tools/drillkit/admission.sh --dry [--parts a,b] [--scale N] [--dir DIR] [--ignore-load]
@@ -60,6 +60,21 @@ admit_stop_group() {   # pid of a part's process group leader: TERM to the group
   wait "$g" 2>/dev/null || true
 }
 
+admit_stalls() {   # dir: a running part quiet for 20 minutes (part log, console text and journal lines) is flagged, once, and named: reports only, stops nothing
+  local d=$1 p res
+  (( SECONDS - ${ADMIT_STALL_AT:--999} >= ${ADMIT_STALL_EVERY:-60} )) || return 0
+  ADMIT_STALL_AT=$SECONDS
+  for p in "${!ADMIT_PID[@]}"; do
+    [[ -n ${ADMIT_RC[$p]:-} ]] && continue
+    res=$(python3 "${ADMIT_STALL_PY:-tools/drillkit/drill_stall.py}" check --dir "${ADMIT_LOGS:-$d}" --state "$d/stalls.json" --part "$p" \
+      --minutes "${DRILL_STALL_MINUTES:-20}" ${DRILL_LIVE_FAILURES:+--live "$DRILL_LIVE_FAILURES"} 2>/dev/null) || continue
+    case $res in
+      stalled*) admit_log "$p STALLED: no write to its part log, console text or journal lines for ${res##* } minutes (nothing stopped; see live-failures.log)" ;;
+      resumed*) admit_log "$p writes again (no longer stalled)" ;;
+    esac
+  done
+}
+
 admit_end() {   # dir, part, rc: the part's end recorded and reported
   ADMIT_RC[$2]=$3; echo "$3" > "$1/$2.rc"
   admit_log "$2 ended: $3 ($(( SECONDS - ${ADMIT_T0[$2]:-$SECONDS} ))s)"
@@ -94,7 +109,7 @@ admit_shed() {   # dir, part: stopped by its group and queued again; the second 
 
 admit_parts() {   # dir: the loop (see the file's head); returns 1 when any part failed
   local d=$1 p rc act what last="" failed=0 stopping=0 decision
-  : > "$d/running.tsv"
+  : > "$d/running.tsv"; rm -f "$d/stalls.json"
   while :; do
     for p in "${!ADMIT_PID[@]}"; do
       [[ -n ${ADMIT_RC[$p]:-} ]] && continue
@@ -107,6 +122,7 @@ admit_parts() {   # dir: the loop (see the file's head); returns 1 when any part
     done
     for p in $(cat "$d/selected.txt"); do [[ ${ADMIT_RC[$p]:-0} =~ ^(0|)$ ]] || failed=1; done
     admit_groups "$d"
+    admit_stalls "$d"
     if (( failed && ! ${ADMIT_KEEP_GOING:-1} && ! stopping )); then
       stopping=1; admit_log "a part failed: stopping the others (--keep-going runs them to the end)"
       for p in "${!ADMIT_PID[@]}"; do [[ -n ${ADMIT_RC[$p]:-} ]] || { admit_stop_group "${ADMIT_PID[$p]}"; admit_end "$d" "$p" stopped; }; done

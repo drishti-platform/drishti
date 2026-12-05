@@ -209,7 +209,7 @@ ephemeral range (`test_two_parts_at_once_take_disjoint_blocks`).
 verify's 20 GB and 4 GB to spare; the other lane is not reserved, it ends in about five minutes, before the browser workers peak, and
 the memory floor `DRILL_MIN_FREE_GB` holds a test back while memory is short), divided by one browser worker's budget (3 GB: its Chromium,
 its stand-in console, its session server's JVM and the JVM of the file it runs; section 3.18), at most the CPU threads less two and at most 12 (the
-ports), at least 1. `DRILL_BROWSER_WORKERS` overrides it.
+ports), at least 1. `DRILL_BROWSER_WORKERS` overrides it, and caps the workers of every browser part (a part below the cap keeps its width; `DRILL_PART_<NAME>_WORKERS` wins for one part).
 
 ### 3.10 The drill's browser parts
 
@@ -814,6 +814,12 @@ higher ready one waits for, and a filler never takes room any E/P/O/X/V part sti
 group of its own (`set -m`), with its own log `<data>/drill/part-<part>.log`. Before V: S2 in-tree stopped (`lane_servers.py stop-one`) and
 S2 var-all warmed; before T: every server stopped. `tools/drill.sh --dry-run` (or `bash tools/drillkit/admission.sh --dry`) runs the loop
 with each part sleeping its budget / 60 s, the monitor for real.
+
+**Stalled parts** (`tools/drillkit/drill_stall.py`, called by the loop about once a minute for each running part). A part whose log
+(`part-<part>.log`), console text (`console-<part>.txt`) and journal lines (the lines of `journal.jsonl` whose lane is the part) have all been
+unwritten for 20 minutes (`DRILL_STALL_MINUTES`) is flagged once: an admission line `<part> STALLED` and a `STALLED <part>` line in
+`<data>/drill/live-failures.log` (which the drill mirrors to its log; it does not start with `FAILED`, so the failure count is unchanged); a
+line says so when the part writes again. The flag only reports: nothing is stopped, shed or killed.
 
 **Stop rules** (`drill_monitor.py guard`, `<data>/drill/parts/monitor.json`). Load1 over 26 for 3 minutes or under 12 GB available: no part is
 admitted (and no part starts that would leave under 12 GB). Over 32 for 5 minutes or under 8 GB: the lowest running part (never the only

@@ -794,9 +794,13 @@
   vocabulary.DomainVocabulary public default java.util.Collection<java.lang.String> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.namedLakeWriters()
   vocabulary.DomainVocabulary public default java.util.Collection<java.lang.String> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.phraseMeasures()
   vocabulary.DomainVocabulary public default java.util.Collection<java.lang.String> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.reservedFunctionNames()
+  vocabulary.DomainVocabulary public default java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.columnAbbreviations()
   vocabulary.DomainVocabulary public default java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.engineDependencyNotes()
+  vocabulary.DomainVocabulary public default java.util.Map<java.lang.String, java.util.Collection<java.lang.String>> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.columnSynonyms()
   vocabulary.DomainVocabulary public static boolean com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.anyMatch(java.util.function.Predicate<com.ash.drishti.kernel.api.vocabulary.DomainVocabulary>)
+  vocabulary.DomainVocabulary public static java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.allColumnAbbreviations()
   vocabulary.DomainVocabulary public static java.util.Map<java.lang.String, java.lang.String> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.notes(java.util.function.Function<com.ash.drishti.kernel.api.vocabulary.DomainVocabulary, java.util.Map<java.lang.String, java.lang.String>>)
+  vocabulary.DomainVocabulary public static java.util.Map<java.lang.String, java.util.Set<java.lang.String>> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.allColumnSynonyms()
   vocabulary.DomainVocabulary public static java.util.Set<java.lang.String> com.ash.drishti.kernel.api.vocabulary.DomainVocabulary.union(java.util.function.Function<com.ash.drishti.kernel.api.vocabulary.DomainVocabulary, java.util.Collection<java.lang.String>>)
 ai.AiToolProvider
 ai.AiToolProvider$Tool

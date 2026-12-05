@@ -20,8 +20,9 @@ import { loadPart } from '../../drishti-core/src/drishti_index.js';
  * Draws an icon into an (aria-hidden) slot once the icons part is in the page; a name it does not have, or a part that does not load, removes the slot.
  * @param {HTMLElement} slot
  * @param {string} name
+ * @param {Object} [ctx] the painter's context: its library() gives the part the host supplied (a host that adopts the sheets loads nothing into its page)
  * @returns {void}
  */
-export function icon(slot, name) {
-  loadPart('drishti-views', 'icons').then((I) => I.icon(slot, name), () => slot.remove());
+export function icon(slot, name, ctx) {
+  (ctx && typeof ctx.library === 'function' ? ctx.library('drishti-views:icons') : loadPart('drishti-views', 'icons')).then((I) => I.icon(slot, name), () => slot.remove());
 }

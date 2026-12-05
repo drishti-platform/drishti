@@ -40,6 +40,14 @@
 
 ## 2.9.11.i9d (unreleased)
 
+### Entity links of an embedded view come from the published link map (i9d F3)
+
+- Fixed (a regression against i9c): a `<drishti-view>` / `render()` on a host page that defined no `entityHref` drew every entity link as plain text. An entity link
+  now resolves in this order: the host's `entityHref` option, the page's `window.Drishti.entityHref`, then the server's published link map, read once per view
+  from the new embed route `GET /embed/v2/links` (the content of `/api/v1/rdp/links` for the token's reader, with `ETag` and `304`) and resolved with Rachana's own
+  `LinkMap` (`fillTemplate`, `underBase`; vendored as `m/drishti_rachana-links.js`). No address is written in the library or on the host page; the Elements demo host
+  no longer names its own addresses.
+
 ### Drishti is a level 1.4 host and GenUI writes level 1.4 (i9d H2, G1)
 
 - `DrishtiRachana.LEVEL` is 1.4 (ViewModel contract 1.5). The packs' Sutras keep their declared 1.2 and 1.3 and are read with the rules of their level; the pack

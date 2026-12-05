@@ -79,7 +79,8 @@ def test_the_catalogue_lists_all_twenty_two_kinds_each_with_its_own_anchor():
 
 # The kinds the grammar added at Level 1.2, which the twenty-two-kind catalogue of this reference does not describe as panel kinds; a kind the
 # pinned Rachana adds that is in neither list fails the test below.
-LEVEL_1_2_KINDS = {"bullet", "chart", "form", "grid", "live", "tree", "treemap", "board", "sequence", "thread", "spans"}   # Rachana 1.3.0 adds board, sequence, thread and spans (Elements 3.5)
+LEVEL_1_2_KINDS = {"bullet", "chart", "form", "grid", "live", "tree", "treemap", "board", "sequence", "thread", "spans",
+                  "alert", "group", "image", "prose"}   # Rachana 1.3.0 adds board, sequence, thread and spans (Elements 3.5); 1.4 adds alert, group, image and prose (the content kinds of the GenUI views)
 
 
 def _grammar() -> dict:

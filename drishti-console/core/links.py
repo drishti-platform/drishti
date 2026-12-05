@@ -90,6 +90,13 @@ async def refresh(request) -> dict:
     return kinds
 
 
+async def document(backend, me, if_none_match: str | None = None):
+    """The server's link map document as ``me`` may see it, whole: ``(status, body, headers)`` (``304`` and no body when ``if_none_match`` is still current).
+    Nothing is kept here: the answer is the reader's own, so it is never shared (the embed route ``/embed/v2/links`` hands it on)."""
+    headers = {"If-None-Match": if_none_match} if if_none_match else {}
+    return await backend._send("GET", "/rdp/links", me, headers=headers, with_status=True)
+
+
 def current() -> dict:
     return _current.get() or {}
 

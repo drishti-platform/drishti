@@ -335,8 +335,8 @@ def cmd_guard(a) -> int:
                 orphans_at = time.time()
                 for pid in reap_orphans(procs):
                     print(f"drill_monitor: reaped orphan lane server process group {pid}", file=sys.stderr)
-                for d in reap_idle_servers(procs):
-                    print(f"drill_monitor: stopped idle lane server {d}", file=sys.stderr)
+                for gone in reap_idle_servers(procs):
+                    print(f"drill_monitor: stopped idle lane server {gone}", file=sys.stderr)
             history.append((row["t"], row["load1"], row["avail_gb"]))
             history = [h for h in history if h[0] >= row["t"] - SHED_SECS - 30]
             rules = stop_rules(history)

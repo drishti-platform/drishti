@@ -48,4 +48,9 @@ public interface EntityReader {
     default java.util.Optional<String> dataVersion(String kind, AsOf asOf) {
         return java.util.Optional.empty();
     }
+
+    /** The business date a live read resolves to (today() of a view without a picked date); null when the host cannot say. */
+    default java.time.LocalDate businessToday() {
+        return null;
+    }
 }

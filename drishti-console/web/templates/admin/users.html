@@ -50,7 +50,7 @@
   </table></div>
 
   <dialog class="adm-dialog" data-dialog aria-labelledby="dlgTitle">
-    <form method="dialog" data-form>
+    <form method="dialog" data-form novalidate>
       <h2 id="dlgTitle" data-title>New user</h2>
       {{ admin_form('user', roles=roles, packs=(status.installedPacks if status else None), force_change=(status and status.forceChangeOnCreate)) }}{# drishti-inputs' Form (core/admin_forms.py) #}
       <p class="adm-msg" data-dlg-msg role="alert"></p>

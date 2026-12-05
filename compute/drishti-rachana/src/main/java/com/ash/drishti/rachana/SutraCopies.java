@@ -30,7 +30,7 @@ import java.util.Map;
 public final class SutraCopies {
 
     /** The keys the compile keeps for itself, which Core's extensions map reads but does not list. */
-    private static final String[] COMPILED = {Sutra.LIBRARIES, Sutra.DECLARATIONS, Sutra.LEVEL, Sutra.STATE, Sutra.ARGS, Sutra.PAGE, Sutra.OVERLAYS,
+    private static final String[] COMPILED = {Sutra.LIBRARIES, Sutra.DECLARATIONS, Sutra.LEVEL, Sutra.STATE, Sutra.ARGS, Sutra.PAGE, Sutra.SUBMIT, Sutra.OVERLAYS,
             Sutra.ADVISORIES, Sutra.PLACES, com.ash.rachana.model.DataEntry.KEY};
 
     private SutraCopies() {}

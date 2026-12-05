@@ -34,7 +34,7 @@ export function alertEl(ctx, a, page, panel) {
   const doc = ctx.doc, tone = typeof a.tone === 'string' ? a.tone : 'muted';
   const loud = page === true || tone === 'bad' || tone === 'warn';
   const slot = h(doc, 'span', { cls: 'dv-ic dv-alert-ic', attrs: { 'aria-hidden': 'true' } });
-  icon(slot, typeof a.icon === 'string' && a.icon ? a.icon : TONE_ICON[tone] || 'info');
+  icon(slot, typeof a.icon === 'string' && a.icon ? a.icon : TONE_ICON[tone] || 'info', ctx);
   const words = h(doc, 'div', { cls: 'dv-alert-w' });
   if (a.heading) { words.appendChild(h(doc, 'p', { cls: 'dv-alert-h', text: String(a.heading) })); }
   words.appendChild(h(doc, 'p', { cls: 'dv-alert-t', text: String(a.text === undefined || a.text === null ? '' : a.text) }));
@@ -64,7 +64,7 @@ export function alertEl(ctx, a, page, panel) {
 export function bannerEls(ctx, p) {
   const doc = ctx.doc, m = ctx.messages, out = [], row = (icon_, kids) => {
     const slot = h(doc, 'span', { cls: 'dv-ic dv-alert-ic', attrs: { 'aria-hidden': 'true' } });
-    icon(slot, icon_);
+    icon(slot, icon_, ctx);
     return h(doc, 'div', { cls: 'dv-banner dv-t-warn', attrs: { role: 'alert' } }, [slot, h(doc, 'p', { cls: 'dv-alert-t' }, kids)]);
   };
   if (p.partial === true) {

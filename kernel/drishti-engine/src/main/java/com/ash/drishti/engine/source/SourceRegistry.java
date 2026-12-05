@@ -117,6 +117,12 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
     static final class RouterReader implements com.ash.drishti.api.EntityReader {
         private static final java.time.Duration BUDGET = java.time.Duration.ofSeconds(20);
         private volatile SourceRouter router;
+        private volatile java.util.function.Supplier<java.time.LocalDate> today = () -> null;
+
+        @Override
+        public java.time.LocalDate businessToday() {
+            return today.get();
+        }
 
         private SourceRouter router() {
             SourceRouter r = router;
@@ -151,6 +157,11 @@ public final class SourceRegistry implements AutoCloseable, com.ash.drishti.comm
         public Optional<String> dataVersion(String kind, com.ash.drishti.api.AsOf asOf) {
             return router().dataVersion(kind, asOf);
         }
+    }
+
+    /** The business date live reads resolve to (BusinessDates, which honours the pinned date), for the connectors' today(). */
+    public void businessToday(java.util.function.Supplier<java.time.LocalDate> today) {
+        reader.today = today;
     }
 
     /** Called by the router once it exists, so connectors may read other kinds through it. */

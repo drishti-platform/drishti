@@ -56,6 +56,6 @@ public final class EditNotes {
         }
         List<ViewModel.Cell> cells = new ArrayList<>(f.fields());
         cells.add(ViewModel.Cell.of(LABEL, line));
-        return pv.withData(new PanelData.Fields(cells));
+        return pv.withData(com.ash.drishti.engine.rachana.ViewCopies.withFields(f, cells));
     }
 }

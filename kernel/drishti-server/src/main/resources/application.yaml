@@ -775,6 +775,7 @@ drishti:
         - GET /api/v1/views/*/*
         - GET /api/v1/views/*/*/stream
         - GET /api/v1/embed/check
+        - GET /api/v1/rdp/links                 # the published link map for the token's user (the renderer turns an entity link into an address through it)
         - POST /api/v1/command
       "[embed:about]":
         - GET /api/v1/views/*/*/explain

@@ -50,7 +50,7 @@
   </table></div>
 
   <dialog class="adm-dialog" data-dialog aria-labelledby="roleTitle">
-    <form method="dialog" data-form>
+    <form method="dialog" data-form novalidate>
       <h2 id="roleTitle" data-title>New role</h2>
       {{ admin_form('role') }}{# drishti-inputs' Form from the server's schema (core/admin_forms.py): name, words, kinds, powers #}
       <fieldset data-kinds><legend>Add every kind of a pack</legend>

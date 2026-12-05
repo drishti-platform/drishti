@@ -19,6 +19,8 @@ A bearer embed token on every data call (verified, masked, counted as that user)
 registered, the console's own channel for live frames. The routes:
 
 * ``/embed/v2/views/{kind}/{id}``: the ViewModel itself (``"contract": "1.0"``); ``Drishti-Subscribe`` names its live key;
+* ``/embed/v2/links``: the server's published link map (Data Protocol 4.1, the content of ``/api/v1/rdp/links``) for the token's reader, with ETag and 304;
+  the renderer reads it to turn an entity link into an address when the host page names no resolver of its own;
 * ``/embed/v2/views/{kind}/{id}/panels``, ``/about``: panels and About as JSON;
 * ``/embed/v2/channel``: the live channel; a ``vm:`` subscription sends panel patches as panels (JSON), with no HTML;
 * ``/embed/v2/render/<version>/...``: the renderer's files (``drishti-render.js``, ``drishti-elements.js`` for Elements 2.x, the sheet, ``m/``),
@@ -41,7 +43,7 @@ from pathlib import Path
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 
-from core import about_index, channel_relay, controls, servers
+from core import about_index, channel_relay, controls, links, servers
 from core import elements_pin as _pin
 from core import render_dist as rd
 from core.backend import BackendError
@@ -85,7 +87,7 @@ async def cors(request: Request, response: Response) -> Response:
     response.headers["Drishti-Embed-Api"] = API
     for name, value in {**lifecycle(request.app.state.embed.settings, "2").get("headers", {}), **own}.items():
         response.headers[name] = value
-    response.headers["Access-Control-Expose-Headers"] = "Drishti-Embed-Api, Drishti-Subscribe"
+    response.headers["Access-Control-Expose-Headers"] = "Drishti-Embed-Api, Drishti-Subscribe, ETag"
     return response
 
 
@@ -171,7 +173,7 @@ async def preflight(request: Request, path: str):
     if not await request.app.state.embed.origin_allowed(request, origin):
         return Response(status_code=403)
     return await cors(request, Response(status_code=204, headers={
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "authorization, content-type, accept, drishti-embed-api",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "authorization, content-type, accept, drishti-embed-api, if-none-match",
         "Access-Control-Max-Age": "600"}))
 
 
@@ -299,6 +301,25 @@ async def view(request: Request, kind: str, id_: str):
     live = bool((vm.get("provenance") or {}).get("live")) and getattr(request.state, "asof", "live") == "live"
     ref = vm.get("ref") or {"kind": kind, "id": id_}
     return await reply(request, vm, headers={"Drishti-Subscribe": f"vm:{ref['kind']}/{ref['id']}"} if live else None)
+
+
+@router.get("/links")
+async def link_map(request: Request):
+    """The published link map (Data Protocol 4.1) as the embed token's reader sees it: only the kinds that reader may open (the server decides), ``ETag`` and
+    ``304`` for ``If-None-Match``, private to the reader. A server that publishes none answers 404 (the renderer then draws plain text)."""
+    try:
+        me, _claims = await identity(request)
+    except EmbedError as e:
+        return await refuse(request, e.status, e.code, e.detail, e.retry_after)
+    try:
+        status, doc, got = await links.document(request.app.state.backend, me, request.headers.get("if-none-match"))
+    except BackendError as e:
+        return await refuse(request, e.page_status, e.code, e.detail, e.retry_after)
+    etag = got.get("etag") if got is not None else None
+    if status == 304:
+        return await cors(request, Response(status_code=304, headers={"ETag": etag or "", "Cache-Control": "private, max-age=300", "Vary": "Authorization, Origin"}))
+    tag = etag or '"' + str((doc or {}).get("version", "")) + '"'
+    return await reply(request, doc, headers={"ETag": tag, "Cache-Control": "private, max-age=300", "Vary": "Accept-Encoding, Authorization, Origin"})
 
 
 @router.get("/resolve")

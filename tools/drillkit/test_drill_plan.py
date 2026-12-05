@@ -130,6 +130,21 @@ class Monitor(unittest.TestCase):
         self.assertGreater(row["avail_gb"], 0)
 
 
+class FirstAttemptTest(unittest.TestCase):
+    def test_a_test_that_passes_on_the_rerun_keeps_its_first_failure_text(self):
+        with tempfile.TemporaryDirectory() as d:
+            logs = Path(d)
+            report = logs / "console-A.txt"
+            report.write_text("____ test_one ____\nE   boom one\n____ test_two ____\nE   boom two\n"
+                              "FAILED tools/x/test_a.py::test_one - boom one\n", encoding="utf-8")
+            kept = P.keep_first_attempt("tools/x/test_a.py::test_one", [report], logs)
+            text = kept.read_text(encoding="utf-8")
+            self.assertEqual(kept.parent, logs / "failures")
+            self.assertIn("boom one", text)
+            self.assertNotIn("boom two", text)
+            self.assertIsNone(P.keep_first_attempt("tools/x/test_a.py::test_none", [report], logs))
+
+
 if __name__ == "__main__":
     unittest.main()
 

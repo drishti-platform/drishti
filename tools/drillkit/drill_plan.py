@@ -534,6 +534,34 @@ def _rerun_file(file: str, ids: list[str], limit: int, python: str, logs: Path) 
     return file, rc, time.monotonic() - began
 
 
+def keep_first_attempt(test_id: str, reports: list[Path], logs: Path) -> Path | None:
+    """The first run's text of a test that failed once and passed on the re-run, written to ``<logs>/failures/<test>-first-attempt.txt``:
+    its section of the pytest output (from its ``____ name ____`` header to the next one) and its ``FAILED`` summary line, so a flake never
+    loses its cause. None when the reports hold nothing of it."""
+    name = test_id.split("::")[-1].split("[")[0]
+    header = re.compile(r"^_{3,} (.+?) _{3,}$")
+    parts: list[str] = []
+    for r in reports:
+        try:
+            lines = r.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        keep = False
+        for line in lines:
+            m = header.match(line)
+            if m:
+                keep = name in m.group(1)
+            if keep or (line.startswith(("FAILED ", "ERROR ")) and test_id in line):
+                parts.append(line)
+    if not parts:
+        return None
+    folder = logs / "failures"
+    folder.mkdir(parents=True, exist_ok=True)
+    out = folder / (re.sub(r"[^A-Za-z0-9_.-]+", "_", test_id) + "-first-attempt.txt")
+    out.write_text("\n".join(parts) + "\n", encoding="utf-8")
+    return out
+
+
 def cmd_rerun(a) -> int:
     logs = Path(a.logs)
     logs.mkdir(parents=True, exist_ok=True)
@@ -579,7 +607,8 @@ def cmd_rerun(a) -> int:
             fh.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')} {head}\n" + "".join(f"{t}\n" for t in flaky))
         print(f"drill: {label}: FLAKY (failed once, passed again), kept in {logs / 'flakes.log'}:", file=sys.stderr)
         for t in flaky:
-            print(f"  {t}", file=sys.stderr)
+            kept = keep_first_attempt(t, reports, logs)
+            print(f"  {t}" + (f" (first attempt: {kept})" if kept else ""), file=sys.stderr)
     if accepted:
         print(f"drill: {label}: known and accepted (tools/drill-known.txt), not failing the drill:", file=sys.stderr)
         for t, why in accepted:

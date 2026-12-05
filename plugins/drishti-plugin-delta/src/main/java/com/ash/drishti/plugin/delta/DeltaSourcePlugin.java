@@ -191,6 +191,9 @@ public final class DeltaSourcePlugin implements SourcePlugin {
     private volatile java.util.concurrent.ScheduledFuture<?> diskDocsRetry;
     /** The periodic reindex: cancelled at close, so a stopped connector reads nothing and logs nothing (QA2-23). */
     private volatile java.util.concurrent.ScheduledFuture<?> reindexTask;
+    /** The start's background warm-up of recent dates: its end, and whether a purge told it to stop. */
+    private volatile java.util.concurrent.CountDownLatch warmDone;
+    private volatile boolean warmStopped;
     /** Seconds between attempts to open a document cache found locked (tests shorten it). */
     static long diskRetrySeconds = 30;
     /** Kind to the document paths its pack promotes to columns ({@code layout.<kind>.columns}). */
@@ -382,7 +385,15 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         reindexTask = ctx.scheduler().scheduleWithFixedDelay(this::reindex, refresh * 6, refresh * 6, TimeUnit.SECONDS);
         int warm = Integer.parseInt(ctx.setting("warm-dates", "3"));
         if (warm > 0) {
-            loaders.execute(() -> warmRecentDates(warm));          // in the background: start does not wait for it
+            java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            warmDone = done;
+            loaders.execute(() -> {                                // in the background: start does not wait for it
+                try {
+                    warmRecentDates(warm);
+                } finally {
+                    done.countDown();
+                }
+            });
         }
     }
 
@@ -393,6 +404,9 @@ public final class DeltaSourcePlugin implements SourcePlugin {
      */
     void warmRecentDates(int dates) {
         for (String kind : tables.keySet()) {
+            if (warmStopped) {
+                return;
+            }
             try {
                 Optional<TableSnapshot> l = layout(kind, null);
                 if (l.isEmpty()) {
@@ -400,7 +414,7 @@ public final class DeltaSourcePlugin implements SourcePlugin {
                 }
                 int n = 0;
                 for (LocalDate d : l.get().dates().descendingSet()) {
-                    if (n++ >= dates) {
+                    if (n++ >= dates || warmStopped) {
                         break;
                     }
                     IdMap ids = idMap(kind, l.get(), d);
@@ -1519,8 +1533,26 @@ public final class DeltaSourcePlugin implements SourcePlugin {
         return c.synchronous().asMap().keySet().stream().filter(k -> k.owner().equals(owner)).count();
     }
 
+    /**
+     * Asks the start's warm-up of recent dates to stop (it checks between tables and dates) and waits for it to leave: a warm-up that was reading while the caches were purged would
+     * put what it read (the files as they were) back into them, and the next read would not see the files as they are now.
+     */
+    private void stopWarming() {
+        warmStopped = true;
+        java.util.concurrent.CountDownLatch done = warmDone;
+        if (done == null || done.getCount() == 0) {
+            return;
+        }
+        try {                                                    // no interrupt: it would fail the read in flight and be recorded as an unreadable table
+            done.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     @Override
     public void purgeCaches() {
+        stopWarming();
         if (idMapDir != null) {                                  // rebuilt from the lake at the next read, like everything else here
             try (var files = java.nio.file.Files.walk(idMapDir)) {
                 for (java.nio.file.Path f : files.sorted(java.util.Comparator.reverseOrder()).toList()) {

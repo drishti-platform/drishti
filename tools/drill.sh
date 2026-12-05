@@ -686,6 +686,11 @@ copy_verify() {   # name, JDK, Drishti*net test ports, whether the copy's data/ 
   if [[ -n "$flaky" ]]; then
     echo "drill: $name: FLAKY (failed once, passed again):"; printf '  %s\n' $flaky
     { echo "$(date -Iseconds) $name $(git -C "$REPO" log --oneline -1)"; printf '%s\n' $flaky; } >> "$LOGS/flakes.log"
+    # the first attempt's text (the report's <flakyFailure> with its stack) is kept: the copy and its reports are removed at the end
+    mkdir -p "$LOGS/failures"
+    for t in $flaky; do
+      cp "$(find . -path "*/target/surefire-reports/TEST-$t.xml" | head -1)" "$LOGS/failures/$t-first-attempt.xml" 2>/dev/null || true
+    done
   fi
   (( rc == 0 )) || return $rc
   if [[ "$check" == check ]]; then

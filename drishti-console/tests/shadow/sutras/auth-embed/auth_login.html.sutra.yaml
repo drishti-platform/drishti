@@ -26,4 +26,4 @@ panels:
   - id: back
     kind: prose
     title: ""
-    text: "[Back to the home page](route:home)"
+    text: "[Back to the home page](route:root)"

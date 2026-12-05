@@ -95,6 +95,22 @@ def _scopes(rec: dict) -> dict:
     return rec
 
 
+def _when_local(cap: dict, instant) -> str:
+    """The console's ``when_local`` (core/app.py): a UTC instant in the zone of the top bar's business date, its label after it (the host's zoned-time datum)."""
+    from core.asof import local_when, zone_label
+    zone = (((cap.get("shell") or {}).get("inputs") or {}).get("business_date") or {}).get("zone") or "America/New_York"
+    return local_when(instant, zone, zone_label(zone))
+
+
+def _me(cap: dict) -> dict:
+    """The signed-in user as the console host gives it to a page (``me``: ``user``, ``is_admin``, ``roles``, ``display``); the capture holds the shell model's ``admin``."""
+    me = dict(((cap.get("shell") or {}).get("inputs") or {}).get("me") or {})
+    me["is_admin"] = bool(me.get("is_admin", me.get("admin")))
+    me.pop("token", None)
+    me.pop("session", None)
+    return me
+
+
 def _product(cap: dict, words) -> str:
     return (words or "").replace("{product}", ((cap.get("shell") or {}).get("brand") or {}).get("product", ""))
 
@@ -136,7 +152,6 @@ def _help_section(rec: dict, cap: dict) -> dict:
 
 def _reports(rec: dict, cap: dict) -> dict:
     inputs = (cap.get("shell") or {}).get("inputs") or {}
-    rec["is_admin"] = bool((inputs.get("me") or {}).get("is_admin"))
     rec["bi_on"] = bool((inputs.get("bi_me") or {}).get("enabled"))
     items = []
     for r in rec.get("rows") or []:
@@ -149,7 +164,7 @@ def _reports(rec: dict, cap: dict) -> dict:
     return rec
 
 
-def _alerts_all(rec: dict) -> dict:
+def _alerts_all(rec: dict, cap: dict) -> dict:
     pf = rec.get("platform") or {}
     rec["people_rows"] = [{"id": a.get("id"), "owner": a.get("owner"), "name": a.get("name"), "label": a.get("label"), "describe": a.get("describe"),
                            "mode": (a.get("trigger") or {}).get("mode", ""), "standing": a.get("standing"), "last_text": (a.get("last") or {}).get("action") or "—"}
@@ -158,7 +173,7 @@ def _alerts_all(rec: dict) -> dict:
                           "active": str(b.get("activeFor")), "latest": "—"} for b in rec.get("boards") or []]
     opened = pf.get("open") or []
     rec["open_count"] = len(opened)
-    rec["open_rows"] = [{"opened": o.get("openedAt", "")[:16].replace("T", " "), "severity": o.get("severity"), "rule": o.get("rule"), "summary": o.get("summary")} for o in opened]
+    rec["open_rows"] = [{"opened": _when_local(cap, o.get("openedAt")), "severity": o.get("severity"), "rule": o.get("rule"), "summary": o.get("summary")} for o in opened]
     if not pf.get("enabled"):
         rec["platform_text"] = "The platform alert rules are off on this server (drishti.metrics.alerts.enabled)."
     else:
@@ -215,10 +230,12 @@ def key_of(template: str) -> str:
 
 def _shadow(family: str, template: str, bind):
     def shadow(cap: dict) -> dict:
+        import copy
+        ctx = copy.deepcopy(cap["context"])
+        ctx["me"] = _me(cap)
         if bind:
-            import copy
-            ctx = copy.deepcopy(cap["context"])
-            cap = {**cap, "context": bind(ctx, cap) if bind.__code__.co_argcount == 2 else bind(ctx)}
+            ctx = bind(ctx, cap) if bind.__code__.co_argcount == 2 else bind(ctx)
+        cap = {**cap, "context": ctx}
         return SS.compile_page(family, key_of(template), cap)
     return shadow
 

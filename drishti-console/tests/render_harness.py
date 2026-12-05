@@ -137,7 +137,7 @@ CHIPS_JS = "(function () { var C = window.Drishti && window.Drishti.elements && 
 #: the test route table (i9d lane S1): the pages a real shadow Sutra links to by name (a ``RouteRef``), as the console addresses them. It mirrors Drishti.ROUTES
 #: (drishti_app.js) and names the console pages the Sutras reach; an argument not written into the address (``{name}``) is appended as a query
 ROUTES = {
-    "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home",
+    "entity": "/v/{kind}/{id}", "board": "/genui/boards/{id}", "boards": "/genui/boards", "ask": "/genui/ask", "search": "/search", "home": "/home", "root": "/",
     "help": "/help/{page}", "command": "/go",
     "build": "/build", "build.new": "/build/new", "form": "/form/{pack}", "admin": "/admin", "admin.audit": "/admin/audit", "alerts": "/alerts", "alerts.all": "/alerts/all", "reports.all": "/reports/all", "bi.catalogue": "/bi/catalogue", "terminal": "/t", "help.home": "/help", "help.section": "/help/section/{id}", "about": "/about", "admin.bi": "/admin/bi", "admin.bi.usage": "/admin/bi/usage", "approvals": "/approvals", "account": "/account", "reports": "/reports", "export.csv": "/export/search.csv", "export.jsonl": "/export/search.jsonl",
 }

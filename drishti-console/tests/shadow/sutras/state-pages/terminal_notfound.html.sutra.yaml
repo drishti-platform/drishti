@@ -7,11 +7,10 @@ title: { id: "'Page not found'" }
 page:
   title: "Page not found"
 panels:
-  - use: core/page-state@1
-    as: state
-    with:
-      is: not-found
-      heading: Page not found
-      text: "The console has no page at ${$.path}.${$.detail ? ' ' + $.detail : ''}"
-      hint: "Check the address, or type part of an identifier in the command line to see what exists."
-      links: [ { label: Back to the terminal, link: { route: terminal } } ]
+  - id: state
+    kind: alert
+    is: not-found
+    heading: Page not found
+    text: "The console has no page at ${$.path}.${$.detail ? ' ' + $.detail : ''}"
+    hint: "Check the address, or type part of an identifier in the command line to see what exists."
+    links: [ { label: Back to the terminal, link: { route: terminal } } ]

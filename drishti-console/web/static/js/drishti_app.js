@@ -66,6 +66,7 @@ window.Drishti.ROUTES = Object.freeze({
   command: function (a) { return a.q ? drishti_url('/go?q=' + encodeURIComponent(a.q + ' <GO>')) : null; },
   search: function (a) { return drishti_url('/search' + (a.q ? '?q=' + encodeURIComponent(a.q) : '')); },
   home: function () { return drishti_url('/home'); },
+  root: function () { return drishti_url('/'); },
   help: function (a) { return drishti_url('/help' + (a.page ? '/' + encodeURIComponent(a.page) : '')); }
 });
 window.Drishti.routeHref = function (ref) {

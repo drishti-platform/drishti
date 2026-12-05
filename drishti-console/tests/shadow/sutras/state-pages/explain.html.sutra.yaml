@@ -11,4 +11,6 @@ panels:
   - id: explain
     kind: prose
     title: "Explain"
-    text: "One number's four parts at once: formula, inputs and lineage, why it moved, workbook.\n\n[Back to the screen](route:home)"
+    actions:
+      - { id: print, label: Print, do: [ { host: explain.print } ] }
+    text: "One number's four parts at once: formula, inputs and lineage, why it moved, workbook.\n\n[Back to the screen](route:root)"

@@ -48,7 +48,7 @@ panels:
       - { label: Latest, bind: "@.latest" }
   - id: platform
     kind: prose
-    title: "Platform alerts ${$.open_count} open"
+    title: "Platform alerts"
     text: "${$.platform_text}"
   - id: open
     kind: table

@@ -36,4 +36,5 @@ panels:
       - { id: edit, label: Edit, do: [ { host: users.edit, with: { user: "@.username" } } ] }
       - { id: reset, label: Reset password, do: [ { host: users.reset, with: { user: "@.username" } } ] }
       - { id: toggle, label: "${@.enabled ? 'Disable' : 'Enable'}", do: [ { host: users.toggle, with: { user: "@.username" } } ] }
-      - { id: delete, label: Delete, tone: bad, confirm: "Delete ${@.username}?", do: [ { host: users.delete, with: { user: "@.username" } } ] }
+      - { id: delete, label: Delete, tone: bad, when: "@.username != $.me.user", confirm: "Delete ${@.username}?", do: [ { host: users.delete, with: { user: "@.username" } } ] }
+      - { id: delete-self, label: Delete, tone: bad, when: "@.username == $.me.user", requires: users.delete.other, do: [ { host: users.delete, with: { user: "@.username" } } ] }

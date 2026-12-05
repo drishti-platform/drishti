@@ -4,9 +4,5 @@
  "controls:input:text | When | True | False | False | business-days 18:30",
  "links:#subscriptions |  | ",
  "links:/alerts#measure |  | ",
- "links:/alerts/all |  | ",
- "links:/reports/all |  | ",
- "texts:0",
- "texts:All alerts",
- "texts:All subscriptions"
+ "texts:0"
 ]

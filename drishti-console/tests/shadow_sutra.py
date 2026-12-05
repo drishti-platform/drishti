@@ -34,7 +34,7 @@ CONTRACT = "1.5"
 
 
 def home() -> Path:
-    given = os.environ.get("DRISHTI_RACHANA_HOME")
+    given = os.environ.get("DRISHTI_TEST_RACHANA_HOME") or os.environ.get("DRISHTI_RACHANA_HOME")     # the test prefix survives the test session's environment clean-up
     if given:
         return Path(given)
     return Path.home() / "IdeaProjects" / "drishti-lanes" / "rachana-domain-libs"
@@ -76,6 +76,31 @@ def compile_page(family: str, page: str, capture: dict, args: dict | None = None
     return host_wrap(vm, capture, page)
 
 
+#: the host's answers to the permissions the shadows name (``Masker.denied``, SPEC 2.11.15): the words why the signed-in reader may not use an action; the console
+#: refuses to delete your own account, whoever you are
+DENIED = {"users.delete.other": "You cannot delete yourself"}
+
+
+def answer_requires(panels: list) -> None:
+    """An action whose ``requires`` the host denies with words is written disabled with those words and no effects (what ``ViewBuilder`` does with ``Masker.denied``)."""
+    def one(a: dict) -> None:
+        words = DENIED.get(a.get("requires") or "")
+        if words:
+            a["disabled"] = words
+            a["effects"] = []
+    for p in panels:
+        data = p.get("data") if isinstance(p.get("data"), dict) else {}
+        for a in (p.get("actions") or []) + (data.get("actions") or []):
+            one(a)
+        for r in data.get("rows") or []:
+            for a in r.get("actions") or [] if isinstance(r, dict) else []:
+                one(a)
+        for g in data.get("groups") or []:
+            answer_requires(g.get("panels") or [])
+        for t in data.get("tabs") or []:
+            answer_requires(t.get("panels") or [])
+
+
 def panel_errors(panels: list) -> list[str]:
     """The ``error`` words of panels (a panel that fails to bind is drawn as an error, never silently): inner panels of groups, tabs and overlays too."""
     out = []
@@ -99,6 +124,7 @@ def host_wrap(vm: dict, capture: dict, page: str) -> dict:
     vm.setdefault("timings", {})
     vm.setdefault("provenance", {"layout": "shadow", "fingerprint": "", "source": "capture", "generation": 0, "live": False, "stale": False, "sutra": page})
     vm.setdefault("contract", CONTRACT)
+    answer_requires(vm.get("panels") or [])
     vm["shadowReal"] = True
     vm["shellModel"] = shell_model(capture, vm)
     vm["shellPage"] = vm.get("page") or {}

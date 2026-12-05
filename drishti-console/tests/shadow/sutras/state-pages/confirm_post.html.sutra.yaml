@@ -8,10 +8,10 @@ page:
   title: "${$.title}"
   chrome: full
 panels:
-  - use: core/page-state@1
-    as: state
-    with:
-      is: info
-      heading: "${$.title}"
-      text: "${$.text}"
-      links: [ { label: Not now, link: { route: home } } ]
+  - id: state
+    kind: alert
+    is: info
+    heading: "${$.title}"
+    text: "${$.text}"
+    actions: [ { id: confirm, label: "${$.title}", tone: accent, do: [ { host: post, with: { action: "$.action" } } ] } ]
+    links: [ { label: Not now, link: { route: root } } ]

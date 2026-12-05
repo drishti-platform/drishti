@@ -332,14 +332,14 @@ public final class DerivedKind {
     }
 
     /** The derived entity for one group: its key, the members' ids (sorted) and each aggregate. */
-    DataNode build(String key, Map<String, DataNode> members) {
+    DataNode build(String key, Map<String, DataNode> members, java.time.LocalDate today) {
         List<String> ids = new ArrayList<>(members.keySet());
         java.util.Collections.sort(ids);
         Map<String, Object> aggregates = new LinkedHashMap<>();
         for (Field f : fields) {
-            aggregates.put(f.name(), aggregate(f, ids, id -> Values.simplify(safe(f.expr(), EvalContext.of(members.get(id), formats)))));
+            aggregates.put(f.name(), aggregate(f, ids, id -> Values.simplify(safe(f.expr(), EvalContext.of(members.get(id), formats).withToday(today)))));
         }
-        return assemble(key, ids, aggregates, members::get);
+        return assemble(key, ids, aggregates, members::get, today);
     }
 
     /**
@@ -658,7 +658,7 @@ public final class DerivedKind {
      * builds small documents only for the members it lists. Otherwise each member becomes a small document of the
      * columns it reads, one group at a time.
      */
-    Map<String, DataNode> buildAll(com.ash.drishti.api.ColumnSet c, String groupBySource) {
+    Map<String, DataNode> buildAll(com.ash.drishti.api.ColumnSet c, String groupBySource, java.time.LocalDate today) {
         String keyPath = where == null && alsoGroupBy.isEmpty() ? plainPath(groupBySource) : null;
         List<String> keyPaths = List.copyOf(keyPaths());
         List<String> all = List.copyOf(paths().orElseThrow());
@@ -685,7 +685,7 @@ public final class DerivedKind {
             if (!direct) {
                 Map<String, DataNode> members = new java.util.HashMap<>(rows.size() * 2);
                 rows.forEach(i -> members.put(c.ids()[i], rowOf(c, i, all)));
-                out.put(g, build(g, members));
+                out.put(g, build(g, members, today));
                 return;
             }
             Map<String, Object> aggregates = new LinkedHashMap<>();
@@ -696,7 +696,7 @@ public final class DerivedKind {
             for (int k = 0; k < Math.min(rows.size(), maxMembers); k++) {
                 rowOfId.put(ids.get(k), rows.get(k));
             }
-            out.put(g, assemble(g, ids, aggregates, id -> rowOf(c, rowOfId.get(id), all)));
+            out.put(g, assemble(g, ids, aggregates, id -> rowOf(c, rowOfId.get(id), all), today));
         });
         return out;
     }
@@ -782,13 +782,13 @@ public final class DerivedKind {
         return ids.size() > maxMembers ? ids.subList(0, maxMembers) : ids;   // a desk of 200,000 trades lists 1,000
     }
 
-    private DataNode assemble(String key, List<String> ids, Map<String, Object> aggregates, java.util.function.Function<String, DataNode> member) {
+    private DataNode assemble(String key, List<String> ids, Map<String, Object> aggregates, java.util.function.Function<String, DataNode> member, java.time.LocalDate today) {
         Map<String, Object> doc = assembleHead(key, ids, aggregates);
         List<String> listed = listed(key, ids);
         if (!rowColumns.isEmpty()) {
             List<Map<String, Object>> rows = new ArrayList<>(listed.size());
             for (String id : listed) {
-                EvalContext c = EvalContext.of(member.apply(id), formats);
+                EvalContext c = EvalContext.of(member.apply(id), formats).withToday(today);
                 Map<String, Object> row = new LinkedHashMap<>();
                 rowColumns.forEach((col, e) -> {
                     Object v = Values.simplify(safe(e, c));

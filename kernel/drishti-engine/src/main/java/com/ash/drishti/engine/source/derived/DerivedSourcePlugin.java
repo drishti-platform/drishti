@@ -463,7 +463,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             Map<EntityRef, EntityDocument> read = refs.isEmpty() ? Map.of() : reader.read(refs, asOf);
             if (read.size() == refs.size()) {
                 LocalDate today = page.get().provenance() != null && page.get().provenance().businessDate() != null
-                        ? page.get().provenance().businessDate() : LocalDate.now(zone);
+                        ? page.get().provenance().businessDate() : businessToday();
                 compacts = new LinkedHashMap<>();
                 for (EntityRef r : refs) {
                     compacts.put(r.id(), k.compact(read.get(r).data(), today));
@@ -641,9 +641,19 @@ public final class DerivedSourcePlugin implements SourcePlugin {
         }
     }
 
-    /** What {@code today()} is in the pages' expressions: the business date asked for, or the calendar date for the latest. */
+    /**
+     * What {@code today()} is in the pages' expressions: the business date of the as-of (a live as-of carries the
+     * current business date, resolved through BusinessDates, which honours the pinned date), never the wall clock;
+     * the calendar date only for an as-of that was never resolved.
+     */
     private LocalDate todayOf(AsOf asOf) {
-        return asOf.live() || asOf.businessDate() == null ? LocalDate.now(zone) : asOf.businessDate();
+        return asOf.businessDate() != null ? asOf.businessDate() : businessToday();
+    }
+
+    /** The host's business date (BusinessDates); the calendar date only when the host cannot say (a bare test host). */
+    private LocalDate businessToday() {
+        LocalDate d = reader == null ? null : reader.businessToday();
+        return d != null ? d : LocalDate.now(zone);
     }
 
     /** The version of the snapshot cached under {@code key}, or null. */
@@ -693,7 +703,7 @@ public final class DerivedSourcePlugin implements SourcePlugin {
             Optional<com.ash.drishti.api.ColumnSet> cols = paths.isEmpty() ? Optional.empty() : reader.columns(k.from(), paths.get(), asOf);
             if (cols.isPresent()) {                       // every member, from columns: no document is read
                 com.ash.drishti.api.ColumnSet c = cols.get();
-                byKind.put(k.kind(), k.buildAll(c, k.groupBySource()));
+                byKind.put(k.kind(), k.buildAll(c, k.groupBySource(), todayOf(asOf)));
                 scanned.put(k.kind(), c.size());
                 if (c.businessDate() != null && (dataDate == null || c.businessDate().isAfter(dataDate))) {
                     dataDate = c.businessDate();

@@ -122,7 +122,8 @@ public class EngineConfiguration {
 
     @Bean
     public SourceRouter sourceRouter(SourceRegistry registry, SourcesProperties props, ExecutorService drishtiVirtualExecutor,
-            org.springframework.core.env.Environment env) {
+            org.springframework.core.env.Environment env, com.ash.drishti.engine.time.BusinessDates dates) {
+        registry.businessToday(dates::current);
         SourceRouter router = new SourceRouter(registry, props, drishtiVirtualExecutor);
         router.prepare(env).run();                              // the packs' routes and their templates' default connectors of each kind
         return router;

@@ -67,13 +67,18 @@ class ConsoleAnswersRecordTest {
                 l.put("offered", d.lenses());                    // the file's own; every lens's arrangement is kept for tests that offer others
                 l.put("default", d.lenses().contains(String.valueOf(l.get("default"))) ? l.get("default") : "");
                 doc.put("distribution", dist);
+                // a distribution that names no module (drishti.kernel: the kernel alone) is answered by a server with no module: none listed,
+                // none of their engines, no pack command
+                boolean kernelOnly = !d.all() && d.modules().isEmpty();
                 List<Map<String, Object>> modules = new ArrayList<>();
-                known.forEach((id, k) -> modules.add(ConsoleAnswers.moduleRow(id, k, null, null, null, true)));
+                if (!kernelOnly) {
+                    known.forEach((id, k) -> modules.add(ConsoleAnswers.moduleRow(id, k, null, null, null, true)));
+                }
                 doc.put("modules", modules);
-                doc.put("engines", engines());
+                doc.put("engines", engines(kernelOnly));
                 doc.put("under-construction", underConstruction());
                 doc.put("limits", ConsoleAnswers.limits(com.ash.drishti.engine.shape.BuilderProperties.defaults()));
-                doc.put("commands", commands(d.packs()));
+                doc.put("commands", commands(d.packs(), kernelOnly));
                 rec.keep("bootstrap-" + d.shortName() + ".json", json.writeValueAsString(doc));
             }
         }
@@ -81,9 +86,14 @@ class ConsoleAnswersRecordTest {
     }
 
     /** The product's engine catalogue and each module's (banking's jar resource), every engine running. */
-    static List<Map<String, Object>> engines() throws Exception {
+    static List<Map<String, Object>> engines(boolean kernelOnly) throws Exception {
         List<Map<String, Object>> out = new ArrayList<>();
         Map<String, com.ash.drishti.server.engines.EngineCatalogue.Entry> all = new LinkedHashMap<>();
+        if (kernelOnly) {
+            com.ash.drishti.server.engines.EngineCatalogue.load().all().forEach(e -> all.putIfAbsent(e.id(), e));
+            all.values().forEach(e -> out.add(com.ash.drishti.server.engines.EngineCluster.consoleRow(e, true, true)));
+            return out;
+        }
         // a module's jar parts are modules/<module>/java/<part>/ (KERNEL_AND_MODULES.md): each part's engines.yaml, in a sorted order
         java.nio.file.PathMatcher jarPart = REPO.getFileSystem().getPathMatcher(
                 "glob:modules/*/java/*/src/main/resources/" + com.ash.drishti.server.engines.EngineCatalogue.MODULE_RESOURCE);
@@ -111,9 +121,12 @@ class ConsoleAnswersRecordTest {
 
     /**
      * Every command word of the repository's installation as a server running the distribution answers it: every module on, loaded the
-     * packs the distribution names, else the default list ({@link ConsoleAnswers#commands(com.ash.drishti.api.resolution.ConfigResolution, Map)}).
+     * packs the distribution names, else the default list (a kernel-only distribution: none) ({@link ConsoleAnswers#commands(com.ash.drishti.api.resolution.ConfigResolution, Map)}).
      */
-    static Map<String, Object> commands(List<String> named) {
+    static Map<String, Object> commands(List<String> named, boolean kernelOnly) {
+        if (kernelOnly) {
+            return ConsoleAnswers.commands(null, Map.of());       // no module, so no pack to list: the kernel's own words are not pack commands
+        }
         com.ash.drishti.api.resolution.ConfigResolution r = com.ash.drishti.api.resolution.ConfigResolution.repository(REPO);
         Map<String, Map<String, Object>> loaded = new LinkedHashMap<>();
         for (String name : named.isEmpty() ? com.ash.drishti.packs.distribution.Distributions.defaultPacks(java.nio.file.Path.of(com.ash.lake.tck.TestRoots.repo(), "config", "distributions", "kernel.yaml"), com.ash.drishti.api.resolution.ModuleHomes.source(java.nio.file.Path.of(com.ash.lake.tck.TestRoots.repo()))) : named) {

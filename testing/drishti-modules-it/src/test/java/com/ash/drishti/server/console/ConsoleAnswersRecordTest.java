@@ -61,7 +61,7 @@ class ConsoleAnswersRecordTest {
                 Distribution d = Distributions.read(f, dir.resolve(Distributions.KERNEL), com.ash.drishti.api.resolution.ModuleHomes.source(REPO), REPO.resolve("config/packs"));
                 Map<String, Object> doc = new LinkedHashMap<>();
                 doc.put("schema", ConsoleAnswers.SCHEMA);
-                Map<String, Object> dist = ConsoleDistribution.of(d, name -> resources.find("lenses", name + ".yaml") == null ? null : ConsoleDistribution.read(resources.find("lenses", name + ".yaml").path()), lenses, mapping);
+                Map<String, Object> dist = ConsoleDistribution.of(d, name -> resources.find("lenses", name + ".yaml") == null ? null : ConsoleDistribution.read(resources.find("lenses", name + ".yaml").orElseThrow().path()), lenses, mapping);
                 @SuppressWarnings("unchecked")
                 Map<String, Object> l = (Map<String, Object>) dist.get("lenses");
                 l.put("offered", d.lenses());                    // the file's own; every lens's arrangement is kept for tests that offer others

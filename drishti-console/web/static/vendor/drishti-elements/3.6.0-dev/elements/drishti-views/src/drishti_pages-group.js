@@ -25,8 +25,8 @@ export function groupKind(body, panel, ctx) {
   const frames = [], box = h(doc, 'div', { cls: 'dv-group dv-group-' + layout, attrs: { 'data-drawn': '' } });
   (Array.isArray(d.groups) ? d.groups : []).forEach((g, i) => {
     if (!g || typeof g !== 'object') { return; }
-    const inner = Object.assign(Object.create(ctx), { depth: depth, hl: ctx.pl ? ctx.pl : hl + (g.title ? 2 : 1) }), hid = ctx.uid('g-' + panel.id + '-' + i), sec = h(doc, 'section', { cls: 'dv-group-item', attrs: { 'aria-labelledby': g.title ? hid : null, role: g.title ? 'group' : null } });
-    if (g.title) { sec.appendChild(h(doc, 'h' + Math.min(6, ctx.pl ? Math.max(2, ctx.pl - 1) : hl + 1), { cls: 'dv-group-title', text: String(g.title), attrs: { id: hid } })); }
+    const inner = Object.assign(Object.create(ctx), { depth: depth, hl: ctx.pl && !panel.title ? ctx.pl : hl + (g.title ? 2 : 1) }), hid = ctx.uid('g-' + panel.id + '-' + i), sec = h(doc, 'section', { cls: 'dv-group-item', attrs: { 'aria-labelledby': g.title ? hid : null, role: g.title ? 'group' : null } });
+    if (g.title) { sec.appendChild(h(doc, 'h' + Math.min(6, ctx.pl && !panel.title ? Math.max(2, ctx.pl - 1) : hl + 1), { cls: 'dv-group-title', text: String(g.title), attrs: { id: hid } })); }
     const grid = h(doc, 'div', { cls: 'dv-group-panels' });
     (Array.isArray(g.panels) ? g.panels : []).forEach((p) => {
       if (!p || typeof p !== 'object') { return; }

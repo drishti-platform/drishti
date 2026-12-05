@@ -32,7 +32,7 @@ from browser_harness import Phases, settled
 
 WIDTH = 1280
 #: the level of a panel's title where the console's own page draws it below its h1 without an h2 (the host's outline, Elements' `panelLevel`): by the shadow's section
-PANEL_LEVEL = {"personal": 3}
+PANEL_LEVEL = {"personal": 3, "build": 3}
 CSP_META = '<meta http-equiv="Content-Security-Policy" content="script-src \'none\'; object-src \'none\'">'
 #: hides the main area (the chrome is what is read) before the read of the shell family's Jinja side
 CHROME_ONLY_JS = "() => { const m = document.querySelector('main#main'); if (m) { m.hidden = true; } }"

@@ -127,7 +127,8 @@ def _help_section(rec: dict, cap: dict) -> dict:
             live = r.get("status") == "on"
             kind = gd.get("kind", "") + (f" · {pr['kind']}" if pr else "")
             titles = [gd["title"]] + ([pr["title"]] if pr else [])
-            flat.append({"title_text": " · ".join(_product(cap, t) for t in titles), "slug": gd["slug"], "summary_text": _product(cap, gd.get("summary")),
+            flat.append({"title_text": " · ".join(_product(cap, t) for t in titles), "guide_title": _product(cap, gd["title"]), "slug": gd["slug"],
+                         "pair_title": _product(cap, pr["title"]) if pr and live else "", "pair_slug": pr["slug"] if pr and live else "", "summary_text": _product(cap, gd.get("summary")),
                          "note": kind if live else "not running on any server"})
         g["rows"] = flat
     return rec

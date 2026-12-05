@@ -25,4 +25,4 @@ panels:
         kind: group
         each: "@.rows"
         panels:
-          - { id: guide, kind: prose, title: "", text: "[${@.title_text}](route:help?page=${@.slug}) ${@.note}\n\n${@.summary_text}" }
+          - { id: guide, kind: prose, title: "", text: "[${@.guide_title}](route:help?page=${@.slug})${@.pair_slug ? ' · [' + @.pair_title + '](route:help?page=' + @.pair_slug + ')' : ''} ${@.note}\n\n${@.summary_text}" }

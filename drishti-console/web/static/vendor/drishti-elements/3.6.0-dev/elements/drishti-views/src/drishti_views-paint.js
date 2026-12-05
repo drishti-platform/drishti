@@ -71,7 +71,7 @@ let counter = 0;
  * @property {function(string, Object): Promise<Response>} [fetch] the host's fetch, for a view given by its address
  * @property {number} [headingLevel=2] the level of the view's title (1 to 5); panels are one below it, sections and groups one more, never past 6
  * @property {number} [panelLevel] the level of every panel's title (2 to 6), for a host page whose own outline puts panels below its sections (a title h1, panels h3): a group's
- *   title (and a section's heading) then sits one level above its panels and the panels inside a group or section stay at this level (default: panels one below the title, a group nests one deeper)
+ *   title (and a section's heading) then sits one level above its panels and the panels inside an untitled group or a section stay at this level, a titled group nests as ever (default: panels one below the title, a group nests one deeper)
  * @property {string} [label] the region's accessible name (default: the title)
  * @property {string} [locale] how times are printed (default: the page's)
  * @property {Object<string, Object>} [libraries] the libraries a kind draws with, given by the host (drishti-chart, drishti-graph); else

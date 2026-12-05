@@ -27,6 +27,11 @@ panels:
     with:
       title: ""
       tiles: "map($.sections, {title: @.name, text: @.blurb_text + ' ' + @.pages_text, route: 'help.section?id=' + @.id})"
+  - id: competitive
+    kind: prose
+    title: ""
+    when: "$.competitive"
+    text: "[Competitive analysis](route:help?page=competitive-analysis)"
   - id: about
     kind: prose
     title: ""

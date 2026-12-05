@@ -21,7 +21,7 @@ panels:
     kind: prose
     title: ""
     level: 2
-    text: "## 1. Bring data\n\n### JSON files or a folder\n\n.json (one document) or .jsonl (one document per line) · up to ${$.limits.maxSamples} samples · ${$.limits.maxFileMb} MB per file · ${$.limits.maxTotalMb} MB in all\n\n### A JSON Schema or shape.json\n\nStart from a schema alone: sample documents are generated from its types, enums, formats, examples and bounds. They are labelled *synthetic* and are not evidence that a screen works on real data.\n\n### Entities from a store\n\nKept as references and read again each time with your current rights and field masks, never copied. A kind you may not open is shown as *no access*."
+    text: "# 1. Bring data\n\n## JSON files or a folder\n\n.json (one document) or .jsonl (one document per line) · up to ${$.limits.maxSamples} samples · ${$.limits.maxFileMb} MB per file · ${$.limits.maxTotalMb} MB in all\n\n## A JSON Schema or shape.json\n\nStart from a schema alone: sample documents are generated from its types, enums, formats, examples and bounds. They are labelled *synthetic* and are not evidence that a screen works on real data.\n\n## Entities from a store\n\nKept as references and read again each time with your current rights and field masks, never copied. A kind you may not open is shown as *no access*."
   - id: examples
     kind: group
     title: "Examples"
@@ -32,4 +32,4 @@ panels:
   - id: existing
     kind: prose
     title: ""
-    text: "## 2. Start from\n\n### An existing Sutra\n\nFrom the registry"
+    text: "# 2. Start from\n\n## An existing Sutra\n\nFrom the registry"

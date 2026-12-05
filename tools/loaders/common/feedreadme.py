@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -92,6 +93,7 @@ def _cell(text) -> str:
 
 def render(spec: FB.FeedSpec) -> str:
     lic = spec.licence
+    up = (os.path.relpath(ROOT, spec.path.parent).replace(os.sep, "/") + "/") if spec.path else "../../"   # the root, from beside the feed file
     use = "**internal only**" if lic.internal_only else {"allowed": "redistributable", "attribution": "redistributable with attribution"}.get(
         lic.redistribution, lic.redistribution)
     out = [HEADER.format(feed=spec.name), f"# The {spec.name} feed", "", spec.title + ".", ""]
@@ -119,7 +121,7 @@ def render(spec: FB.FeedSpec) -> str:
         out.append(f"python3 tools/drishti.py feed run {spec.name} --snapshot     # refresh the committed demo snapshot instead"
                    + (" (with --internal-ok)" if lic.internal_only else ""))
     out += ["```", "", "Daily: `python3 tools/drishti.py feed schedule --cron` (or `--systemd`, `--windows`). The guide: "
-            "[WORLD_DATA_GUIDE.md](../../docs/guides/WORLD_DATA_GUIDE.md).", "", "## Data contract", ""]
+            f"[WORLD_DATA_GUIDE.md]({up}docs/guides/WORLD_DATA_GUIDE.md).", "", "## Data contract", ""]
     for ds in spec.datasets.values():
         c = contract(ds.pack, ds.kind)
         out += [f"### {ds.name}", "",
@@ -139,27 +141,27 @@ def render(spec: FB.FeedSpec) -> str:
             out += ["", "One row (JSON Lines: one object a line; the values are the contract's examples):", "", "```json",
                     json.dumps(ex, ensure_ascii=False), "```"]
         out += ["", f"The contract: `{_where(ds.pack)}/contracts/{contract_file(ds.pack, ds.kind).name}`"
-                + (f" ([{ds.pack}](../../docs/contracts/packs/{ds.pack}.md))." if (ROOT / "docs" / "contracts" / "packs" / f"{ds.pack}.md").is_file() else ""), ""]
+                + (f" ([{ds.pack}]({up}docs/contracts/packs/{ds.pack}.md))." if (ROOT / "docs" / "contracts" / "packs" / f"{ds.pack}.md").is_file() else ""), ""]
     return "\n".join(out).rstrip("\n") + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="feedreadme", description=__doc__.split("\n\n")[0])
     ap.add_argument("--check", action="store_true", help="fail naming each README that is missing or differs")
-    ap.add_argument("--config", help="the feed files' folder (default config/feeds)")
+    ap.add_argument("--config", help="the feed files' folder (default: the site's config/feeds and each module's feeds)")
     a = ap.parse_args(argv)
-    folder = Path(a.config) if a.config else FB.CONFIG
     bad = []
-    specs = FB.all_specs(folder)
+    specs = FB.all_specs(Path(a.config) if a.config else None)
     for spec in specs:
-        f = folder / f"{spec.name}.md"
+        f = spec.path.parent / f"{spec.name}.md"      # beside its feed file (the site's folder or a module's)
         text = render(spec)
         if a.check:
             if not f.is_file() or f.read_text(encoding="utf-8") != text:
                 bad.append(str(f))
         else:
             f.write_text(text, encoding="utf-8")
-    stale = sorted(p for p in folder.glob("*.md") if p.stem not in {s.name for s in specs})
+    folders = sorted({s.path.parent for s in specs})
+    stale = sorted(p for d in folders for p in d.glob("*.md") if p.stem not in {s.name for s in specs})
     if a.check:
         bad += [f"{p} (no feed file {p.stem}.yaml)" for p in stale]
         if bad:
@@ -169,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     for p in stale:
         p.unlink()
-    print(f"wrote {len(specs)} feed READMEs in {folder}")
+    print(f"wrote {len(specs)} feed READMEs in {len(folders)} folder(s)")
     return 0
 
 

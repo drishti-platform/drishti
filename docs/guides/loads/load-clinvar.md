@@ -47,7 +47,7 @@ Windows   py -3.13 tools\drishti.py feed run clinvar --dry-run
 
 ## Schedule it
 
-The feed's own time is 06:00 local, daily (`config/feeds/clinvar.yaml`, `schedule:`). `--trigger schedule` only marks the ledger line as the scheduler's.
+The feed's own time is 06:00 local, daily (`modules/genomics/feeds/clinvar.yaml`, `schedule:`). `--trigger schedule` only marks the ledger line as the scheduler's.
 
 **Linux cron** (`mkdir -p $HOME/drishti-feeds-logs` once, then `crontab -e` and paste):
 
@@ -130,9 +130,9 @@ From a running server: `drishti.py dataload status` (waiting files, failures wit
 
 ## Reference
 
-**What it writes.** Lake `genomicslake`; symbolic table names `genomics/variant`. The data contract of every field: `modules/genomics/packs/genomics/contracts/variant.yaml` (the module guide: [guide.md](../../../modules/genomics/docs/guide.md)). The day's files are `<data>/datafeeds/clinvar/<date>/<table>.<date>.jsonl.gz` with a `manifest.json` (licence, SHA-256 and row count of each file). Settings, datasets and options: [`config/feeds/clinvar.md`](../../../config/feeds/clinvar.md) (generated from `config/feeds/clinvar.yaml`).
+**What it writes.** Lake `genomicslake`; symbolic table names `genomics/variant`. The data contract of every field: `modules/genomics/packs/genomics/contracts/variant.yaml` (the module guide: [guide.md](../../../modules/genomics/docs/guide.md)). The day's files are `<data>/datafeeds/clinvar/<date>/<table>.<date>.jsonl.gz` with a `manifest.json` (licence, SHA-256 and row count of each file). Settings, datasets and options: [`modules/genomics/feeds/clinvar.md`](../../../modules/genomics/feeds/clinvar.md) (generated from `modules/genomics/feeds/clinvar.yaml`).
 
-**Input and date rules.** Nothing to prepare. The panel is the `genes` option of `config/feeds/clinvar.yaml` (any HGNC symbols); `--set genes=MLH1,MSH2,APC --set max-per-gene=500` overrides it for one run, and `significance` takes ClinVar's clinical significance terms (an empty list takes every record). Each run is a snapshot of the panel on its business date: a variant ClinVar reclassifies shows its new significance from the next date on, and older dates keep what they said. Running it again on the same date left the lake at 568 rows for that date (replaced, not doubled).
+**Input and date rules.** Nothing to prepare. The panel is the `genes` option of `modules/genomics/feeds/clinvar.yaml` (any HGNC symbols); `--set genes=MLH1,MSH2,APC --set max-per-gene=500` overrides it for one run, and `significance` takes ClinVar's clinical significance terms (an empty list takes every record). Each run is a snapshot of the panel on its business date: a variant ClinVar reclassifies shows its new significance from the next date on, and older dates keep what they said. Running it again on the same date left the lake at 568 rows for that date (replaced, not doubled).
 
 **A real example** (a `variant` row of this page's author's run (a BRCA1 frameshift); the first row of the file, long values cut):
 

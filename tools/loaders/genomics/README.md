@@ -35,8 +35,8 @@ Every row is in the contract of its kind (`modules/genomics/packs/genomics/contr
 `GENE` or `COHORT_ID`; numbers are numbers, lists are lists. The public feeds add columns the contract does not list (`CLNSIG`,
 `REVIEW_STATUS`, `CONDITIONS`, `CLINVAR_ID` on variants; `ENSEMBL_ID`, `BIOTYPE`, `DESCRIPTION` on genes); they are kept in the lake.
 
-The feeds' pages (source, licence, schedule, options) are generated: [`config/feeds/clinvar.md`](../../../config/feeds/clinvar.md) and
-[`config/feeds/ensembl.md`](../../../config/feeds/ensembl.md). The code: `clinvar.py`, `ensembl.py` (the feeds), `genomics_run.py` (your
+The feeds' pages (source, licence, schedule, options) are generated: [`modules/genomics/feeds/clinvar.md`](../../../modules/genomics/feeds/clinvar.md) and
+[`modules/genomics/feeds/ensembl.md`](../../../modules/genomics/feeds/ensembl.md). The code: `clinvar.py`, `ensembl.py` (the feeds), `genomics_run.py` (your
 files) and `genomics_kit.py` (the readers and the contract checks they share).
 
 **Why not gnomAD or 1000 Genomes.** gnomAD is a GraphQL API and the 1000 Genomes slices are tabix-indexed VCF on FTP: neither fits the

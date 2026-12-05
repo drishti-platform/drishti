@@ -31,6 +31,7 @@ pytestmark = pytest.mark.static   # a quick file check: the drill's gate runs it
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import module_layout  # noqa: E402
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer)
 
 
@@ -165,8 +166,8 @@ def test_a_daily_loader_readme_has_the_operators_sections_and_both_operating_sys
 
 def test_every_feed_is_named_in_the_external_or_the_news_readme():
     text = "".join((LOADERS / f / "README.md").read_text(encoding="utf-8") for f in ("external", "news", "genomics"))
-    for f in sorted((ROOT / "config" / "feeds").glob("*.yaml")):
-        assert f"`{f.stem}`" in text, f"config/feeds/{f.name}: name the feed in the README of its loader (external, news or genomics)"
+    for f in module_layout.resource_files("feeds", "*.yaml", ROOT):
+        assert f"`{f.stem}`" in text, f"{f.relative_to(ROOT)}: name the feed in the README of its loader (external, news or genomics)"
 
 
 def test_every_runnable_script_of_a_loader_is_named_in_its_readme():

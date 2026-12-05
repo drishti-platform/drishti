@@ -50,7 +50,7 @@ def test_the_genomics_feeds_write_the_tables_the_home_reads():
     text = T.render()
     assert "| `genomics.clinvar-variant` |" in text and "| `genomics.ensembl-gene` |" in text
     import yaml
-    feeds = ROOT / "config" / "feeds"
+    feeds = ROOT / "modules" / "genomics" / "feeds"
     assert yaml.safe_load((feeds / "clinvar.yaml").read_text(encoding="utf-8"))["datasets"]["variant"]["table"] == "clinvar-variant"
     assert yaml.safe_load((feeds / "ensembl.yaml").read_text(encoding="utf-8"))["datasets"]["gene"]["table"] == "ensembl-gene"
 

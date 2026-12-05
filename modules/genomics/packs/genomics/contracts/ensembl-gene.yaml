@@ -16,7 +16,7 @@
 contract-format: 1
 kind: ensembl-gene
 version: "1.0"
-binding-hint: read from the genomics lake (genomics.ensembl-gene); written by the ensembl feed (config/feeds/ensembl.yaml), never by the module
+binding-hint: read from the genomics lake (genomics.ensembl-gene); written by the ensembl feed (modules/genomics/feeds/ensembl.yaml), never by the module
 fields:
   - {name: GENE, type: string, key: true, means: "the HGNC symbol"}
   - {name: CHROM, type: string}

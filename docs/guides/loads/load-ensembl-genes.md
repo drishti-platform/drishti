@@ -44,7 +44,7 @@ Windows   py -3.13 tools\drishti.py feed run ensembl --dry-run
 
 ## Schedule it
 
-The feed's own time is 06:10 local, daily (`config/feeds/ensembl.yaml`, `schedule:`). `--trigger schedule` only marks the ledger line as the scheduler's.
+The feed's own time is 06:10 local, daily (`modules/genomics/feeds/ensembl.yaml`, `schedule:`). `--trigger schedule` only marks the ledger line as the scheduler's.
 
 **Linux cron** (`mkdir -p $HOME/drishti-feeds-logs` once, then `crontab -e` and paste):
 
@@ -117,9 +117,9 @@ From a running server: `drishti.py dataload status` (waiting files, failures wit
 
 ## Reference
 
-**What it writes.** Lake `genomicslake`; symbolic table names `genomics/gene`. The data contract of every field: `modules/genomics/packs/genomics/contracts/gene.yaml` (the module guide: [guide.md](../../../modules/genomics/docs/guide.md)). The day's files are `<data>/datafeeds/ensembl/<date>/<table>.<date>.jsonl.gz` with a `manifest.json` (licence, SHA-256 and row count of each file). Settings, datasets and options: [`config/feeds/ensembl.md`](../../../config/feeds/ensembl.md) (generated from `config/feeds/ensembl.yaml`).
+**What it writes.** Lake `genomicslake`; symbolic table names `genomics/gene`. The data contract of every field: `modules/genomics/packs/genomics/contracts/gene.yaml` (the module guide: [guide.md](../../../modules/genomics/docs/guide.md)). The day's files are `<data>/datafeeds/ensembl/<date>/<table>.<date>.jsonl.gz` with a `manifest.json` (licence, SHA-256 and row count of each file). Settings, datasets and options: [`modules/genomics/feeds/ensembl.md`](../../../modules/genomics/feeds/ensembl.md) (generated from `modules/genomics/feeds/ensembl.yaml`).
 
-**Input and date rules.** Nothing to prepare. The panel is the `genes` option of `config/feeds/ensembl.yaml` (the same symbols as `clinvar`; `--set genes=MLH1,MSH2,APC` for one run). The feed writes one `gene` row per symbol under the business date. Run `ensembl` after `clinvar` (06:10 against 06:00) so the panel's genes and variants are the same on the date.
+**Input and date rules.** Nothing to prepare. The panel is the `genes` option of `modules/genomics/feeds/ensembl.yaml` (the same symbols as `clinvar`; `--set genes=MLH1,MSH2,APC` for one run). The feed writes one `gene` row per symbol under the business date. Run `ensembl` after `clinvar` (06:10 against 06:00) so the panel's genes and variants are the same on the date.
 
 **A real example** (a `gene` row of this page's author's run (BRCA1); the first row of the file, long values cut):
 

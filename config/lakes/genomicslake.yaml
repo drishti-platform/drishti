@@ -27,14 +27,14 @@ tables:
     id: VARIANT_ID
     promote: [CHROM, POS, REF, ALT, GENE, IMPACT, CONSEQUENCE]
     retention: 260
-  genomics.clinvar-variant:         # the clinvar feed's variants (config/feeds/clinvar.yaml); the module's Home reads them by this name
+  genomics.clinvar-variant:         # the clinvar feed's variants (modules/genomics/feeds/clinvar.yaml); the module's Home reads them by this name
     uri: "${lake.root}/genomics/clinvar-variant"
     format: delta
     kind: variant
     id: VARIANT_ID
     promote: [CHROM, POS, REF, ALT, GENE, IMPACT, CONSEQUENCE]
     retention: 260
-  genomics.ensembl-gene:            # the ensembl feed's genes (config/feeds/ensembl.yaml)
+  genomics.ensembl-gene:            # the ensembl feed's genes (modules/genomics/feeds/ensembl.yaml)
     uri: "${lake.root}/genomics/ensembl-gene"
     format: delta
     kind: gene

@@ -254,20 +254,27 @@ def parse_spec(doc: dict, path: Path | None = None) -> FeedSpec:
                     options=dict(doc.get("options") or {}), snapshot=dict(doc.get("snapshot") or {}), path=path)
 
 
+def feed_files(config: Path | None = None) -> list[Path]:
+    """The feed files: those of the folder given, else the checkout's feed folders (the site's ``config/feeds`` and each module's ``feeds``,
+    the folders of the module layout: tools/module_layout.py)."""
+    if config:
+        return sorted(Path(config).glob("*.yaml"))
+    import module_layout
+    return module_layout.resource_files("feeds", "*.yaml", ROOT)
+
+
 def load_spec(name: str, config: Path | None = None) -> FeedSpec:
     import yaml
-    folder = Path(config) if config else CONFIG
-    p = folder / f"{name}.yaml"
-    if not p.is_file():
-        names = ", ".join(s.name for s in all_specs(folder)) or "none"
-        raise FeedRefused(f"no feed '{name}' (no {p}); the feeds are: {names}")
+    p = next((f for f in feed_files(config) if f.name == f"{name}.yaml"), None)
+    if p is None:
+        names = ", ".join(s.name for s in all_specs(config)) or "none"
+        raise FeedRefused(f"no feed '{name}' (no {name}.yaml in {config or 'the feed folders'}); the feeds are: {names}")
     return parse_spec(yaml.safe_load(p.read_text(encoding="utf-8")), p)
 
 
 def all_specs(config: Path | None = None) -> list[FeedSpec]:
     import yaml
-    folder = Path(config) if config else CONFIG
-    return [parse_spec(yaml.safe_load(p.read_text(encoding="utf-8")), p) for p in sorted(folder.glob("*.yaml"))]
+    return [parse_spec(yaml.safe_load(p.read_text(encoding="utf-8")), p) for p in feed_files(config)]
 
 
 def feed_class(spec: FeedSpec, sources: Path | None = None):

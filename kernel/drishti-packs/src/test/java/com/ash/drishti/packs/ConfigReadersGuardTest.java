@@ -52,10 +52,13 @@ class ConfigReadersGuardTest {
             Pattern.compile("drishti\\.homes\\.dir|DRISHTI_HOMES_DIR|Roots\\.config\\(\"homes\"\\)"),
             Pattern.compile("drishti\\.tables\\.(root|site)|drishti\\.bi\\.dir|Roots\\.(config|site)\\(\"(tables|bi)\"\\)"),
             Pattern.compile("drishti\\.engines\\.dir|Roots\\.site\\(\"engines\"\\)"),
-            Pattern.compile("Path\\.of\\(\\w+\\.reportsDir\\(\\)\\)|Files\\.list\\(\\w*[rR]eportsDir"));
+            Pattern.compile("Path\\.of\\(\\w+\\.reportsDir\\(\\)\\)|Files\\.list\\(\\w*[rR]eportsDir"),
+            // the lake files (i9e phase 0): Drishti Lake reads lake.lakes.dir and lake.lakes.files; LaunchRoots alone names them, from the resolver
+            Pattern.compile("\"lake\\.lakes\\.(dir|files)\"|Roots\\.(config|site)\\(\"lakes\"\\)"));
 
     /** The resolver itself and the readers that take a folder they were given. */
-    static final List<String> ALLOWED = List.of("/api/resolution/", "/api/PackFolders.java", "/packs/PackLoader.java");
+    static final List<String> ALLOWED = List.of("/api/resolution/", "/api/PackFolders.java", "/packs/PackLoader.java",
+            "/packs/LaunchRoots.java");
 
     @Test
     void noMainCodeFindsPacksOrTemplatesByItself() throws IOException {

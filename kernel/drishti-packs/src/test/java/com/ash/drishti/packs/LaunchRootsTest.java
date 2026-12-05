@@ -241,4 +241,22 @@ class LaunchRootsTest {
         assertThat(d.properties()).containsKeys("drishti.module.dir.trading", com.ash.drishti.api.resolution.ModuleHomes.PROPERTY);
         assertThat(LaunchRoots.bootModules(null, null, false, java.util.List.of(), null, true).homes().homes()).isEmpty();
     }
+
+    @Test
+    void theLakeFilesOfTheModulesThatAreOnGoToLakeAfterItsFolder(@TempDir Path tmp) throws Exception {
+        Path home = install(tmp);
+        Path mod = Files.createDirectories(tmp.resolve("mods/alpha"));
+        Files.writeString(mod.resolve("module.yaml"), "id: alpha\nname: Alpha\nversion: 1.0.0\n");
+        Files.createDirectories(mod.resolve("lakes"));
+        Files.writeString(mod.resolve("lakes/alpha.yaml"), "lake: alpha\nroot: /x\n");
+        Files.createDirectories(home.resolve("config/lakes"));
+        Files.writeString(home.resolve("config/lakes/site.yaml"), "lake: site\nroot: /y\n");
+        Map<String, String> s = new HashMap<>();
+        s.put("drishti.data.dir", home.resolve("data").toString());
+        s.put("drishti.config.dir", home.resolve("config").toString());
+        s.put("drishti.module.dir.alpha", mod.toString());
+        assertThat(LaunchRoots.lakeFiles(s::get)).isEqualTo(mod.resolve("lakes/alpha.yaml").toString());   // the site's own file is Lake's folder
+        s.put("lake.lakes.files", "/more/lakes");
+        assertThat(LaunchRoots.lakeFiles(s::get)).isEqualTo(mod.resolve("lakes/alpha.yaml") + ",/more/lakes");
+    }
 }

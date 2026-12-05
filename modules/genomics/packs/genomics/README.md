@@ -152,9 +152,9 @@ Settings (environment variables) its connectors read: `DRISHTI_LAKE_ENABLED`.
 
 Your own data: drop your VCF files and gene, sample or cohort tables in the loader's inbox and run `python3 tools/loaders/genomics/genomics_run.py` (the guide *Load your own genomics files*); the module reads the new rows at most a minute later. The demo data: `python3 tools/packgen/genomics_module/make.py` writes `data/testdata/genomics`, and `python3 tools/drishti.py lake demo` builds it into the lake.
 
-The data feed `clinvar` (config/feeds/clinvar.yaml) pulls `variant`: `python3 tools/drishti.py feed run clinvar` fetches them daily into `data/datafeeds/clinvar/<date>/` and loads them into the lake `genomicslake`; `--dry-run` says what it would fetch, changing nothing; `feed status` shows the last runs. The External data feeds guide (docs/guides/WORLD_DATA_GUIDE.md) has the schedule entries for Linux and Windows.
+The data feed `clinvar` (modules/genomics/feeds/clinvar.yaml) pulls `variant`: `python3 tools/drishti.py feed run clinvar` fetches them daily into `data/datafeeds/clinvar/<date>/` and loads them into the lake `genomicslake`; `--dry-run` says what it would fetch, changing nothing; `feed status` shows the last runs. The External data feeds guide (docs/guides/WORLD_DATA_GUIDE.md) has the schedule entries for Linux and Windows.
 
-The data feed `ensembl` (config/feeds/ensembl.yaml) pulls `gene`: `python3 tools/drishti.py feed run ensembl` fetches them daily into `data/datafeeds/ensembl/<date>/` and loads them into the lake `genomicslake`; `--dry-run` says what it would fetch, changing nothing; `feed status` shows the last runs. The External data feeds guide (docs/guides/WORLD_DATA_GUIDE.md) has the schedule entries for Linux and Windows.
+The data feed `ensembl` (modules/genomics/feeds/ensembl.yaml) pulls `gene`: `python3 tools/drishti.py feed run ensembl` fetches them daily into `data/datafeeds/ensembl/<date>/` and loads them into the lake `genomicslake`; `--dry-run` says what it would fetch, changing nothing; `feed status` shows the last runs. The External data feeds guide (docs/guides/WORLD_DATA_GUIDE.md) has the schedule entries for Linux and Windows.
 
 The pack's files are written by `tools/packgen/genomics_module/make.py`; its `--check` fails when the committed files differ from what it would write.
 

@@ -15,7 +15,7 @@
 # The ceilings of tools/domain_boundary.baseline: the number of lines each guard's baseline holds. They only go down: lower the ceiling in the
 # same review that removes the lines.
 
-G14=196
+G14=192
 G15=10
 G16=0
 G17=67

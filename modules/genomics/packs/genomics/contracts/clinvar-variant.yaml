@@ -16,7 +16,7 @@
 contract-format: 1
 kind: clinvar-variant
 version: "1.0"
-binding-hint: read from the genomics lake (genomics.clinvar-variant); written by the clinvar feed (config/feeds/clinvar.yaml), never by the module
+binding-hint: read from the genomics lake (genomics.clinvar-variant); written by the clinvar feed (modules/genomics/feeds/clinvar.yaml), never by the module
 fields:
   - {name: VARIANT_ID, type: string, key: true}
   - {name: GENE, type: string}

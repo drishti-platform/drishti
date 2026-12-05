@@ -342,6 +342,44 @@ public final class LaunchRoots implements EnvironmentPostProcessor, Ordered {
         }
         values.putAll(b.properties());
         log.info(b.report());
+        if (!none) {
+            String files = lakeFiles(k -> {
+                Object v = values.get(k);
+                try {
+                    return v != null ? v.toString() : env.getProperty(k);
+                } catch (IllegalArgumentException e) {
+                    return null;
+                }
+            });
+            if (!files.isEmpty()) {
+                values.put(LAKE_FILES, files);
+            }
+        }
+    }
+
+    /** Drishti Lake's setting for lake files beyond its folder ({@code lake.lakes.files}: comma separated files or folders, read in order). */
+    static final String LAKE_FILES = "lake.lakes.files";
+
+    /**
+     * The lake files of the modules that are on, from the one resolver ({@link com.ash.drishti.api.resolution.ModuleResources}, kind
+     * {@code lakes}): the value of {@value #LAKE_FILES}, which Drishti Lake reads after its folder (the site's, {@code lake.lakes.dir}).
+     * The site's own files are not listed: the folder holds them. A value the settings already give stays, after these. Empty when no
+     * module that is on brings a lake file and nothing was set.
+     *
+     * @param property a resolved setting or null
+     */
+    static String lakeFiles(Function<String, String> property) {
+        List<String> out = new ArrayList<>();
+        for (var l : com.ash.drishti.api.resolution.ConfigResolution.offline(property).scan("lakes")) {
+            if (l.layer() != com.ash.drishti.api.resolution.PackResolver.Layer.SITE) {
+                out.add(l.path().toString());
+            }
+        }
+        String given = property.apply(LAKE_FILES);
+        if (!blank(given)) {
+            out.add(given.strip());
+        }
+        return String.join(",", out);
     }
 
     /**

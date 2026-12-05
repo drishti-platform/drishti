@@ -44,6 +44,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
+import module_layout  # noqa: E402  (the feed folders of a checkout)
 import resolved as PP  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guide_data as GD  # noqa: E402  (the README's Data contracts and Data retrieval sections, and where the pack's story is)
@@ -168,7 +169,7 @@ def pack_feeds(pack: str) -> list[dict]:
     """The data feeds (config/feeds/*.yaml, docs/guides/WORLD_DATA_GUIDE.md) that load a pack's kinds: [{feed, lake, internal, kinds,
     snapshot}]."""
     out = []
-    for f in sorted((ROOT / "config" / "feeds").glob("*.yaml")):
+    for f in module_layout.resource_files("feeds", "*.yaml", ROOT):
         doc = GD._load(f.read_text(encoding="utf-8")) or {}
         if any((d or {}).get("pack") == pack for d in (doc.get("datasets") or {}).values()):
             lic = doc.get("licence") or {}

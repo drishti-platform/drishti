@@ -71,11 +71,11 @@ def the_rest(c: Ctx):
                      notebook=make(c, "notebook", "Two extracts, joined the wrong way and the right way", "cp-risk-extracts.notebook.yaml"))
 
 
-@shot("01-trade-dataset.jpg", also=("02-netting-set-dataset.jpg",))
+@shot("01-trade-dataset.jpg", also=("02-grouping-dataset.jpg",))
 def grains(c: Ctx):
     ensure(c)
     login(c, height=900)
-    for name, pic in ((TRADE, "01-trade-dataset.jpg"), (NETTING, "02-netting-set-dataset.jpg")):
+    for name, pic in ((TRADE, "01-trade-dataset.jpg"), (NETTING, "02-grouping-dataset.jpg")):
         go(c, "/bi/ds/" + (name if name.startswith("pack.") else "file:dataset:" + name), wait='[data-layer-dataset][data-ready="yes"]', settle=1200)
         c.page.evaluate("window.scrollTo(0, 0)")
         c.save(pic, clip={"x": 240, "y": 56, "width": 1040, "height": 640})

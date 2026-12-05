@@ -108,18 +108,18 @@ def var(c: Ctx):
     typed(c, "07-var-desk.jpg", "VAR DESK RATES", settle=6000, height=1000)
 
 
-@shot("08-exposure.jpg", also=("09-predeal.jpg",))
+@shot("08-exposure.jpg", also=("09-pre-trade.jpg",))
 def exposure(c: Ctx):
     signin(c)
     typed(c, "08-exposure.jpg", "EXP BANK", settle=6000, height=1000)
-    page(c, "09-predeal.jpg", "/predeal", height=1000, settle=4000)
+    page(c, "09-pre-trade.jpg", "/predeal", height=1000, settle=4000)
 
 
-@shot("10-bi-report.jpg", also=("11-mr-cube.jpg",))
+@shot("10-bi-report.jpg", also=("11-cube.jpg",))
 def bi(c: Ctx):
     signin(c)
     page(c, "10-bi-report.jpg", "/bi/r/file:report:trades-overview", height=1000, settle=8000)
-    typed(c, "11-mr-cube.jpg", "MCUBE", settle=8000, height=1000)
+    typed(c, "11-cube.jpg", "MCUBE", settle=8000, height=1000)
 
 
 @shot("12-elements-gallery.jpg")
@@ -173,10 +173,10 @@ def rehearsal_pages(c: Ctx):
 
 # ---- the banking module off (the server restarted with DRISHTI_MODULES_BANKING_ENABLED=false) ---------------------------------------------------
 
-@shot("15-banking-off.jpg")
+@shot("15-domain-off.jpg")
 def banking_off(c: Ctx):
     signin(c)
-    typed(c, "15-banking-off.jpg", "VAR BANK", settle=3000, height=700)
+    typed(c, "15-domain-off.jpg", "VAR BANK", settle=3000, height=700)
 
 
 # ---- three nodes ------------------------------------------------------------------------------------------------------------------------------

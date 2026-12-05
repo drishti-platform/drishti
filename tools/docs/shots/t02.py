@@ -59,7 +59,7 @@ def open_and_pick(c: Ctx):
     c.save("04-bare-id.jpg", clip={"x": 0, "y": 0, "width": 1280, "height": 420})
 
 
-@shot("06-links.jpg", also=("07-netting-set.jpg",))
+@shot("06-links.jpg", also=("07-grouping.jpg",))
 def links(c: Ctx):
     login(c)
     go(c, "/v/trade/MX-20000001", wait="[data-panel]", settle=2000)
@@ -70,7 +70,7 @@ def links(c: Ctx):
     c.page.locator("[data-panel]").first.wait_for(timeout=30000)
     # F7 opens the counterparty's trades, F7 there the counterparty, whose Netting sets table lists NS-MERIDIAN-RE-NY
     go(c, "/v/netting-set/NS-MERIDIAN-RE-NY", wait="[data-panel]", settle=2500)
-    c.save("07-netting-set.jpg")
+    c.save("07-grouping.jpg")
 
 
 @shot("08-past-date.jpg", also=("09-live-toggle.jpg",))

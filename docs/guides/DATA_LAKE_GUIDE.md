@@ -64,7 +64,7 @@ data/delta/
 │   ├── trading/trade_endur/
 │   ├── risk/scenario-pv/
 │   └── ...                             16 domains, built by drishti.py lake demo
-└── risklake/                           your data: config/lakes/risklake.yaml
+└── risklake/                           your data: modules/banking/lakes/risklake.yaml
     ├── trading/trade_endur/
     │   ├── _delta_log/                 the table's commits
     │   └── business_date=2026-11-06/
@@ -108,7 +108,7 @@ in-memory store are in `config/lakes.examples/`, each beside its connectors in `
 
 Why one file per lake, who reads it and how it is built: [DATA_ARCHITECTURE.md section 8](../architecture/DATA_ARCHITECTURE.md#8-the-lake-file-one-description-of-every-lake).
 
-### 2.1 A worked example: `config/lakes/risklake.yaml`
+### 2.1 A worked example: `modules/banking/lakes/risklake.yaml`
 
 Trades from Endur, positions and their scenario PVs, and the VaR limits of the hierarchy's nodes:
 
@@ -539,7 +539,7 @@ Exit codes: `0` loaded, `2` loaded with rejects (or the signal failed), `1` fail
 A `--partition-by` that disagrees with the lake file is refused, naming both (*captured*):
 
 ```text
-lake-build failed exit=1 ... error="--partition-by ['DESK'] differs from ['PRODUCT_TYPE'], the --partition-by of table trading.trade_endur in lake risklake (config/lakes/risklake.yaml): the lake file decides; drop --partition-by or correct the lake file"
+lake-build failed exit=1 ... error="--partition-by ['DESK'] differs from ['PRODUCT_TYPE'], the --partition-by of table trading.trade_endur in lake risklake (modules/banking/lakes/risklake.yaml): the lake file decides; drop --partition-by or correct the lake file"
 ```
 
 ### 3.3 The parallel loader
@@ -1747,7 +1747,7 @@ An S3-compatible store adds `endpoint:` and `path-style: true` under `storage:`.
 file's `tables:`), and its connector templates name the lake and their entries. When a writer first meets a kind its lake file lacks,
 the pack's entry is copied in once and said so; from then on the lake file is the truth.
 
-**The official results** are lakes of their own: `config/lakes/banking/var-official.yaml` and `ccr-official.yaml` take their format, root and
+**The official results** are lakes of their own: `modules/banking/lakes/var-official.yaml` and `ccr-official.yaml` take their format, root and
 storage from the publishers' settings (`drishti.var.official.*`, `drishti.ccr.exposure.official.*`), so BI's readers follow wherever the
 results are published.
 

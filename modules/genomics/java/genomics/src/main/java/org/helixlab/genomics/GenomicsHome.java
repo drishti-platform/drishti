@@ -45,7 +45,7 @@ public final class GenomicsHome {
     public static final String HOME = "genomicist";
     /** The p-value line of a genome-wide hit: 5e-8, as -log10. */
     public static final double GENOME_WIDE = 7.301;
-    /** The public feeds' tables by their symbolic names (config/lakes/genomicslake.yaml; their rows carry GENE, VARIANT_ID, SIGNIFICANCE, UPDATED and BUSINESS_DATE). */
+    /** The public feeds' tables by their symbolic names (modules/genomics/lakes/genomicslake.yaml; their rows carry GENE, VARIANT_ID, SIGNIFICANCE, UPDATED and BUSINESS_DATE). */
     public static final String CLINVAR = "clinvar-variant";
     public static final String ENSEMBL = "ensembl-gene";
     public static final Map<String, String> FEEDS = Map.of(CLINVAR, "ClinVar", ENSEMBL, "Ensembl");

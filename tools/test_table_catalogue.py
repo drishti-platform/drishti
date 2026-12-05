@@ -18,6 +18,7 @@ location, a table with its own ``uri:`` is shown as configured, and the genomics
     python3 -m pytest -q tools/test_table_catalogue.py
 """
 from __future__ import annotations
+import module_layout  # noqa: E402  (the folders of a module resource kind in a checkout)
 
 import sys
 from pathlib import Path
@@ -83,7 +84,7 @@ def test_the_homes_feed_kinds_are_kinds_of_the_genomics_pack_routed_to_the_lake_
     from resolved import pack_dir as _pack_dir
     pack_dir = _pack_dir("genomics")
     pack = yaml.safe_load((pack_dir / "pack.yaml").read_text(encoding="utf-8"))
-    lake = yaml.safe_load((ROOT / "config" / "lakes" / "genomicslake.yaml").read_text(encoding="utf-8"))
+    lake = yaml.safe_load(module_layout.resource_file("lakes", "genomicslake.yaml", ROOT).read_text(encoding="utf-8"))
     tables = lake.get("tables") or lake
     for kind in ("clinvar-variant", "ensembl-gene"):
         assert kind in pack["kinds"] and pack["routes"][kind] == "genomics-feeds" and (pack_dir / "contracts" / f"{kind}.yaml").is_file()

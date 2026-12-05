@@ -61,7 +61,7 @@ def catalogue(root: Path) -> dict:
         if isinstance(m.get("connectors"), dict):
             connectors.update(str(c) for c in m["connectors"])
         tables.update(str(t) for t in ((m.get("lake") or {}).get("tables") or {}))
-    for f in sorted(root.glob("config/lakes/*.yaml")) + sorted(root.glob("config/lakes/*/*.yaml")):
+    for f in module_layout.resource_files("lakes", "*.yaml", root) + module_layout.resource_files("lakes", "*/*.yaml", root):
         tables.update(str(t) for t in (_load(f).get("tables") or {}))
     return {"packs": sorted(packs), "kinds": sorted(kinds), "words": sorted(words), "connectors": sorted(connectors), "lake-tables": sorted(tables)}
 

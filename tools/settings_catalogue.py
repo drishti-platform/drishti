@@ -161,7 +161,7 @@ AREAS = [
          "One file per data feed: the source, its datasets and the lake they load, the schedule, the licence and the keys "
          "(environment variables only) ([WORLD_DATA_GUIDE.md section 19.7](../guides/WORLD_DATA_GUIDE.md#197-the-feed-file-every-key)); read by "
          "`drishti.py feed` at every run. The keys below are those of the annotated `gleif.yaml`; `keys:` names API keys as `${ENV}`."),
-    Area("reports", "Report definitions: `config/reports/banking/`",
+    Area("reports", "Report definitions: `modules/banking/reports/`",
          "One YAML per regulatory report (`drishti.regulatory.reports-dir`), read when a run is made: its rows, columns, checks, outputs "
          "and sign-off chain ([VAR_GUIDE.md section 18.14](../guides/VAR_GUIDE.md#1814-regulatory-reports-definitions-runs-checks-and-sign-off))."),
     Area("simm", "SIMM parameter files: `drishti.module.banking.simm.parameters-dir`",
@@ -446,12 +446,11 @@ def engine_rows() -> tuple[list[Row], list[str]]:
     hosted = {n for n in on_disk - files if "<home>/lib/engines" in (ENGINES_DIR / n).read_text(encoding="utf-8")}
     for name in sorted(on_disk - files - hosted):
         problems.append(f"config/engines/{name}: no engine of the catalogue (kernel/drishti-server/src/main/resources/engines/catalogue.yaml) names it")
-    lakes = ROOT / "config" / "lakes"                                               # the shipped lake files and their jar copies (Lakes):
-    for lake in sorted([*lakes.glob("*.yaml"), *lakes.glob("*/*.yaml")]):            # a domain folder's in its module's jar
-        module = ROOT / ("lake/drishti-lake-host" if lake.parent == lakes else f"drishti-{lake.parent.name}")
-        if not (module / "src").is_dir():                                          # a domain module's Maven projects: modules/<domain>/java/<project>/ (a folder left with only an old build's target/ is not a module)
-            module = next((m for m in sorted((ROOT / "modules" / lake.parent.name / "java").glob("*")) if (m / "src/main/resources/drishti/lakes" / lake.name).is_file()), module)
-        jar = module / "src/main/resources/drishti/lakes" / lake.name
+    import module_layout
+    copies = [ROOT / "lake/drishti-lake-host/src/main/resources/drishti/lakes",                     # the shipped lake files and their jar copies (Lakes):
+              *sorted((ROOT / "modules").glob("*/java/*/src/main/resources/drishti/lakes"))]         # a module's Maven projects: modules/<id>/java/<project>/
+    for lake in module_layout.resource_files("lakes", "*.yaml") + module_layout.resource_files("lakes", "*/*.yaml"):
+        jar = next((c / lake.name for c in copies if (c / lake.name).is_file()), copies[0] / lake.name)
         if not jar.is_file() or lake.read_bytes() != jar.read_bytes():
             problems.append(f"{lake.relative_to(ROOT)} differs from its jar copy {jar.relative_to(ROOT)}")
     app_keys = _flat_keys(yaml.safe_load((ROOT / "kernel/drishti-server/src/main/resources/application.yaml").read_text(encoding="utf-8")))

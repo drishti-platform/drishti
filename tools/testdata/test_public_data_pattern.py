@@ -26,6 +26,7 @@ import unittest
 from pathlib import Path
 
 import yaml
+import module_layout  # noqa: E402  (the folders of a module resource kind in a checkout)
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))
@@ -104,7 +105,7 @@ class PublicDataPattern(unittest.TestCase):
     def test_the_lake_a_dataset_names_is_a_lake_file(self):
         for ds in M["datasets"]:
             if ds.get("lake"):
-                self.assertTrue((ROOT / "config" / "lakes" / f"{ds['lake']}.yaml").is_file(), ds)
+                self.assertTrue(module_layout.resource_file("lakes", f"{ds['lake']}.yaml", ROOT).is_file(), ds)
 
     def test_lake_demo_writes_a_dataset_into_its_own_lake(self):
         sys.path.insert(0, str(ROOT / "tools" / "lake"))

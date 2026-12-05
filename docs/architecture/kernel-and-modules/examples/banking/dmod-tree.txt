@@ -37,8 +37,8 @@ banking-3.0.0.dmod                                         a zip; module.yaml st
 │   ├── engines.yaml                                       var, exposure, sensitivities, frtb-sa, simm, mr-cube  <- META-INF/drishti/engines.yaml
 │   └── var.yaml exposure.yaml frtb-sa.yaml simm.yaml mr-cube.yaml sensitivities.yaml   engine defaults
 ├── lakes/
-│   ├── var-official.yaml                                  table forms only, no root     <- config/lakes/banking/var-official.yaml
-│   └── ccr-official.yaml                                                                <- config/lakes/banking/ccr-official.yaml
+│   ├── var-official.yaml                                  table forms only, no root     <- modules/banking/lakes/var-official.yaml
+│   └── ccr-official.yaml                                                                <- modules/banking/lakes/ccr-official.yaml
 ├── bi/
 │   ├── reports/  counterparty-risk desk-wall live-exposure market-risk-var pnl-vs-exposure trades-overview …   <- config/bi/reports/banking
 │   ├── tables/   banking.<name> tables and models                                                         <- config/tables/banking

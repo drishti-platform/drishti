@@ -135,7 +135,7 @@ def dump(folder: pathlib.Path | None = None) -> dict:
 DEMO_ROOT_ENV = "DRISHTI_DELTA_ROOT"
 #: the demo lake's root as config/lakes/demo.yaml writes it (a connector or a lake file that names the demo lake's folder)
 DEMO_ROOT_REF = "${" + DEMO_ROOT_ENV + ":${lake.data.dir:${drishti.data.dir}}/delta/demo}"
-#: the official results' root as config/lakes/banking/var-official.yaml and ccr-official.yaml write it (the publisher's default)
+#: the official results' root as modules/banking/lakes/var-official.yaml and ccr-official.yaml write it (the publisher's default)
 OFFICIAL_ROOT_REF = "${" + DEMO_ROOT_ENV + ":${lake.data.dir:${drishti.data.dir}}/delta}"
 
 

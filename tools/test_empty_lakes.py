@@ -22,6 +22,7 @@ import re
 import sys
 
 import yaml
+import module_layout  # noqa: E402  (the folders of a module resource kind in a checkout)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT / "tools") not in sys.path:
@@ -57,7 +58,7 @@ def test_the_empty_lakes_ship_as_definitions_with_no_tables():
 
 def test_risklake_has_the_table_of_every_bank_data_kind_the_loaders_write():
     """tools/loaders/mrloader documents `--lake risklake`: a writer never creates a table the lake file does not describe."""
-    doc = yaml.safe_load((ROOT / "config" / "lakes" / "risklake.yaml").read_text(encoding="utf-8"))
+    doc = yaml.safe_load(module_layout.resource_file("lakes", "risklake.yaml", ROOT).read_text(encoding="utf-8"))
     need = {"reference.legal-entity", "reference.desk", "reference.book", "reference.counterparty-group", "reference.counterparty",
             "legal.agreement", "legal.csa", "credit.netting-set", "credit.credit-limit", "collateral.collateral-balance",
             "risk.risk-factor", "risk.var-limit", "risk.position-sensitivity", "risk.trade-valuation", "risk.desk-pnl",
@@ -68,7 +69,7 @@ def test_risklake_has_the_table_of_every_bank_data_kind_the_loaders_write():
 
 def test_worldlake_and_newslake_hold_exactly_the_public_sector_tables():
     for lake in ("worldlake", "newslake"):
-        doc = yaml.safe_load((ROOT / "config" / "lakes" / f"{lake}.yaml").read_text(encoding="utf-8"))
+        doc = yaml.safe_load(module_layout.resource_file("lakes", f"{lake}.yaml", ROOT).read_text(encoding="utf-8"))
         assert set(doc.get("tables") or {}) == _connectors_lake_tables(lake), lake
         for table, entry in doc["tables"].items():
             assert entry.get("id"), f"{lake}: {table} names no id"

@@ -31,6 +31,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+import module_layout  # noqa: E402  (the folders of a module resource kind in a checkout)
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "external"), str(HERE.parents[1] / "news")]
@@ -99,7 +100,7 @@ def test_every_shipped_feed_file_parses_and_names_its_class():
     for s in specs:
         assert issubclass(FB.feed_class(s), FB.Feed), s.name
         assert s.licence.url.startswith("http"), s.name
-        assert (ROOT / "config" / "lakes" / f"{s.lake}.yaml").is_file(), f"{s.name}: lake {s.lake} has no config/lakes file"
+        assert module_layout.resource_file("lakes", f"{s.lake}.yaml", ROOT).is_file(), f"{s.name}: lake {s.lake} has no config/lakes file"
         for d in s.datasets.values():
             if d.pack == "genomics":        # a kinds-only domain: its contracts folder, no pack.yaml (loaded as a new table of the domain)
                 assert (ROOT / "modules" / "genomics" / "packs" / "genomics" / "contracts" / f"{d.kind}.yaml").is_file(), f"{s.name}: kind {d.kind}"

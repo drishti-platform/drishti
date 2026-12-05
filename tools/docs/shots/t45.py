@@ -21,7 +21,7 @@ config/ or data/:
     DRISHTI_SHOTS_WORK=<an empty folder> DRISHTI_SHOTS_SERVER_PORT=<port> DRISHTI_SHOTS_CONSOLE_PORT=<port> \\
         python3 tools/docs/screenshots.py --guide t45
 
-It writes config/lakes/risklake.yaml and config/dataload.yaml in the copy, makes the synthetic day with
+It writes modules/banking/lakes/risklake.yaml and config/dataload.yaml in the copy, makes the synthetic day with
 docs/tutorials/data/risklake/make_day.py, drops it with full .ready files, loads it, points trade-endur and risk-store at risklake,
 restarts the server and opens a trade. Every command's output is printed (the tutorial quotes it). Run the pictures all together and
 once: each step moves files on."""

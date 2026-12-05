@@ -21,7 +21,7 @@ variants they carry). Its pages are under `/m/genomics/`; its menu is Genomics (
 
 **Where the data comes from.** From the genomics lake (`genomicslake`), never from a file: the module's pages read the kinds `variant`,
 `sample`, `gene` and `cohort` of the genomics pack through the kernel's bindings (the pack's Delta connector `genomics-store`), which the
-lake file `config/lakes/genomicslake.yaml` ties to the tables `genomics.variant`, `genomics.sample`, `genomics.gene` and `genomics.cohort`.
+lake file `modules/genomics/lakes/genomicslake.yaml` ties to the tables `genomics.variant`, `genomics.sample`, `genomics.gene` and `genomics.cohort`.
 The module opens no VCF file and has no folder of its own to drop one in. Files go through the **genomics loader**
 (`tools/loaders/genomics`, guide: *Load your own genomics files*): it reads VCF 4.x files (plain or gzipped) and gene, sample and cohort
 tables from its inbox, checks them against the contracts and writes the lake tables. The demo data (`data/testdata/genomics`, the module's

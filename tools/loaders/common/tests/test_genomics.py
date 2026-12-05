@@ -17,6 +17,7 @@
 of VCF and gene and sample tables, the row checks against the contracts, and your own files through genomics_run.py (an inbox of a tiny
 VCF, a gene CSV and a sample JSONL), loaded by the inbox route into the lake the module's screens read."""
 from __future__ import annotations
+import module_layout  # noqa: E402  (the folders of a module resource kind in a checkout)
 
 import gzip
 import io
@@ -103,7 +104,7 @@ def test_the_feed_files_are_valid_and_carry_their_licence(name):
 
 def test_the_lake_file_lists_the_four_kinds():
     import yaml
-    doc = yaml.safe_load((FB.ROOT / "config" / "lakes" / "genomicslake.yaml").read_text(encoding="utf-8"))
+    doc = yaml.safe_load(module_layout.resource_file("lakes", "genomicslake.yaml", FB.ROOT).read_text(encoding="utf-8"))
     # the four kinds, and the two feeds' own tables (the module's Home reads them by these names), each of a kind the contracts know
     assert set(doc["tables"]) == {f"genomics.{k}" for k in G.KINDS} | {"genomics.clinvar-variant", "genomics.ensembl-gene"}
     assert {t["id"] for t in doc["tables"].values()} == {G.contract(k)["key"] for k in G.KINDS}
@@ -278,7 +279,7 @@ def test_the_screens_read_the_lake_through_the_packs_connector_and_no_module_fol
     import yaml
     root = G.ROOT
     pack = yaml.safe_load((root / "modules" / "genomics" / "packs" / "genomics" / "pack.yaml").read_text(encoding="utf-8"))
-    lake = yaml.safe_load((root / "config" / "lakes" / "genomicslake.yaml").read_text(encoding="utf-8"))
+    lake = yaml.safe_load(module_layout.resource_file("lakes", "genomicslake.yaml", root).read_text(encoding="utf-8"))
     conn = pack["connectors"]["genomics-store"]
     assert conn["plugin"] == "delta" and conn["settings"]["lake"] == "genomicslake"
     assert conn["settings"]["lake-tables"].split(",") == ["genomics." + k for k in G.KINDS] and set(conn["settings"]["lake-tables"].split(",")) <= set(lake["tables"])

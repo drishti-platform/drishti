@@ -65,3 +65,10 @@ def resource_folders(kind: str, root: Path = ROOT, path: Path = LAYOUT) -> list[
 def resource_files(kind: str, pattern: str = "**/*.yaml", root: Path = ROOT) -> list[Path]:
     """The files of a module resource kind in a checkout, by a glob under each of its folders (:func:`resource_folders`), in path order."""
     return sorted(f for d in resource_folders(kind, root) if d.is_dir() for f in d.glob(pattern) if f.is_file())
+
+
+def resource_file(kind: str, name: str, root: Path = ROOT) -> Path:
+    """The file of a name in a module resource kind in a checkout (``name`` with its extension): the site's, else a module's. FileNotFoundError."""
+    for f in resource_files(kind, "**/" + name, root):
+        return f
+    raise FileNotFoundError(f"no {kind} file {name} in {[str(d) for d in resource_folders(kind, root)]}")

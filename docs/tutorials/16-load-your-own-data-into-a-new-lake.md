@@ -66,7 +66,7 @@ ships with the tutorials; your own files take its place once you have seen the w
 
 ## Step 1 · Describe the new lake
 
-A lake is one file. Create `config/lakes/risklake.yaml`:
+A lake is one file. Create `modules/banking/lakes/risklake.yaml`:
 
 **The YAML.**
 
@@ -422,7 +422,7 @@ delete the file: the pack writes its template again at the next start) and resta
 ```bash
 rm -rf data/tmp/drop
 # to remove the lake completely (with the server stopped):
-rm -rf data/delta/risklake config/lakes/risklake.yaml
+rm -rf data/delta/risklake modules/banking/lakes/risklake.yaml
 ```
 
 

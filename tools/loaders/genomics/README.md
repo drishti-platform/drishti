@@ -57,7 +57,7 @@ shared GET-and-cache client without new machinery, and a "small" scope of either
    ```
 3. **A key** is optional: `NCBI_API_KEY` (an environment variable only, never in a file) raises NCBI's limit from 3 to 10 requests a
    second. The default run needs none.
-4. **The lake**: `genomicslake` is a shipped lake file (`config/lakes/genomicslake.yaml`); its tables are known by the names above and live
+4. **The lake**: `genomicslake` is a shipped lake file (`modules/genomics/lakes/genomicslake.yaml`); its tables are known by the names above and live
    under the data folder (`data/`, or `DRISHTI_DATA_DIR`): `<data>/delta/genomicslake`. Nothing in the code names a path.
 5. **For your own files**, the drop folder `<data>/genomics/inbox` (made on the first run; `GENOMICS_INBOX_DIR` or `--from-dir` names another).
 

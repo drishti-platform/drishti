@@ -202,7 +202,7 @@ APL, HPL, RTPL the actual, hypothetical and risk-theoretical P&L ([4.6](#46-back
 
 **Who:** every listed Canadian bank (and a US bank's §217.212 table, [3.9](#39-217212-market-risk-disclosures-us)). **Frequency:**
 annual, with quarterly updates to shareholders; fiscal year end October 31 for the D-SIBs. **Deadline:** with the annual report.
-**Drishti:** `config/reports/banking/annual-report-var.yaml` (type `var-table`); `VAR REPORT annual-report-var FY2026 <GO>`. **Output:** xlsx,
+**Drishti:** `modules/banking/reports/annual-report-var.yaml` (type `var-table`); `VAR REPORT annual-report-var FY2026 <GO>`. **Output:** xlsx,
 csv, PDF; the table in thousands. **Status: Built**; rows by risk type **Built — needs the bank's data**.
 
 | Item | Identifier | Definition and formula | Inputs (contract) | Demo | Status |
@@ -220,7 +220,7 @@ csv, PDF; the table in thousands. **Status: Built**; rows by risk type **Built �
 
 **Who:** a US filer under subpart F (quarterly count); an OSFI internal-model bank (bank-wide and desk); every bank for its own model
 governance. **Frequency:** daily figures, counted quarterly over the last 250 business days. **Drishti:**
-`config/reports/banking/var-backtesting-chart.yaml` (type `backtesting-chart`); `VAR BANK BACKTEST <GO>`. **Output:** xlsx, csv, PDF (chart, zone,
+`modules/banking/reports/var-backtesting-chart.yaml` (type `backtesting-chart`); `VAR BANK BACKTEST <GO>`. **Output:** xlsx, csv, PDF (chart, zone,
 exceptions). **Status: Built — needs the bank's data.**
 
 | Item | Identifier | Definition and formula | Inputs (contract) | Demo | Status |
@@ -583,7 +583,7 @@ One YAML file per report in `drishti.regulatory.reports-dir` (`config/reports/ba
 file and the field. The shipped pilot:
 
 ```yaml
-# config/reports/banking/annual-report-var.yaml
+# modules/banking/reports/annual-report-var.yaml
 report: annual-report-var                     # the file's name
 title: Trading VaR by risk type (annual report)
 type: var-table                               # rows of official nodes; or backtesting-chart (with node:)

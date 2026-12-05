@@ -368,7 +368,7 @@ Every file the request touches, from start to answer:
 | 11 | `packs/market-risk/contracts/scenario-pv.contract.yaml` | the kind's key (`SCENARIO_PV_ID`), cadence (daily), `binding-hint` (`risk.scenario-pv`) |
 | 12 | `config/bindings.yaml`, else `market-risk`'s `routes:` | `scenario-pv` → the connector `risk-store` |
 | 13 | `config/connectors/risk-store.yaml` | plugin `delta`, its lake |
-| 14 | `config/lakes/risklake.yaml` | format `delta`, root `<data folder>/delta/risklake`, the tables |
+| 14 | `modules/banking/lakes/risklake.yaml` | format `delta`, root `<data folder>/delta/risklake`, the tables |
 
 The answer goes back through the kernel to the console, which draws it; Explain on any figure shows how it was calculated.
 

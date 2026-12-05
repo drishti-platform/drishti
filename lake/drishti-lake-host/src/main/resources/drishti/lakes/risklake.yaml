@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-# config/lakes/risklake.yaml: the risklake lake, for the bank's own risk data (trades, positions, scenario PVs, hierarchies) (docs/guides/DATA_LAKE_GUIDE.md section 2). Its tables live in
+# modules/banking/lakes/risklake.yaml: the risklake lake, for the bank's own risk data (trades, positions, scenario PVs, hierarchies) (docs/guides/DATA_LAKE_GUIDE.md section 2). Its tables live in
 # <data>/delta/risklake/<domain>/<table>; set-up makes the folder, and nothing loaded into it is ever committed.
 # Add a table's entry here before its first load to choose its layout (partition-by after business_date, promote, sort-by, file sizes,
 # retention, maintenance); a load into a table with no entry is refused, naming the entry to add. Connectors read this lake

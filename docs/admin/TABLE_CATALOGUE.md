@@ -49,7 +49,7 @@ No table is listed in the file: a table's entry is added from its pack the first
 
 ## Lake `ccr-official`
 
-File `config/lakes/banking/ccr-official.yaml`; default format delta; root `<data>/delta`.
+File `modules/banking/lakes/ccr-official.yaml`; default format delta; root `<data>/delta`.
 
 | Symbolic name | What it holds | Key and grain | Main columns | Reference location | Format | Used by |
 |---|---|---|---|---|---|---|
@@ -206,7 +206,7 @@ File `config/lakes/demo.yaml`; default format delta; root `<data>/delta/demo`.
 
 ## Lake `genomicslake`
 
-File `config/lakes/genomicslake.yaml`; default format delta; root `<data>/delta/genomicslake`.
+File `modules/genomics/lakes/genomicslake.yaml`; default format delta; root `<data>/delta/genomicslake`.
 
 | Symbolic name | What it holds | Key and grain | Main columns | Reference location | Format | Used by |
 |---|---|---|---|---|---|---|
@@ -241,7 +241,7 @@ No table is listed in the file: a table's entry is added from its pack the first
 
 ## Lake `risklake`
 
-File `config/lakes/risklake.yaml`; default format delta; root `<data>/delta/risklake`.
+File `modules/banking/lakes/risklake.yaml`; default format delta; root `<data>/delta/risklake`.
 
 | Symbolic name | What it holds | Key and grain | Main columns | Reference location | Format | Used by |
 |---|---|---|---|---|---|---|
@@ -272,7 +272,7 @@ File `config/lakes/risklake.yaml`; default format delta; root `<data>/delta/risk
 
 ## Lake `var-official`
 
-File `config/lakes/banking/var-official.yaml`; default format delta; root `<data>/delta`.
+File `modules/banking/lakes/var-official.yaml`; default format delta; root `<data>/delta`.
 
 | Symbolic name | What it holds | Key and grain | Main columns | Reference location | Format | Used by |
 |---|---|---|---|---|---|---|

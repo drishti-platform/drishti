@@ -78,7 +78,7 @@ class GenomicsDistributionServerTest {
             Files.copy(dmod, work.resolve("modules").resolve(dmod.getFileName()));     // dropped in, as an administrator would
             ModuleFixtures.write(work.resolve("placement.yaml"), "modules:\n  genomics:\n    parts:\n      api: { nodes: [local] }\n");
             loadDemoLake(work.resolve("data").resolve("delta").resolve("genomicslake"));
-            Files.createDirectories(work.resolve("lakes"));       // the site's lake file of the module's lake (a site has it from set-up, config/lakes/genomicslake.yaml)
+            Files.createDirectories(work.resolve("lakes"));       // the site's lake file of the module's lake (a site has it from set-up, modules/genomics/lakes/genomicslake.yaml)
             Files.copy(Path.of(TestRoots.repo(), "config", "lakes", "genomicslake.yaml"), work.resolve("lakes").resolve("genomicslake.yaml"));
         }
         System.setProperty("drishti.modules.home", work.resolve("modules").toString());

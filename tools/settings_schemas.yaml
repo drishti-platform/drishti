@@ -207,9 +207,9 @@ schemas:
       - { key: "snippets[].example.*", type: map, meaning: "A worked example the tests run: inputs (tables), params and the expected output" }
   report-definition:
     area: reports
-    title: "A report definition: `config/reports/banking/<report>.yaml` (docs/guides/VAR_GUIDE.md section 18.14)"
-    file: "config/reports/banking/*.yaml"
-    files: ["config/reports/banking/*.yaml"]
+    title: "A report definition: `modules/banking/reports/<report>.yaml` (docs/guides/VAR_GUIDE.md section 18.14)"
+    file: "modules/banking/reports/*.yaml"
+    files: ["modules/banking/reports/*.yaml"]
     applies: server
     change: live (read when a run is made)
     keys:
@@ -309,7 +309,7 @@ schemas:
     area: connectors
     title: "A lake file: `config/lakes/<lake>.yaml` (docs/guides/DATA_LAKE_GUIDE.md)"
     file: "config/lakes/*.yaml"
-    files: ["config/lakes/*.yaml", "config/lakes.examples/*/*.yaml"]
+    files: ["config/lakes/*.yaml", "modules/*/lakes/*.yaml", "config/lakes.examples/*/*.yaml"]
     applies: every writer and reader of the lake
     change: "live for connectors (read again when a file changes); the next load for writers"
     keys:

@@ -53,7 +53,7 @@ generated-by: tools/packgen/genomics_module/make.py
 
 ## What it is
 
-The four kinds the genomics module's screens read: `variant`, `sample`, `gene` and `cohort`. They are the tables `genomics.variant`, `genomics.sample`, `genomics.gene` and `genomics.cohort` of the lake `genomicslake` (`config/lakes/genomicslake.yaml`), served by the Delta connector `genomics-store`. The module opens no VCF file: your files go through the genomics loader (`tools/loaders/genomics`) into the lake, and the module reads the lake.
+The four kinds the genomics module's screens read: `variant`, `sample`, `gene` and `cohort`. They are the tables `genomics.variant`, `genomics.sample`, `genomics.gene` and `genomics.cohort` of the lake `genomicslake` (`modules/genomics/lakes/genomicslake.yaml`), served by the Delta connector `genomics-store`. The module opens no VCF file: your files go through the genomics loader (`tools/loaders/genomics`) into the lake, and the module reads the lake.
 
 The demo data is `data/testdata/genomics/<kind>/` (the module's synthetic samples: 120 variants, 24 samples in two cohorts, eight genes), written by `python3 tools/packgen/genomics_module/make.py` and built into `genomicslake` by `drishti.py lake demo`.
 

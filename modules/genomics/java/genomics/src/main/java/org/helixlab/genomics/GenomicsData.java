@@ -27,7 +27,7 @@ import java.util.TreeSet;
 /**
  * What the module knows, read from the lake and kept as one immutable snapshot (swapped whole on a reload, so two people never see half of
  * one): the rows of the kinds {@code variant}, {@code sample}, {@code gene} and, when someone loaded them, {@code cohort} of the genomics pack,
- * which a site binds to the genomics lake's tables ({@code genomics.variant} ... of {@code config/lakes/genomicslake.yaml}). Never a file and
+ * which a site binds to the genomics lake's tables ({@code genomics.variant} ... of {@code modules/genomics/lakes/genomicslake.yaml}). Never a file and
  * never a path: the files a person has (VCF, gene, sample and cohort tables) reach the lake through the genomics loader
  * ({@code tools/loaders/genomics}). The first call reads the kinds; a read that found a kind empty is tried again after a minute (a lake still
  * loading). The cohorts are computed from the samples and the variants they carry; a cohort row someone loaded adds to or replaces the

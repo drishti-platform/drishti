@@ -52,4 +52,23 @@ class SutraCopiesTest {
         assertThat(kept.args()).hasSize(1);
         assertThat(kept.page()).isNotNull();
     }
+
+    @Test
+    void theSubmitButtonsTravelThroughACopy() {
+        Sutra s = DrishtiRachana.parser().parse("""
+                rachana: 1.4
+                sutra: copy-submit
+                version: 1
+                match: { kind: trade, priority: 1 }
+                title: { id: "'Copy'" }
+                controls:
+                  - { id: region, kind: dropdown, label: Region, options: "$.regions", default: first }
+                submit:
+                  - { label: Apply, controls: [region] }
+                panels:
+                  - { id: shown, kind: metric, value: "1" }
+                """, "copy-submit.sutra.yaml", "test");
+        assertThat(s.submit()).hasSize(1);
+        assertThat(copy(s, SutraCopies.extensions(s)).submit()).hasSize(1);
+    }
 }

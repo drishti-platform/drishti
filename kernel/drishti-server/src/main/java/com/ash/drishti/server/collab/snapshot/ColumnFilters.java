@@ -68,7 +68,7 @@ public final class ColumnFilters {
         } else if (data instanceof PanelData.Tabs tabs) {
             List<PanelData.Tab> out = new ArrayList<>();
             for (PanelData.Tab tab : tabs.tabs()) {
-                out.add(new PanelData.Tab(tab.title(), tab.fields(), tab.panels().stream().map(x -> panel(x, state, today)).toList()));
+                out.add(com.ash.drishti.engine.rachana.ViewCopies.withPanels(tab, tab.panels().stream().map(x -> panel(x, state, today)).toList()));
             }
             data = new PanelData.Tabs(tabs.layout(), out);
         }

@@ -69,6 +69,11 @@ export interface RenderOptions {
   /** How an entity link opens: in the container with a back stack (default), left to the host (drishti:navigate only), a new window,
       or followed as a link by the browser after the event (the console's own page). */
   navigation?: 'in-place' | 'host' | 'new-window' | 'follow';
+  /** Where an entity opens, for the address of its link. Resolved in this order: this option, then the page's `window.Drishti.entityHref(kind, id)`, then the server's
+      published link map (`/embed/v2/links`, read for the signed-in person); null or no entry means the cell is plain text. */
+  entityHref?: (link: { kind: string; id: string }) => string | null;
+  /** The address of the link map when it is not the server's `/embed/v2/links` (a string, or a function that gives it). */
+  linksUrl?: string | (() => string);
   /** A link to a console page (help, the designer, a connector): an event (default), followed in this window, or a new window. */
   consoleLinks?: 'event' | 'follow' | 'new-window';
   /** A link to a page outside Drishti found in the data: an event (default), followed, or a new window. */

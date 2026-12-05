@@ -170,3 +170,4 @@ def test_the_versioned_paths_answer_and_the_bytes_match_the_record(stack):  # no
         assert "immutable" in headers["Cache-Control"] and headers["Access-Control-Allow-Origin"] == E.HOST and headers["Drishti-Embed-Api"] == "2.0"
     status, _, _ = get(E.CONSOLE_URL + "/embed/v2/js/not-a-script.js")
     assert status == 404
+

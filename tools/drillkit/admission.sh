@@ -42,11 +42,21 @@ admit_groups() {   # DIR: running.tsv, the running parts and their process group
   printf '%s' "$out" > "$1/running.tsv.tmp" && mv -f "$1/running.tsv.tmp" "$1/running.tsv"
 }
 
-admit_stop_group() {   # pid of a part's process group leader: TERM to the group, KILL what is left after 10 s
-  local g=$1 i
-  kill -TERM -- "-$g" 2>/dev/null || true
-  for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 -- "-$g" 2>/dev/null || break; sleep 1; done
-  kill -KILL -- "-$g" 2>/dev/null || true
+admit_stop_group() {   # pid of a part's process group leader: TERM to the group and to the groups of its descendants (GNU timeout makes its own), KILL what is left after 10 s
+  local g=$1 i q gs="$1" todo="$1" next
+  while [[ -n $todo ]]; do   # collect first: once the leader dies the children re-parent
+    next=""
+    for q in $todo; do next+=" $(pgrep -P "$q" 2>/dev/null | tr '\n' ' ')"; done
+    todo=$next
+    for q in $todo; do gs+=" $(ps -o pgid= -p "$q" 2>/dev/null | tr -d ' ')"; done
+  done
+  gs=$(printf '%s\n' $gs | sort -un | tr '\n' ' ')
+  for q in $gs; do kill -TERM -- "-$q" 2>/dev/null || true; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    next=""; for q in $gs; do kill -0 -- "-$q" 2>/dev/null && next=1; done
+    [[ -n $next ]] || break; sleep 1
+  done
+  for q in $gs; do kill -KILL -- "-$q" 2>/dev/null || true; done
   wait "$g" 2>/dev/null || true
 }
 

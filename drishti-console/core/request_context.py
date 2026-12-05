@@ -34,12 +34,12 @@ import contextvars
 from types import MappingProxyType
 from typing import Any, Coroutine, Mapping
 
-from core import asof, cluster, collab, edition, engines, modules, servers
+from core import asof, cluster, collab, edition, engines, links, modules, servers
 
 VARS: tuple[contextvars.ContextVar, ...] = (servers.CURRENT, cluster.SESSION, edition._lens, collab._share, asof._current, asof._known,
-                                           engines._current, modules._current, modules._person)
+                                           engines._current, modules._current, modules._person, links._current)
 # what crosses to another worker (JSON): every variable but the app's engines and modules, which the receiving worker has its own of,
-# and the person's module answer, which it asks its server for again (it is that person's, per request)
+# and the person's module answer and link map, which it asks its server for again (they are that person's, per request)
 _WIRE: dict[str, contextvars.ContextVar] = {"server": servers.CURRENT, "session": cluster.SESSION, "lens": edition._lens,
                                            "share": collab._share, "asof": asof._current, "known": asof._known}
 

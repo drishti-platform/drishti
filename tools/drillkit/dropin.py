@@ -430,7 +430,7 @@ def step4_version(rep: Report, inst: Install, jar: Path, scratch: Path) -> None:
     s = "4 version"
     remove_engine(inst)
     bad = scratch / jar.name.replace(".jar", "-next.jar")
-    rewrite_jar(jar, bad, PIN["engine"], f'api: "{PIN["engineApi"]}"', 'api: "0.9"')
+    rewrite_jar(jar, bad, PIN["engine"], f'api: "{PIN["jarApi"]}"', 'api: "0.9"')
     put_engine(inst, bad)
     r = inst.restart()
     rep.add(s, "the server starts", r.returncode == 0, (r.stdout + r.stderr)[-300:])
@@ -438,7 +438,7 @@ def step4_version(rep: Report, inst: Install, jar: Path, scratch: Path) -> None:
     w = str(e.get("words") or e.get("reason") or "") if e else ""
     rep.add(s, "blocked with ENG-1002", e is not None and "ENG-1002" in words(e), words(e)[:300])
     one = len(re.findall(r"[.!?](\s|$)", w.strip())) <= 3 and "\n" not in w.strip()
-    rep.add(s, "refused in words: both versions and what to do", "0.9" in w and PIN["engineApi"] in w and "Install" in w and one, w[:300])
+    rep.add(s, "refused in words: both versions and what to do", "0.9" in w and PIN["hostApi"] in w and "Install" in w and one, w[:300])
     st, host = inst.call("GET", API["host"])                          # the host's own list: every engine of the JAR, with or without an engine file
     n = next((x for x in (host.get("engines") if isinstance(host, dict) else None) or [] if isinstance(x, dict) and x.get("id") == PIN["neighbour"]), None)
     # the neighbour has no engine file here (its input, sample/item@1, is no kind of the drop-in pack): it waits for one, as any engine does
@@ -584,7 +584,7 @@ def run(log: Path | None, keep: bool, engine_jar: Path | None) -> int:
         r = inst.start()
         rep.add(s, "the server jar starts with an empty lib/engines", r.returncode == 0, (r.stdout + r.stderr)[-300:])
         st, plat = inst.call("GET", API["platform"])
-        rep.add(s, "the server states the engine API it provides", st == 200 and PIN["engineApi"] in as_text(plat), f"{st} {as_text(plat)[:200]}")
+        rep.add(s, "the server states the engine API it provides", st == 200 and PIN["hostApi"] in as_text(plat), f"{st} {as_text(plat)[:200]}")
         recorded = step1_copy(rep, inst, jar)
         step2_suspend(rep, inst, recorded)
         step3_licence(rep, inst, jar)

@@ -70,10 +70,65 @@ def test_the_browser_pac_sends_live_ports_to_a_closed_port():
     for port in (18480, 18791, 18792, 17480):
         assert str(port) in pac
     assert "PROXY 127.0.0.1:9" in pac and "DIRECT" in pac
-    kw = select_helpers._with_live_block("chromium", {"args": ["--x"]})
-    assert "--x" in kw["args"] and any(a.startswith("--proxy-pac-url=data:application/x-javascript-config;base64,") for a in kw["args"])
-    assert "--proxy-bypass-list=<-loopback>" in kw["args"]
+    assert select_helpers._with_live_block("chromium", {"args": ["--x"]}) == {"args": ["--x"]}      # Chromium's headless shell ignores a PAC: its pages are armed by CDP
     assert select_helpers._with_live_block("webkit", {}) == {}
+    assert select_helpers._with_live_block("firefox", {})["firefox_user_prefs"]["network.proxy.type"] == 2
+    pats = select_helpers.blocked_url_patterns()
+    for port in (18480, 18791, 18792, 17480):
+        assert f"*://127.0.0.1:{port}/*" in pats and f"*://localhost:{port}/*" in pats
+
+
+def test_the_block_holds_on_a_stand_in_port_for_a_bare_launch_and_every_context_path():
+    """Proof that does not need the owner's stack: a free port declared live is refused by a bare chromium.launch(), through new_page, new_context
+    and a popup, while another free port is reached; the same on the async API."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    import asyncio, http.server, threading
+    import liveports, select_helpers
+    select_helpers.install_playwright_timeouts()
+
+    def serve():
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        return srv, port
+    (s1, free), (s2, standin) = serve(), serve()
+    saved = liveports.LIVE_PORTS
+    liveports.LIVE_PORTS = frozenset(saved | {standin})
+    js = "async (u) => fetch(u, {mode: 'no-cors'}).then(() => 'reached', () => 'refused')"
+    ok, bad = f"http://127.0.0.1:{free}/", f"http://127.0.0.1:{standin}/"
+    try:
+        with sync_api.sync_playwright() as p:
+            try:
+                b = p.chromium.launch()
+            except Exception as e:
+                pytest.skip(f"no chromium: {e}")
+            page = b.new_page()
+            page.goto(ok)
+            ctx = b.new_context()
+            page2 = ctx.new_page()
+            page2.goto(ok)
+            for pg in (page, page2):
+                assert (pg.evaluate(js, ok), pg.evaluate(js, bad)) == ("reached", "refused")
+            b.close()
+
+
+        async def run_async():
+            from playwright.async_api import async_playwright
+            async with async_playwright() as ap:
+                ab = await ap.chromium.launch()
+                actx = await ab.new_context()
+                apage = await actx.new_page()
+                await apage.goto(ok)
+                r = (await apage.evaluate(js, ok), await apage.evaluate(js, bad))
+                await ab.close()
+                return r
+        assert asyncio.run(run_async()) == ("reached", "refused")
+    finally:
+        liveports.LIVE_PORTS = saved
+        s1.shutdown()
+        s2.shutdown()
 
 
 def test_a_chromium_page_cannot_reach_a_live_port():

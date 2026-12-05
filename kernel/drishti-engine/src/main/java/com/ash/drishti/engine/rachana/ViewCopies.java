@@ -64,4 +64,14 @@ public final class ViewCopies {
         return new PanelData.Table(t.columns(), t.numeric(), rows, t.total(), t.more(), t.search(), t.pivot(), t.expand(), t.levels(), t.root(),
                 t.emptyLabel(), t.caption(), t.rowActions());
     }
+
+    /** {@code t} with its panels replaced and everything else as built (title, fields, icon). */
+    public static PanelData.Tab withPanels(PanelData.Tab t, List<ViewModel.PanelView> panels) {
+        return new PanelData.Tab(t.title(), t.fields(), panels, t.icon());
+    }
+
+    /** {@code f} with its cells replaced and everything else as built (event key, state writes, effect list). */
+    public static PanelData.Fields withFields(PanelData.Fields f, List<ViewModel.Cell> cells) {
+        return new PanelData.Fields(cells, f.ev(), f.set(), f.on());
+    }
 }

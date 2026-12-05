@@ -128,7 +128,8 @@ def test_a_change_is_batched_undone_reviewed_and_applied_with_its_reason(browser
     assert side.is_visible()
     assert page.locator("[data-side-title]").inner_text() == "Turn VAR off"
     blocks = page.locator("[data-side-blocks]")
-    assert "/v/var/…" in blocks.inner_text() and "Search and type-ahead suggestions" in blocks.inner_text()
+    # no page pattern is hard-coded: where a record opens is the published link map's (drishti.links)
+    assert "Its pages by link or by the address the administrator published" in blocks.inner_text() and "Search and type-ahead suggestions" in blocks.inner_text()
     page.wait_for_function("() => document.querySelector('[data-side-blocks]').innerText.includes('market-risk-capital')", timeout=10000)
     page.locator("[data-reason-input]").fill("quarter-end freeze")
     page.locator("[data-apply]").click()

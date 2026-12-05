@@ -568,7 +568,7 @@ public final class ViewPipeline implements com.ash.drishti.common.LiveSettings {
         }
         ViewModel view = new ViewModel(new ViewModel.Ref(ref.kind(), ref.id()), mnemonics.codeFor(ref.kind()), core.title(), core.strip(), panels,
                 core.keys(), provenance, timings, core.controls(), core.selects(), core.layout(), core.contract(), core.phone(), core.datasets(),
-                core.state(), core.maskReasons(), core.asOf(), core.historical(), core.args(), core.page(), core.overlays(), core.pageState());
+                core.state(), core.maskReasons(), core.asOf(), core.historical(), core.args(), core.page(), core.overlays(), core.pageState(), core.submit());
         return new Built(view, doc, seen, sutra, layout, current,
                 new LinkCounts(linked.size(), pending.size(), refused.size(), graph.linkBudget().toMillis()));
     }

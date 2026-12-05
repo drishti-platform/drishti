@@ -64,6 +64,8 @@ def user(*, roles=(), packs=None, force_change: bool = False, **_) -> Markup:
             "Tick the packs this person may use. Untick every pack and they see none (every kind answers no access). Packs are saved as a "
             "list; the server default applies only to people never given a list."), hook={"class": "adm-packs-box"})
     props["enabled"] = K.check("Enabled", "enabled")
+    # editing: the dialog's state, a field of the form so the password conditions below can read it; its own condition never holds, so it is never drawn or submitted
+    props["editing"] = K.check("Editing", "editing", when={"field": "editing", "equals": "never"})
     props["password"] = K.text("Initial password", "password", format="password", hook={"data-pw": ""}, when={"field": "editing", "notEquals": True})
     props["mustChangePassword"] = K.check("Must change at first sign-in", "mustChangePassword", hook={"data-pw": ""}, when={"field": "editing", "notEquals": True})
     value = {"username": "", "displayName": "", "desk": "", "email": "", "roles": [], "packs": list(packs or []), "enabled": True,

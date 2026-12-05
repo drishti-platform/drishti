@@ -13,6 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 """Driving a <drishti-select> (drishti-inputs' Select) from a screen's browser test the way a person does: open it with a click, then
 click the option. The component is tested deeply against its harness (test_elements_inputs_browser.py); screens test their wiring."""
+import asyncio
 import functools
 import os
 
@@ -199,18 +200,56 @@ def live_pac() -> str:
             f" if ({ports}) return 'PROXY 127.0.0.1:9'; return 'DIRECT'; }}")
 
 
+def blocked_url_patterns() -> list[str]:
+    """Chromium URL patterns (Network.setBlockedURLs) of every live port on every name or address this machine answers to."""
+    import liveports
+    names = sorted(n for n in _local_names() if n not in {"", "0.0.0.0", "::"})
+    return [f"*://{'[' + n + ']' if ':' in n else n}:{p}{tail}" for p in sorted(liveports.LIVE_PORTS) for n in names for tail in ("/*", "")]
+
+
+def block_live_pages(ctx) -> None:
+    """Chromium: the network layer of every page of the context (now and later) fails a live-port URL, with no request interceptor (it would
+    disable the HTTP cache and send every request through Python). Sync API."""
+    patterns = blocked_url_patterns()
+
+    def arm_page(page):
+        try:
+            cs = ctx.new_cdp_session(page)
+            cs.send("Network.enable")
+            cs.send("Network.setBlockedURLs", {"urls": patterns})
+        except Exception:      # the page closed before it was armed
+            pass
+    for page in ctx.pages:
+        arm_page(page)
+    ctx.on("page", arm_page)
+
+
+async def ablock_live_pages(ctx) -> None:
+    """block_live_pages for the async API."""
+    patterns = blocked_url_patterns()
+
+    async def arm_page(page):
+        try:
+            cs = await ctx.new_cdp_session(page)
+            await cs.send("Network.enable")
+            await cs.send("Network.setBlockedURLs", {"urls": patterns})
+        except Exception:
+            pass
+    for page in ctx.pages:
+        await arm_page(page)
+    ctx.on("page", lambda page: asyncio.ensure_future(arm_page(page)))
+
+
 def pac_url() -> str:
     import base64
     return "data:application/x-javascript-config;base64," + base64.b64encode(live_pac().encode()).decode()
 
 
 def _with_live_block(name: str, kw: dict) -> dict:
-    """The launch options of a browser engine with the live-port PAC added; webkit has no PAC switch (its contexts keep the routing)."""
+    """The launch options of a browser engine with the live-port PAC added (Firefox only: Chromium's headless shell ignores --proxy-pac-url, and
+    WebKit has no PAC switch; their pages are armed by block_live_pages / the context routing)."""
     kw = dict(kw)
-    if name == "chromium":
-        # <-loopback> removes Chromium's implicit proxy bypass of loopback addresses, so the PAC sees them too
-        kw["args"] = list(kw.get("args") or []) + [f"--proxy-pac-url={pac_url()}", "--proxy-bypass-list=<-loopback>"]
-    elif name == "firefox":
+    if name == "firefox":
         prefs = dict(kw.get("firefox_user_prefs") or {})
         prefs.update({"network.proxy.type": 2, "network.proxy.autoconfig_url": pac_url(), "network.proxy.allow_hijacking_localhost": True})
         kw["firefox_user_prefs"] = prefs
@@ -236,7 +275,10 @@ def install_playwright_timeouts():
     def arm(ctx):
         ctx.set_default_timeout(DEFAULT_WAIT_MS)
         ctx.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
-        if ctx.browser is None or ctx.browser.browser_type.name == "webkit":   # chromium and firefox carry the PAC from launch; webkit cannot, so it keeps the routing
+        engine = ctx.browser.browser_type.name if ctx.browser is not None else "webkit"
+        if engine == "chromium":
+            block_live_pages(ctx)
+        elif engine != "firefox":     # firefox carries the PAC from launch; webkit cannot, so it keeps the routing
             ctx.route(_live_url, _refuse_live)
         return ctx
 
@@ -262,16 +304,22 @@ def install_playwright_timeouts():
         arm(page.context)
         return page
 
-    async def ab_new_context(self, *a, **kw):
-        ctx = await anew_context(self, *a, **kw)
+    async def aarm(ctx):
         ctx.set_default_timeout(DEFAULT_WAIT_MS)
         ctx.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        engine = ctx.browser.browser_type.name if ctx.browser is not None else "webkit"
+        if engine == "chromium":
+            await ablock_live_pages(ctx)
+        elif engine != "firefox":
+            await ctx.route(_live_url, _refuse_live)
         return ctx
+
+    async def ab_new_context(self, *a, **kw):
+        return await aarm(await anew_context(self, *a, **kw))
 
     async def ab_new_page(self, *a, **kw):
         page = await anew_page(self, *a, **kw)
-        page.context.set_default_timeout(DEFAULT_WAIT_MS)
-        page.context.set_default_navigation_timeout(2 * DEFAULT_WAIT_MS)
+        await aarm(page.context)
         return page
 
     Browser.new_context, Browser.new_page, ABrowser.new_context, ABrowser.new_page = b_new_context, b_new_page, ab_new_context, ab_new_page

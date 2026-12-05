@@ -103,12 +103,20 @@ function layout(R, ex) {
   return layer('layout', 4, false, 'Why the page looks like this', h('ul', { class: 'about-list' }, items));
 }
 
-/** Where an entity opens: the host's `entityHref(link)` option, else the console's published-map resolver (Drishti.entityHref); null when neither names the kind. No address is built here. */
+/** Where an entity opens, in this order: the host's `entityHref(link)` option, the page's `Drishti.entityHref(kind, id)`, then the server's published link map
+ *  (o._linkMap, read by the screen); null when none names the kind (the cell is text). The first resolver a page has decides; no address is built here. */
 export function entityHref(o, link) {
   if (!link || !link.kind || link.id == null) { return null; }
   if (typeof o.entityHref === 'function') { return o.entityHref(link) || null; }
   const D = typeof window !== 'undefined' ? window.Drishti : null;
-  return D && typeof D.entityHref === 'function' ? D.entityHref(link.kind, link.id) : null;
+  if (D && typeof D.entityHref === 'function') { return D.entityHref(link.kind, link.id); }
+  return o._linkMap ? o._linkMap.href(link) : null;
+}
+
+/** Whether the host or its page already resolves entity links (then the screen does not read the server's map). */
+export function hostResolves(o) {
+  const D = typeof window !== 'undefined' ? window.Drishti : null;
+  return typeof o.entityHref === 'function' || !!(D && typeof D.entityHref === 'function');
 }
 
 function next(R, ex) {

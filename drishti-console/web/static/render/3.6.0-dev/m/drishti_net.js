@@ -20,6 +20,7 @@
    and every failure as a problem with a DRS code, words and the fix. */
 import { createClient, AS_OF_HEADER, basePath, url as drishtiUrl } from '../../../vendor/drishti-elements/3.6.0-dev/elements/drishti-core/src/drishti_index.js';
 import { connect } from '../../../vendor/drishti-elements/3.6.0-dev/elements/drishti-events/src/drishti_index.js';
+import { LinkMap } from './drishti_rachana-links.js';
 
 const FIXES = {
   401: 'Sign in to the console, or give render() a token: { token: () => fetchMyDrishtiToken() }.',
@@ -118,6 +119,19 @@ export async function fetchView(o, ref) {
     const body = e.body && typeof e.body === 'object' ? e.body : {};
     throw Object.assign(problem(body.code || ('HTTP-' + e.status), body.detail || 'the view could not be read', fixFor(body, e.status), e.status), body.lens ? { lens: body.lens } : {});
   }
+}
+
+/**
+ * The server's published link map for the person this screen shows (the last step of an entity link's resolution: the host's option, then the
+ * page's Drishti.entityHref, then this). Rachana's own LinkMap holds it (fill, base check, ETag revalidation); this only says where it is read:
+ * options.linksUrl, else the embed route /embed/v2/links of the server, as the person (the host's bearer token, or the console's session).
+ * @param {Object} o
+ * @returns {{map: LinkMap, load: function(): Promise<void>}}
+ */
+export function linkMapFor(o) {
+  const map = new LinkMap({ fetch: personFetch(o) });
+  const url = () => (typeof o.linksUrl === 'function' ? o.linksUrl() : o.linksUrl) || (o.server || basePath()) + '/embed/v2/links';
+  return { map, load: async () => { await map.load(url()); } };
 }
 
 /**

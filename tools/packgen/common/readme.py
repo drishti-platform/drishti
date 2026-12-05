@@ -47,6 +47,7 @@ if str(ROOT / "tools") not in sys.path:
 import module_layout  # noqa: E402  (the feed folders of a checkout)
 import resolved as PP  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import packdata as PD  # noqa: E402  (where a pack's samples are: the module's testdata/<pack>/samples, R6)
 import guide_data as GD  # noqa: E402  (the README's Data contracts and Data retrieval sections, and where the pack's story is)
 
 PACKGEN = ROOT / "tools" / "packgen"
@@ -192,14 +193,28 @@ class _Files:
     def __init__(self, pack_dir: Path, files: dict | None):
         self.dir = pack_dir
         self.mem = {Path(k).resolve(): v for k, v in (files or {}).items()}
+        self.samples = PD.samples(pack_dir)               # the pack's samples are in the module's testdata/<pack>/samples (R6)
+
+    def _at(self, rel: str) -> Path:
+        """A path of the pack: ``samples/...`` is in the samples folder wherever the pack keeps it."""
+        parts = Path(rel).parts
+        if parts and parts[0] == "samples":
+            return (self.samples.joinpath(*parts[1:])).resolve()
+        return (self.dir / rel).resolve()
 
     def text(self, rel: str) -> str | None:
-        p = (self.dir / rel).resolve()
+        p = self._at(rel)
         if p in self.mem:
             return self.mem[p]
         return p.read_text(encoding="utf-8") if p.is_file() else None
 
     def glob(self, pattern: str) -> list[str]:
+        parts = Path(pattern).parts
+        if parts and parts[0] == "samples":
+            root, sub = self.samples.resolve(), str(Path(*parts[1:])) if len(parts) > 1 else "*"
+            names = {"samples/" + str(p.relative_to(root)) for p in root.glob(sub) if p.is_file()} if root.is_dir() else set()
+            names |= {"samples/" + str(p.relative_to(root)) for p in self.mem if p.is_relative_to(root) and p.relative_to(root).match(sub)}
+            return sorted(names)
         names = {str(p.relative_to(self.dir)) for p in self.dir.glob(pattern) if p.is_file()}
         names |= {str(p.relative_to(self.dir.resolve())) for p in self.mem if p.is_relative_to(self.dir.resolve())
                   and p.relative_to(self.dir.resolve()).match(pattern)}

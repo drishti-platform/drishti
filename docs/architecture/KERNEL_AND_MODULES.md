@@ -378,7 +378,7 @@ banking-3.0.0.dmod
 ├── java/                           the module's jars (own class loader) and their private third-party jars
 ├── python/                         its Python package(s) for the kernel's pool; requirements.txt (must be within the kernel's lock)
 ├── data/needs.yaml                 the kinds it needs and produces, with contract ranges (section 5)
-├── packs/<pack>/                   its packs, exactly today's pack folders (pack.yaml, contracts/, sutras/, samples/, python/, guides/)
+├── packs/<pack>/                   its packs: declarations only (pack.yaml, config/, contracts/, sutras/, mappings/, seeds/, python/, README.md); no data file
 ├── engines/                        engine catalogue entries and engine defaults
 ├── lakes/                          its published-results lake forms (var-official, ccr-official): tables only, no location
 ├── bi/                             reports, models, tables, notebooks, fragments, report definitions
@@ -1442,11 +1442,15 @@ modules/<module>/
 
 The names a module's top may hold are ONE list, `module-layout.yaml` (`ModuleLayout` in the kernel's API; `tools/module_layout.py` reads
 the same file): `content`, the `.dmod` content of section 3.2, and `build`, what only builds the module (`content.yaml`, `pom.xml`,
-`target/`, `tools/`). The packer (`ModulePack`, `module pack` of the server jar: one for Maven, the command line and `packaging/dist`) stages only the
+`target/`, `tools/`, `testdata/`). The packer (`ModulePack`, `module pack` of the server jar: one for Maven, the command line and `packaging/dist`) stages only the
 content names (in `java/`, only jars already there are kept) and names anything else at the top in words, left out (an old build folder
-an older checkout keeps); a `content.yaml` `trim` or `copy` may leave out only what a module does not carry (a pack's `tests/`, `tools/`),
-never what a pack serves (`samples/`, the records a read falls back to when no lake is built, `sutras/`, `config/`, `contracts/`,
-`pack.yaml`): the packer refuses it, so an installed server answers what the source tree answers. The one exception is explicit: a `restricted:` list in `content.yaml` names single files the package may never carry, each with its `reason` (a licence; the economy module lists the four IMF-derived samples of world-economy, internal demos only; the packer ships the samples' catalogue without those kinds' entries); the packer refuses an entry with no reason or naming no file, and a test asserts the package holds exactly the other files; the module's own jar goes into the package's `java/` by the name its manifest gives. The overrides view
+an older checkout keeps); a `content.yaml` `trim` or `copy` may leave out only what a module does not carry (a pack's `tools/`),
+never what a pack serves (`sutras/`, `config/`, `contracts/`, `pack.yaml`): the packer refuses it. A pack holds declarations only (R6): its sample
+documents and Sutra test cases are the module's `testdata/<pack>/samples` and `testdata/<pack>/cases`, which `pack.yaml` names with the module's two
+exact lines (`samples: ${module.dir}/testdata/<pack>/samples`, `cases: ${module.dir}/testdata/<pack>/cases`; read by `PackData`, `Pack.samplesDir()`,
+`Pack.casesDir()` and the resolver's `resolve --json`) and which no `.dmod` carries; the packer refuses a package whose packs hold a `.jsonl`, `.gz`
+or `.tar` file, and conformance check C16 says so for every module. An installed module therefore has no samples (demo data on an install comes
+one way, `drishti.py lake demo`; the designer takes the first record of the kind the signed-in person may read). A `restricted:` list in `content.yaml` names single files of the package's layout that it may never carry, each with its `reason` (a licence); the packer refuses an entry with no reason or naming no file (the IMF-derived samples of world-economy, internal demos only, are in `testdata/`, which no package carries); the module's own jar goes into the package's `java/` by the name its manifest gives. The overrides view
 (section 18.10) copies the same content names. A folder under `modules/` without a `module.yaml` is not a module: the resolvers skip it
 with a one-line note, and `drishti.py setup` lists such leftovers (it never deletes them). The resolver and every reader (the kernel's
 `PackResolver` and `ModuleManifests`, the tools through `resolve --json` and `tools/resolved.py`) find a module by

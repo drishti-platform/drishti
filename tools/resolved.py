@@ -21,7 +21,7 @@ over it. It holds **no rule**: no layering, no ``replaces``, no on or off, no co
 asked of the Java resolver by a new field, never worked out here. A checkout with no built jar says so in one line with the command that
 builds it (``python tools/drishti.py build jar``).
 
-    from resolved import pack_dir, pack_dirs, manifests, repository, current
+    from resolved import pack_dir, pack_dirs, samples_dir, cases_dir, manifests, repository, current
 
 ``repository()`` is the checkout with every module on (the *all* distribution: what a generator means); ``current()`` this process's own
 settings (``DRISHTI_*`` variables, the switch files), as a loader or a command line resolves; ``site(folder)`` a folder of packs on its own.
@@ -62,6 +62,8 @@ class Pack:
     layer: str
     module: str | None
     origin: str
+    samples: Path | None = None       # the sample documents' folder the pack names (``samples:``, R6); the resolver's answer, may be absent on disk
+    cases: Path | None = None         # the Sutra test cases' folder the pack names (``cases:``)
 
     @property
     def dir(self) -> Path:
@@ -213,7 +215,8 @@ class Resolution:
         lay = doc.get("layout") or {}
         self.layout = Layout(*(_path(lay.get(k)) for k in ("site", "kernel", "modules", "installed")),
                              tuple(Path(x) for x in lay.get("extra") or []))
-        self.packs = Packs({n: Pack(n, Path(p["dir"]), Path(p["manifest"]), p.get("layer") or "", p.get("module"), p.get("origin") or "")
+        self.packs = Packs({n: Pack(n, Path(p["dir"]), Path(p["manifest"]), p.get("layer") or "", p.get("module"), p.get("origin") or "",
+                                              _path(p.get("samples")), _path(p.get("cases")))
                             for n, p in (doc.get("packs") or {}).items()})
         self.off = dict(doc.get("off") or {})
         self.modules = {i: Module(i, Path(m["home"]), _path(m.get("folder")), tuple(m.get("packs") or ()), m.get("source") or "",
@@ -456,6 +459,24 @@ def pack_dir(name: str, root: Path | str | None = None) -> Path:
     if twice is not None:
         raise ValueError(twice)
     return (r.layout.site or REPO_PACKS) / name
+
+
+def samples_dir(name: str, root: Path | str | None = None) -> Path:
+    """The folder of a pack's sample documents, as the resolver answers it (``samples:`` of ``pack.yaml``: a module's
+    ``testdata/<pack>/samples``; a pack outside a module defaults to ``<pack>/samples``). It may not exist (an install brings no test data).
+    ValueError when the pack names none."""
+    p = _for_root(root).packs.find(name)
+    if p is None or p.samples is None:
+        raise ValueError(f"pack '{name}' names no samples folder: add 'samples: ${{module.dir}}/testdata/{name}/samples' to its pack.yaml")
+    return p.samples
+
+
+def cases_dir(name: str, root: Path | str | None = None) -> Path:
+    """The folder of a pack's Sutra test cases (``cases:`` of ``pack.yaml``; ``<pack>/tests`` outside a module); see :func:`samples_dir`."""
+    p = _for_root(root).packs.find(name)
+    if p is None or p.cases is None:
+        raise ValueError(f"pack '{name}' names no cases folder: add 'cases: ${{module.dir}}/testdata/{name}/cases' to its pack.yaml")
+    return p.cases
 
 
 def manifests(root: Path | str | None = None) -> list[Path]:

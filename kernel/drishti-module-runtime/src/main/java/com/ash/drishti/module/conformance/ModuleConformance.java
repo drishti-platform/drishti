@@ -49,7 +49,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * The conformance suite of section 8.6: fifteen checks, C1 to C15, run on a packed {@code .dmod} (and, for C10, the project's sources).
+ * The conformance suite of section 8.6: sixteen checks, C1 to C16, run on a packed {@code .dmod} (and, for C10, the project's sources).
  * C1-C10, C12 and C15 read the files; C11, C13 and C14 load the module into the module runtime (load, route, unload). Every failure is a sentence
  * that names the file and says what to do. Signing (and the publisher key's refusal of a module that has not passed) comes in release j.
  */
@@ -135,6 +135,7 @@ public final class ModuleConformance {
         out.addAll(runtimeChecks(dmod, m, work, facts, with));
         out.add(11, check("C12", "Two people at once", twoPeople(dir, m)));
         out.add(check("C15", "No thread of its own", threads(classes(dir, m))));
+        out.add(check("C16", "Packs hold no data", packsHoldNoData(dir, files)));
         return out;
     }
 
@@ -427,6 +428,36 @@ public final class ModuleConformance {
             for (Object o : list) {
                 if (str(map(o).get("contract")) == null) {
                     out.add(needs + ": need " + map(o).get("kind") + " names no contract range (e.g. contract: \">=1.0 <2\")");
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Data files a pack may not hold (R6): sample documents and test cases live in the module's {@code testdata/<pack>/}, never in a pack. */
+    private static final Pattern DATA_FILE = Pattern.compile("(?i).*\\.(jsonl|gz|tar|tgz)$");
+
+    /**
+     * C16: a pack holds declarations only. No {@code .jsonl}, {@code .gz} or {@code .tar} file under {@code packs/}; and a pack's {@code samples:}
+     * and {@code cases:}, when present, are exactly {@code ${module.dir}/testdata/<pack>/samples} and {@code .../cases} (one layout).
+     */
+    static List<String> packsHoldNoData(Path dir, List<String> files) {
+        List<String> out = new ArrayList<>();
+        for (String f : files) {
+            if (f.startsWith("packs/") && DATA_FILE.matcher(f).matches()) {
+                out.add(f + " is a data file in a pack: move it to testdata/<pack>/ in the module (a pack holds declarations only; the module's test data is never packed)");
+            }
+        }
+        for (String f : files) {
+            String[] parts = f.split("/");
+            if (parts.length == 3 && parts[0].equals("packs") && parts[2].equals("pack.yaml")) {
+                Map<String, Object> y = yaml(dir, f);
+                for (String key : List.of("samples", "cases")) {
+                    Object v = y.get(key);
+                    String want = "${module.dir}/testdata/" + parts[1] + "/" + key;
+                    if (v != null && !want.equals(String.valueOf(v).strip())) {
+                        out.add(f + ": " + key + ": must be exactly " + want + " (not '" + v + "'): one layout for every module");
+                    }
                 }
             }
         }

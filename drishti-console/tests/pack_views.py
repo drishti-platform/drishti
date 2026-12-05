@@ -25,7 +25,7 @@ import json
 import re
 from pathlib import Path
 
-from resolved import pack_dir, pack_dirs
+from resolved import pack_dir, pack_dirs, samples_dir
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -43,7 +43,7 @@ def sample(pack: str, sutra: Path, kind: str, text: str) -> tuple[str, dict] | N
     if pack == "examples":
         doc = sutra.with_name(sutra.name.replace(".sutra.yaml", ".json"))
         return ("SAMPLE", json.loads(doc.read_text(encoding="utf-8"))) if doc.exists() else None
-    samples = pack_dir(pack) / "samples" / f"{kind}.jsonl"
+    samples = samples_dir(pack) / f"{kind}.jsonl"
     if not samples.exists():
         return None
     m = re.search(r'"/v/[^/]+/([^"]+)"', text)
@@ -75,7 +75,7 @@ def drawable() -> tuple[str, ...]:
         if pack == "examples":
             ok = f.with_name(f.name.replace(".sutra.yaml", ".json")).exists()
         else:
-            s = pack_dir(pack) / "samples" / f"{_kind(f.read_text(encoding='utf-8'))}.jsonl"
+            s = samples_dir(pack) / f"{_kind(f.read_text(encoding='utf-8'))}.jsonl"
             ok = s.exists() and s.stat().st_size > 0
         if ok:
             out.append(str(f.relative_to(ROOT)))

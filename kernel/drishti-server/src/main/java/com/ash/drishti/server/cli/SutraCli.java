@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.cli;
 
+import com.ash.drishti.api.PackData;
 import com.ash.drishti.api.EntityDocument;
 import com.ash.drishti.api.EntityRef;
 import com.ash.drishti.api.Provenance;
@@ -89,7 +90,7 @@ public final class SutraCli {
             options: --junit file   JUnit XML report     --out dir   write results here
                      --strict       lint: help warnings (DRS-2045 to 2047) fail the run
                      --docs         lint: the docstring warnings (DRS-2055): Sutras and blocks without a complete doc:
-                     --samples path JSON samples to use instead of the pack's tests/ folder or the Sutra's sibling .json
+                     --samples path JSON samples to use instead of the pack's cases folder or the Sutra's sibling .json
             exit codes: 0 ok, 1 problems, 2 usage""";
 
     private final Services s;
@@ -308,7 +309,7 @@ public final class SutraCli {
             Path expectDir = sampleDir(u, sutra);
             List<Doc> docs = samplesOf(u, sutra, a.samples());
             if (docs.isEmpty()) {
-                cases.add(Case.skip(u.stem(), "samples", "no samples: add modules/<module>/packs/<pack>/tests/" + sutra.name() + "/" + SutraCases.FILE));
+                cases.add(Case.skip(u.stem(), "samples", "no samples: add modules/<module>/testdata/<pack>/cases/" + sutra.name() + "/" + SutraCases.FILE));
                 out.println("skip " + u.file() + " (no samples)");
                 continue;
             }
@@ -746,9 +747,26 @@ public final class SutraCli {
         }
     }
 
-    /** The folder {@code tests/<sutra>/} above the Sutra file, if there is one inside what the command line named (never above it). */
+    /**
+     * The folder {@code <cases>/<sutra>/} of the Sutra's pack: the pack's declared {@code cases:} folder ({@link PackData}; a module's
+     * {@code testdata/<pack>/cases}), or for a Sutra file in no pack the {@code tests/<sutra>/} folder above it, inside what the command line
+     * named (never above it).
+     */
     private Path sampleDir(Unit u, Sutra sutra) {
         Path dir = u.file().toAbsolutePath().normalize().getParent();
+        for (int i = 0; i < 6 && dir != null; i++, dir = dir.getParent()) {
+            if (Files.isRegularFile(dir.resolve("pack.yaml"))) {
+                Path cases = PackData.read(dir).casesDir().orElse(null);
+                for (String n : List.of(sutra.name(), u.stem())) {
+                    Path found = cases == null ? null : cases.resolve(n);
+                    if (found != null && Files.isDirectory(found)) {
+                        return found;
+                    }
+                }
+                return null;
+            }
+        }
+        dir = u.file().toAbsolutePath().normalize().getParent();
         for (int i = 0; i < 6 && dir != null; i++, dir = dir.getParent()) {
             for (String n : List.of(sutra.name(), u.stem())) {
                 Path found = dir.resolve("tests").resolve(n);

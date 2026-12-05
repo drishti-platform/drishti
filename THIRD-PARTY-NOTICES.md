@@ -73,7 +73,7 @@ The repository carries three captured data sets from third-party sources. They a
 
 | Data set | What it is | Where it sits | Source | Snapshot date |
 |---|---|---|---|---|
-| IMF World Economic Outlook | Forecasts for 192 economies (2015 to 2031) and the IMF-derived columns of the economy, fiscal-position and macro-indicator kinds | `data/testdata/world-economy/` (kinds `economic-forecast`, `economy`, `fiscal-position`, `macro-indicator`); a two-record sample of each kind in `modules/external-data/packs/world-economy/samples/` | International Monetary Fund, World Economic Outlook, October 2026 edition (DataMapper). Terms: https://www.imf.org/en/About/copyright-and-terms | 2026-11-27 |
+| IMF World Economic Outlook | Forecasts for 192 economies (2015 to 2031) and the IMF-derived columns of the economy, fiscal-position and macro-indicator kinds | `data/testdata/world-economy/` (kinds `economic-forecast`, `economy`, `fiscal-position`, `macro-indicator`); a two-record sample of each kind in `modules/external-data/testdata/world-economy/samples/` | International Monetary Fund, World Economic Outlook, October 2026 edition (DataMapper). Terms: https://www.imf.org/en/About/copyright-and-terms | 2026-11-27 |
 | Yahoo Finance quotes | Quotes and one year of daily price bars for 20 US tickers | `data/testdata/news-and-markets/quote/` | Yahoo Finance | 2026-11-27 |
 | Google News headlines | 71 headline sets (title, source, link) | `data/testdata/news-and-markets/news/` | Google News. The headlines belong to their publishers | 2026-11-27 |
 

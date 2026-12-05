@@ -72,6 +72,39 @@ class PackLoaderTest {
     }
 
     @Test
+    void aModulesPackNamesItsTestDataAndTheDemoSourceReadsExactlyThoseFolders(@TempDir Path dir) throws Exception {
+        Path module = Files.createDirectories(dir.resolve("modules/m"));
+        Files.writeString(module.resolve("module.yaml"), "id: m\n");
+        Path packs = Files.createDirectories(module.resolve("packs"));
+        for (String n : new String[] {"a", "b"}) {
+            Files.createDirectories(packs.resolve(n));
+            Files.writeString(packs.resolve(n).resolve("pack.yaml"), "pack: " + n + "\nkinds: [" + n + "-thing]\nsamples: ${module.dir}/testdata/" + n + "/samples\n"
+                    + "cases: ${module.dir}/testdata/" + n + "/cases\n");
+        }
+        Files.createDirectories(module.resolve("testdata/a/samples"));                      // b has none: an install brings no test data
+        PackLoader l = new PackLoader();
+        List<Pack> loaded = l.load(packs, List.of("a", "b"));
+        Pack a = loaded.get(0);
+        Pack b = loaded.get(1);
+        assertThat(a.samplesDir()).contains(module.toAbsolutePath().normalize().resolve("testdata/a/samples"));
+        assertThat(a.casesDir()).isEmpty();                                                  // named, not there: no error
+        assertThat(b.samplesDir()).isEmpty();
+        Map<String, Object> p = l.properties(loaded);
+        assertThat(p.get("drishti.sources.plugins.demo.settings.dirs")).isEqualTo(module.toAbsolutePath().normalize().resolve("testdata/a/samples").toString());
+        Files.delete(module.resolve("testdata/a/samples"));
+        assertThat(l.properties(l.load(packs, List.of("a", "b")))).doesNotContainKey("drishti.sources.plugins.demo.settings.dirs");
+    }
+
+    @Test
+    void aBareRelativeSamplesPathInAModulesPackIsRefusedWhenThePackIsRead(@TempDir Path dir) throws Exception {
+        Path module = Files.createDirectories(dir.resolve("modules/m"));
+        Files.writeString(module.resolve("module.yaml"), "id: m\n");
+        Files.createDirectories(module.resolve("packs/a"));
+        Files.writeString(module.resolve("packs/a/pack.yaml"), "pack: a\nsamples: samples\n");
+        assertThatThrownBy(() -> new PackLoader().load(module.resolve("packs"), List.of("a"))).hasMessageContaining("bare relative path");
+    }
+
+    @Test
     void aPivotIsTrueFalseOrAMapping(@TempDir Path dir) throws Exception {
         Files.createDirectories(dir.resolve("a"));
         Files.writeString(dir.resolve("a").resolve("pack.yaml"), "pack: a\nkinds: [thing]\npivot:\n  thing: true\n");

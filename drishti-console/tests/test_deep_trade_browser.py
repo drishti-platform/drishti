@@ -34,8 +34,8 @@ def live_console(tmp_path_factory):
 
 def samples() -> Path:
     """The trading pack's sample trades, wherever the resolver finds the pack (tools/resolved.py)."""
-    from resolved import pack_dir
-    return pack_dir("trading") / "samples" / "trade.jsonl"
+    from resolved import pack_dir, samples_dir
+    return samples_dir("trading") / "trade.jsonl"
 
 
 def commodity_swap(legs: int) -> dict:

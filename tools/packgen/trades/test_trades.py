@@ -89,7 +89,7 @@ class CommonSchemaTest(unittest.TestCase):
         self.assertGreater(changed, 20)
 
     def test_the_packs_trade_samples_have_the_common_schema(self):
-        samples = ROOT / "modules" / "trading-systems" / "packs" / "trading" / "samples"
+        samples = ROOT / "modules" / "trading-systems" / "testdata" / "trading" / "samples"
         systems = set()
         docs = [(f.name, json.loads(f.read_text(encoding="utf-8"))) for f in (samples / "trade").glob("*.json")]        # one file per deal (before 2.3)
         docs += [(f"trade.jsonl:{n}", json.loads(line)) for f in samples.glob("trade*.jsonl")                          # samples/<kind>.jsonl (2.3)

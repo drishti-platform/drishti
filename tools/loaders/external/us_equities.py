@@ -53,6 +53,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "common")]
+sys.path.insert(0, str(HERE.parents[1] / "packgen" / "common"))
+import packdata as PD  # noqa: E402  (where a pack's samples are written: the module's testdata/<pack>/samples, R6)
 import pullkit as B  # noqa: E402
 
 GEN = B.ROOT / "tools" / "packgen" / "us_equities"
@@ -524,7 +526,7 @@ def _refresh(a, run, selected, companies_on, prices_on, scope, widened, out, com
             rc = M.main(["--cache", str(run.work)] + pack_args)
             if not rc and not a.no_check:
                 rc = M.main(["--check", "--cache", str(run.work)] + pack_args)
-        written += sorted((run.pack_dir / "samples").glob("*")) + [run.pack_dir / "README.md"]
+        written += sorted(PD.samples(run.pack_dir).glob("*")) + [run.pack_dir / "README.md"]
         log(f"pack: {run.pack_dir}" if not rc else "the pack generator failed")
     if prices_on:
         written += SOURCES[-1].write(run)

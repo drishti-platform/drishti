@@ -803,7 +803,7 @@ One trade's (or one position's) P&L under every scenario of the date's scenario 
 - no unit stated for the amounts QUANTITY (docs/contracts/README.md section 7: USD unless stated): confirm the currency.
 
 <a id="example-market-risk-pnl-vector"></a>
-**Example: `modules/banking/packs/market-risk/samples/pnl-vector.jsonl`**
+**Example: `modules/banking/testdata/market-risk/samples/pnl-vector.jsonl`**
 
 A real record, the most complete of the first rows (the one with the most non-empty fields), two-space indents. A string such as `"… 506 more numbers"` inside an array marks a fold: it stands for the elements left out and is not part of the data.
 

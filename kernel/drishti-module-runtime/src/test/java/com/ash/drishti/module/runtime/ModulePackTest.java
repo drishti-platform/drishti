@@ -206,21 +206,40 @@ class ModulePackTest {
     }
 
     @Test
-    void aRestrictedSampleIsLeftOutAndItsKindTrimmedFromTheCatalogue() throws IOException {
+    void aRestrictedFileIsLeftOutAndNamed() throws IOException {
         Path m = module("");
-        Path samples = Files.createDirectories(m.resolve("packs/p/samples"));
-        Files.writeString(samples.resolve("x.jsonl"), "{\"id\": 1}\n");
-        Files.writeString(samples.resolve("y.jsonl"), "{\"id\": 2}\n");
-        Files.writeString(samples.resolve("catalog.jsonl"), "{\"kind\": \"x\", \"id\": 1}\n{\"kind\": \"y\", \"id\": 2}\n\n");
-        Files.writeString(m.resolve("content.yaml"), "restricted:\n- {path: packs/p/samples/x.jsonl, reason: a licence}\n");
+        Path config = Files.createDirectories(m.resolve("packs/p/config"));
+        Files.writeString(config.resolve("x.yaml"), "x: 1\n");
+        Files.writeString(config.resolve("y.yaml"), "y: 2\n");
+        Files.writeString(m.resolve("content.yaml"), "restricted:\n- {path: packs/p/config/x.yaml, reason: a licence}\n");
         Path dmod = pack(m);
-        assertThat(names(dmod)).contains("packs/p/samples/y.jsonl").doesNotContain("packs/p/samples/x.jsonl");
-        assertThat(read(dmod, "packs/p/samples/catalog.jsonl")).isEqualTo("{\"kind\": \"y\", \"id\": 2}\n");
-        assertThat(ModulePack.restrictedPaths(m)).containsExactly("packs/p/samples/x.jsonl");
-        Files.writeString(m.resolve("content.yaml"), "restricted:\n- {path: packs/p/samples/nope.jsonl, reason: a licence}\n");
+        assertThat(names(dmod)).contains("packs/p/config/y.yaml").doesNotContain("packs/p/config/x.yaml");
+        assertThat(ModulePack.restrictedPaths(m)).containsExactly("packs/p/config/x.yaml");
+        Files.writeString(m.resolve("content.yaml"), "restricted:\n- {path: packs/p/config/nope.yaml, reason: a licence}\n");
         assertThatThrownBy(() -> pack(m)).hasMessageContaining("is not a file of the package's layout");
-        Files.writeString(m.resolve("content.yaml"), "restricted:\n- {path: packs/p/samples/x.jsonl}\n");
+        Files.writeString(m.resolve("content.yaml"), "restricted:\n- {path: packs/p/config/x.yaml}\n");
         assertThatThrownBy(() -> pack(m)).hasMessageContaining("needs a `path` of a file in the module and a `reason`");
+    }
+
+    @Test
+    void aModulesTestDataIsNeverPackedAndADataFileInAPackRefusesThePackage() throws IOException {
+        Path m = module("");
+        Path config = Files.createDirectories(m.resolve("packs/p/config"));
+        Files.writeString(config.resolve("c.yaml"), "c: 1\n");
+        Path data = Files.createDirectories(m.resolve("testdata/p/samples"));
+        Files.writeString(data.resolve("x.jsonl"), "{\"id\": 1}\n");
+        Files.writeString(Files.createDirectories(m.resolve("testdata/p/cases/s")).resolve("cases.jsonl"), "{\"case\": \"a\", \"document\": {}}\n");
+        List<String> names = names(pack(m));
+        assertThat(names).contains("packs/p/config/c.yaml").noneMatch(n -> n.startsWith("testdata/")).noneMatch(n -> n.endsWith(".jsonl") || n.endsWith(".gz"));
+        for (String file : List.of("packs/p/samples/x.jsonl", "packs/p/tests/s/cases.jsonl", "packs/p/python/data.jsonl.gz", "packs/p/config/blob.tar")) {
+            Path f = m.resolve(file);
+            Files.createDirectories(f.getParent());
+            Files.writeString(f, "x\n");
+            assertThatThrownBy(() -> pack(m)).isInstanceOf(ModulePack.PackException.class)
+                    .hasMessageContaining("is a data file in a pack").hasMessageContaining(file);
+            Files.delete(f);
+        }
+        assertThat(names(pack(m))).contains("packs/p/config/c.yaml");              // back to what it was: packs again
     }
 
     static Stream<String> served() {

@@ -271,17 +271,18 @@ public class DesignController implements com.ash.drishti.server.design.DesignChe
 
     /**
      * {@code pack: true}: the first record of the base Sutra's pack samples that its match holds for, kept as a document named
-     * {@code pack sample <id>} (a Design with no base, or a pack with no such record: 404 DRS-1001, nothing added).
+     * {@code pack sample <id>}; with no pack samples (an installed module), the first record of its kind the person may read, kept as a reference (a Design with no base, or a pack with no such record: 404 DRS-1001, nothing added).
      */
     private void packSample(Principal who, StoredDesign d, List<DesignService.NewSample> add) {
-        var picked = picker.pick(d.base).orElse(null);
+        var picked = picker.pick(d.base, who).orElse(null);
         if (picked == null) {
             throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, d.base == null || d.base.isBlank() ? "this design edits no pack Sutra (it has no base)"
-                    : "the pack of " + d.base + " has no sample its match holds for");
+                    : "the pack of " + d.base + " has no sample its match holds for, and no record of its kind that you may read matches it");
         }
         entitlements.requireOpen(who, picked.kind());          // a pack's record is data of its kind: the same right as a stored one
         if (d.sample(picked.name()) == null) {
-            add.add(new DesignService.NewSample(picked.name(), StoredDesign.DOCUMENT, null, null, picked.json()));
+            add.add(picked.ref() ? new DesignService.NewSample(picked.name(), StoredDesign.REF, picked.kind(), picked.id(), null)
+                    : new DesignService.NewSample(picked.name(), StoredDesign.DOCUMENT, null, null, picked.json()));
         }
     }
 

@@ -687,7 +687,7 @@ SEC EDGAR's companies: `SIC` makes the sectors (SIC); the financials (`REVENUE`,
 
 - **Data contract:** [`economy`](../../contracts/packs/world-economy.md#econ-economy-economy) (ECON), key `ECONOMY_ID`; 28 fields, 16 required; the file [`economy.contract.yaml`](../../../modules/external-data/packs/world-economy/contracts/economy.contract.yaml).
 - **Example:** no sample in the demo data (`data/testdata`); the world-economy pack ships its public data with the pack
-(`modules/external-data/packs/world-economy/samples/`).
+(`modules/external-data/testdata/world-economy/samples/`).
 
 ### 25.5 `correlation-matrix`: the correlation sets
 

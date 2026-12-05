@@ -46,6 +46,8 @@ import ccr_kinds as XK  # the exposure engine's kinds in the counterparty-risk p
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import packdata as PD  # noqa: E402  (where a pack's samples and test cases are: the module's testdata/<pack>/, R6)
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 sys.path.insert(0, str(ROOT / "tools"))
 import packform as PF  # noqa: E402  (the form: section: query by form, FORM <pack>)
@@ -385,6 +387,9 @@ def files() -> dict[Path, str]:
             form["routes"].pop("trade", None)
         if name == "trading":     # one table a trading system: each source pack (modules/trading-systems/packs/<system>) keeps its own lake entry
             form.pop("lake", None)
+        named = PD.manifest_lines(pack_dir(name), cases_too=PD.cases(pack_dir(name)).is_dir())   # a pack in a module names its test data (R6)
+        if named:                                     # right after the description
+            form = {k2: v2 for k, v in form.items() for k2, v2 in ([(k, v), *named.items()] if k == "description" else [(k, v)])}
         body = yaml.dump(form, Dumper=_Plain, sort_keys=False, allow_unicode=True,
                          width=140)
         out[pack_dir(name) / "pack.yaml"] = f"{HEADER}\n\n{GENERATED}\n# {layout.PACKS[name]['title']} pack for Drishti.\n{body}{kept(name)}"

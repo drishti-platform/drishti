@@ -67,8 +67,8 @@ class DemoPackWalksTest {
           try (Stream<Path> packs = (root.equals(PACKS.get(0)) ? com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDirs()
                   : com.ash.drishti.api.PackFolders.list(root)).stream()) {     // the product's packs where the resolution finds them; a fixture folder as it is
             for (Path pack : packs.toList()) {
-                Path samples = pack.resolve("samples");
-                if (!Files.isDirectory(samples)) {
+                Path samples = com.ash.drishti.api.PackData.read(pack).samples();      // where pack.yaml names the pack's samples
+                if (samples == null || !Files.isDirectory(samples)) {
                     continue;
                 }
                 for (String kind : PackSamples.kinds(samples)) {          // samples/<kind>.jsonl, or samples/<kind>/<id>.json

@@ -247,13 +247,15 @@ def _dataset_files(d: dict, testdata: Path) -> list:
     return [p for day in [newest] + [x for x in got if x != newest] for p in got[day]]
 
 
-def read_documents(pack_dir: Path, kind: str, testdata: Path = TESTDATA) -> tuple[list[dict], list[dict], list[str]]:
-    """(sample documents, test-data documents, the test-data files read) of one kind; at most MAX_TESTDATA test-data documents."""
+def read_documents(pack_dir: Path, kind: str, testdata: Path = TESTDATA, samples_dir: Path | None = None) -> tuple[list[dict], list[dict], list[str]]:
+    """(sample documents, test-data documents, the test-data files read) of one kind; at most MAX_TESTDATA test-data documents.
+    ``samples_dir``: the pack's sample documents' folder (``samples:`` of its pack.yaml, the resolver's answer; R6)."""
     samples = []
-    for f in sorted(pack_dir.glob(f"samples/{kind}.jsonl")) + sorted(pack_dir.glob(f"samples/{kind}.part-*.jsonl")):
+    sd = samples_dir if samples_dir is not None else pack_dir / "samples"
+    for f in sorted(sd.glob(f"{kind}.jsonl")) + sorted(sd.glob(f"{kind}.part-*.jsonl")):
         samples += [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not samples:
-        samples = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(pack_dir.glob(f"samples/{kind}/*.json"))]
+        samples = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(sd.glob(f"{kind}/*.json"))]
     sets = [d for d in testdata_sets(pack_dir.name, kind, testdata) if d.get("folder")]
     docs, read = [], []
     for d in sets:
@@ -461,7 +463,8 @@ class Draft:
         for s in self.sutras:
             R._labels(s["doc"], "", self.labels)
         self.labels = {_plain(k): v for k, v in self.labels.items()}
-        self.samples, self.tdocs, self.read = read_documents(self.pack_dir, self.kind, self.testdata)
+        self.samples_dir = PP.samples_dir(self.pack, self.packs_dir)
+        self.samples, self.tdocs, self.read = read_documents(self.pack_dir, self.kind, self.testdata, self.samples_dir)
         self.shape = shape_of(self.samples + self.tdocs)
         self.review: list[str] = []
         self.notes: list[str] = []
@@ -509,7 +512,7 @@ class Draft:
         spec = self.derived_spec()
         if spec and spec.get("id-field"):
             return [spec["id-field"]]
-        catalog = _catalog(self.pack_dir / "samples")
+        catalog = _catalog(self.samples_dir)
         eid = next((str(e.get("id")) for e in catalog if e.get("kind") == self.kind), None)
         first = (self.samples or [{}])[0]
         hit = next((k for k, v in first.items() if eid is not None and str(v) == eid), None)
@@ -951,7 +954,7 @@ def drift(contract: dict, packs_dir: Path = PACKS, testdata: Path = TESTDATA) ->
     if (contract.get("id-pattern") or None) != pats:
         out.append(f"id-pattern {contract.get('id-pattern')} differs from the pack graph's {pats}")
     links = graph_links(all_m, pack, packs_dir)
-    samples, tdocs, _ = read_documents(PP.pack_dir(pack, packs_dir), kind, testdata)
+    samples, tdocs, _ = read_documents(PP.pack_dir(pack, packs_dir), kind, testdata, PP.samples_dir(pack, packs_dir))
     shape = shape_of(samples + tdocs)
     for path, fs in [("", contract.get("fields") or [])] + list((contract.get("nested") or {}).items()):
         seen = shape.fields.get(path)
@@ -1097,7 +1100,7 @@ def sample_pages(c: dict, packs_dir: Path = PACKS, testdata: Path = TESTDATA) ->
         return folders
     if planned_demo_data(c, testdata):
         return [f"{c['pack']}/{c['kind']}"]
-    samples = PP.pack_dir(c["pack"], packs_dir) / "samples"
+    samples = PP.samples_dir(c["pack"], packs_dir)
     if c.get("class") in ("input", "fundamental") and (any(samples.glob(f"{c['kind']}.jsonl")) or any(samples.glob(f"{c['kind']}.part-*.jsonl"))):
         return [f"{c['pack']}/{c['kind']}"]
     return []

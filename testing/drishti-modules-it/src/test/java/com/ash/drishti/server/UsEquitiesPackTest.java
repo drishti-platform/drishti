@@ -136,10 +136,10 @@ class UsEquitiesPackTest extends PublicPacksOnLakes {
         assertThat(c.path("enabled").asText()).isEqualTo("${DRISHTI_US_EQUITIES_PRICES_ENABLED:false}");
         assertThat(c.path("kinds").get(0).asText()).isEqualTo("price-history");
         assertThat(manifest.path("routes").path("price-history").asText()).isEqualTo("us-equities-prices");
-        try (var files = Files.list(PACK.resolve("samples"))) {
+        try (var files = Files.list(com.ash.drishti.api.PackData.read(PACK).samples())) {
             assertThat(files.map(p -> p.getFileName().toString())).noneMatch(n -> n.startsWith("price-history"));
         }
-        assertThat(Files.readString(PACK.resolve("samples/catalog.jsonl"))).doesNotContain("\"price-history\"");
+        assertThat(Files.readString(com.ash.drishti.api.PackData.read(PACK).samples().resolve("catalog.jsonl"))).doesNotContain("\"price-history\"");
     }
 
     @Test

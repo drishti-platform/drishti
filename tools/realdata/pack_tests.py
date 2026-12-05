@@ -12,11 +12,11 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The Sutra tests of the world-economy pack (modules/<module>/packs/<pack>/tests/): a few real documents per kind, copied
+"""The Sutra tests of the world-economy pack (modules/<module>/testdata/<pack>/cases/): a few real documents per kind, copied
 from the generated samples, an expect.yaml per kind and the help-coverage ratchet. Which documents and what they expect is in
 pack_tests.yaml; the documents come from build_docs, so a data refresh updates the tests with the packs.
 
-    files(pack, docs, base)   {path: text} of everything under <base>/tests
+    files(pack, docs, base)   {path: text} of everything under the pack's cases folder
     write(...) / check(...)   write it (removing tests that no longer belong) / list what differs
 """
 from __future__ import annotations
@@ -29,7 +29,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 import sys  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "packgen" / "common"))
-import sutracases as SC  # noqa: E402  (tests/<sutra>/cases.jsonl)
+import sutracases as SC  # noqa: E402  (<cases>/<sutra>/cases.jsonl)
+import packdata as PD  # noqa: E402  (where a pack's test cases are written: the module's testdata/<pack>/cases, R6)
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
@@ -47,7 +48,7 @@ def header() -> str:
 def files(pack: str, docs: dict, base: Path | None = None) -> dict[Path, str]:
     """Everything under <base>/tests for the pack (base defaults to modules/<module>/packs/<pack>); kinds without documents (--no-imf) are skipped,
     and so are sample ids a narrower build has no document for."""
-    tests = (base or pack_dir(pack)) / "tests"
+    tests = PD.cases(base or pack_dir(pack))
     cfg, out = spec()[pack], {}
     for kind, t in cfg["kinds"].items():
         cases = [(sid, docs[kind][sid]) for sid in t["samples"] if sid in (docs.get(kind) or {})]
@@ -61,7 +62,7 @@ def files(pack: str, docs: dict, base: Path | None = None) -> dict[Path, str]:
 
 def write(pack: str, docs: dict, base: Path | None = None) -> int:
     want = files(pack, docs, base)
-    tests = (base or pack_dir(pack)) / "tests"
+    tests = PD.cases(base or pack_dir(pack))
     for stale in {f for f in tests.rglob("*") if f.is_file()} - set(want) if tests.exists() else ():
         stale.unlink()
     for f, text in want.items():
@@ -73,6 +74,6 @@ def write(pack: str, docs: dict, base: Path | None = None) -> int:
 
 def check(pack: str, docs: dict, base: Path | None = None) -> list[str]:
     want = files(pack, docs, base)
-    tests = (base or pack_dir(pack)) / "tests"
+    tests = PD.cases(base or pack_dir(pack))
     have = {f for f in tests.rglob("*") if f.is_file()} if tests.exists() else set()
     return [str(f) for f, t in want.items() if not f.exists() or f.read_text(encoding="utf-8") != t] + [str(f) for f in have - set(want)]

@@ -139,6 +139,14 @@ public final class PackEnvironmentPostProcessor implements EnvironmentPostProces
         }
         List<Pack> loaded = packs;
         loaded.forEach(p -> suppressed.removeAll(p.connectorRefs()));
+        // a pack's test data is where its pack.yaml names it (R6): shown at the start, absolute, "absent" on an install (a module's testdata/ is never packed)
+        for (Pack p : loaded) {
+            com.ash.drishti.api.PackData.Folders data = p.data();
+            if (data.samples() != null || data.cases() != null) {
+                System.getLogger(PackEnvironmentPostProcessor.class.getName()).log(System.Logger.Level.INFO, "pack {0} test data: samples = {1} ({2}), cases = {3} ({4})",
+                        p.name(), data.samples(), data.samplesDir().isPresent() ? "present" : "absent", data.cases(), data.casesDir().isPresent() ? "present" : "absent");
+            }
+        }
         // the Admin overrides (the database, read once with the switch ledger): a third layer over template and site file; a connector deleted
         // in Admin stays off and hidden while a file or template still defines it
         com.ash.drishti.api.resolution.SwitchSnapshot ledger = Modules.switchSnapshot(env);

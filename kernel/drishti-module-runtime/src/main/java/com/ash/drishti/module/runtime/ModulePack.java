@@ -71,10 +71,12 @@ public final class ModulePack {
     /** The header of the hash list. */
     public static final String HASHES_HEAD = "# DMOD.MF format 1: sha-256 of every entry\n";
     /**
-     * What a pack serves at run time and content.yaml may never leave out: an install answers what the source tree answers (a pack's samples
-     * are the records a read falls back to when no lake is built).
+     * What a pack serves at run time and content.yaml may never leave out. A pack holds declarations only (R6): its sample documents and Sutra
+     * test cases are the module's {@code testdata/<pack>/}, never packed, and a data file in a pack refuses the package ({@link #refuseData}).
      */
-    public static final Set<String> SERVED = Set.of("samples", "sutras", "config", "contracts", "pack.yaml");
+    public static final Set<String> SERVED = Set.of("sutras", "config", "contracts", "pack.yaml");
+    /** A file a pack may not hold: the data of the pack's samples and cases (the module's {@code testdata/<pack>/} holds them). */
+    private static final Pattern DATA_FILE = Pattern.compile("(?i).*\\.(jsonl|gz|tar|tgz)$");
 
     private static final String SKIP_DIR = "__pycache__";
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
@@ -366,30 +368,21 @@ public final class ModulePack {
             throw new PackException(f + ": restricted " + p + " is not a file of the package's layout (a wrong name would restrict nothing)");
         }
         entries.remove(p);
-        trimCatalogue(p, entries);
     }
 
-    /** With a kind's samples restricted, the package carries the samples catalogue without that kind's entries. */
-    private static void trimCatalogue(String p, Map<String, Source> entries) throws IOException {
-        int slash = p.lastIndexOf('/');
-        String folder = slash < 0 ? "" : p.substring(0, slash);
-        String fileName = p.substring(slash + 1);
-        String cat = folder + "/catalog.jsonl";
-        if (!folder.endsWith("/samples") || fileName.equals("catalog.jsonl") || !entries.containsKey(cat)) {
-            return;
-        }
-        String kind = fileName.substring(0, fileName.length() - ".jsonl".length());
-        String text = new String(entries.get(cat).read(), StandardCharsets.UTF_8);
-        List<String> keep = new ArrayList<>();
-        for (String ln : pySplitLines(text)) {
-            if (!pyStrip(ln).isEmpty()) {
-                JsonNode k = JSON.readTree(ln).get("kind");
-                if (!(k != null && k.isTextual() && k.asText().equals(kind))) {
-                    keep.add(ln);
-                }
+    /** A data file in a pack refuses the package, naming the file: samples and cases live in {@code testdata/<pack>/}, which is never packed. */
+    private static void refuseData(Path src, Map<String, Source> entries) {
+        for (String n : new TreeSet<>(entries.keySet())) {
+            if (n.startsWith("packs/") && DATA_FILE.matcher(n).matches()) {
+                throw new PackException(src.resolve(n) + " is a data file in a pack: move it to testdata/" + dataHome(n) + " in the module (a pack holds declarations only; "
+                        + "testdata/ is never packed)");
             }
         }
-        entries.put(cat, new Bytes((String.join("\n", keep) + "\n").getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private static String dataHome(String entry) {
+        String[] parts = entry.split("/");
+        return (parts.length > 1 ? parts[1] : "<pack>") + "/";
     }
 
     /** The files content.yaml of {@code folder} restricts, package-relative. */
@@ -522,6 +515,7 @@ public final class ModulePack {
         Map<String, Source> entries = new LinkedHashMap<>();
         stageTree(src, entries);
         bringContent(src, entries);
+        refuseData(src, entries);
         if (withJars) {
             placeJars(m, jars, entries);
         }

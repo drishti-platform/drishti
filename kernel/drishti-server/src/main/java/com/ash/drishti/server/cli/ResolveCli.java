@@ -49,7 +49,7 @@ import java.util.function.UnaryOperator;
  * {@code config/connectors} under the root). Secrets stay as their {@code ${…}} references: no value is resolved.
  *
  * <p>The document: {@code version}, {@code layout} (site, kernel, modules, store, installed, extra), {@code packs} (name → {dir, manifest,
- * layer, module, origin}), {@code off} (pack → module), {@code modules} (id → {home, folder, packs, source, connectors, dataload,
+ * layer, module, origin, samples, cases}), {@code off} (pack → module), {@code modules} (id → {home, folder, packs, source, connectors, dataload,
  * requires}), {@code connectorsDir}, {@code templates} (name → {owner, definition}), {@code connectors} (name → {plugin, enabled, kinds,
  * description, settings, layer, origins, superseded, file}), {@code unused} (name → why), {@code rules}, {@code resources} (the module
  * resources: {@link #resources}), {@code problems}.
@@ -176,6 +176,9 @@ public final class ResolveCli {
             row.put("layer", p.layer().name().toLowerCase(java.util.Locale.ROOT));
             row.put("module", p.module());
             row.put("origin", p.origin());
+            com.ash.drishti.api.PackData.Folders data = com.ash.drishti.api.PackData.read(p.dir());   // the test data the pack names (R6): absolute, maybe not there
+            row.put("samples", text(data.samples()));
+            row.put("cases", text(data.cases()));
             packs.put(name, row);
         });
         doc.put("packs", packs);
@@ -261,7 +264,7 @@ public final class ResolveCli {
 
     /**
      * The module resources (KERNEL_AND_MODULES.md 18.3): {@code dirs} (kind -> {site, kernel}), {@code read} (kind -> name -> rows, one
-     * for a unique kind, a merge kind's in reading order: each {path, rel, layer, module, origin}), {@code off} (kind -> name -> module),
+     * for a unique kind, a merge kind's in reading order: each {path, rel, layer, module, origin, samples, cases}), {@code off} (kind -> name -> module),
      * {@code upgrade} (the site copies of module files, each identical or different).
      */
     static Map<String, Object> resources(com.ash.drishti.api.resolution.ModuleResources.Result res) {

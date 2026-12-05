@@ -554,7 +554,7 @@ and the export read. When a tick changes the panel, the console renders it again
 
 No Sutra in the default packs matches `var-limit` (`VLIM`, a hierarchy node's VaR limit; it is normally read from the `risk-store`
 lake). To show what inference alone makes of it, the first line of the committed sample
-`modules/banking/packs/market-risk/samples/var-limit.jsonl` is put in the `file` connector's folder of a scratch server
+`modules/banking/testdata/market-risk/samples/var-limit.jsonl` is put in the `file` connector's folder of a scratch server
 (`<data>/feeds/var-limit/VL-LL~BANK.json`). The document is flat UPPER_SNAKE fields: ids, a number, a currency and dates.
 
 ```bash

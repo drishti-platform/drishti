@@ -310,7 +310,7 @@ class VarDataTest(unittest.TestCase):
                 "POSITION_RULE": VarDataTest.rules.derive(t0["TRADE_ID"], t0["TT_BOOK"], t0["PRODUCT_GROUP"], t0["PRODUCT_TYPE"], t0.get)["POSITION_RULE"]}
 
     def test_the_samples_are_the_servers_derived_positions(self):
-        sample = [json.loads(x) for x in (ROOT / "modules" / "banking" / "packs" / "market-risk" / "samples" / "position.jsonl").read_text().splitlines() if x]
+        sample = [json.loads(x) for x in (ROOT / "modules" / "banking" / "testdata" / "market-risk" / "samples" / "position.jsonl").read_text().splitlines() if x]
         self.assertEqual(len(sample), 2)
         for p in sample:
             ts = self.positions[p["POSITION_ID"]]

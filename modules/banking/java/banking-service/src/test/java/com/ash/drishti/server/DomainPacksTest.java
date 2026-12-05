@@ -126,7 +126,7 @@ class DomainPacksTest {
 
     /** The pack's samples catalogue lists the kind, so this test's demo connector serves it (the VaR kinds keep reference samples only). */
     private static boolean demoServes(String pack, String kind) throws java.io.IOException {
-        for (JsonNode e : com.ash.drishti.common.PackSamples.catalogEntries(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).packDir(pack).resolve("samples"))) {   // catalog.jsonl
+        for (JsonNode e : com.ash.drishti.common.PackSamples.catalogEntries(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize().getParent().getParent()).samplesDir(pack))) {   // catalog.jsonl
             if (kind.equals(e.path("kind").asText())) {
                 return true;
             }

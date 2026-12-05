@@ -204,6 +204,11 @@ public class PackAdminController {
             m.put("extends", pack.parents());
             m.put("requiredBy", access.requiredBy(pack.name()));
             m.put("kinds", pack.kinds());
+            com.ash.drishti.api.PackData.Folders testData = pack.data();                 // where its samples and Sutra test cases are (R6): absolute, "absent" on an install
+            m.put("samples", testData.samples() == null ? null : testData.samples().toString());
+            m.put("samplesPresent", testData.samplesDir().isPresent());
+            m.put("cases", testData.cases() == null ? null : testData.cases().toString());
+            m.put("casesPresent", testData.casesDir().isPresent());
             m.put("connectors", pack.connectorRefs());                 // the connectors it names, and those its routes use
             m.put("sutraProblems", PackSutraProblems.of(sutras, pack.dir()));
             m.put("mnemonics", List.copyOf(map(pack.manifest().get("mnemonics")).keySet()));

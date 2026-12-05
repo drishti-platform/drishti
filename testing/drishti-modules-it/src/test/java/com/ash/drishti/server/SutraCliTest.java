@@ -397,7 +397,7 @@ class SutraCliTest {
     void sutraTestPassesOverEveryShippedPacksTestsAndTheExamples() throws IOException {
         List<String> targets = new ArrayList<>();
         try (Stream<Path> packs = com.ash.drishti.api.resolution.ConfigResolution.repository(ROOT.resolve("config/packs").toAbsolutePath().normalize().getParent().getParent()).packDirs().stream()) {
-            packs.filter(p -> Files.isDirectory(p.resolve("tests"))).sorted().forEach(p -> targets.add(p.toString()));
+            packs.filter(p -> com.ash.drishti.api.PackData.read(p).casesDir().isPresent()).sorted().forEach(p -> targets.add(p.toString()));
         }
         assertThat(targets).as("packs with a tests/ folder").hasSizeGreaterThanOrEqualTo(3);
         targets.add(ROOT.resolve("docs/guides/examples").toString());

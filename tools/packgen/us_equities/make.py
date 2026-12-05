@@ -37,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent / "common"))
 import packsamples as PS  # noqa: E402
+import packdata as PD  # noqa: E402  (where a pack's samples are written: the module's testdata/<pack>/samples, R6)
 import readme as README  # noqa: E402  (the pack README standard)
 sys.path.insert(0, str(HERE))
 import fetch as F  # noqa: E402
@@ -126,8 +127,8 @@ def _load_json(p: Path):
 def _other_packs() -> tuple[set[str], set[str]]:
     """core legal-entity LEIs (a company links to one whose LEI matches) and the news-and-markets companies (CO-<ticker>)."""
     leis, cos = set(), set()
-    for f, key, into in ((README.PP.pack_dir("core") / "samples" / "legal-entity.jsonl", "LEI", leis),
-                         (README.PP.pack_dir("news-and-markets") / "samples" / "listed-company.jsonl", "COMPANY_ID", cos)):
+    for f, key, into in ((README.PP.samples_dir("core") / "legal-entity.jsonl", "LEI", leis),
+                         (README.PP.samples_dir("news-and-markets") / "listed-company.jsonl", "COMPANY_ID", cos)):
         if f.is_file():
             for line in f.read_text(encoding="utf-8").splitlines():
                 if line.strip():
@@ -391,7 +392,7 @@ def _rel(p: Path) -> str:
 
 def files(docs: dict[str, dict[str, dict]]) -> dict[Path, str]:
     ref = SNAP.reference("us-equities", docs)                     # a few reference documents: the data itself is in data/testdata
-    out = {PACK / "samples" / name: text for name, text in PS.files(ref, catalog(ref), catalog_indent=None).items()}
+    out = {PD.samples(PACK) / name: text for name, text in PS.files(ref, catalog(ref), catalog_indent=None).items()}
     out[PACK / "README.md"] = README.render_pack(PACK, files=out)
     return out
 

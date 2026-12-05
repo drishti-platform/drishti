@@ -54,7 +54,7 @@ sys.path.insert(0, str(ROOT / "tools" / "packgen" / "var"))
 sys.path.insert(0, str(ROOT / "tools" / "lake"))
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from resolved import pack_dir, samples_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 import feedfiles as FF  # noqa: E402  (tools/lake/feedfiles.py: our dated feed files)
 import ccrmath as M  # noqa: E402
 import paths as PT  # noqa: E402
@@ -306,7 +306,7 @@ def update_manifest(testdata: Path, entries: list[dict]) -> None:
     path.write_text("\n".join(head) + "\n" + yaml.safe_dump(m, sort_keys=False, width=140), encoding="utf-8")
 
 
-SAMPLES = pack_dir(PACK) / "samples"
+SAMPLES = samples_dir(PACK)
 
 
 def samples(docs: dict[str, list[dict]]) -> dict[Path, str]:

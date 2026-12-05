@@ -147,6 +147,21 @@ public record Pack(String name, String version, String title, String description
         return d == null || String.valueOf(d).isBlank() ? "core" : String.valueOf(d).strip().toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** The folders this pack's test data is in ({@code samples:} and {@code cases:}, see {@link com.ash.drishti.api.PackData}); the one accessor of every reader. */
+    public com.ash.drishti.api.PackData.Folders data() {
+        return dir == null ? new com.ash.drishti.api.PackData.Folders(null, null) : com.ash.drishti.api.PackData.of(dir, manifest);
+    }
+
+    /** The sample documents' folder when it is there; empty when the pack has none (an installed module brings no test data). */
+    public java.util.Optional<Path> samplesDir() {
+        return data().samplesDir();
+    }
+
+    /** The Sutra test cases' folder when it is there; empty when the pack has none. */
+    public java.util.Optional<Path> casesDir() {
+        return data().casesDir();
+    }
+
     public Path resolve(String relative) {
         return dir.resolve(relative).normalize();
     }

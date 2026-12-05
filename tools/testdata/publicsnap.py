@@ -44,6 +44,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TESTDATA = ROOT / "data" / "testdata"
 sys.path.insert(0, str(ROOT / "tools" / "lake"))
+sys.path.insert(0, str(ROOT / "tools" / "packgen" / "common"))
+import packdata as PD  # noqa: E402  (where a pack's samples are written: the module's testdata/<pack>/samples, R6)
 import feedfiles as FF  # noqa: E402  (tools/lake/feedfiles.py: our dated feed files)
 
 #: per pack: its Delta connector, the source of its data, and the id field of each kind (the lake's key)
@@ -344,7 +346,7 @@ def generate(pack: str, pack_dir: Path, docs: dict[str, dict[str, dict]], text: 
     those and the snapshot in ``testdata`` match, else 1 with what differs; otherwise writes them all (stale samples removed)."""
     def rel(p: Path) -> str:
         return str(p.relative_to(ROOT)) if p.resolve().is_relative_to(ROOT) else str(p)
-    samples = Path(pack_dir) / "samples"
+    samples = PD.samples(Path(pack_dir))
     have = {f for f in samples.glob("*") if f.is_file()}
     if check:
         bad = [rel(f) for f, t in text.items() if not f.is_file() or f.read_text(encoding="utf-8") != t]

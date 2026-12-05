@@ -22,9 +22,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, not a literal path that a module move would break)
+from resolved import pack_dir, samples_dir  # noqa: E402  (where a pack is: the Java resolver's answer, not a literal path that a module move would break)
 GEN = ROOT / "tools" / "packgen" / "us_equities"
 PACK = pack_dir("us-equities")
+SAMPLES = samples_dir("us-equities")                           # the pack's samples: the module\'s testdata/<pack>/samples
 sys.path[:0] = [str(ROOT / "tools" / "loaders" / "external"), str(ROOT / "tools" / "loaders" / "common")]
 from us_equities import F  # noqa: E402  (the generator's fetch.py by path: tools/realdata has a fetch module too)
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))
@@ -54,9 +55,9 @@ def test_annual_values_take_a_year_long_10k_period_the_latest_filing_and_the_fir
 def test_the_pack_commits_no_prices_weights_or_gics():
     snap = SNAP.TESTDATA / "us-equities"
     assert {p.name for p in snap.iterdir()} == {"us-company", "index-membership", "filing-feed", "filing", "financial-fact"}
-    names = {p.name for p in (PACK / "samples").iterdir()}
+    names = {p.name for p in SAMPLES.iterdir()}
     assert not any(n.startswith("price-history") for n in names)
-    catalog = [json.loads(x) for x in (PACK / "samples" / "catalog.jsonl").read_text(encoding="utf-8").splitlines()]   # one entry a line
+    catalog = [json.loads(x) for x in (SAMPLES / "catalog.jsonl").read_text(encoding="utf-8").splitlines()]   # one entry a line
     assert {e["kind"] for e in catalog} <= {"us-company", "index-membership", "sic-sector", "filing-feed", "filing", "financial-fact"}
     cos = SNAP.kind_docs("us-equities", "us-company")
     assert len(cos) > 400
@@ -64,7 +65,7 @@ def test_the_pack_commits_no_prices_weights_or_gics():
     assert all("WEIGHT" not in json.dumps(d) for d in SNAP.kind_docs("us-equities", "index-membership"))
     size = sum(p.stat().st_size for p in snap.rglob("*.jsonl.gz"))         # compressed
     assert size < 6_000_000, size
-    assert sum(p.stat().st_size for p in (PACK / "samples").iterdir()) < 1_000_000   # reference documents only
+    assert sum(p.stat().st_size for p in SAMPLES.iterdir()) < 1_000_000   # reference documents only
 
 
 def test_a_foreign_banks_annual_report_is_a_20f_or_40f_in_its_own_currency():

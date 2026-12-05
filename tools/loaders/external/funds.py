@@ -50,6 +50,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "common")]
+sys.path.insert(0, str(HERE.parents[1] / "packgen" / "common"))
+import packdata as PD  # noqa: E402  (where a pack's samples are written: the module's testdata/<pack>/samples, R6)
 import pullkit as B  # noqa: E402
 
 GEN = B.ROOT / "tools" / "packgen" / "funds"
@@ -338,7 +340,7 @@ def refresh(a, log=print, opener=None) -> int:
     rc = M.main(args)
     if not rc and not a.no_check:
         rc = M.main(["--check"] + args)
-    written = sorted(testdata.joinpath(PACK).rglob("*.jsonl.gz")) + sorted((pack_dir / "samples").glob("*"))
+    written = sorted(testdata.joinpath(PACK).rglob("*.jsonl.gz")) + sorted(PD.samples(pack_dir).glob("*"))
     man.finish(out, written, sys.argv[1:], rc == 0 and not run.dl.failed)
     log(f"downloads: {run.dl.downloaded} new, {run.dl.reused} reused" + (f", {len(run.dl.failed)} failed" if run.dl.failed else ""))
     return rc or (2 if run.dl.failed else 0)

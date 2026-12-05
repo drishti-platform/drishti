@@ -14,7 +14,7 @@
 
 """Writes the banking packs' sample data and, as separate steps, the dated rows the loaders put into the lake and the other stores.
 
-    python3 tools/packgen/banking/make_data.py                 write modules/<module>/packs/<pack>/samples (the latest business date): catalog.jsonl
+    python3 tools/packgen/banking/make_data.py                 write modules/<module>/testdata/<pack>/samples (the latest business date): catalog.jsonl
                                                                 and samples/<kind>.jsonl, one document a line (--sample-part-mb N splits
                                                                 a kind above N MB into <kind>.part-001.jsonl ..., default 50), the trading
                                                                 pack's Sutra tests and the file connector's sample feed (<data>/feeds/fixing.jsonl)
@@ -60,7 +60,7 @@ import tests as TT  # noqa: E402  (the trading pack's Sutra tests, one sample pe
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from resolved import pack_dir, samples_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "packgen" / "common"))
 import packsamples as SAMPLES  # noqa: E402  (samples/<kind>.jsonl, one document a line)
@@ -217,7 +217,7 @@ def sample_files(docs: dict) -> dict[Path, str]:
             catalogs.setdefault(pack, []).append({"kind": kind, "id": id_, "title": t, "subtitle": sub})
     for pack, kinds in by_pack.items():
         for name, text in SAMPLES.files(kinds, catalogs[pack], SAMPLES.part_mb(sys.argv)).items():
-            out[pack_dir(pack) / "samples" / name] = text
+            out[samples_dir(pack) / name] = text
     return out
 
 
@@ -284,13 +284,13 @@ def main() -> None:
     if problems:
         raise SystemExit("banking data is inconsistent:\n  " + "\n  ".join(problems[:40]))
     files = sample_files(docs)
-    targets = [pack_dir(p) / "samples" for p in layout.PACKS]
+    targets = [samples_dir(p) for p in layout.PACKS]
     existing = {f for t in targets if t.exists() for f in t.rglob("*.json*")}    # the JSONL files, and any older <kind>/<id>.json
     # the VaR engine's reference samples are tools/packgen/var/make_var_data.py's (from the committed test data), not this generator's
-    existing = {f for f in existing if not (f.parent == pack_dir("market-risk") / "samples" and f.name.split(".")[0] in VK.KINDS)}
+    existing = {f for f in existing if not (f.parent == samples_dir("market-risk") and f.name.split(".")[0] in VK.KINDS)}
     # and the intraday sample of tools/pvgen (VAR_GUIDE.md section 15.12): a batch file the scripts write, not a banking document
-    existing = {f for f in existing if f.parent != pack_dir("market-risk") / "samples" / "intraday"}
-    existing = {f for f in existing if not (f.parent == pack_dir("counterparty-risk") / "samples" and f.name.split(".")[0] in XK.KINDS)}
+    existing = {f for f in existing if f.parent != samples_dir("market-risk") / "intraday"}
+    existing = {f for f in existing if not (f.parent == samples_dir("counterparty-risk") and f.name.split(".")[0] in XK.KINDS)}
     if "--check" in sys.argv:
         stale = [str(f) for f, t in files.items() if not f.exists() or f.read_text(encoding="utf-8") != t] + TT.stale(docs["trade"])
         extra = [str(f) for f in existing - set(files)]

@@ -25,7 +25,7 @@ import java.util.Map;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * The {@code expect.yaml} beside a Sutra's test cases ({@code modules/<module>/packs/<p>/tests/<sutra>/expect.yaml}, beside {@code cases.jsonl}):
+ * The {@code expect.yaml} beside a Sutra's test cases ({@code modules/<module>/testdata/<p>/cases/<sutra>/expect.yaml}, beside {@code cases.jsonl}):
  * <pre>
  * noErrors: true                 # no panel in an error state on any sample (default true)
  * nonEmpty: [pnl, limits]        # these panels render with data on every sample

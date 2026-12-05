@@ -316,7 +316,7 @@ class ViewEquivalenceTest {
         var resolution = com.ash.drishti.api.resolution.ConfigResolution.repository(repo);
         for (String pack : packs) {
             Path dir = resolution.packDir(pack.trim());
-            for (JsonNode e : com.ash.drishti.common.PackSamples.catalogEntries(dir.resolve("samples"))) {
+            for (JsonNode e : com.ash.drishti.common.PackSamples.catalogEntries(resolution.samplesDir(pack.trim()))) {
                 candidates.computeIfAbsent(e.path("kind").asText(), k -> new ArrayList<>()).add(EntityRef.of(e.path("kind").asText(), e.path("id").asText()));
             }
             Path manifest = dir.resolve("pack.yaml");

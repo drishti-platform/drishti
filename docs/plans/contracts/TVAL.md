@@ -484,7 +484,7 @@ MtM day by day (`_meta.walk.MTM`); `PNL_1D` is **not** walked in the daily files
 | Item | Removed |
 |---|---|
 | Kind `trade-valuation` | `pack.yaml` kind, route to `risk-store`, layout, form, id pattern `^TVAL-`, `graph.fields` entries and the pack's `impact.measures` entry for it; mnemonic `TVAL` now opens the computed page |
-| Data | `modules/banking/packs/market-risk/samples/trade-valuation.jsonl`, `data/testdata/market-risk/trade-valuation/`, its `testdata.yaml` entries |
+| Data | `modules/banking/testdata/market-risk/samples/trade-valuation.jsonl`, `data/testdata/market-risk/trade-valuation/`, its `testdata.yaml` entries |
 | Sutra | `modules/banking/packs/market-risk/sutras/market-risk/trade-valuation.v1.sutra.yaml` (replaced by the TVAL page) |
 | Generator | `valuations()` in `tools/packgen/banking/make_data.py` (replaced by §13.1) |
 | Contract | `modules/banking/packs/market-risk/contracts/trade-valuation.contract.yaml` (a contract for `valuation`, class `input`, replaces it) |

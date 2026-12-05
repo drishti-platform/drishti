@@ -167,6 +167,18 @@ public record ConfigResolution(ResolutionSettings settings, Predicate<String> ac
         return packs.dir(name);
     }
 
+    /** The folder of a pack's sample documents as its {@code pack.yaml} names it ({@link com.ash.drishti.api.PackData}); null when no layer has the pack or it names none. May not exist. */
+    public Path samplesDir(String name) {
+        Path dir = packDir(name);
+        return dir == null ? null : com.ash.drishti.api.PackData.read(dir).samples();
+    }
+
+    /** The folder of a pack's Sutra test cases as its {@code pack.yaml} names it; null when no layer has the pack or it names none. May not exist. */
+    public Path casesDir(String name) {
+        Path dir = packDir(name);
+        return dir == null ? null : com.ash.drishti.api.PackData.read(dir).cases();
+    }
+
     /** The modules' templates for the kinds a pack defines: what joins that pack's {@code connectors:} (a pack's own wins a name). */
     public Map<String, Map<String, Object>> templatesForKinds(java.util.Collection<String> kinds) {
         Map<String, Map<String, Object>> out = new java.util.LinkedHashMap<>();

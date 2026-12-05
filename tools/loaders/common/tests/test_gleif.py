@@ -30,6 +30,8 @@ sys.path[:0] = [str(HERE.parent), str(HERE.parents[1] / "external"), str(HERE.pa
 import pullkit as B  # noqa: E402
 import gleif as GL  # noqa: E402
 sys.path.insert(0, str(HERE.parents[2] / "testdata"))
+sys.path.insert(0, str(HERE.parents[2] / "packgen" / "common"))
+import packdata as PD  # noqa: E402  (where a pack's samples are: the module's testdata/<pack>/samples, R6)
 import publicsnap as SNAP  # noqa: E402  (a build's data: <out>/testdata/<pack>/<kind>/)
 
 FX = HERE / "fixtures" / "gleif"
@@ -67,7 +69,7 @@ def snap(pack: Path, kind: str) -> list[dict]:
 def built(pack: Path) -> dict[str, bytes]:
     """A build's files: the pack's reference samples and its snapshot, by name."""
     return {str(f.relative_to(pack.parent.parent)): f.read_bytes()
-            for f in [*(pack / "samples").glob("*"), *(pack.parent.parent / "testdata").rglob("*.jsonl.gz")]}
+            for f in [*PD.samples(pack).glob("*"), *(pack.parent.parent / "testdata").rglob("*.jsonl.gz")]}
 
 
 def test_offline_build_from_the_recorded_cache_is_complete_and_deterministic(tmp_path, cache, data_dir):

@@ -77,13 +77,6 @@ def pack_module(folder: Path, out: Path) -> Path:
     return modulesbuild.pack(folder, out)
 
 
-def restricted_paths(folder: Path) -> list[str]:
-    """The files content.yaml of a module folder restricts (a licence keeps them out of the package), package-relative."""
-    f = folder / "content.yaml"
-    spec = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.is_file() else {}
-    return [str(e["path"]).strip("/") for e in spec.get("restricted") or []]
-
-
 def shipped_by_dist() -> set[str]:
     """The modules packaging/dist packs: its pack-<module> executions."""
     pom = (ROOT / "packaging/dist/pom.xml").read_text(encoding="utf-8")
@@ -95,7 +88,7 @@ def test_a_content_module_is_packed_and_passes_the_fourteen_checks(mid, tmp_path
     dmod = pack_module(MODULES / mid, tmp_path)
     r = drishti.run_module_cli(type("A", (), {})(), ["verify", str(dmod), "--conformance", "--with", *shipped_requirements(mid, tmp_path)], capture=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "all 15 conformance checks passed" in r.stdout
+    assert "all 16 conformance checks passed" in r.stdout
 
 
 def shipped_requirements(mid: str, tmp: Path) -> list[str]:
@@ -124,23 +117,15 @@ def test_a_content_module_carries_its_content_and_no_code(mid, tmp_path):
         for pack in (m.get("provides") or {}).get("kinds", {}):
             assert f"packs/{pack}/pack.yaml" in names, pack
             assert z.read(f"packs/{pack}/pack.yaml").decode() == (MODULES / mid / "packs" / pack / "pack.yaml").read_text(encoding="utf-8")
-    # a restricted file (content.yaml, with its licence reason) is absent; every other sample of the pack travels
-    restricted = set(restricted_paths(MODULES / mid))
-    assert not restricted & set(names), sorted(restricted & set(names))
-    for r in restricted:
-        assert (MODULES / mid / r).is_file(), r
-    if mid == "external-data":
-        assert restricted == {f"packs/world-economy/samples/{n}.jsonl" for n in ("economic-forecast", "economy", "fiscal-position", "macro-indicator")}
-        shipped = {Path(n).name for n in names if n.startswith("packs/world-economy/samples/")}
-        assert {"jurisdiction.jsonl", "region.jsonl", "region-economy.jsonl", "election.jsonl", "party.jsonl", "office-holder.jsonl",
-                "labour-market.jsonl", "social-indicator.jsonl"} <= shipped                    # the non-IMF samples travel
-        with zipfile.ZipFile(dmod) as zz:
-            cat = [json.loads(l) for l in zz.read("packs/world-economy/samples/catalog.jsonl").decode().splitlines() if l.strip()]
-        kinds = {c["kind"] for c in cat}
-        assert {"jurisdiction", "social-indicator", "region"} <= kinds and not kinds & {"economy", "macro-indicator", "economic-forecast", "fiscal-position"}, kinds
-        with zipfile.ZipFile(dmod) as zz:          # what the package carries (the catalogue as trimmed), not the source folder
-            shipped_text = {n: zz.read(n).decode("utf-8") for n in names if n.startswith("packs/world-economy/samples/") and n.endswith(".jsonl")}
-        assert not [n for n, t in shipped_text.items() if re.search(r"imf|weo", t, re.I)], "a shipped sample names the IMF"
+    # a pack holds declarations only (R6): its samples and test cases are the module's testdata/<pack>/, which no package carries, so the licensed
+    # IMF documents of world-economy (internal demos only) are not in any package either
+    assert not [n for n in names if n.startswith("testdata/")], "a package carries the module's test data"
+    assert not [n for n in names if n.startswith("packs/") and re.search(r"\.(jsonl|gz|tar|tgz)$", n)], "a pack of the package holds data"
+    for pack in (m.get("provides") or {}).get("kinds", {}):
+        declared = yaml.safe_load((MODULES / mid / "packs" / pack / "pack.yaml").read_text(encoding="utf-8").replace("${module.dir}", "X")) or {}
+        if "samples" in declared:
+            assert declared["samples"] == f"X/testdata/{pack}/samples", pack
+            assert (MODULES / mid / "testdata" / pack / "samples").is_dir(), pack
 
 
 @pytest.mark.parametrize("mid", ["market-data", "trading-systems", "banking"])

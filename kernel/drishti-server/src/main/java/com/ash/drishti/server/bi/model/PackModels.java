@@ -31,6 +31,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -199,9 +200,10 @@ public final class PackModels {
     /** Top-level and one-deep scalar fields of the pack's sample documents. */
     private List<ColumnInfo> fromSamples(Pack pack, String kind) {
         Map<String, ColumnInfo> cols = new LinkedHashMap<>();
-        if (Files.isDirectory(pack.resolve("samples"))) {                       // samples/<kind>.jsonl or samples/<kind>/<id>.json
+        Path samples = pack.samplesDir().orElse(null);                           // samples/<kind>.jsonl or samples/<kind>/<id>.json, where the pack declares them
+        if (samples != null) {
             try {
-                for (String text : com.ash.drishti.common.PackSamples.documents(pack.resolve("samples"), kind, Set.of(), 5).values()) {
+                for (String text : com.ash.drishti.common.PackSamples.documents(samples, kind, Set.of(), 5).values()) {
                     JsonNode doc = new ObjectMapper().readTree(text);
                     doc.fields().forEachRemaining(e -> {
                         if (!e.getKey().startsWith("_")) {                       // _meta and friends are the server's, not the entity's

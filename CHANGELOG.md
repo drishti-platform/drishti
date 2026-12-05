@@ -15,6 +15,19 @@
 -->
 # Changelog
 
+## 2.9.11.i9f (unreleased)
+
+- **Data out of packs (R6, W19a, framework half)**: a pack holds declarations only. The sample documents and the Sutra test cases of the 20 packs of the
+  six framework modules (436 files, 270 data files, bytes unchanged) moved to `modules/<module>/testdata/<pack>/{samples,cases}`, which `pack.yaml` names
+  with two exact lines (`samples: ${module.dir}/testdata/<pack>/samples`, `cases: ${module.dir}/testdata/<pack>/cases`). One accessor,
+  `api.PackData` (`Pack.samplesDir()`, `Pack.casesDir()`, `ConfigResolution.samplesDir/casesDir`), is read by the demo source, the designer's sample
+  picker, `PackModels`, `MaskCoverage` and `sutra test`; `resolve --json` and `tools/resolved.py` (`samples_dir`, `cases_dir`) carry the same two
+  fields; the generators write to the declared folders (`tools/packgen/common/packdata.py`). A `.dmod` carries no data: `testdata/` is a build folder
+  that is never packed and the packer refuses a package whose packs hold a `.jsonl`, `.gz` or `.tar` file, naming it; conformance check C16 says the
+  same for every module. An installed module has no samples, so the designer's "sample from the pack" takes the first record of the Sutra's kind in
+  the lake that the signed-in person may read (their row rule applied), kept as a reference. Guard P-T5 (`tools/test_packs_hold_no_data.py`, ceiling 0).
+  A module packed before this release still loads; its `samples/` is ignored.
+
 ## 2.9.11.i9e (unreleased)
 
 - **The module API proxy finished (KERNEL_AND_MODULES.md 9.5), banking's pass-through handlers retired onto it**: `/m/<id>/api/<path>` forwards to

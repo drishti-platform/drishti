@@ -78,7 +78,7 @@ public final class MaskCoverage {
         }
         Set<String> paths = new LinkedHashSet<>();
         for (Pack p : packs.packs()) {
-            collect(p.dir().resolve("samples"), paths);
+            p.samplesDir().ifPresent(d -> collect(d, paths));
         }
         if (paths.isEmpty()) {
             return List.of();

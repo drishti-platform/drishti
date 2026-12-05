@@ -24,9 +24,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, not a literal path that a module move would break)
+from resolved import pack_dir, samples_dir  # noqa: E402  (where a pack is: the Java resolver's answer, not a literal path that a module move would break)
 GEN = ROOT / "tools" / "packgen" / "gleif"
 PACK = pack_dir("gleif")
+SAMPLES = samples_dir("gleif")                           # the pack's samples: the module\'s testdata/<pack>/samples
 FX = ROOT / "tools" / "loaders" / "common" / "tests" / "fixtures" / "gleif"
 sys.path[:0] = [str(ROOT / "tools" / "loaders" / "external"), str(ROOT / "tools" / "loaders" / "common")]
 from gleif import F  # noqa: E402  (the generator's fetch.py by path: other packs have a fetch module too)
@@ -63,11 +64,11 @@ def test_the_committed_pack_keeps_its_scope():
     useq = SNAP.kind_docs("us-equities", "us-company")
     with_lei = [c for c in useq if c.get("LEI") in ents]
     assert len(with_lei) > 400 and all(ents[c["LEI"]].get("US_COMPANY") == c["TICKER"] for c in with_lei)
-    catalog = [json.loads(x) for x in (PACK / "samples" / "catalog.jsonl").read_text(encoding="utf-8").splitlines()]   # one entry a line
+    catalog = [json.loads(x) for x in (SAMPLES / "catalog.jsonl").read_text(encoding="utf-8").splitlines()]   # one entry a line
     assert {e["kind"] for e in catalog} <= {"lei-entity", "lei-group", "lei-relationship", "lei-country", "lei-mapping"}
     size = sum(p.stat().st_size for p in (SNAP.TESTDATA / "gleif").rglob("*.jsonl.gz"))      # compressed
     assert size < 6_000_000, size
-    assert sum(p.stat().st_size for p in (PACK / "samples").iterdir()) < 1_000_000           # reference documents only
+    assert sum(p.stat().st_size for p in SAMPLES.iterdir()) < 1_000_000           # reference documents only
 
 
 # --- test tags (tools/test_tags.py) ---

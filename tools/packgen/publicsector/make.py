@@ -34,7 +34,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from resolved import pack_dir as _pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from resolved import pack_dir as _pack_dir, samples_dir as _samples_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))
 import publicsnap as SNAP  # noqa: E402  (the standard data pattern: data/testdata/<pack>/<kind>/)
 
@@ -111,7 +111,7 @@ def build() -> dict[Path, str]:
             catalog += [{"kind": kind, "id": str(d[key]), "title": f"{word} {d[key]}",
                          "subtitle": " · ".join(str(x) for x in (d.get("NAME") or d.get("TITLE"), d.get(sub)) if x)} for d in chosen]
         for name, text in SAMPLES.files(docs, catalog).items():
-            out[pack_dir / "samples" / name] = text
+            out[_samples_dir(pack) / name] = text
         files = {f"samples/{name}": text for name, text in SAMPLES.files(docs, catalog).items()}
         out[pack_dir / "README.md"] = README.render_pack(pack_dir, generator=GENERATOR, files=files)
     return out
@@ -130,7 +130,7 @@ def main(argv: list[str]) -> int:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(t, encoding="utf-8")
     for pack, _ in PACKS.values():                      # samples the packs no longer hold
-        sd = _pack_dir(pack) / "samples"
+        sd = _samples_dir(pack)
         for f in sd.glob("*.jsonl"):
             if f not in want:
                 f.unlink()

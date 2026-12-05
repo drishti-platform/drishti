@@ -306,7 +306,7 @@ def test_market_data_write_is_idempotent_and_checked(tmp_path):
 
 
 def test_market_data_refuses_the_repository_and_dry_runs(capsys, data_dir):
-    assert MD.main(["refresh", "--out", str(B.ROOT / "modules" / "market-data" / "packs" / "market-data" / "samples")]) == 3
+    assert MD.main(["refresh", "--out", str(B.ROOT / "modules" / "market-data" / "testdata" / "market-data" / "samples")]) == 3
     assert "synthetic" in capsys.readouterr().err
     assert MD.main(["refresh", "--dry-run", "--since", "2024"]) == 0
     text = capsys.readouterr().out

@@ -37,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent / "common"))
 import packsamples as PS  # noqa: E402
+import packdata as PD  # noqa: E402  (where a pack's samples are written: the module's testdata/<pack>/samples, R6)
 import readme as README  # noqa: E402  (the pack README standard)
 sys.path.insert(0, str(HERE))
 import fundsbuild as BUILD  # noqa: E402
@@ -108,7 +109,7 @@ def _intro() -> str:
 
 def files(docs: dict[str, dict[str, dict]]) -> dict[Path, str]:
     ref = SNAP.reference(NAME, docs)                     # a few reference documents: the data itself is in data/testdata
-    out = {PACK / "samples" / name: text for name, text in PS.files(ref, catalog(ref), catalog_indent=None).items()}
+    out = {PD.samples(PACK) / name: text for name, text in PS.files(ref, catalog(ref), catalog_indent=None).items()}
     out[PACK / "config" / "about.yaml"] = GLOSSARY.about_yaml(HEADER, _intro())
     out[PACK / "README.md"] = README.render_pack(PACK, files=out)
     return out

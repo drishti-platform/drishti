@@ -47,6 +47,7 @@ def _lake_form(m: dict) -> dict:
 
 
 import make_sutras as MS  # noqa: E402  (the Rachana writer the banking packs use)
+import packdata as PD  # noqa: E402  (where a pack's samples and test cases are written: the module's testdata/<pack>/, R6)
 import packsamples as SAMPLES  # noqa: E402  (samples/<kind>.jsonl, one document a line)
 import packform as PF  # noqa: E402  (the form: section: query by form, FORM <pack>)
 from risk_model import Kind  # noqa: E402
@@ -214,8 +215,12 @@ def _testdata_of(spec: PackSpec) -> Path:
 def files(spec: PackSpec, docs: dict, known_fields: dict) -> dict[Path, str]:
     base = pack_dir(spec)
     out: dict[Path, str] = {}
+    declared = _lake_form(manifest(spec, known_fields))
+    named = PD.manifest_lines(base, samples_too=not spec.retired, cases_too=PD.cases(base).is_dir())          # a pack in a module names where its samples are (R6)
+    if named:                                                  # right after the description, as the committed packs have them
+        declared = {k2: v2 for k, v in declared.items() for k2, v2 in ([(k, v), *named.items()] if k == "description" else [(k, v)])}
     out[base / "pack.yaml"] = (f"{YAML_HEADER}\n\n# {_generated(spec, 'file')}\n# {spec.title} pack for Drishti.\n"
-                               + yaml.safe_dump(_lake_form(manifest(spec, known_fields)), sort_keys=False, allow_unicode=True, width=140))
+                               + yaml.safe_dump(declared, sort_keys=False, allow_unicode=True, width=140))
     if spec.domain and spec.domain_note:
         out[base / "pack.yaml"] = out[base / "pack.yaml"].replace(f"\ndomain: {spec.domain}\n", f"\ndomain: {spec.domain}   # {spec.domain_note}\n", 1)
     snap = _snapshot_of(spec)            # a pack whose data is a committed snapshot (data/testdata/<pack>/): samples/ keep a few reference documents
@@ -228,7 +233,7 @@ def files(spec: PackSpec, docs: dict, known_fields: dict) -> dict[Path, str]:
     # samples/: the catalogue and one JSON Lines file per kind (packsamples.py), the retired example packs too (JSONL is the data standard)
     for name, text in SAMPLES.files({k.kind: shown.get(k.kind, {}) for k in spec.kinds if k.kind not in spec.computed_kinds}, catalog, SAMPLES.part_mb(sys.argv),
                                     None if spec.compact_json else 1).items():
-        out[base / "samples" / name] = text
+        out[PD.samples(base) / name] = text
     SD.PENDING_PACKS.add(base)                # a Sutra's sample-row reads the samples of this build, not what an earlier one left on disk
     SD.PENDING.update({f: t for f, t in out.items() if f.parent.name == "samples"})
     for k in spec.kinds:
@@ -258,7 +263,7 @@ def main(spec: PackSpec, docs: dict, known_fields: dict, lake_kinds_by_domain=No
         raise SystemExit(f"{spec.name} data is inconsistent:\n  " + "\n  ".join(problems[:30]))
     want = files(spec, docs, known_fields)
     base = pack_dir(spec)
-    existing = {f for sub in ("samples", "sutras") if (base / sub).exists() for f in (base / sub).rglob("*") if f.is_file()
+    existing = {f for d in (PD.samples(base), base / "sutras") if d.exists() for f in d.rglob("*") if f.is_file()
                 and f.name.removesuffix(".v1.sutra.yaml") not in spec.hand_written}
     if "--check" in sys.argv:
         stale = [str(f) for f, t in want.items() if not f.exists() or f.read_text(encoding="utf-8") != t]
@@ -270,7 +275,7 @@ def main(spec: PackSpec, docs: dict, known_fields: dict, lake_kinds_by_domain=No
         return
     for f in existing - set(want):
         f.unlink()
-    for d in sorted((x for x in (base / "samples").glob("*") if x.is_dir()), reverse=True) if (base / "samples").exists() else ():
+    for d in sorted((x for x in PD.samples(base).glob("*") if x.is_dir()), reverse=True) if PD.samples(base).exists() else ():
         if not any(d.iterdir()):
             d.rmdir()                                       # a kind folder of the older one-file-a-document layout, now empty
     for f, t in want.items():

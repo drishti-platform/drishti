@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "testdata"))
 sys.path.insert(0, str(ROOT / "tools"))
 import publicsnap as SNAP  # noqa: E402
-from resolved import pack_dir  # noqa: E402
+from resolved import pack_dir, samples_dir  # noqa: E402
 
 #: pack folders whose samples/ are a declared test fixture (served by the demo from there): the compute demo's synthetic path strips
 DECLARED_FIXTURES = {"compute-demo"}
@@ -50,7 +50,7 @@ class PublicDataPattern(unittest.TestCase):
 
     def test_public_packs_samples_hold_reference_documents_only(self):
         for pack in SNAP.PACKS:
-            samples = pack_dir(pack) / "samples"
+            samples = samples_dir(pack)
             for f in samples.glob("*.jsonl"):
                 lines = sum(1 for x in f.read_text(encoding="utf-8").splitlines() if x.strip())
                 self.assertLessEqual(lines, REFERENCE_LINES, f"{f.relative_to(ROOT)}: {lines} lines: the data is data/testdata/{pack}")

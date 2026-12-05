@@ -56,11 +56,16 @@ class ConfigReadersGuardTest {
             Pattern.compile("drishti\\.engines\\.dir|Roots\\.site\\(\"engines\"\\)"),
             Pattern.compile("Path\\.of\\(\\w+\\.reportsDir\\(\\)\\)|Files\\.list\\(\\w*[rR]eportsDir"),
             // the lake files (i9e phase 0): Drishti Lake reads lake.lakes.dir and lake.lakes.files; LaunchRoots alone names them, from the resolver
-            Pattern.compile("\"lake\\.lakes\\.(dir|files)\"|Roots\\.(config|site)\\(\"lakes\"\\)"));
+            Pattern.compile("\"lake\\.lakes\\.(dir|files)\"|Roots\\.(config|site)\\(\"lakes\"\\)"),
+            // a pack's test data (R6, W19): its samples and Sutra test cases are where pack.yaml names them (Pack.samplesDir(), Pack.casesDir(),
+            // api.PackData), never a folder joined to the pack's by hand
+            Pattern.compile("\\.resolve\\(\"(samples|tests)\"\\)"));
 
     /** The resolver itself and the readers that take a folder they were given. */
     static final List<String> ALLOWED = List.of("/api/resolution/", "/api/PackFolders.java", "/packs/PackLoader.java",
-            "/packs/LaunchRoots.java");
+            "/packs/LaunchRoots.java",
+            "/identity/design/",                  // a design's own samples folder, not a pack's
+            "/server/cli/SutraCli.java");         // a Sutra file in no pack: the tests/ folder above it (a pack's is PackData.casesDir)
 
     @Test
     void noMainCodeFindsPacksOrTemplatesByItself() throws IOException {

@@ -44,7 +44,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from resolved import pack_dir as _resolved_pack_dir, pack_dirs  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from resolved import pack_dir as _resolved_pack_dir, pack_dirs, samples_dir as _resolved_samples_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 
 
 def pack_dir(pack: str, root=None) -> Path:
@@ -59,6 +59,14 @@ def pack_dir(pack: str, root=None) -> Path:
     # the resolver names <site>/<pack> (not there) for a pack no layer has: an example pack is in examples/packs
     return example if not (found / "pack.yaml").is_file() and (example / "pack.yaml").is_file() else found
 
+
+def samples_dir(pack: str, root=None) -> Path:
+    """A pack's sample documents' folder: the resolver's answer (``samples:`` of its pack.yaml), or an example pack's own ``samples``."""
+    example = ROOT / "examples" / "packs" / pack
+    if pack_dir(pack, root) == example:
+        return example / "samples"
+    return _resolved_samples_dir(pack, root) if root is not None else _resolved_samples_dir(pack)
+
 import capture_market as CM  # noqa: E402
 import history as H  # noqa: E402
 import marketdays as MK  # noqa: E402
@@ -72,7 +80,7 @@ KEEP = (CM.PACK, *PS.PACKS)   # real, dated snapshots (capture_market.py, the us
 
 
 def has_samples(pack: str, kind: str) -> bool:
-    d = pack_dir(pack) / "samples"
+    d = samples_dir(pack)
     return any(d.glob(f"{kind}.jsonl*")) or (d / kind).is_dir()
 
 

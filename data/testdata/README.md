@@ -15,6 +15,10 @@
 -->
 # Test data and the demo lakes
 
+> **What lives where.** This folder is the lake source: the datasets the demo lakes are built from. A pack's own sample documents and Sutra test
+> cases are not here: they are the module's `modules/<module>/testdata/<pack>/{samples,cases}`, named by the pack's `pack.yaml` and never packed into a
+> `.dmod` (R6).
+
 `data/testdata/` is the one folder under `data/` that is committed: sixty business days of every dataset the seven packs read,
 production-shaped and fictitious, from which **one command builds the Delta lakes** the packs' connectors read. Clone, build, start,
 demo: within minutes, on a laptop.

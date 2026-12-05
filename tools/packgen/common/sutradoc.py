@@ -30,6 +30,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import packdata as PD  # noqa: E402  (where a pack's samples are: the module's testdata/<pack>/samples, R6)
+
 SKIP_PACKS = {"market-risk", "counterparty-risk", "climate-risk", "liquidity-risk", "operational-risk"}   # risk screens move with R2
 SCALAR_ROW_FIELDS = 8
 VALUE_MAX = 40
@@ -68,9 +71,9 @@ def sample_row(pack: Path | None, kind: str, where: str) -> dict | None:
     """The first committed sample of the kind (for a trade, the first of the Sutra's product): its short scalar fields."""
     if pack is None:
         return None
-    f = pack / "samples" / f"{kind}.jsonl"
-    if f not in PENDING and not f.exists() and (pack.parent / "trading" / "samples" / f"{kind}.jsonl").exists():
-        f = pack.parent / "trading" / "samples" / f"{kind}.jsonl"   # a trading system's source pack: its trades' samples are the trading pack's (i8)
+    f = PD.samples(pack) / f"{kind}.jsonl"
+    if f not in PENDING and not f.exists() and (PD.samples(pack.parent / "trading") / f"{kind}.jsonl").exists():
+        f = PD.samples(pack.parent / "trading") / f"{kind}.jsonl"   # a trading system's source pack: its trades' samples are the trading pack's (i8)
     pending = PENDING.get(f)
     if pending is None and not f.exists():
         return None

@@ -37,7 +37,7 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 import javacmd  # noqa: E402
 import storeload as SL  # noqa: E402
-from resolved import pack_dirs  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from resolved import pack_dirs, samples_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 
 DATA = Path("/srv/drishti/data")
 JAR = "/srv/drishti/lib/drishti-server-9.9.9-exec.jar"
@@ -326,7 +326,7 @@ class MakeData(unittest.TestCase):
 
     def test_rows_runs_never_rewrite_the_samples_tests_or_feed(self):
         """make_data.py --jsonl/--lake only write rows: the generator's own outputs come from a plain run (generation and loading split)."""
-        samples = sorted(f for d in pack_dirs().values() for f in d.glob("samples/*.jsonl")) + sorted((ROOT / "modules" / "trading-systems" / "packs" / "trading" / "tests").rglob("*.json*"))
+        samples = sorted(f for n in pack_dirs() for f in samples_dir(n).glob("*.jsonl")) + sorted((ROOT / "modules" / "trading-systems" / "testdata" / "trading" / "cases").rglob("*.json*"))
         before = {f: f.stat().st_mtime_ns for f in samples}
         with tempfile.TemporaryDirectory() as tmp:
             r = subprocess.run([sys.executable, "tools/packgen/banking/make_data.py", "--lake", str(Path(tmp) / "delta"), "--no-load", "--days", "2"],

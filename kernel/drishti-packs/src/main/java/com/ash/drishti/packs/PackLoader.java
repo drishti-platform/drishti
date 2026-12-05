@@ -289,6 +289,7 @@ public final class PackLoader {
                 throw new IllegalStateException(manifest + " declares pack '" + m.get("pack") + "', expected '" + n + "'");
             }
             m = withModuleConnectors(manifest, n, m, res);
+            com.ash.drishti.api.PackData.of(packDir, m);                       // a bare relative samples:/cases: is refused here, with words
             return new Pack(n, String.valueOf(m.getOrDefault("version", "0")), String.valueOf(m.getOrDefault("title", n)),
                     String.valueOf(m.getOrDefault("description", "")), packDir.toAbsolutePath(), m);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -496,7 +497,7 @@ public final class PackLoader {
             }
             addIfExists(sutraDirs, pack, m.getOrDefault("sutras", "sutras"));          // general first: a later directory may override a Sutra
             addIfExists(formats, pack, m.getOrDefault("formats", "config/formats.yaml")); // general first: later files win
-            addIfExists(samples, pack, m.getOrDefault("samples", "samples"));
+            pack.samplesDir().ifPresent(d -> samples.add(d.toString()));              // the pack's declared samples folder, through the one accessor
         }
         for (Pack pack : packs.stream().sorted(java.util.Comparator.comparingInt(x -> order.indexOf(x.name()))).toList()) {
             addIfExists(semantics, pack, pack.manifest().getOrDefault("semantics", "config/semantics.yaml"));   // specific first: first wins

@@ -69,7 +69,7 @@ class ComputedAttributesPagesTest {
     }
 
     private static List<JsonNode> samples(String pack, String kind) throws Exception {
-        return Files.readAllLines(com.ash.drishti.api.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent()).packDir(pack).resolve("samples").resolve(kind + ".jsonl")).stream().filter(l -> !l.isBlank()).map(l -> {
+        return Files.readAllLines(com.ash.drishti.api.resolution.ConfigResolution.repository(PACKS.toAbsolutePath().normalize().getParent().getParent()).samplesDir(pack).resolve(kind + ".jsonl")).stream().filter(l -> !l.isBlank()).map(l -> {
             try {
                 return JSON.readTree(l);
             } catch (Exception e) {

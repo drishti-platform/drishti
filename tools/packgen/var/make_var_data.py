@@ -66,7 +66,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "lake"))
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from resolved import pack_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
+from resolved import pack_dir, samples_dir, cases_dir  # noqa: E402  (where a pack is: the Java resolver's answer, tools/resolved.py)
 import feedfiles as FF  # noqa: E402  (tools/lake/feedfiles.py: our dated feed files)
 import factors as F  # noqa: E402
 import scenario_fx as SFX  # noqa: E402
@@ -415,8 +415,8 @@ def write(out: Path, ds: list[Demo], with_samples: bool = True) -> list[dict]:
 
 
 FOLDERS = tuple(f"{PACK}/{k}" for k in (*KEYS, *RETIRED))
-SAMPLES = pack_dir(PACK) / "samples"
-TESTS = pack_dir(PACK) / "tests"
+SAMPLES = samples_dir(PACK)
+TESTS = cases_dir(PACK)
 
 
 def retired_samples(want: dict[Path, str] | None = None) -> list[Path]:

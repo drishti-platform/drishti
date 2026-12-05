@@ -38,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent / "common"))
 import packsamples as PS  # noqa: E402
+import packdata as PD  # noqa: E402  (where a pack's samples are written: the module's testdata/<pack>/samples, R6)
 import readme as README  # noqa: E402  (the pack README standard)
 import guide_data as GD  # noqa: E402  (its PP: where a pack is)
 sys.path.insert(0, str(HERE))
@@ -81,7 +82,7 @@ def _addr(a: dict | None) -> str:
 def _other_packs() -> tuple[dict[str, str], dict[str, str]]:
     """core's legal entities and counterparties by LEI: {LEI: ENTITY_ID}, {LEI: COUNTERPARTY_ID} (fictional, so none match today)."""
     out: tuple[dict[str, str], dict[str, str]] = ({}, {})
-    core = GD.PP.pack_dir("core") / "samples"
+    core = GD.PP.samples_dir("core")
     for f, key, into in ((core / "legal-entity.jsonl", "ENTITY_ID", out[0]), (core / "counterparty.jsonl", "COUNTERPARTY_ID", out[1])):
         if f.is_file():
             for line in f.read_text(encoding="utf-8").splitlines():
@@ -283,7 +284,7 @@ def _rel(p: Path) -> str:
 
 def files(docs: dict[str, dict[str, dict]]) -> dict[Path, str]:
     ref = SNAP.reference("gleif", docs)                     # a few reference documents: the data itself is in data/testdata
-    out = {PACK / "samples" / name: text for name, text in PS.files(ref, catalog(ref), catalog_indent=None).items()}
+    out = {PD.samples(PACK) / name: text for name, text in PS.files(ref, catalog(ref), catalog_indent=None).items()}
     out[PACK / "README.md"] = README.render_pack(PACK, files=out)
     return out
 

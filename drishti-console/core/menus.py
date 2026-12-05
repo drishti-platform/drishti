@@ -66,7 +66,7 @@ def module_active(request, module_id: str | None, domain: str | None = None) -> 
 def hosted_shown(request, module_id: str) -> bool:
     """Whether a hosted module's own surfaces (its menu, Home cards, gallery visuals) are drawn for this request: the one rule of the
     product's own module menus, :func:`module_active` (in the running distribution, listed by the server, on), so a console of a
-    distribution without the module (Drishti Finance, for example) never links pages of it. A lens arranges, never hides."""
+    distribution without the module (any distribution) never links pages of it. A lens arranges, never hides."""
     return module_active(request, module_id)
 
 
@@ -373,7 +373,7 @@ def _domains(request, edition: Edition, menu: dict, every: list, hosted: dict, c
     """The Domains menu, from the manifests alone: a column for each menu a module brought (Blotter, Risk, Markets, Economies ...), drawn
     while its module is active and the person's role and the sitemap's ``requires:`` allow its items. A menu of several columns keeps
     each as ``<menu> · <column>``; one with a single column is titled with the menu. With one domain active the menu is named after it
-    (``console.domain-label`` of its manifest, else the domain's name: Risk, Finance ...), and with none it is not drawn."""
+    (``console.domain-label`` of its manifest, else the domain's name), and with none it is not drawn."""
     columns: list = []
     by_title: dict[str, int] = {}
     domains: dict[str, str] = {}

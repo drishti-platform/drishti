@@ -13,6 +13,63 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 -->
+# Drishti 2.9.11.i9d: release notes
+
+*Rachana level 1.4 pages.* Drishti is a level 1.4 host: one builder draws every view, generated boards and tables carry entity links from the published link map,
+Rachana ships ten fragment libraries, and the embedded renderer draws what the console draws.
+
+Pins of this release: Rachana 1.5.0 (language level 1.4), Drishti Elements 3.6.0, Drishti Risk 0.2.3, Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0, Lake 0.9.3, Tools 1.1.0 (as before).
+
+## What changes for users
+
+- **Sutras and pages at Rachana level 1.4.** Pages take arguments (`args.<id>` of the address), a chrome (`full`, `bare`, `embed`, `print`), overlays and the installation's brand; a view of an earlier business day is a point read and offers no action, form or live. A page that needs arguments says so in words. A level 1.2 or 1.3 Sutra is read with the rules of its level.
+- **GenUI (Ask and boards) writes level 1.4:** `group`, `prose`, `alert`, row `actions` and `args:` where no fragment fits. A generated Sutra may not write a page, overlays, a chrome mode, an open or close effect, a host kind or a link of its own; the check refuses each in words (`RGK-131` to `RGK-135`).
+- **Entity links come from the published link map.** A trade id, a counterparty or any entity on a generated screen, a table, a chart, an alert, the workspace or an embedded view opens its page when the reader may open that kind, and is plain text when not. One setting names the address (`drishti.links.entity` over `drishti.links.base`); no address is written in a script or on a host page.
+- **Embedded views** (`<drishti-view>`, `render()`) resolve an entity link by the host's `entityHref`, then the page's `Drishti.entityHref`, then the server's link map (`GET /embed/v2/links`, with `ETag` and `304`).
+- **Ten fragment libraries** of Rachana 1.5.0 are available to Sutras and to GenUI.
+- **Form panels** send to the server, which checks and runs them as you; the answer carries Drishti's words and the page a `host: route` effect names.
+- **A permission a Sutra asks for** (`requires:`) is answered from your roles: held, nothing shown; held by another role, the panel is drawn disabled with the reason; held by none, left out.
+- **Renderer parity.** The embedded renderer draws denied reasons, compute progress, failed-computation words and outside links as the console does; page chrome (brand, menus, section tabs, rail, footer) comes from one shell model.
+- **Generated boards:** Ask's closing words are cut at 600 characters; GenUI's column fit uses the banking module's vocabulary; a `$.word` inside quoted prose is not read as a data reference.
+
+## What changes for operators
+
+- **Links:** `drishti.links.base` (the console's public address; `localhost`, `127.0.0.1` and `0.0.0.0` are refused at start and on a pack reload, empty means this machine's primary IPv4 address on `drishti.links.console-port`) and `drishti.links.entity` (a template of `{base}`, `{kind}`, `{id}`; default `{base}/v/{kind}/{id}`). `GET /api/v1/rdp/links` answers the reader's map with `ETag` and `Cache-Control: private, max-age=300`.
+- **Table schemas carry `ref: {kind}`** on the columns `drishti.graph.fields` names, for kinds the reader may open.
+- **Kernel tool surfaces are host kinds:** `bi.report`, `bi.designer` and `pivot.workbench` join the `drishti` profile with the server; a module may declare its own in `META-INF/drishti/host-kinds.yaml`.
+- **A person arriving from another application** signs in on Drishti's own page and returns to the record; no token is ever in an address.
+- **GenUI checks and boards:** check attempts are counted per person in a bounded store; a board whose audit event cannot be written is not kept, and the caller is told why.
+- **Derived pages** (`cpty-mtm`, `nset-mtm`, `stress-scenario-pnl`) keep one column order on every run.
+- **Integration runs** of packaged servers fail with the refusal's reason when an expected module of the install was refused.
+
+## What changes for developers
+
+- **Rachana 1.5.0** (language level 1.4 with level mixing, ViewModel contract 1.5, core 1.5.0, the domain libraries) and **Elements 3.6.0** (module ranges `>=3.6 <4`); `DrishtiRachana.LEVEL` is 1.4.
+- **One way to build a view:** `ViewPipeline` keeps the host's concerns and Core's `ViewBuilder` compiles and binds; a view reaches the reader whole (datasets, state, mask reasons, the point read, page arguments, overlays).
+- **Shell model:** `drishti-console/core/shell_model.py` builds everything the chrome draws; the console holds no entity address.
+- **API surface:** `EntityReader.businessToday()` is recorded (additive).
+
+## Upgrade steps from i9c
+
+Both operating systems; the same order.
+
+1. **Stop everything:** `python tools/drishti.py stop all` (Windows `py -3.13 tools\drishti.py stop all`); on a production layout, the units.
+2. **Back up the Drishti database.**
+3. **Replace the release:** the server jar `lib/drishti-server-2.9.11.i9d-exec.jar` (remove the i9c jar: one server jar only) and the modules.
+4. **Products:** the Lake wheel 0.9.3 in `lib/wheels` (unchanged; `python tools/lake/lakewheel.py` says `(ok)`); Rachana 1.5.0 and Elements 3.6.0 are in the release.
+5. **Engine JARs:** unchanged: the seven JARs in `lib/engines` (Drishti Risk 0.2.3 pair and the five platform engines of Drishti Engines 0.1.0).
+6. **Links:** state `drishti.links.base` (the console's public address) where the console is reached by a name; otherwise the machine's primary address is used.
+7. **Start:** `python tools/drishti.py start all`.
+8. **Check:** Admin, Health reads `UP`, Admin, Engines lists the seven engines, and a trade id on a board opens its page.
+
+## Known limits
+
+- `/api/v1/homes/facts`, the fact of the day on the landing page, is slow on a full lake and can reach its 15 s limit; the page draws without it.
+- A page state with a button is written as an `alert` panel with `actions:` until the `core/page-state` fragment takes them.
+- Planned next: engine speed work, and a relook at the SIMM page.
+
+---
+
 # Drishti 2.9.11.i9c: release notes
 
 *Generated views and platform engines.* Ask turns a question into a board you can keep and save as a Sutra, five platform engines ship beside Drishti Risk,

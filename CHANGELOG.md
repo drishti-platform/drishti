@@ -15,7 +15,7 @@
 -->
 # Changelog
 
-## 2.9.11.i9d (unreleased)
+## 2.9.11.i9d (2026-12-05)
 
 ### An integration run fails when an expected module is refused (i9d)
 

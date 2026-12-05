@@ -73,7 +73,7 @@ WDI WDI-CAN <GO>                               →  a country's development indi
 
 ## Version and pins
 
-This is the **i9d** integration branch, built after **v2.9.11.i_9c** and not yet released. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is the release tagged **v2.9.11.i_9d**, built after **v2.9.11.i_9c**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Product | Version |
 |---|---|

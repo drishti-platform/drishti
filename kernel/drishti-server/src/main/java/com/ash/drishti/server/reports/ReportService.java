@@ -23,7 +23,6 @@ import com.ash.drishti.engine.time.BusinessDates;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.identity.PreferenceStore;
 import com.ash.drishti.identity.UserService;
-import com.ash.drishti.server.api.SearchController;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -64,7 +63,7 @@ public final class ReportService implements AutoCloseable {
     static final String NS = "reports";
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("HHmm");
     private final PreferenceStore store;
-    private final SearchController search;
+    private final SearchExport search;
     private final BusinessDates dates;
     private final UserService users;
     private final AuditLog audit;
@@ -75,7 +74,7 @@ public final class ReportService implements AutoCloseable {
     private final Set<String> running = ConcurrentHashMap.newKeySet();
     private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-reports").factory());
 
-    public ReportService(PreferenceStore store, SearchController search, BusinessDates dates, UserService users, AuditLog audit,
+    public ReportService(PreferenceStore store, SearchExport search, BusinessDates dates, UserService users, AuditLog audit,
             ReportProperties props, boolean security) {
         this.store = store;
         this.search = search;

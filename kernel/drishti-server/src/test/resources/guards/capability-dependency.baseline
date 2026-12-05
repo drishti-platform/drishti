@@ -13,8 +13,6 @@ net/RunForwardFilter.java cluster>bi 3
 net/SearchScatter.java cluster>shell 1
 net/SelectionForwardFilter.java cluster>shell 1
 net/ViewForwardFilter.java cluster>bi 2
-reports/ReportConfiguration.java bi>shell 1
-reports/ReportService.java bi>shell 1
 security/SecurityConfiguration.java entitlements>bi 1
 security/SecurityConfiguration.java entitlements>links 1
 security/SecurityConfiguration.java entitlements>shell 4

@@ -7,7 +7,7 @@
 
 Status: a forecast for i9d, proposed; nothing here is built until the gaps it lists are closed.
 
-Measured on the 1,388 gaps of `drishti-console/tests/shadow/gaps/` (Elements 3.6.0-dev pin, 2026-12-04). Every gap is tagged by script
+Measured on the 1,388 gaps of `drishti-console/tests/shadow/gaps/` (Elements 3.6.0, 2026-12-04). Every gap is tagged by script
 (`drishti-console/tests/gap_forecast.py`; run it for the tables below, `--other` lists any gap no rule explains: none today). The tags are rules, read in
 order, over the gap's family, page, kind and text; one rule asks the shadow's own ViewModel whether the text or route is there at all (see "How the
 tags were made"). This is a forecast, not a measurement: the confidence of each bucket is stated.

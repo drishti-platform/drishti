@@ -115,12 +115,11 @@
 - Derived pages (`cpty-mtm`, `nset-mtm`, `stress-scenario-pnl`) keep one column order on every run: connector settings keep the order they
   are written in (`Map.copyOf` changed it per JVM), and a derived page's `then` fields and sorts run in name order.
 
-### Dev pins and the host hooks of Rachana level 1.4 (i9d/develop)
+### Pins and the host hooks of Rachana level 1.4 (i9d/develop)
 
-- Dev pins (not releases; `docs/plans/I9D_DEV_PINS.md`): Rachana `1.5.0-i9d-SNAPSHOT` (branch `i9d/domain-libs` at 50b88a87: language 1.4
-  with level mixing, ViewModel contract 1.5, core 1.5.0, the domain libraries) and Drishti Elements `3.6.0-dev` (`i9d/elements-parity` at
-  0391ecd, vendored by VENDOR.md's procedure; Drishti's libraries and the render folder rebuilt; module ranges `>=3.6 <4`). The version
-  guards take a dev pin's pre-release suffix. Product documents copied from those commits.
+- Pins: Rachana `1.5.0` (tag `v1.5.0`, language 1.4 with level mixing, ViewModel contract 1.5, core 1.5.0, the domain libraries) and Drishti
+  Elements `3.6.0` (tag `v3.6.0`, vendored by VENDOR.md's procedure; Drishti's libraries and the render folder `render/3.6.0/` rebuilt; module
+  ranges `>=3.6 <4`); product documents copied from the tags; CI checks out Rachana `v1.5.0`. The dev-pin file is deleted.
 - GenUI check refuses what a generated Sutra may not write, as the Rachana kit's RGK-131..134: a `page:` block, a chrome mode, `overlays:`
   or an `open`/`close` effect, and a panel kind that is not Core's (a host kind, `links`, `provenance`) (`GenUiHostRules`).
 - Permissions: the viewer answers a Sutra's `requires:` from Drishti's roles (`Masker.denied`): held, nothing; granted to some role, the

@@ -196,6 +196,7 @@ public final class ProductionProfile {
         if (!ssl && !tls.equals("proxy")) {
             out.add("TLS is not stated: the server speaks plain HTTP. Fix: enable server.ssl (key store), or declare that a proxy ends TLS in front with drishti.production.tls=proxy (DRISHTI_PRODUCTION_TLS=proxy)");
         }
+        out.addAll(IdentitySchemaRule.refusals(env));                                     // R9: the server only verifies the identity schema
         return out;
     }
 

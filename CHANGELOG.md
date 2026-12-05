@@ -18,6 +18,15 @@
 ## 2.9.11.i9e (unreleased)
 
 
+- **R9, the identity schema is verified, not changed, under production (rule U1)**: `IdentitySchema` reads the release's schema file
+  (`db/schema-sqlite.sql`, `db/schema-postgres.sql`) and the live database's catalogue, `SchemaDiff` compares them, and the start refuses any
+  difference, naming each with the statement the database administrator runs. `drishti.identity.schema-verify-only`
+  (`DRISHTI_IDENTITY_SCHEMA_VERIFY_ONLY`) is on under production and `false` is refused (`IdentitySchemaRule`); elsewhere the start still applies the
+  file and adds a column an earlier release lacks, and warns of a column of another type or NOT NULL (PostgreSQL). The SQLite file names the
+  share view-state column `drishti_share.view_state`. The previous release's two schema files are kept under the identity module's test resources
+  (`db/previous-release`, v2.9.11.i_9b) so that a change to the schema is held against what a bank's database holds today. Tests: `SchemaDiffTest`,
+  `PostgresSchemaDiffTest` (Testcontainers), `IdentitySchemaRuleTest`, `ProductionProfileStartTest`.
+
 - **R8, engines a module requires (production rule P18)**: a module's `compute.engines` entries are `{id, required, version}` (the engine API's version range, `VersionRange`); `ModuleEnginesCheck` holds them against the installed engines when the server is ready. Under production a required engine that is missing or outside its range refuses the start, naming the engine, the version found and the version wanted; an optional one only turns its feature off. The old ids-only entry is refused under every profile and names the new form (no alias): every module manifest and example is rewritten. Guide: DEPLOYMENT_AND_QA_GUIDE section 1.4a "Install the engines". Tests: `ModuleEnginesTest`, `ProductionProfileStartTest`.
 
 - Production standard, lane P1 (R1, R2, R4, R14, R15): under the production profile no command and no console has a default server (`node`, `start console`, `doctor --acceptance`, the console's `backend.url`); the server's address has one environment name, `DRISHTI_SERVER` (`DRISHTI_SERVERS` for a cluster), and `DRISHTI_BACKEND_URL(S)`, `DRISHTI_SERVER_URL`, `DRISHTI_NODE_URL`, `DRISHTI_SIGNAL_URL` refuse the start and name the replacement; the older systemd unit is deleted (one layout, `deploy/systemd/prod/`); `[pack.<pack>] lake=` and `lake entries --write` are refused under production; the official results' roots (`lake.var.official.root`, `lake.ccr.official.root`) are required under production and read by the engine files too. Rules R1, R2, R4, R14, R15 in `docs/admin/PRODUCTION_STANDARD.md` section 7.

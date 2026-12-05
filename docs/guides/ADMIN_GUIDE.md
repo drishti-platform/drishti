@@ -549,9 +549,21 @@ The server reaches it through JPA (Hibernate and Spring Data repositories), with
 ### 9.1 The schema: two files, no migrations
 
 The tables are written out in full, once per database, in `kernel/drishti-identity/src/main/resources/db/`: `schema-sqlite.sql` and
-`schema-postgres.sql`. The server runs the right file every time it starts. Each statement is `CREATE … IF NOT EXISTS`, so running it on an
-existing database changes nothing. There is no migration tool and no migration history: the file *is* the schema. Flags are `INTEGER` 0 or 1 in both databases. On PostgreSQL the server
-also checks at start that its entities match the tables, and refuses to start, naming the column, if they do not.
+`schema-postgres.sql`. There is no migration tool and no migration history: the file *is* the schema. Flags are `INTEGER` 0 or 1 in both
+databases. What the server does with the file at start depends on `drishti.identity.schema-verify-only`:
+
+- **Verify only (production; the default there, and `false` is refused).** The server runs nothing against the database. It reads the
+  database's tables, columns and indexes, compares them with the release's file and, on any difference, refuses to start. The refusal names
+  each difference (`column drishti_share.view_state is missing`) and then the statements your database administrator runs
+  (`ALTER TABLE drishti_share ADD COLUMN view_state TEXT;`); run them, then start again. On PostgreSQL a column of another type or NOT NULL is
+  compared as well. Extra tables or columns your site added are left alone.
+- **Otherwise (a developer's machine, a demonstration).** The server runs the file (each statement is `CREATE ... IF NOT EXISTS`, so an existing
+  database is unchanged), adds a column an earlier release's table still lacks, and logs a warning for a difference it never fixes itself (a
+  column's type or NOT NULL on PostgreSQL). On PostgreSQL it also checks that its entities match the tables, and refuses to start, naming the
+  column, if they do not.
+
+To prepare an upgrade, start the new release against a copy of the database in verify-only mode: the refusal lists the exact statements the
+new release needs, to be run by the database administrator before the real switch.
 
 | Table | Holds |
 |---|---|

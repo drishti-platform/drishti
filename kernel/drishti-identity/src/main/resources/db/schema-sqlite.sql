@@ -227,7 +227,8 @@ CREATE TABLE IF NOT EXISTS drishti_share (
     masked_spans VARCHAR(2000) NOT NULL,
     channels VARCHAR(40) NOT NULL,
     thread_id VARCHAR(30),
-    hash VARCHAR(64) NOT NULL
+    hash VARCHAR(64) NOT NULL,
+    view_state TEXT
 );
 CREATE INDEX IF NOT EXISTS drishti_share_sender ON drishti_share (sender, id);
 CREATE INDEX IF NOT EXISTS drishti_share_entity ON drishti_share (kind, entity_id);

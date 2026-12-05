@@ -25,7 +25,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 /**
  * A server started under the production profile with safe settings seeds nobody: no development administrator, no demo users, no
- * default-password warning (docs/admin/PRODUCTION_STANDARD.md, "Identity and access").
+ * default-password warning (docs/admin/PRODUCTION_STANDARD.md, "Identity and access"). Production only verifies the identity schema (rule
+ * U1), so the identity database is made first from the schema file, as the database administrator does.
  */
 @SpringBootTest(properties = {"drishti.profile=production", "drishti.production.tls=proxy",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
@@ -42,6 +43,11 @@ class ProductionProfileStartTest {
         java.nio.file.Files.createDirectories(root.resolve("prodprofile-access"));
         java.nio.file.Files.createDirectories(root.resolve("prodprofile-home"));
         java.nio.file.Files.writeString(root.resolve("prodprofile-access/licence.yaml"), "licence: {}\n");
+        java.nio.file.Path db = java.nio.file.Files.createDirectories(root.resolve("prodprofile-identity")).resolve("identity.db");
+        java.nio.file.Files.deleteIfExists(db);
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(new org.springframework.core.io.ByteArrayResource(
+                com.ash.drishti.identity.IdentitySchema.text(false).getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .execute(new org.springframework.jdbc.datasource.DriverManagerDataSource("jdbc:sqlite:" + db));
     }
 
     @Autowired UserService users;

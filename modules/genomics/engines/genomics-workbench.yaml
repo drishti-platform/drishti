@@ -32,7 +32,7 @@ drishti:
         design-mutation: { kinds: [ design-mutation ] }   # protein/design-mutation@1: the changes each design makes
         design-round: { kinds: [ design-round ] }   # protein/design-round@1: the rounds of a campaign
       triggers:   # what makes the engine run: an ask (request) only; no work at start (the engine loads no data)
-        - { on: request }
+        - { "on": request }
       limits:
         memory-share: 0.008   # its floor: 0.8% of the heap, always its own
         memory-mb: 64         # the ceiling with the loan from the engines pool

@@ -20,7 +20,7 @@ description: "The official end-of-day VaR and ES of every node of the MGMT and L
 sample: true
 endorsement: promoted
 tags: [sample, market-risk, var]
-from: { kind: var-official, connector: var-results }
+from: { kind: var-official }
 columns:
   HIERARCHY:       { path: "$.HIERARCHY", type: string }
   NODE_ID:         { path: "$.NODE_ID", type: string }

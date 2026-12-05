@@ -46,9 +46,9 @@ drishti:
       # scope, and every netting set's SIMM total for each side. An ask during the open waits at most limits.open-wait-seconds, then is told
       # "preparing" (ENG-5025); a stale date answers, noted, until its successor is ready.
       triggers:
-        - { on: request }
-        - { on: start, ask: [ prepare-tree, prepare-bank, prepare-simm-collect, prepare-simm-post ] }
-        - { on: data-version, inputs: [ simulation-run, exposure-path, netting-set, csa, collateral-balance, credit-limit, credit-limit-bucket,
+        - { "on": request }
+        - { "on": start, ask: [ prepare-tree, prepare-bank, prepare-simm-collect, prepare-simm-post ] }
+        - { "on": data-version, inputs: [ simulation-run, exposure-path, netting-set, csa, collateral-balance, credit-limit, credit-limit-bucket,
                                         sensitivity-element, risk-factor, simm-parameters, fx-spot ],
             ask: [ prepare-tree, prepare-bank, prepare-simm-collect, prepare-simm-post ], quiet: 5s, max-wait: 60s }
       asks:

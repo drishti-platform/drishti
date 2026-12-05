@@ -64,7 +64,7 @@ class Plugin:
 
 
 _plugins: list[Plugin] | None = None
-_extra_roots: tuple[Path, ...] = ()          # the roots of the setting ``plugins.dirs`` (configure), after the console's own ``plugins/``
+_extra_roots: tuple[Path, ...] = ()          # the roots of the setting ``plugins.dirs`` (configure), before the console's own ``plugins/``
 
 
 def resolve_dirs(value, home: str | None = None) -> list[Path]:
@@ -89,21 +89,21 @@ def resolve_dirs(value, home: str | None = None) -> list[Path]:
 def configure(value, home: str | None = None) -> list[Path]:
     """Set the plugin roots from the setting ``plugins.dirs`` (before the first :func:`plugins` call; the app does it at its start). Each
     root is a folder holding ``<module>/plugin.yaml``; it joins the ``plugins`` package's search path, so a plugin's ``plugins.<id>.routes...``
-    imports resolve there. The console's own ``plugins/`` is always the first root."""
+    imports resolve there. The console's own ``plugins/`` is always the last root: a module named in both comes from the configured root."""
     global _extra_roots, _plugins
     roots = resolve_dirs(value, home)
     _extra_roots = tuple(roots)
     _plugins = None
     import plugins as pkg                                   # the package whose __path__ the roots join
-    for r in roots:
+    for r in reversed(roots):                               # in front of the console's own folder: a configured root's plugin wins
         if str(r) not in pkg.__path__:
-            pkg.__path__.append(str(r))
+            pkg.__path__.insert(0, str(r))
     return roots
 
 
 def roots() -> list[Path]:
-    """The plugin roots, in order: the console's own ``plugins/``, then those of ``plugins.dirs``."""
-    return [PLUGINS, *_extra_roots]
+    """The plugin roots, in order: those of ``plugins.dirs`` (an application's install), then the console's own ``plugins/``."""
+    return [*_extra_roots, PLUGINS]
 
 
 def _tuple(v) -> tuple[str, ...]:

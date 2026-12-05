@@ -73,7 +73,7 @@ def test_a_relative_or_unanchored_entry_is_refused(tmp_path):
         modules.resolve_dirs("${drishti.home}/x", "")
 
 
-def test_the_first_root_keeps_a_module_named_twice(root, tmp_path):
+def test_a_configured_root_wins_over_the_consoles_own_folder_and_the_first_root_over_the_second(root, tmp_path):
     other = tmp_path / "other"
     (other / "sample").mkdir(parents=True)
     (other / "sample" / "plugin.yaml").write_text(yaml.safe_dump({"module": "sample", "title": "Other"}), encoding="utf-8")

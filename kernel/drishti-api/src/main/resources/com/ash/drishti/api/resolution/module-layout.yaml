@@ -47,6 +47,6 @@ resources:
      files: ["reports/*.report.yaml", "reports/*/*.report.yaml", "boards/*.board.yaml", "boards/*/*.board.yaml",
              "notebooks/*.notebook.yaml", "notebooks/*/*.notebook.yaml", "python/*.python.yaml", "python/*/*.python.yaml",
              "themes/*.theme.yaml", "themes/*/*.theme.yaml"], rule: unique}
-  - {kind: reports, module: reports,   site: {settings: [], default: "config:reports"}, files: ["*.yaml", "*/*.yaml"], rule: unique}
+  - {kind: reports, module: reports,   site: {settings: [drishti.regulatory.reports-dir], default: "config:reports"}, files: ["*.yaml", "*/*.yaml"], rule: unique}
   - {kind: lakes,   module: lakes,     site: {settings: [lake.lakes.dir], default: "site:lakes"}, files: ["*.yaml", "*/*.yaml"], rule: unique}
   - {kind: engines, module: engines,   site: {settings: [drishti.engines.dir], default: "site:engines"}, files: ["*.yaml"], rule: merge}

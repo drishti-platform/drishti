@@ -29,13 +29,14 @@ public class VarRegulatoryConfiguration {
 
     @Bean
     VarRegulatory varRegulatory(VarService svc, RegulatoryProperties props, SourceRouter router, VarOfficial official,
-            ObjectProvider<LoadService> loads, ObjectProvider<VarEnginePath> engine) {
+            ObjectProvider<LoadService> loads, ObjectProvider<VarEnginePath> engine, org.springframework.core.env.Environment env) {
         official.backtestConfidences(props.backtesting().confidences());       // each node's record keeps its VaR at them
         VarDeskPnl pnl = new VarDeskPnl(router, props.pnlKind());
         VarBacktesting bt = new VarBacktesting(svc.official(), pnl, props, svc.props().confidence());
         VarPeriodStats stats = new VarPeriodStats(svc.official(), props, svc.props().stress().averageWeeks(), pnl);
         VarReports reports = new VarReports(svc.official(), stats, bt, props, engine.getIfAvailable(),
-                svc.props().stress().averageWeeks());   // R2: var.consumers.route
+                svc.props().stress().averageWeeks(),   // R2: var.consumers.route
+                () -> com.ash.drishti.packs.PackPaths.scan(env, "reports").stream().map(com.ash.drishti.api.resolution.ModuleResources.Located::path).toList());
         LoadService l = loads.getIfAvailable();
         if (l != null) {
             l.onReady(r -> {

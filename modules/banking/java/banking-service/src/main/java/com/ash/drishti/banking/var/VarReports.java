@@ -47,9 +47,18 @@ final class VarReports {
     /** R2: the market-risk engine's path; a run asks it when {@code var.consumers.route} is engine (null: in-tree only). */
     private final VarEnginePath engine;
     private final int stressWeeks;
+    /** The report definition files, in name order: the one resolution's {@code reports} (or a folder a test gives). */
+    private final java.util.function.Supplier<List<java.nio.file.Path>> files;
 
+    /** Reports with no definition files (a test of a run's figures); a server's reports come from the resolution, the constructor below. */
     VarReports(VarOfficialStore store, VarPeriodStats stats, VarBacktesting backtesting, RegulatoryProperties props, VarEnginePath engine,
             int stressWeeks) {
+        this(store, stats, backtesting, props, engine, stressWeeks, List::of);
+    }
+
+    VarReports(VarOfficialStore store, VarPeriodStats stats, VarBacktesting backtesting, RegulatoryProperties props, VarEnginePath engine,
+            int stressWeeks, java.util.function.Supplier<List<java.nio.file.Path>> files) {
+        this.files = files;
         this.store = store;
         this.stats = stats;
         this.backtesting = backtesting;
@@ -109,7 +118,7 @@ final class VarReports {
 
     Map<String, VarReportDefinition> definitions() {
         try {
-            return VarReportDefinition.all(Path.of(props.reportsDir()));
+            return VarReportDefinition.all(files.get());
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, e.getMessage());
         }
@@ -118,7 +127,7 @@ final class VarReports {
     VarReportDefinition definition(String id) {
         VarReportDefinition d = definitions().get(id);
         if (d == null) {
-            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no report definition " + id + " in " + props.reportsDir() + " (the reports: "
+            throw new DrishtiException(ErrorCode.ENTITY_NOT_FOUND, "no report definition " + id + " in the report folders (the reports: "
                     + definitions().keySet() + ")");
         }
         return d;

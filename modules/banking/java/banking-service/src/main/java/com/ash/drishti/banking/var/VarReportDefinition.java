@@ -53,19 +53,14 @@ record VarReportDefinition(String id, String title, String description, String t
     static final Set<String> KEYS = Set.of("report", "title", "description", "type", "period", "measure", "units", "node", "rows", "columns",
             "checks", "outputs", "sign-off", "step-titles");
 
-    /** Every definition of the folder, by id (a folder that does not exist: none). */
-    static Map<String, VarReportDefinition> all(Path dir) {
+    /** Every definition of these files (the one resolution's {@code reports}: the site's, the modules' that are on), by id. */
+    static Map<String, VarReportDefinition> all(List<Path> files) {
         Map<String, VarReportDefinition> out = new java.util.TreeMap<>();
-        if (dir == null || !Files.isDirectory(dir)) {
-            return out;
-        }
-        try (java.util.stream.Stream<Path> s = Files.list(dir)) {
-            for (Path f : s.filter(p -> p.getFileName().toString().endsWith(".yaml")).sorted().toList()) {
+        for (Path f : files) {
+            if (f.getFileName().toString().endsWith(".yaml")) {
                 VarReportDefinition d = read(f);
                 out.put(d.id(), d);
             }
-        } catch (IOException e) {
-            throw new IllegalStateException("the report definitions of " + dir + " could not be read: " + e.getMessage(), e);
         }
         return out;
     }

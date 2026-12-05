@@ -51,7 +51,8 @@ class ConfigReadersGuardTest {
             Pattern.compile("drishti\\.lenses-dir|Roots\\.config\\(\"lenses\"\\)"),
             Pattern.compile("drishti\\.homes\\.dir|DRISHTI_HOMES_DIR|Roots\\.config\\(\"homes\"\\)"),
             Pattern.compile("drishti\\.tables\\.(root|site)|drishti\\.bi\\.dir|Roots\\.(config|site)\\(\"(tables|bi)\"\\)"),
-            Pattern.compile("drishti\\.engines\\.dir|Roots\\.site\\(\"engines\"\\)"));
+            Pattern.compile("drishti\\.engines\\.dir|Roots\\.site\\(\"engines\"\\)"),
+            Pattern.compile("Path\\.of\\(\\w+\\.reportsDir\\(\\)\\)|Files\\.list\\(\\w*[rR]eportsDir"));
 
     /** The resolver itself and the readers that take a folder they were given. */
     static final List<String> ALLOWED = List.of("/api/resolution/", "/api/PackFolders.java", "/packs/PackLoader.java");

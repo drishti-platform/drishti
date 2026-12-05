@@ -3176,7 +3176,7 @@ resources: {memory-mb: 256}                 # its memory budget (V8)
 ```
 
 Optional fields used later in this part: `requires:` (`{market-data: ">=1.0 <2"}`, the modules it needs, V4), `parts:` (section 12.5),
-`compute: {engines: [{id: …}]}` (section 12.5) and `java.lib` (third-party jars, [section 1.6](#16-the-module-sdk)). `origin` and
+`compute: {engines: [{id: …, required: …, version: …}]}` (section 12.5) and `java.lib` (third-party jars, [section 1.6](#16-the-module-sdk)). `origin` and
 `kernel-internals` are for the product's own modules only ([section 1.7](#17-what-a-module-can-contribute)).
 
 **3. Add what it contributes.** Each is an ordinary Spring bean of the module's configuration (`java.spring`); the full list of types
@@ -3443,7 +3443,7 @@ the server's distribution.
 | the engine | a bean implementing `com.ash.drishti.api.compute.ComputeEngine` (drishti-api): `id()`, `running(boolean)`, `running()`, and optionally `start()`, `stop()`, `memoryBytes()`, `threadPrefixes()` | attached to the engine registry while the module is loaded; started when its switch is on and its needs run |
 | its catalogue entry | `META-INF/drishti/engines.yaml` in the module's jar: `engines:` with `id`, `title`, `about`, `file`, `switch`, `env`, `aliases`, `live-on` and the lists `needs`, `uses`, `api`, `console`, `words`, `menus`, `help`, `kinds`, `inputs` … | what Admin → Engines shows and what disappears for people when it is off; without one: title = id, file `<id>.yaml`, switch `drishti.engines.<id>.enabled` |
 | its settings | `engines/<id>.yaml` in the module's jar | joins the server's settings **last**, so the site's `config/engines/<id>.yaml` and every other setting win |
-| its declaration | `compute: {engines: [{id: <id>}]}` in `module.yaml` | the distribution reader's list: a distribution without the module switches them off |
+| its declaration | `compute: {engines: [{id: <id>, required: true, version: '>=1.0'}]}` in `module.yaml` | the distribution reader's list: a distribution without the module switches them off. `required` and `version` (the engine API's range, `''` for any) are both written: under production a required engine that is missing or outside its range refuses the start, an optional one only turns its feature off; the old ids-only entry refuses the module ([DEPLOYMENT_AND_QA_GUIDE.md › Install the engines](../DEPLOYMENT_AND_QA_GUIDE.md#14a-install-the-engines)) |
 
 **Admin → Engines** lists it like the kernel's own (switch, state, memory, needs, where the switch is set); `drishti.py admin engines
 list|show|on|off` does the same from a terminal. Banking's engines (`var`, `exposure`, `sensitivities`, `frtb-sa`, `simm`, `mr-cube`) arrive
@@ -3557,7 +3557,7 @@ distribution can read its manifest; write `module.yaml` as in section 12.1, step
 parts:
   api:     { class: light }
   compute: { class: heavy, memory-mb: 1024, paths: [estimate] }
-compute: {engines: [{id: lane-costing}]}
+compute: {engines: [{id: lane-costing, required: true, version: '>=1.0'}]}
 ```
 
 *UI*: nothing yet. *CLI*: `mvn verify` builds the archetype's first package.

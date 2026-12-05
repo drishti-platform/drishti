@@ -85,12 +85,12 @@ java:
   - com.ash.drishti.banking
 compute:
   engines:
-  - id: var
-  - id: exposure
-  - id: sensitivities
-  - id: frtb-sa
-  - id: simm
-  - id: mr-cube
+  - {id: var, required: true, version: '>=1.0'}
+  - {id: exposure, required: true, version: '>=1.0'}
+  - {id: sensitivities, required: true, version: '>=1.0'}
+  - {id: frtb-sa, required: true, version: '>=1.0'}
+  - {id: simm, required: true, version: '>=1.0'}
+  - {id: mr-cube, required: true, version: '>=1.0'}
   connectors:
   - var-engine
   - var-positions

@@ -46,6 +46,28 @@ class ProductionProfileStartTest {
 
     @Autowired UserService users;
 
+    @Autowired(required = false) com.ash.drishti.server.modules.ModuleNode modules;
+
+    /**
+     * R8 (P18): the server above started, so the ready check passed: every loaded module's {@code compute.engines} is in the
+     * {id, required, version} form and every required engine is installed within its range. A required engine that is missing or of the
+     * wrong version refuses the start with the sentence below (the rule's own cases: ModuleEnginesTest).
+     */
+    @Test
+    void loadedModulesNameTheirEnginesInTheNewFormAndTheyAreInstalled() {
+        if (modules == null || modules.runtime() == null) {
+            return;
+        }
+        for (String id : modules.runtime().loadedIds()) {
+            var m = modules.runtime().loaded(id).orElseThrow().manifest();
+            assertTrue(com.ash.drishti.server.enginehost.ModuleEngines.read(id, m.sections()).problems().isEmpty(), id);
+        }
+        var needs = java.util.List.of(new com.ash.drishti.server.enginehost.ModuleEngines.Need("banking", "var", true, ">=9.0"));
+        String line = com.ash.drishti.server.enginehost.ModuleEngines.check(needs, n -> "1.0.0", "lib/engines").refusals().get(0);
+        assertTrue(com.ash.drishti.server.profile.ProductionProfile.message(java.util.List.of(line))
+                .contains("module banking requires the engine 'var', which is installed as 1.0.0 (found: 1.0.0; wanted: >=9.0)"));
+    }
+
     @Test
     void startsSecureAndSeedsNobody() {
         assertEquals(0, users.list("").size());

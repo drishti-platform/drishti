@@ -112,6 +112,7 @@ public class ModuleHostConfiguration {
 
     /** Loads the active modules placed here once the server's web layer is up (the request mapping exists). */
     @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    @org.springframework.core.annotation.Order(org.springframework.core.Ordered.LOWEST_PRECEDENCE - 1)   // before ModuleEnginesCheck, which reads the loaded modules
     public void startModules(org.springframework.boot.context.event.ApplicationReadyEvent e) {
         try {
             ModuleNode node = e.getApplicationContext().getBean(ModuleNode.class).start(e.getApplicationContext());

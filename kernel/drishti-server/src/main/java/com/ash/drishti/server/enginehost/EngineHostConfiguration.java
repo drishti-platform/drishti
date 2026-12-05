@@ -211,6 +211,7 @@ public class EngineHostConfiguration {
      * switch read from the file, as a site's engine file is), and its metrics registered.
      */
     @EventListener(ApplicationReadyEvent.class)
+    @org.springframework.core.annotation.Order(org.springframework.core.Ordered.LOWEST_PRECEDENCE - 1)   // before ModuleEnginesCheck, which reads what it started
     public void startEngines(ApplicationReadyEvent event) {
         var ctx = event.getApplicationContext();
         EngineHost host = ctx.getBean(EngineHost.class);

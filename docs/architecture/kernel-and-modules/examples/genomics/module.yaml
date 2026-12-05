@@ -45,7 +45,7 @@ java:
 
 compute:
   engines:
-    - { id: allele-frequency, words: [AF, HWE], pool: compute, switch: true }
+    - { id: allele-frequency, required: true, version: '>=0.1', words: [AF, HWE], pool: compute, switch: true }
 
 python:
   packages: [python/drishti_genomics]

@@ -53,12 +53,12 @@ java:
 
 compute:
   engines:                                # engine catalogue entries: engines/engines.yaml; defaults engines/<id>.yaml
-    - { id: var,           words: [VAR, PVAR, SMAT, SWIN], pool: compute, switch: true }
-    - { id: exposure,      words: [EXP, PREDEAL],          pool: compute, switch: true }
-    - { id: sensitivities, words: [SENS, RFAC],            pool: compute, switch: true }
-    - { id: frtb-sa,       words: [FRSA],                  pool: compute, switch: true }
-    - { id: simm,          words: [SIMM],                  pool: compute, switch: true }
-    - { id: mr-cube,       words: [MCUBE],                 pool: compute, switch: true }
+    - { id: var,           required: true, version: '>=1.0', words: [VAR, PVAR, SMAT, SWIN], pool: compute, switch: true }
+    - { id: exposure,      required: true, version: '>=1.0', words: [EXP, PREDEAL],          pool: compute, switch: true }
+    - { id: sensitivities, required: true, version: '>=1.0', words: [SENS, RFAC],            pool: compute, switch: true }
+    - { id: frtb-sa,       required: true, version: '>=1.0', words: [FRSA],                  pool: compute, switch: true }
+    - { id: simm,          required: true, version: '>=1.0', words: [SIMM],                  pool: compute, switch: true }
+    - { id: mr-cube,       required: true, version: '>=1.0', words: [MCUBE],                 pool: compute, switch: true }
 
 python:
   packages: [python/drishti_banking]

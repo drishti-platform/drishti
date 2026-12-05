@@ -110,6 +110,36 @@ rest of the page is host kinds).
 3. Host kind manifests (cause 9): the tool pages' skeleton and text alternatives.
 4. Server data: none found. No gap in this set asks for a datum the server does not already give.
 
+## Remaining open gaps after the burn-down (i9d, 2026-12-04)
+
+The burn-down took the open (not owner-accepted) gaps from 276 to 86 against Elements `i9d/elements-parity` and Drishti `i9d/develop`; entity-view went 166 to 12.
+What closed, and at the cause: the render sheet now holds the grid's rules (without them the tree grid redrew forever once the tree and menu tools were on: a real
+Elements-in-a-shadow-root layout loop, 2 px a frame), `tableTools {tree, menus}` and `headingLevel: 1` in the console's screen, a new Elements `panelLevel` for a host
+outline (title h1, groups and sections h2, panels h3), the title line's heading holding the entity id alone, the right column drawn as a named complementary
+"Context" region, the view's own record handed to the Sutra and connector link hooks, the console's word "Data" for a chart's data details, the strip's name from the
+host's rule (`menus.section_label`), the Shell drawing a page's breadcrumb, panel level 3 for the personal and build pages, the help pages' tutorial pairs and
+Competitive analysis link. Three intended differences are now `NORMALISE` entries with reasons and a unit test each (`page_compare.py`: zoom percent, joined status
+parts, drill link addresses).
+
+Open now, by family, with the cause and why it remains (the owner-accepted designer and BI runs gaps are not in this list):
+
+| Family (open) | Gaps | Cause | Why it remains |
+|---|---|---|---|
+| entity-view (12) | edge-masked: the Partial and "is behind" banners, 7 | the console's banner words ("Partial: not every server ... answered (node ...)", "<source> is behind: its last new data was ... expects some within 15m") differ from the painter's ("Part of this view did not answer" list, a "stale" chip) | needs a stale banner in Elements and host words with the missing-list inline; one page, edge case |
+| entity-view | edge-more-shapes: drill rows "A 2", "B 1" (2), "inner bars INR" h4 (the unit code sits in the heading on the console, beside it in the painter), "4.5m · 50.0%", "No regions available for this country" (map words) | painter draws the drill row by its twisty and the map's empty and share words differently | each is a wording or structure choice in Elements; the drill buttons are the console's no-script form |
+| terminal-lists (7) | search: the Search and "Make the search" buttons, the text inputs "Search", "In words" with their values, "Monitor name" default, the pager nav | the Rachana grammar has no initial value for a control, no `text` control kind and no `default` for an entry-form field; a search is live in the painter, a submit in Jinja | Rachana fragment and grammar work (branch `i9d/domain-libs`), not done in this lane |
+| personal (12) | reports: the admin links "All alerts", "All subscriptions", "#subscriptions", "/alerts#measure", the "Active" default and the "When" default, the count "0", the "Reports" nav; alerts_all: the zoned time "09:56 New York" and the "Platform alerts" heading (the console puts the "1 open" count outside the heading) | the capture carries no signed-in user (`me`), so admin-only links cannot be known; a form default has no grammar; the zone-formatted time is a server datum; a panel's `code` is not read by the Sutra | host datum (`me`), grammar, and a server-formatted time |
+| state-pages (9) | confirm_post: form landmark, "Open the lens", "Not now" link "/", the lens sentence; explain: "Print" button and the "/" link; notfound: the missing path in words | the home address "/" has no entry in the route table (only `/home`), a button that raises a host action, and the page's own path as a context datum | `Drishti.ROUTES` needs a root route; host kinds for Print |
+| genui (8) | ask: the Ask button and the status words around it; boards: the Delete button and the table's Changed, Life, Reads, Version headings | the shadow draws these as a prose list, the console as a table with a per-row form | shadow Sutra shape; needs a table with row actions of the real board data |
+| bi (6) | runs: the "BI runs ⟳ live" heading text, the "Which server" form landmark, the run-suggestions link; usage: the "The engine" h2, "0.0 %", "Questions by model or dataset" | the live marker inside the h1, a form region the Sutra does not name, a computed percent and a section the capture's context lacks | tool surface of the runs page (script-filled), usage needs two context values |
+| banking (3) | scopes: the Filter button, the "Actions" header (visually hidden) | server-side owner filter submit and a screen-reader column header | painter draws a live filter, no actions header |
+| auth-embed (2) | login: the password field and the "/" link | the sign-in form's password kind and the home route | grammar kind `password`; root route |
+| help (2) | section: the control "Search ${section.name}" and its label text | a control's label is not interpolated by the compiler (literal text), Rachana | Rachana compiler |
+| admin (1) | users: the disabled Delete of the signed-in account | needs `me` (the capture has none) to disable the row's Delete with a reason | host datum |
+| build-designer (24) | build_home: 21 (the page's own outline of four h2 groups, the continue/waiting h3, the "New" and "Search" buttons, connector and report links of the continue list, the "Data" title place); build_new: 3 (the "Or import a pack" h2 and its h3) | the shadow's grouping of the home page differs from the page's four sections and card lists; the pack import block is a separate structure | needs a restructure of the build home shadow as sections with a card list; i9e pilots |
+
+The 302 owner-accepted designer "New screen" gaps and the few BI runs gaps stay accepted (i9e pilots).
+
 ## Real shadows: measured after lane S1 (2026-12-04)
 
 Every page family but the entity view is now a real level 1.4 Sutra under `drishti-console/tests/shadow/sutras/<family>/`, compiled and bound by the Rachana runtime bundle

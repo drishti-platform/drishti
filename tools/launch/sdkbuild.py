@@ -276,12 +276,27 @@ def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: boo
     (sdk / "harness").mkdir(parents=True, exist_ok=True)
     shutil.copy2(root / "tools" / "sdk_harness.py", sdk / "harness" / "sdk_harness.py")
     written.append("harness/sdk_harness.py")
+    (sdk / "harness" / "leak-words.json").write_text(leak_words_json(root), encoding="utf-8")
+    written.append("harness/leak-words.json")
     (sdk / "settings.xml").write_text(_settings(repo), encoding="utf-8")
     written.append("settings.xml")
     if framework:
         (sdk / "README.md").write_text(_framework_readme(version, [a for _, a, _ in artifacts]), encoding="utf-8")
         written.append("README.md")
     return written
+
+
+def leak_words_json(root: Path) -> str:
+    """The words a catalogue leak test looks for (tools/domain_foreign_words.yaml, the one reviewed list): ``identity`` = G20 tier 1 (what the
+    framework and a finance-free application never show of Drishti Banking), ``foreign`` = G19 (what the finance application never shows of another
+    application); each as [word, mode] with mode word | word_any | sub_any. Read by tools/sdk_harness.py ``--leak-class``."""
+    import json
+    import yaml
+    w = yaml.safe_load((root / "tools" / "domain_foreign_words.yaml").read_text(encoding="utf-8"))
+    t1, fr = w["tier1_identity"], w["foreign"]
+    identity = [[x, "word"] for x in t1.get("as_written") or []] + [[x, "word_any"] for x in (t1.get("any_case") or []) + (t1.get("any_case_outside_data") or [])]
+    foreign = [[x, "sub_any"] for x in fr.get("any_case") or []]
+    return json.dumps({"identity": identity, "foreign": foreign}, indent=1) + "\n"
 
 
 def _framework_readme(version: str, artifacts: list[str]) -> str:

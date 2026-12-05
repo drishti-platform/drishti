@@ -24,6 +24,9 @@ port with the scratch data folder, the demo, the network and the console off; wa
 (``/public/about``, ``/public/modules/manifests``); checks them against the expectations and the server log for a refused module (a package
 stamped for another exec jar, or one claiming the kernel-internals allowance without being in the first-party list, is refused with one log line and is
 simply missing: ``--first-party`` gives the scratch folder the list ``module install`` writes); stops the server by its exact process id.
+With ``--probe`` / ``--probe-optional`` (``--probe-defaults`` = the catalogue set: BI catalogue, Homes, commands, UI kit, lake tables, the GenUI
+fragment catalogue, what the console is told) it also reads those answers and, with ``--leak-class identity|foreign``, fails on any word of that class
+(the leak-words.json beside the harness, written by ``build sdk`` from tools/domain_foreign_words.yaml) in them: a catalogue leak test.
 Exit 0 = every check passed, 1 = a check failed (each is printed), 2 = the server did not start.
 
 The pure parts (command, environment, the checks) are functions with their own tests (tools/test_sdk_harness.py); only ``run`` starts a process."""
@@ -72,6 +75,68 @@ def environment(base: dict, port: int, distribution: str) -> dict:
     env = {k: v for k, v in base.items() if not (k.startswith("DRISHTI_") or k.startswith("LAKE_"))}
     env.update({"DRISHTI_PORT": str(port), "DRISHTI_DISTRIBUTION": distribution, "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true"})
     return env
+
+
+#: The catalogue answers a leak test reads: (method, path, required). A required one must answer 200; an optional one may be absent (404, 405, 501).
+DEFAULT_PROBES = [("GET", "/api/v1/bi/catalogue", True), ("GET", "/api/v1/homes", True), ("GET", "/api/v1/admin/commands", True),
+                  ("GET", "/api/v1/ui-kit", True), ("GET", "/api/v1/admin/lakes/tables", False), ("GET", "/api/v1/bi/reports/catalogue", False),
+                  ("GET", "/api/v1/bi/home", False), ("GET", "/api/v1/me/console", False), ("GET", "/api/v1/admin/distributions", False),
+                  ("GET", "/api/v1/command/suggest?q=", False), ("POST", "/api/v1/genui/fragments/search", False)]
+LEAK_WORDS = Path(__file__).resolve().parent / "leak-words.json"
+
+
+def parse_probe(spec: str, required: bool) -> tuple[str, str, bool]:
+    """``/path`` (GET) or ``POST:/path`` -> (method, path, required)."""
+    method, _, rest = spec.partition(":") if spec[:5].upper() == "POST:" else ("GET", "", spec)
+    return method.upper(), rest, required
+
+
+def load_leak_words(classes: list[str], path: Path = LEAK_WORDS) -> list[tuple[str, str, str]]:
+    """(class, word, mode) of the named classes; mode = word | word_any | sub_any (whole word as written, whole word any case, substring any case)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    missing = [c for c in classes if c not in data]
+    if missing:
+        raise SystemExit(f"no leak class {', '.join(missing)} in {path} (it has: {', '.join(sorted(data))})")
+    return [(c, w, m) for c in classes for w, m in data[c]]
+
+
+def leaks(text: str, words: list[tuple[str, str, str]]) -> list[str]:
+    """The words found in a text, as ``class:word`` (each once, sorted)."""
+    import re
+    low, found = text.lower(), set()
+    for cls, word, mode in words:
+        if mode == "sub_any":
+            hit = word.lower() in low
+        else:
+            rx = ("(?<![A-Za-z0-9])" if word[:1].isalnum() else "") + re.escape(word) + ("(?![A-Za-z0-9])" if word[-1:].isalnum() else "")
+            hit = bool(re.search(rx, text, re.IGNORECASE if mode == "word_any" else 0))
+        if hit:
+            found.add(f"{cls}:{word}")
+    return sorted(found)
+
+
+def probe_failures(results: list[tuple[str, int, str]], words: list[tuple[str, str, str]]) -> list[str]:
+    """``results`` = (label, status, text; a label starting ``!`` is a required probe): a required probe must answer 200, an optional one 200 or absent;
+    every answer is read for the words. Pure, so it has its own test."""
+    out = []
+    for label, status, text in results:
+        required = label.startswith("!")
+        name = label.lstrip("!")
+        if status == 0 or (required and status != 200) or (not required and status not in (200, 404, 405, 501)):
+            out.append(f"probe {name} answered {status or 'nothing'}" + (" (required)" if required else ""))
+        out += [f"probe {name} names {w}" for w in leaks(text, words)]
+    return out
+
+
+def fetch(base: str, method: str, path: str, timeout: float = 20.0) -> tuple[int, str]:
+    req = urllib.request.Request(base + path, method=method, data=b"{}" if method == "POST" else None, headers={"Content-Type": "application/json", "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+    except (urllib.error.URLError, OSError, TimeoutError):
+        return 0, ""
 
 
 def check(about: dict, manifests: dict, expect: list[str], only: bool, forbid: list[str], text: str = "") -> list[str]:
@@ -137,6 +202,14 @@ def run(a: argparse.Namespace) -> int:
         manifests = json.loads(get(base + MANIFESTS)[1] or "{}")
         failures = check(about, manifests, a.expect_module or [], a.only_modules, a.forbid_word or [])
         failures += [f"module refused: {line}" for line in refused((work / "server.log").read_text(errors="replace"))]
+        probes = [parse_probe(x, True) for x in a.probe or []] + [parse_probe(x, False) for x in a.probe_optional or []] + (DEFAULT_PROBES if a.probe_defaults else [])
+        if probes or a.leak_class:
+            results = []
+            for method, path, required in probes:
+                status, text = fetch(base, method, path)
+                results.append((("!" if required else "") + f"{method} {path}", status, text))
+            failures += probe_failures(results, load_leak_words(a.leak_class or [], Path(a.leak_words) if a.leak_words else LEAK_WORDS))
+            print(f"probed {len(results)} answers: " + ", ".join(f"{l.lstrip('!')}={st}" for l, st, _ in results))
         for f in failures:
             print("FAIL " + f)
         if not failures:
@@ -165,6 +238,11 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--only-modules", action="store_true", help="no module other than the expected ones may be loaded")
     s.add_argument("--forbid-word", action="append", help="a word the public answers must not contain (repeat)")
     s.add_argument("--first-party", help="a first-party.yaml (the list `module install` writes) to place beside the dropped modules")
+    s.add_argument("--probe", action="append", help="a catalogue answer to read (GET /path or POST:/path); it must answer 200 (repeat)")
+    s.add_argument("--probe-optional", action="append", help="as --probe, and it may be absent (404, 405, 501)")
+    s.add_argument("--probe-defaults", action="store_true", help="the catalogue set: BI catalogue, Homes, commands, UI kit, lake tables, GenUI fragments, console facts")
+    s.add_argument("--leak-class", action="append", choices=["identity", "foreign"], help="fail when a probed answer names a word of this class (repeat)")
+    s.add_argument("--leak-words", help="the leak word file (default: leak-words.json beside this harness)")
     s.add_argument("--timeout", type=float, default=240.0)
     s.add_argument("--heap", default="1024m")
     s.add_argument("--work", help="a scratch folder (default: a new temporary one, removed afterwards)")

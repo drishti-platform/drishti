@@ -760,7 +760,7 @@ public final class ConnectorManager {
         }
         m.put("health", health == null ? null : com.ash.drishti.api.lifecycle.HealthView.line(health));
         // the connector's database pool (open, in use, idle, waiting, longest borrow); null when it has none
-        m.put("pool", plugin1.map(com.ash.drishti.server.api.PoolReport::of).orElse(null));
+        m.put("pool", plugin1.map(com.ash.drishti.server.connectors.PoolReport::of).orElse(null));
         m.put("lastUpdate", last);
         m.put("updated", updated.get(name));
         m.put("etag", d == null ? null : d.etag());

@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.api;
+package com.ash.drishti.server.connectors;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

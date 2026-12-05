@@ -18,6 +18,7 @@ package com.ash.drishti.server.api;
 import com.ash.drishti.api.SourcePlugin;
 import com.ash.drishti.api.pool.PoolStats;
 import com.ash.drishti.engine.source.SourceRegistry;
+import com.ash.drishti.server.connectors.PoolReport;
 import com.zaxxer.hikari.HikariDataSource;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.MultiGauge;

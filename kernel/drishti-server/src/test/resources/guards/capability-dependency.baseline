@@ -7,8 +7,6 @@ caches/CachesConfiguration.java lake-access>pivot 3
 caches/ServerCaches.java lake-access>bi 1
 cli/CliLauncher.java rachana-host>assembly 1
 connectors/ConnectorManager.java lake-access>live-tables 1
-connectors/ConnectorManager.java lake-access>shell 1
-connectors/ConnectorTypeReadmeController.java lake-access>shell 1
 connectors/ConnectorsConfiguration.java lake-access>rachana-host 1
 deploy/PackDeployService.java rachana-host>bi 1
 design/DesignShip.java rachana-host>shell 1

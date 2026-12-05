@@ -15,6 +15,8 @@
  */
 package com.ash.drishti.it;
 
+import com.ash.drishti.server.ExpectedModules;
+
 import com.ash.lake.tck.TestRoots;
 import com.ash.tools.codec.Hashes;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -579,6 +581,7 @@ final class PackagedServer implements AutoCloseable {
         server.watchHeap();                                             // i9a heap A0: the evidence at the first squeeze line
         System.out.println("lane server " + state.path("key").asText(key) + ": " + server.base + " (pid " + pid + ", started by " + state.path("started_by").asLong()
                 + (state.path("started_by").asLong() == p.pid() ? ", this JVM's ask" : "") + "), work " + work);
+        ExpectedModules.check(work);                                    // a refused module of the install fails the run, with its reason
         LANE.put(key, server);
         return server;
     }
@@ -868,6 +871,14 @@ final class PackagedServer implements AutoCloseable {
             server.writeEvidence(server.evidence("the server did not become ready: " + e.getMessage()));
             server.close();
             throw e;
+        }
+        if (!lean) {
+            try {
+                ExpectedModules.check(work);                            // a refused module of the install fails the run, with its reason
+            } catch (RuntimeException e) {
+                server.close();
+                throw e;
+            }
         }
         return server;
     }

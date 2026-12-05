@@ -17,6 +17,11 @@
 
 ## 2.9.11.i9d (unreleased)
 
+### An integration run fails when an expected module is refused (i9d)
+
+- The modules-it packaged servers (own and lane) now fail the test class with the refusal's reason when a module of the install's packages was refused
+  (`ExpectedModules`; `-Ddrishti.test.expect-modules` names the set). Before, a stamp mismatch in a drill copy left the run going without banking. Product start unchanged.
+
 ### Entity links of an embedded view come from the published link map (i9d F3)
 
 - Fixed (a regression against i9c): a `<drishti-view>` / `render()` on a host page that defined no `entityHref` drew every entity link as plain text. An entity link

@@ -188,6 +188,9 @@ production too, so the lane also tests that one person's session never leaks int
   runs `test-compile surefire:test@timing-budget-tests` once every other lane of the drill has finished: a budget on a loaded machine
   measures the load.
 
+- **A refused module fails the run.** After a packaged server is ready (an own one, or attached to a lane's), `ExpectedModules` reads its log: a `module refused:` line of any
+  module of the install's packages (or of `-Ddrishti.test.expect-modules=a,b`) fails the test class with the refusal's reason; the product start is unchanged.
+
 ### 3.8 Ports
 
 `scratch_ports.worker_port(base)` gives each worker a block of its own: the base plus 1,250 per worker. Every base lies in one window

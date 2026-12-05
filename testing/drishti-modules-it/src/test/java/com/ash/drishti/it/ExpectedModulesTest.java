@@ -1,0 +1,45 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishti.it;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.ash.drishti.server.ExpectedModules;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** The loud check: a refused expected module fails the run with the reason; a refused module nobody expected, and a clean log, pass. */
+class ExpectedModulesTest {
+
+    private static final String LINE = "2026-12-05 03:00:00 WARN  c.a.d.m.r.ModuleRuntime - module refused: banking 1.0.0: built for kernel 2.9.11.gate, this is 2.9.11.copy: install the matching module";
+
+    @Test
+    void aStampMismatchOfAnExpectedModuleFailsWithTheReason() {
+        assertThatThrownBy(() -> ExpectedModules.check(List.of("ok", LINE), Set.of("banking", "market-data"), "server.log"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("an expected module was refused")
+                .hasMessageContaining("banking 1.0.0: built for kernel 2.9.11.gate, this is 2.9.11.copy");
+    }
+
+    @Test
+    void aModuleNobodyExpectedMayBeRefusedAndACleanLogPasses() {
+        ExpectedModules.check(List.of(LINE), Set.of("market-data"), "server.log");
+        ExpectedModules.check(List.of("started"), Set.of("banking"), "server.log");
+        assertThat(ExpectedModules.expected()).contains("banking");
+    }
+}

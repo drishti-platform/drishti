@@ -1,0 +1,2 @@
+# The exceptions of tools/test_tags.py: a glob of the repository root, and the tag it gets (kernel, or a module id). Each with its reason.
+force: []

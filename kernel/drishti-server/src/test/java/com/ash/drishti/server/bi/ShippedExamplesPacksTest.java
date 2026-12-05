@@ -67,7 +67,11 @@ class ShippedExamplesPacksTest {
         List<String> problems = new ArrayList<>();
         int sources = 0;
         List<Path> all = new ArrayList<>();
-        for (Path dir : List.of(BI, TABLES)) {
+        List<Path> dirs = new ArrayList<>(List.of(BI, TABLES));
+        try (Stream<Path> modules = Files.list(Path.of(TestRoots.repo(), "modules"))) {      // the modules' own BI and table files
+            modules.map(m -> m.resolve("bi")).filter(Files::isDirectory).sorted().forEach(dirs::add);
+        }
+        for (Path dir : dirs) {
             try (Stream<Path> files = Files.walk(dir)) {
                 all.addAll(files.filter(x -> x.toString().endsWith(".yaml")).sorted().toList());
             }

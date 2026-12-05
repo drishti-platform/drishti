@@ -152,7 +152,7 @@ class SutraNextEquivalenceTest {
             assertThat(f.path("doc").path("summary").asText()).isNotBlank();
             assertThat(f.path("source").asText()).doesNotStartWith("/");
             // the Drishti UI kit's own fragments, and since i8 (C6) Rachana's bundled libraries' (origin library:core, library:finance)
-            assertThat(f.path("origin").asText()).as("a UI kit or Rachana library fragment").matches("kit|library:[a-z]+");
+            assertThat(f.path("origin").asText()).as("a UI kit or Rachana library fragment").matches("kit|library:[a-z][a-z0-9-]*");
             if (f.path("origin").asText().equals("kit")) {
                 kit++;
                 assertThat(f.path("doc").path("examples")).isNotEmpty();

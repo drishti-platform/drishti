@@ -84,8 +84,12 @@ import org.springframework.test.web.servlet.MvcResult;
  * narrows it again. Without {@code -Ddrishti.equivalence.record} it compares with {@code src/test/resources/view-equivalence/baseline.json.gz} and writes this run to
  * {@code target/view-equivalence/current.json.gz} (the file to diff by hand: {@link ViewEquivalenceDiff#main}).
  */
+// the link budget is long: a linked entity that resolves late in a loaded run must not turn the link's status "resolved" into "pending" (and drop its badge),
+// so the captured views do not depend on timing
+// and no connector retries: a connector that cannot start stays down for the run, so the connector health the Homes and histories show does not depend on
+// when a retry fell (the baseline holds the first-start state)
 @Tag("kernel")
-@SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
+@SpringBootTest(properties = {"drishti.graph.link-budget=60s", "drishti.retry.connectors.enabled=false", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.sources.plugins.file.enabled=false", "drishti.genui.enabled=true",
         "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds,central-banks,national-statistics,oecd,world-development,official-news,gdelt-events,trading,market-risk,counterparty-risk",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",

@@ -24,7 +24,7 @@ on one machine or a cluster. Drishti never invents a number: it shows what its s
 plain JavaScript libraries for a grid with a pivot, charts, maps, forms and live tables. Together they give BI-style dashboards and
 reports, and they make GenUI safe: an AI assistant writes a Sutra through MCP tools, Rachana checks and compiles it, Elements draws it,
 with no generated code to trust. The same parts work outside Drishti: Rachana and Elements in your own Flask or FastAPI application
-([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0-i9d-SNAPSHOT/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
+([IN_YOUR_APP](https://github.com/drishti-platform/drishti-rachana/blob/v1.5.0/docs/IN_YOUR_APP.md#rachana-and-elements-in-your-own-flask-or-fastapi-application); the GenUI kit ships with Rachana),
 Lake as a Delta and Iceberg library in Java or Python, Tools as shared Java utilities.
 
 **Ask.** Type a question on the command line (`ask <question>`) and the answer opens as a generated board that you can keep and save as a Sutra
@@ -69,13 +69,12 @@ WDI WDI-CAN <GO>                               →  a country's development indi
 
 ## Version and pins
 
-This is the **i9d** integration branch, built after **v2.9.11.i_9c** and not yet released. The products it is built from, with the versions that go together (the pins are in `pom.xml`; Rachana and Elements are
-development states until they are tagged, see [I9D_DEV_PINS.md](docs/plans/I9D_DEV_PINS.md); the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
+This is the release tagged **v2.9.11.i_9d**, built after **v2.9.11.i_9c**. The products it is built from, with the versions that go together (the pins are in `pom.xml`; both are released tags; the history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) and [CHANGELOG.md](CHANGELOG.md)):
 
 | Product | Version |
 |---|---|
-| Rachana (the Sutra language, language level 1.4) | 1.5.0-i9d-SNAPSHOT |
-| Drishti Elements (JavaScript libraries) | 3.6.0-dev |
+| Rachana (the Sutra language, language level 1.4) | 1.5.0 |
+| Drishti Elements (JavaScript libraries) | 3.6.0 |
 | Drishti Lake | 0.9.3 |
 | Drishti Tools | 1.1.0 |
 | Drishti Engine (engine API and kit) | 0.1.3 |

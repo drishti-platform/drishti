@@ -28,9 +28,9 @@ in the i9d design (section 2); "painter" is the Elements painter for level 1.4 (
 - **Honest by construction.** The shadows use level 1.4 constructs (`alert`, `group`, `prose`, `row-actions`, cell `sub`, `link: {route}`, `page:`, `overlays:`). The vendored
   painter predates them, so they paint as gaps now; they close when the 1.4 painter is vendored. Nothing here was accepted: `shadow/accepted.json` is empty.
 
-## Re-measured with Elements 3.6.0-dev (i9d dev pin, 2026-12-04)
+## Re-measured with Elements 3.6.0 (2026-12-04)
 
-The gap files were recorded again with the painter of contract 1.5 vendored (docs/plans/I9D_DEV_PINS.md): 331 gaps closed, 13 new, 1 785 to 1 467. The shell family then drew through the vendored Elements `Shell` part (`render_harness.shell_html`, fed by the captured shell model) and closed all 79 (79 -> 0, no gap files): the 1 467 are 1 388 now.
+The gap files were recorded again with the painter of contract 1.5 vendored: 331 gaps closed, 13 new, 1 785 to 1 467. The shell family then drew through the vendored Elements `Shell` part (`render_harness.shell_html`, fed by the captured shell model) and closed all 79 (79 -> 0, no gap files): the 1 467 are 1 388 now.
 By family (before -> after): entity-view 446 -> 365, shell 79 -> 79, terminal-lists 356 -> 172, help 58 -> 38, admin 126 -> 115, personal 26 -> 19,
 state-pages 15 -> 7, auth-embed 10 -> 6, genui 10 -> 7, domain 67 -> 67, bi 156 -> 156, build-designer 436 -> 436. The 13 new ones: entity-view
 edge-states (4 state words in a status role), edge-more-shapes (a sub text), and one each on the embed sign-in heading, Ask's empty state, a

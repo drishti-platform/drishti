@@ -40,7 +40,7 @@ SKIPPED = ("drishti-console/tests/test_elements_version.py", "node_modules", "st
 
 
 def test_drishti_s_libraries_name_no_version_of_their_own():
-    assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?", VERSION), VERSION          # a release, or a dev pin between releases (3.6.0-dev)
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?", VERSION), VERSION          # a release, or a dev pin between releases (3.6.0)
     assert "elements" not in RAW and [n for n, spec in RAW["libraries"].items() if "version" in spec] == []
 
 

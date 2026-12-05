@@ -19,7 +19,7 @@
 Status: a burn-down list, proposed work; the gaps it names are not built yet.
 
 The oracle is `drishti-console/web/templates/_macros/panels.html` (and `view.html`, `phone.html`); the painter is Drishti Elements' `drishti-views`
-(vendored at `drishti-console/web/static/vendor/drishti-elements/3.6.0-dev/elements/drishti-views/src/`, called `P:` below) behind the renderer's host part
+(vendored at `drishti-console/web/static/vendor/drishti-elements/3.6.0/elements/drishti-views/src/`, called `P:` below) behind the renderer's host part
 (`web/static/render/3.5.1/m/`). `tests/test_render_parity_browser.py` passes for every captured view, edge case and 104 of 112 pack Sutras (the
 other 8 are not bound by a server built without the funds/gleif/us-equities modules: an environment limit, not parity); it compares texts, entity links
 and chart series only, so every gap below is one it cannot see. Four are now measured by `test_the_known_parity_gaps_are_exactly_the_open_ones`
@@ -60,7 +60,7 @@ common panel kind, L = rare or console chrome.
 | 26 | panel (refresh, wire, form, prov hooks) | none | `data-refresh`, `data-wire`, `data-form`, `data-prov` are console script hooks; the painter's live path does this by streams | none: console chrome, kept INTENTIONAL | - | - |
 | 27 | panel chrome (help, download, key codes) | P panels.js:60 | help and download menus are console chrome (INTENTIONAL "console-chrome"); code and key are drawn | none | - | - |
 
-Measured again against Elements 3.6.0-dev (the i9d dev pin, docs/plans/I9D_DEV_PINS.md): rows 1 (denied words, the `denied-why` probe) and 5
+Measured again against Elements 3.6.0: rows 1 (denied words, the `denied-why` probe) and 5
 (external links, the `external-link` probe) are closed; the other probes are open as listed. The pack Sutra
 `examples/pivot-row-groups` drew none of its pivot cells for the comparison: the makers part draws a pivot after the painter's first paint and the page was read in between. Closed in Elements 287ad95 (the panel is `aria-busy` until drawn, then emits `drawn`) and in the harness (the closed rows are opened after the page has settled).
 

@@ -19,6 +19,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -100,7 +101,15 @@ class StopRulesKeepTheirFolder(unittest.TestCase):
         self.addCleanup(lambda: (setattr(M, "reap_idle_servers", saved[0]), setattr(M, "reap_orphans", saved[1]), setattr(M.time, "sleep", saved[2])))
         M.reap_idle_servers = lambda procs, reap=None: [server]
         M.reap_orphans = lambda procs: []
-        M.time.sleep = lambda s: (drill.kill(), drill.wait())
+        me = threading.get_ident()   # M.time is the process-wide time module: under xdist other threads sleep too, and must not end the fake drill early
+
+        def nap(s):
+            if threading.get_ident() == me:
+                drill.kill()
+                drill.wait()
+            else:
+                saved[2](s)
+        M.time.sleep = nap
         a = argparse.Namespace(dir=str(d / "parts"), out=str(d / "m.csv"), drill_pid=drill.pid, roots="", every=0.01, jvm_limit=10,
                                owner_ports="1")
         M.cmd_guard(a)

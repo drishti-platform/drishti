@@ -90,7 +90,9 @@ class Worker:
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env)
 
     def alive(self) -> bool:
-        return self.proc.poll() is None
+        """The JVM runs and its temp folder still exists: a JVM whose folder was removed under it (a test's data folder, a cleaned temp base)
+        cannot unpack a native library it loads later (zstd-jni: 'Cannot unpack libzstd-jni'), so it is replaced, not reused."""
+        return self.proc.poll() is None and self.tmp.is_dir()
 
     def job(self, args: list[str]) -> tuple[int, str]:
         """(exit code, output) of one load; (-1, why) when the JVM died or answered nothing."""
@@ -128,6 +130,8 @@ def worker(base: tuple[str, list[str]], env: dict) -> Worker:
     key = (os.getpid(), java_bin, tuple(args), secrets)
     w = _WORKERS.get(key)
     if w is None or not w.alive():
+        if w is not None:
+            w.close()                                           # a JVM that died or lost its temp folder: ended, then replaced
         if not _WORKERS:
             atexit.register(close_workers)
         tmp = javacmd.cli_base(env=env) / f"loader-{os.getpid()}-{len(_WORKERS)}"     # the JVM's own scratch: stable, ended with the worker

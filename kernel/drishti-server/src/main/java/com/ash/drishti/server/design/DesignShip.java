@@ -26,7 +26,6 @@ import com.ash.drishti.rachana.SutraRegistry;
 import com.ash.rachana.SutraException;
 import com.ash.rachana.SutraProblem;
 import com.ash.rachana.model.Sutra;
-import com.ash.drishti.server.api.DesignController;
 import com.ash.drishti.server.governance.Proposal;
 import com.ash.drishti.server.governance.SutraGovernance;
 import com.ash.drishti.server.security.Entitlements;
@@ -65,7 +64,7 @@ public class DesignShip {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final DesignService designs;
-    private final DesignController designApi;
+    private final DesignCheck designApi;
     private final SutraGovernance governance;
     private final SutraRegistry sutras;
     private final RachanaProperties props;
@@ -74,7 +73,7 @@ public class DesignShip {
     private final FormDefinitions formDefinitions;
     private final DesignFormService formService;
 
-    public DesignShip(DesignService designs, DesignController designApi, SutraGovernance governance, SutraRegistry sutras, RachanaProperties props,
+    public DesignShip(DesignService designs, DesignCheck designApi, SutraGovernance governance, SutraRegistry sutras, RachanaProperties props,
             Entitlements entitlements, DesignRebase rebase, FormDefinitions formDefinitions, DesignFormService formService) {
         this.rebase = rebase;
         this.formDefinitions = formDefinitions;

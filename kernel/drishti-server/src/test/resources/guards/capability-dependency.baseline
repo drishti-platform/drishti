@@ -1,5 +1,4 @@
 # Upward references between capability modules (CapabilityDependencyGuardTest): file source>target count. Only shrinks.
-design/DesignShip.java rachana-host>shell 1
 live/FormResults.java live-tables>shell 1
 net/DigestService.java cluster>lake-access 1
 net/DigestService.java cluster>shell 1

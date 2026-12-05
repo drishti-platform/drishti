@@ -24,8 +24,15 @@ panels:
     when: "!$.failure && count($.boards) == 0"
     text: "You have no boards."
   - id: boards
-    kind: group
+    kind: table
     title: ""
-    each: "$.boards"
-    panels:
-      - { id: board, kind: prose, title: "", text: "[${@.name}](route:board?id=${@.id}) ${@.version} ${@.when} ${@.life_text} ${@.reads_text}" }
+    when: "!$.failure && count($.boards) > 0"
+    rows: "$.boards"
+    columns:
+      - { label: Board, bind: "@.name", link: { route: board, args: { id: "@.id" } } }
+      - { label: Version, bind: "@.version" }
+      - { label: Changed, bind: "@.when" }
+      - { label: Life, bind: "@.life_text" }
+      - { label: Reads, bind: "@.reads_text" }
+    row-actions:
+      - { id: delete, label: Delete, do: [ { host: boards.delete, with: { id: "@.id", name: "@.name" } } ] }

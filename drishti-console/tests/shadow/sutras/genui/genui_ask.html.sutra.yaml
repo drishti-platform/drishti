@@ -28,7 +28,7 @@ panels:
     when: "$.question && !$.auto"
     is: info
     text: "Asking runs the model as you and may cost money. Nothing has been asked yet."
-    links: [ { label: Ask, link: { route: ask, args: { q: "$.question" } } } ]
+    actions: [ { id: ask, label: Ask, do: [ { host: ask.run, with: { q: "$.question" } } ] } ]
   - id: empty
     kind: alert
     when: "!$.question"

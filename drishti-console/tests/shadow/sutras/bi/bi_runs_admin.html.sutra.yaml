@@ -5,7 +5,7 @@ version: 1
 libraries: [core@1]
 title: { id: "'BI runs'" }
 page:
-  title: "BI runs"
+  title: "BI runs ⟳ live"
   section: admin.bi
   breadcrumb: [ { label: Admin, link: { route: admin } }, { label: BI runs } ]
 panels:
@@ -30,7 +30,7 @@ panels:
   - id: repeated
     kind: prose
     title: "Repeated heavy questions"
-    text: "Heavy questions asked often enough that a rollup would make them instant (counted per model, grain and the shape of the filters, never a value). **Accept** adds the drafted rollup to the model's draft, to be reviewed and published like any change; **Dismiss** stops suggesting it. The model designer shows a notice while a model has open suggestions. How suggestions work"
+    text: "Heavy questions asked often enough that a rollup would make them instant (counted per model, grain and the shape of the filters, never a value). **Accept** adds the drafted rollup to the model's draft, to be reviewed and published like any change; **Dismiss** stops suggesting it. The model designer shows a notice while a model has open suggestions. [How suggestions work](route:help?page=run-suggestions)"
   - id: suggestions
     kind: table
     title: "Repeated heavy questions"

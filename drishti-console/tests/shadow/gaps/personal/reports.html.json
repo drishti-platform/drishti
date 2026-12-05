@@ -3,6 +3,5 @@
  "controls:input:checkbox | Active | False | False | True | ",
  "controls:input:text | When | True | False | False | business-days 18:30",
  "links:#subscriptions |  | ",
- "links:/alerts#measure |  | ",
  "texts:0"
 ]

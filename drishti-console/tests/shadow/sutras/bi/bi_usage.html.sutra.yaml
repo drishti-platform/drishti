@@ -22,7 +22,7 @@ panels:
     kind: prose
     title: ""
     when: "$.usage"
-    text: "${$.usage.total} questions and ${$.usage.sql} SQL statements in the last ${$.usage.events} audit events (${$.span}); ${$.usage.hitRate} % answered from the cache."
+    text: "${$.usage.total} questions and ${$.usage.sql} SQL statements in the last ${$.usage.events} audit events (${$.span}); ${$.hit_text} % answered from the cache."
   - id: models
     kind: table
     title: "By model"
@@ -57,6 +57,6 @@ panels:
     text: "${$.python_text}"
   - id: engine
     kind: prose
-    title: ""
+    title: "The engine"
     when: "$.engine"
     text: "The engine ${$.engine.engine} · live tables, transforms, limits and connector pools"

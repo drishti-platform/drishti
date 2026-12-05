@@ -79,6 +79,7 @@ def _bi_usage(rec: dict) -> dict:
     """The words the console's route writes around the usage numbers: the span, the layers, the other actions, how Python runs."""
     u, run = rec.get("usage"), rec.get("runner")
     if u:
+        rec["hit_text"] = str(u.get("hitRate"))        # the number as the console's template prints it (0.0, not 0)
         if u.get("from"):
             rec["span"] = f"{u['from'][:16].replace('T', ' ')} to {u['to'][:16].replace('T', ' ')}"
         for m in u.get("models") or []:

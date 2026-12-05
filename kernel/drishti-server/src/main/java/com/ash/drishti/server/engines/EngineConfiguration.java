@@ -56,7 +56,9 @@ public class EngineConfiguration {
     public EngineRegistry engineRegistry(EngineCatalogue catalogue, EngineSwitches switches, ConfigurableEnvironment env,
             ObjectProvider<ComputeEngine> engines, ObjectProvider<AuditLog> audit, ObjectProvider<NetService> net,
             ObjectProvider<com.ash.drishti.registry.AccessRegistry> modules, com.ash.drishti.identity.SwitchLedger ledger) {
-        EngineFiles files = new EngineFiles(Path.of(env.getProperty("drishti.engines.dir", com.ash.drishti.api.Roots.site("engines"))), System::getenv);
+        EngineFiles files = new EngineFiles(com.ash.drishti.packs.PackPaths.resourceDirs(env).get("engines").site(), System::getenv,
+                name -> com.ash.drishti.packs.PackPaths.scan(env, "engines").stream().filter(l -> l.name().equals(name))
+                        .map(com.ash.drishti.api.resolution.ModuleResources.Located::path).toList());      // the one resolution: module default, then the site's
         EngineHistory history = new EngineHistory(Path.of(env.getProperty("drishti.data.dir", com.ash.drishti.api.Roots.data()), "engines", "history.jsonl"));
         Duration drain = env.getProperty("drishti.engines.drain", Duration.class, Duration.ofSeconds(30));
         com.ash.drishti.server.switches.Switchboard board = com.ash.drishti.server.switches.Switchboard.of(ledger, com.ash.drishti.server.net.NodeKey.of(env));

@@ -35,7 +35,7 @@ import java.util.function.Function;
  * @param libPath      {@code drishti.engine-lib.path}, default {@code <home>/lib/engines}
  * @param trust        {@code drishti.engine-lib.trust}: {@code folder} (default) or {@code pinned}
  * @param licenceFile  {@code drishti.engine-lib.licence}, default {@code <config>/licence.yaml}
- * @param enginesDir   the engine files' folder ({@code drishti.engines.dir}, default {@code <config>/engines})
+ * @param enginesDir   the engine files' folder (the site's {@code engines} folder of the one resolution, default {@code <config>/engines})
  * @param workRoot     each instance's work folder is {@code <workRoot>/<id>} ({@code <data>/engines/work})
  * @param provided     what this server provides to engine JARs
  * @param kitMajor     the major of the kit whose certificates the host accepts
@@ -77,7 +77,8 @@ public record EngineHostSettings(Path libPath, StartChecks.Trust trust, Path lic
         };
         return new EngineHostSettings(anchored(home, value(settings, "drishti.engine-lib.path", "lib/engines")), t,
                 anchored(home, value(settings, "drishti.engine-lib.licence", configDir.resolve("licence.yaml").toString())),
-                anchored(home, value(settings, "drishti.engines.dir", configDir.resolve("engines").toString())),
+                com.ash.drishti.api.resolution.ModuleResources.dirs(k -> com.ash.drishti.api.Roots.SITE.equals(k) || com.ash.drishti.api.Roots.CONFIG.equals(k)
+                        ? configDir.toString() : settings.apply(k)).get("engines").site(),
                 dataDir.resolve("engines").resolve("work").toAbsolutePath().normalize(), builtProvided(), "1",
                 Duration.ofSeconds(Long.parseLong(value(settings, "drishti.engine-lib.poll-seconds", "10"))),
                 Long.parseLong(value(settings, "drishti.engine-lib.answers-mb", "40")) << 20,

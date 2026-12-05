@@ -129,6 +129,23 @@ public class EngineHostConfiguration {
                 (id, file) -> env.getProperty("drishti.engines." + id + ".enabled", Boolean.class, file),   // the ledger above the file: the one precedence
                 workerSupervisor);
         EngineHost host = new EngineHost(settings, EngineHost.class.getClassLoader(), ports);
+        host.engineFiles(() -> {                                     // the one resolution: each engine's module default, then the site's, key over key
+            Map<String, List<Path>> layers = new TreeMap<>();
+            for (var l : com.ash.drishti.packs.PackPaths.scan(env, "engines")) {
+                if (l.name().endsWith(".yaml")) {
+                    layers.computeIfAbsent(l.name().replaceFirst("\\.yaml$", ""), k -> new java.util.ArrayList<>()).add(l.path());
+                }
+            }
+            Map<String, String> out = new TreeMap<>();
+            layers.forEach((id, files) -> {
+                try {
+                    out.put(id, com.ash.drishti.api.resolution.ModuleResources.merged(files));
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            });
+            return out;
+        });
         host.hostNotes(EngineHostConfiguration::linearAlgebraNotes);
         host.workerCap(workerCap);
         host.requestAllocMb(env.getProperty("drishti.engine-lib.request-alloc-mb", Long.class, 0L));

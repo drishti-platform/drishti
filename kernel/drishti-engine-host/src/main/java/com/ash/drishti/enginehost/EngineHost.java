@@ -352,6 +352,38 @@ public final class EngineHost implements AutoCloseable {
      * each of create, init and start): a late one is FAILED in words ({@code ENG-1017}), its thread left, so a hanging engine never holds
      * the server's start nor any other engine. Called once.
      */
+    /** The engine files by engine id: the text of each (a merged one's: the module's default, then the site's, key over key). */
+    private volatile java.util.function.Supplier<Map<String, String>> engineFiles;
+
+    /**
+     * Reads the engine files through the one resolution ({@code engines} kind: each id's module default and the site's, merged key over key)
+     * instead of the folder {@link EngineHostSettings#enginesDir()}. The supplier may throw {@link java.io.UncheckedIOException}.
+     */
+    public void engineFiles(java.util.function.Supplier<Map<String, String>> files) {
+        this.engineFiles = files;
+    }
+
+    private Map<String, String> engineFileTexts() throws IOException {
+        Map<String, String> out = new TreeMap<>();
+        java.util.function.Supplier<Map<String, String>> given = engineFiles;
+        if (given != null) {
+            try {
+                out.putAll(given.get());
+            } catch (java.io.UncheckedIOException e) {
+                throw e.getCause();
+            }
+            return out;
+        }
+        if (Files.isDirectory(settings.enginesDir())) {
+            try (Stream<Path> s = Files.list(settings.enginesDir())) {
+                for (Path f : s.filter(p -> p.getFileName().toString().endsWith(".yaml") && Files.isRegularFile(p)).sorted().toList()) {
+                    out.put(f.getFileName().toString().replaceFirst("\\.yaml$", ""), Files.readString(f, StandardCharsets.UTF_8));
+                }
+            }
+        }
+        return out;
+    }
+
     public void start() throws IOException {
         List<HostedEngine> boot = new ArrayList<>();
         lock.lock();
@@ -362,22 +394,18 @@ public final class EngineHost implements AutoCloseable {
             }
             Map<String, EngineFile> files = new TreeMap<>();
             Map<String, Boolean> switches = new TreeMap<>();
-            if (Files.isDirectory(settings.enginesDir())) {
-                try (Stream<Path> s = Files.list(settings.enginesDir())) {
-                    for (Path f : s.filter(p -> p.getFileName().toString().endsWith(".yaml") && Files.isRegularFile(p)).sorted().toList()) {
-                        String id = f.getFileName().toString().replaceFirst("\\.yaml$", "");
-                        if (ports.inTreeEngine().test(id)) {
-                            continue;                                            // a switch file of an engine built into this server
-                        }
-                        try {
-                            EngineFile ef = EngineFile.read(id, ports.placeholders().apply(Files.readString(f, StandardCharsets.UTF_8)));
-                            files.put(id, ef);
-                            switches.put(id, ports.switchedOn().test(id, ef.enabled()));   // the effective switch: the ledger above the file
-                        } catch (EngineException e) {
-                            fileProblems.put(id, e.getMessage());
-                            switches.put(id, false);
-                        }
-                    }
+            for (Map.Entry<String, String> f : engineFileTexts().entrySet()) {
+                String id = f.getKey();
+                if (ports.inTreeEngine().test(id)) {
+                    continue;                                            // a switch file of an engine built into this server
+                }
+                try {
+                    EngineFile ef = EngineFile.read(id, ports.placeholders().apply(f.getValue()));
+                    files.put(id, ef);
+                    switches.put(id, ports.switchedOn().test(id, ef.enabled()));   // the effective switch: the ledger above the file
+                } catch (EngineException e) {
+                    fileProblems.put(id, e.getMessage());
+                    switches.put(id, false);
                 }
             }
             if (ports.supervisor() != null) {

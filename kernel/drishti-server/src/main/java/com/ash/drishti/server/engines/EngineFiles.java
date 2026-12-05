@@ -38,14 +38,26 @@ public final class EngineFiles {
 
     private final Path dir;
     private final Function<String, String> envVars;
+    /** The layers of an engine file by its file name, in reading order (the module's default, then the site's): the one resolution's {@code engines}. */
+    private final Function<String, List<Path>> layers;
 
     /**
-     * @param dir the folder ({@code drishti.engines.dir})
+     * @param dir the folder (the site's engines folder)
      * @param envVars the environment variables (System::getenv; a test passes its own)
      */
     public EngineFiles(Path dir, Function<String, String> envVars) {
+        this(dir, envVars, name -> Files.isRegularFile(dir.resolve(name)) ? List.of(dir.resolve(name)) : List.of());
+    }
+
+    /**
+     * @param dir the site's folder (where its file is named in Admin; never written here)
+     * @param envVars the environment variables
+     * @param layers the layers of an engine file by name, module default first, the site's last (the one resolution's {@code engines}: the merge rule)
+     */
+    public EngineFiles(Path dir, Function<String, String> envVars, Function<String, List<Path>> layers) {
         this.dir = dir;
         this.envVars = envVars;
+        this.layers = layers;
     }
 
     /** Whether a Spring property source's name is a site's engine file. */
@@ -62,25 +74,45 @@ public final class EngineFiles {
         return dir.resolve(e.file());
     }
 
-    /** The file's checksum now ({@code ""} when the site has no file). */
+    /** The checksum of the file's layers now, module default and site's (an edit of either shows); {@code ""} when there is none. */
     public String checksum(EngineCatalogue.Entry e) {
-        Path f = file(e);
+        List<Path> ls = layers.apply(e.file());
+        if (ls.isEmpty()) {
+            return "";
+        }
         try {
-            return Files.isRegularFile(f) ? sha(Files.readAllBytes(f)) : "";
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+            for (Path f : ls) {
+                all.write(Files.readAllBytes(f));
+            }
+            return sha(all.toByteArray());
         } catch (IOException x) {
             return "";
         }
     }
 
-    /** The switch as the site's file says it now (its environment variable, when the file names one and it is set), or null without a file. */
+    /**
+     * The switch as the file's layers say it now: the last layer that states it wins (the site's over the module's default); its environment
+     * variable, when the file names one and it is set; null when no layer states it.
+     */
     public Boolean enabledInFile(EngineCatalogue.Entry e) {
-        Path f = file(e);
+        List<Path> ls = layers.apply(e.file());
+        for (int i = ls.size() - 1; i >= 0; i--) {
+            Boolean on = enabledIn(ls.get(i), e.id());
+            if (on != null) {
+                return on;
+            }
+        }
+        return null;
+    }
+
+    private Boolean enabledIn(Path f, String id) {
         if (!Files.isRegularFile(f)) {
             return null;
         }
         try {
             List<String> lines = Files.readAllLines(f, StandardCharsets.UTF_8);
-            int at = switchLine(lines, e.id());
+            int at = switchLine(lines, id);
             if (at < 0) {
                 return null;
             }

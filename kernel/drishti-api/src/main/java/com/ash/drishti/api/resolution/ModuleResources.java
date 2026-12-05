@@ -224,6 +224,39 @@ public final class ModuleResources {
     private ModuleResources() {
     }
 
+    /**
+     * The text of a file that merges: the one layer's own text, as it is; several layers (module default, then the site's), key over key, the
+     * later layer's value over the earlier's, a mapping into a mapping (the merge rule of the {@code engines} kind).
+     */
+    public static String merged(List<Path> layers) throws java.io.IOException {
+        if (layers.size() == 1) {
+            return Files.readString(layers.get(0), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        com.fasterxml.jackson.databind.ObjectMapper yaml = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Path p : layers) {
+            mergeInto(out, yaml.readValue(Files.readString(p, java.nio.charset.StandardCharsets.UTF_8), Map.class));
+        }
+        return yaml.writeValueAsString(out);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void mergeInto(Map<String, Object> base, Map<?, ?> over) {
+        if (over == null) {
+            return;
+        }
+        over.forEach((k, v) -> {
+            String key = String.valueOf(k);
+            if (v instanceof Map<?, ?> vm && base.get(key) instanceof Map<?, ?> bm) {
+                Map<String, Object> copy = new LinkedHashMap<>((Map<String, Object>) bm);
+                mergeInto(copy, vm);
+                base.put(key, copy);
+            } else {
+                base.put(key, v);
+            }
+        });
+    }
+
     /** A kind by name. */
     public static Optional<Kind> kind(String name) {
         return KINDS.stream().filter(k -> k.name().equals(name)).findFirst();

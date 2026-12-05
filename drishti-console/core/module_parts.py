@@ -44,11 +44,47 @@ from urllib.parse import quote
 
 import yaml
 
-from core import module_api
+from core import module_api, module_hooks
 
 LOG = logging.getLogger("drishti.console.module_parts")
 _REF = re.compile(r"{%-?\s*(?:extends|include|import|from)\s+['\"]([^'\"]+)['\"]")
-_PARAM = re.compile(r"{(\w+)}")
+_PARAM = re.compile(r"{(\w+)(\.\.\.)?}")        # {name}: one segment; {name...}: the rest of the path
+_ALIAS_SEGMENT = re.compile(r"^(?:[A-Za-z0-9_.~-]|{\w+(?:\.\.\.)?})+$")
+#: the kernel's own first path segments an alias may not take (section 9.9); the console adds every one its routes use (``reserved``)
+RESERVED = frozenset({"m", "t", "pivot", "bi", "build", "admin", "help", "data", "static", "api", "embed", "public", "healthz", "readyz", "go", "v", "form",
+                      "login", "logout", "auth", "live", "home", "lens", "what", "func", "datamap", "export", "phone", "docs"})
+MAX_QUERY = 2048
+
+
+def _compile(path: str) -> re.Pattern:
+    """A route or alias path as a regular expression: ``{name}`` one segment, ``{name...}`` the rest of the path."""
+    out, last = [], 0
+    for m in _PARAM.finditer(path):
+        out.append(re.escape(path[last:m.start()]))
+        out.append(f"(?P<{m.group(1)}>{'.+' if m.group(2) else '[^/]+'})")
+        last = m.end()
+    out.append(re.escape(path[last:]))
+    return re.compile("".join(out))
+
+
+_QNAME = re.compile(r"[A-Za-z][\w.-]{0,63}")
+
+
+def _query_ok(raw) -> bool:
+    return isinstance(raw, list) and all((isinstance(e, str) and _QNAME.fullmatch(e)) or (isinstance(e, dict) and all(_QNAME.fullmatch(str(k)) for k in e))
+                                         for e in raw)
+
+
+def _query(raw) -> tuple:
+    """``query:`` of a route: names (``scope``) or ``{name: default}`` entries, as ``((name, default), ...)``."""
+    out = []
+    for e in raw if isinstance(raw, list) else []:
+        if isinstance(e, str) and _QNAME.fullmatch(e):
+            out.append((e, ""))
+        elif isinstance(e, dict):
+            out += [(str(k), "" if v is None else str(v)) for k, v in e.items() if _QNAME.fullmatch(str(k))]
+    return tuple(out)
+
 _CODE = (".py", ".pyc", ".jar", ".class", ".so", ".dll", ".exe", ".sh", ".ps1")
 MAX_ZIP = 64 * 1048576
 
@@ -63,13 +99,27 @@ class Route:
     sutra: str = ""
     function: str = ""
     title: str = ""
+    aliases: tuple = ()          # ``alias:``: the older addresses that answer this page too (path patterns outside /m/), the page's canonical address stays /m/<id>/...
+    query: tuple = ()            # ``query:``: the query parameters its page may read, as ((name, default), ...); nothing else of the request is seen
 
     def match(self, rest: str) -> dict | None:
         m = self.rx.fullmatch("/" + rest.strip("/"))
         return m.groupdict() if m else None
 
+    def match_alias(self, path: str) -> dict | None:
+        """The path variables when ``path`` (a whole console path, ``/var/DESK:RATES``) is one of this route's aliases."""
+        for _p, rx in self.aliases:
+            m = rx.fullmatch("/" + path.strip("/"))
+            if m:
+                return m.groupdict()
+        return None
+
+    def read_query(self, query_params) -> dict:
+        """The declared query parameters of a request (the first value of each, at most 2048 characters; the default when absent)."""
+        return {n: (str(query_params.get(n))[:MAX_QUERY] if query_params.get(n) not in (None, "") else d) for n, d in self.query}
+
     def url(self, module: str, **params) -> str:
-        return f"/m/{module}" + _PARAM.sub(lambda m: quote(str(params.get(m.group(1), "")), safe=""), self.path)
+        return f"/m/{module}" + _PARAM.sub(lambda m: quote(str(params.get(m.group(1), "")), safe="/" if m.group(2) else ""), self.path)
 
 
 @dataclass(frozen=True)
@@ -86,6 +136,7 @@ class Part:
     help: dict = field(default_factory=dict, hash=False, compare=False)
     source: str = "server"
     api: object = None           # its declared API (``api:`` of plugin.yaml, core/module_api.py): the endpoints its pages may call, nothing else
+    hooks: object = None         # what it declares for the core's hooks (core/module_hooks.py): words, phone pages, Build types, ...
     visuals: tuple = ()          # its own visual types (``visuals:`` of plugin.yaml): kinds its domain library registers (the custom-visual SDK)
 
     def visual_list(self) -> list[dict]:
@@ -110,6 +161,14 @@ class Part:
     def word(self, word: str) -> Route | None:
         w = word.upper()
         return next((r for r in self.routes if r.function and r.function.upper() == w), None)
+
+    def alias(self, path: str) -> tuple[Route, dict] | None:
+        """The route a declared alias path opens (and its path variables), or None."""
+        for r in self.routes:
+            got = r.match_alias(path)
+            if got is not None:
+                return r, got
+        return None
 
 
 @dataclass(frozen=True)
@@ -148,10 +207,23 @@ def _routes(module: str, raw: list) -> tuple:
         if not isinstance(r, dict) or not r.get("id") or not str(r.get("path") or "").startswith("/"):
             continue
         path = str(r["path"])
-        rx = re.compile(_PARAM.sub(lambda m: f"(?P<{m.group(1)}>[^/]+)", re.escape(path).replace(r"\{", "{").replace(r"\}", "}")))
-        out.append(Route(str(r["id"]), path, rx, str(r.get("page") or ""), str(r.get("sutra") or ""), str(r.get("function") or "").upper(),
-                         str(r.get("title") or r["id"])))
+        al = r.get("alias")
+        aliases = tuple((str(a), _compile(str(a))) for a in ([al] if isinstance(al, str) else al if isinstance(al, list) else []) if _alias_problem(str(a)) is None)
+        out.append(Route(str(r["id"]), path, _compile(path), str(r.get("page") or ""), str(r.get("sutra") or ""), str(r.get("function") or "").upper(),
+                         str(r.get("title") or r["id"]), aliases, _query(r.get("query"))))
     return tuple(out)
+
+
+def _alias_problem(alias: str, reserved=frozenset()) -> str | None:
+    """Why a path alias is not one (None: it is): a plain path from /, outside the kernel's own first segments (section 9.9)."""
+    if not alias.startswith("/") or alias == "/" or "?" in alias or "//" in alias or ".." in alias.split("/") or alias.endswith("/"):
+        return f"alias '{alias}': a path of plain segments from /"
+    segments = alias.strip("/").split("/")
+    if not all(_ALIAS_SEGMENT.match(x) for x in segments):
+        return f"alias '{alias}': a path of plain segments from /, {{name}} or {{name...}} for a variable one"
+    if segments[0] in RESERVED or segments[0] in reserved:
+        return f"alias '{alias}': /{segments[0]} is a reserved name (the kernel's own)"
+    return None
 
 
 def _yaml(f: Path) -> dict:
@@ -200,6 +272,7 @@ class ModuleParts:
         self._lock = asyncio.Lock()
         self._envs: dict[tuple[str, str], object] = {}
         self._kernel_hashes: frozenset[str] | None = None
+        self.reserved = lambda: frozenset()          # the console's own first path segments (app.py sets it from its routes)
         self._libs = frozenset(p.name for p in (self.web / "static" / "elements").iterdir()) if (self.web / "static" / "elements").is_dir() else frozenset()
 
     # ---- refresh -----------------------------------------------------------------------------------------------------------------
@@ -240,9 +313,18 @@ class ModuleParts:
                         continue
                 self._read(mid, folder, "server", parts, refused)
             self.snapshot = Snapshot(parts, gone, refused, key)
+            self.publish_hooks()
             self._envs = {k: v for k, v in self._envs.items() if k[0] in parts and parts[k[0]].version == k[1]}
             LOG.warning("module parts: hosted %s; gone %s; refused %s", sorted(parts), sorted(gone), sorted(refused))
             return True
+
+    def publish_hooks(self) -> None:
+        """Hands the hosted parts' declared hooks to the core's registries (core/plugins.py, core/build_registry.py), replacing the last set."""
+        from core import build_registry, plugins
+
+        hooks = {p.id: p.hooks for p in self.snapshot.parts.values() if p.hooks is not None}
+        plugins.declare(hooks, self.part)
+        build_registry.REGISTRY.declare(module_hooks.object_types(list(hooks.values()), build_registry.ObjectType, build_registry.Item))
 
     async def _fetch(self, backend, mid: str, ver: str, folder: Path) -> None:
         data = await backend.public(f"/public/modules/console/{quote(mid, safe='')}/{quote(ver, safe='')}", raw=True, timeout=60.0)
@@ -273,7 +355,7 @@ class ModuleParts:
     def _read(self, mid: str, folder: Path, source: str, parts: dict, refused: dict) -> None:
         manifest = _yaml(folder / "module.yaml")
         plugin = _yaml(folder / str(((manifest.get("console") or {}).get("plugin")) or "console/plugin.yaml"))
-        problems = self.check(mid, folder, plugin)
+        problems = self.check(mid, folder, plugin) + self._alias_clashes(mid, plugin, parts)
         if problems:
             refused[mid] = problems
             LOG.warning("module parts: %s refused: %s", mid, "; ".join(problems))
@@ -286,7 +368,27 @@ class ModuleParts:
                         for x in plugin.get("visuals") or [] if isinstance(x, dict) and x.get("kind") and x.get("library") and x.get("file")
                         and (folder / "elements" / str(x["library"]) / str(x["file"])).is_file())
         parts[mid] = Part(mid, str(manifest.get("version") or ""), title, folder, _routes(mid, plugin.get("routes")), menus, cards, lenses,
-                          _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), visuals=visuals)
+                          _help(mid, title, folder, manifest), source, api=module_api.parse(mid, plugin.get("api")), hooks=module_hooks.parse(mid, plugin), visuals=visuals)
+
+    @staticmethod
+    def _alias_clashes(mid: str, plugin: dict, parts: dict) -> list[str]:
+        """An alias another hosted module already claims, or this module claims twice: refused with the reason, never resolved by order
+        (section 9.9: the first installed keeps it)."""
+        taken = {a: (p.id, r.id) for p in parts.values() for r in p.routes for a, _rx in r.aliases}
+        shape = lambda a: _PARAM.sub("{}", a)  # noqa: E731 - /x/{a} and /x/{b} are the same address
+        taken = {shape(a): who for a, who in taken.items()}
+        out, mine = [], set()
+        for r in plugin.get("routes") or []:
+            al = r.get("alias") if isinstance(r, dict) else None
+            for a in [al] if isinstance(al, str) else al if isinstance(al, list) else []:
+                if not isinstance(a, str):
+                    continue
+                if shape(a) in taken:
+                    out.append(f"alias {a} is claimed by {taken[shape(a)][0]} (route {taken[shape(a)][0]}:{taken[shape(a)][1]})")
+                elif shape(a) in mine:
+                    out.append(f"alias {a} is declared twice")
+                mine.add(shape(a))
+        return out
 
     # ---- the checks (section 11: Elements are the console's; section 14.2.1: declarative only) ------------------------------------
     def kernel_hashes(self) -> frozenset[str]:
@@ -307,6 +409,17 @@ class ModuleParts:
         if str(plugin.get("format")) != "2":
             out.append("console/plugin.yaml must be format: 2 (every route declared, under /m/" + mid + "/)")
         out += module_api.problems(mid, plugin.get("api"))
+        routes = [r for r in plugin.get("routes") or [] if isinstance(r, dict)]
+        reserved = frozenset(self.reserved())
+        for r in routes:
+            al = r.get("alias")
+            for a in [al] if isinstance(al, str) else al if isinstance(al, list) else [] if al is None else [None]:
+                why = _alias_problem(str(a), reserved) if isinstance(a, str) else "alias: a path, or a list of them"
+                if why:
+                    out.append(f"route {r.get('id')}: {why}")
+            if r.get("query") is not None and not _query_ok(r["query"]):
+                out.append(f"route {r.get('id')}: query is a list of parameter names ({{name: default}} for one with a default)")
+        out += module_hooks.problems(mid, plugin, {str(r.get("id")) for r in routes})
         hashes = self.kernel_hashes()
         for sub in ("console", "elements"):
             root = folder / sub
@@ -344,6 +457,15 @@ class ModuleParts:
             r = p.word(w)
             if r is not None:
                 return p, r
+        return None
+
+    def alias(self, path: str):
+        """``(part, route, path variables)`` of a declared alias address (``/var/DESK:RATES``), or None. The console asks this only after
+        its own routes missed (core/notfound.py), so an alias never shadows a kernel page."""
+        for p in self.snapshot.parts.values():
+            hit = p.alias(path)
+            if hit is not None:
+                return p, hit[0], hit[1]
         return None
 
     def gone_word(self, word: str) -> Gone | None:

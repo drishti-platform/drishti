@@ -24,6 +24,11 @@ async def not_found(request, exc):
     """Handles a 404 raised for no route; a route that raised its own 404 keeps its own detail."""
     detail = getattr(exc, "detail", None)
     own = detail not in (None, "", "Not Found")
+    if not own:                                      # no route of the console's: a module's declared alias may be this address (section 9.9)
+        from routes.module_admin_routes import alias_response
+
+        if (hit := alias_response(request)) is not None:
+            return hit
     if request.url.path.startswith("/api/"):
         return JSONResponse({"code": "DRS-1001", "detail": detail if own else f"no such console route: {request.url.path}"},
                             status_code=404)

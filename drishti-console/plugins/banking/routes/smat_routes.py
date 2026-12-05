@@ -27,9 +27,6 @@ Commands: ``SMAT T-1001``, ``SMAT T-1001 30``, ``SMAT POS-BOOK-1~SEC-A``, ``SMAT
 (``SMAT PNL-T-1001-HS-509``), each optionally ending ``IN <currency>``."""
 from __future__ import annotations
 
-import csv
-import io
-import json
 import re
 from urllib.parse import quote, urlencode
 
@@ -117,74 +114,36 @@ def _problem(e: BackendError) -> JSONResponse:
 
 
 def _filename(answer: dict, ext: str) -> str:
+    """The Arrow file's name (the CSV and JSON Lines files are named by the server)."""
     stem = re.sub(r"[^A-Za-z0-9_.~-]+", "-", str(answer.get("scope") or answer.get("id") or "matrix")).strip("-")
     dates = answer.get("dates") or []
-    last = dates[-1].get("date", "") if dates else ""
-    return f"scenario-matrix-{stem}-{last}.{ext}"
+    return f"scenario-matrix-{stem}-{dates[-1].get('date', '') if dates else ''}.{ext}"
 
 
-def to_csv(answer: dict) -> str:
-    """The matrix as CSV: a row per scenario (or trade), a column per date, then the summary rows (VaR, ES, base PV) and each date's
-    source and gap (a gap's cells are empty and its reason is said, never zeros)."""
-    dates = [d.get("date") for d in answer.get("dates") or []]
-    by_trade = answer.get("by") == "trade"
-    first = "trade" if by_trade else "scenario"
-    out = io.StringIO()
-    w = csv.writer(out, lineterminator="\n")
-    w.writerow([first] + dates)
-    for r in answer.get("rows") or []:
-        w.writerow([r.get(first)] + ["" if r.get(d) is None else r.get(d) for d in dates])
-    labels = answer.get("labels") or {}
-    meta = answer.get("dates") or []
-    if by_trade:
-        w.writerow(["total"] + ["" if m.get("total") is None else m.get("total") for m in meta])
-    else:
-        for key, label in (("var", labels.get("var", "VaR")), ("es", labels.get("es", "ES")), ("basePv", labels.get("basePv", "Base PV"))):
-            w.writerow([label] + ["" if m.get(key) is None else m.get(key) for m in meta])
-        w.writerow(["VaR rank (k)"] + ["" if m.get("k") is None else m.get("k") for m in meta])
-    w.writerow(["source"] + [m.get("source") or "" for m in meta])
-    w.writerow(["gap"] + [m.get("gap") or "" for m in meta])
-    return out.getvalue()
+async def _export(request: Request, ext: str) -> Response:
+    """A matrix file the server made (``/api/v1/risk/var/matrix.<ext>``: CSV or JSON Lines, with its own file name), passed on as it is: the
+    console shapes none of it. The person's nodes, roles and masks apply on the server."""
+    try:
+        content, headers = await risk_api.var(request.app.state.backend, "GET", f"/matrix.{ext}", ident(request), raw=True, **_params(request))
+    except BackendError as e:
+        return _problem(e)
+    out = {"Cache-Control": "no-store"}
+    if headers.get("content-disposition"):
+        out["Content-Disposition"] = headers["content-disposition"]
+    return Response(content, media_type=headers.get("content-type") or "application/octet-stream", headers=out)
 
 
 @router.get("/api/smat/matrix.csv")
 async def matrix_csv(request: Request):
-    p = _params(request)
-    try:
-        answer = await risk_api.var(request.app.state.backend, "GET", "/matrix", ident(request), **p)
-    except BackendError as e:
-        return _problem(e)
-    return Response(to_csv(answer), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{_filename(answer, "csv")}"', "Cache-Control": "no-store"})
-
-
-def to_jsonl(answer: dict) -> str:
-    """The matrix as JSON Lines (the data standard): one record a row (``{"record": "row", "scenario"|"trade": .., "values": {date: ..}}``),
-    then one a date with its totals, source and gap (``{"record": "date", ..}``); a gap's values are null, never zeros."""
-    dates = [d.get("date") for d in answer.get("dates") or []]
-    first = "trade" if answer.get("by") == "trade" else "scenario"
-    lines = []
-    for r in answer.get("rows") or []:
-        lines.append(json.dumps({"record": "row", first: r.get(first), "values": {d: r.get(d) for d in dates}}, separators=(",", ":")))
-    for m in answer.get("dates") or []:
-        rec = {"record": "date", "date": m.get("date")}
-        for key in ("total", "var", "es", "basePv", "k", "source", "gap"):
-            if key in m:
-                rec[key] = m.get(key)
-        lines.append(json.dumps(rec, separators=(",", ":")))
-    return "\n".join(lines) + ("\n" if lines else "")
+    """The matrix as CSV, made by the server: a row per scenario (or trade), a column per date, the summary rows and each date's source and gap
+    (a gap's cells are empty, never zeros)."""
+    return await _export(request, "csv")
 
 
 @router.get("/api/smat/matrix.jsonl")
 async def matrix_jsonl(request: Request):
-    """The matrix as JSON Lines, the CSV export's twin (every CSV download has one: tools/test_exports_offer_jsonl.py)."""
-    p = _params(request)
-    try:
-        answer = await risk_api.var(request.app.state.backend, "GET", "/matrix", ident(request), **p)
-    except BackendError as e:
-        return _problem(e)
-    return Response(to_jsonl(answer), media_type="application/x-ndjson; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{_filename(answer, "jsonl")}"', "Cache-Control": "no-store"})
+    """The matrix as JSON Lines, the CSV export's twin (every CSV download has one: tools/test_exports_offer_jsonl.py), made by the server."""
+    return await _export(request, "jsonl")
 
 
 @router.get("/api/smat/matrix.arrow")

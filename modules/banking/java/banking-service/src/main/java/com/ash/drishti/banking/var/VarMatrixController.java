@@ -19,6 +19,7 @@ import com.ash.drishti.api.AsOf;
 import com.ash.drishti.server.bi.engine.ArrowAnswers;
 import com.ash.drishti.server.security.Entitlements;
 import com.ash.drishti.kernel.api.security.Principal;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -55,8 +56,39 @@ public class VarMatrixController {
             @RequestParam(name = "es-confidence", required = false) Double esConfidence, @RequestParam(required = false) String window,
             @RequestParam(required = false) Integer horizon, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p,
             @RequestHeader(value = HttpHeaders.ACCEPT, required = false) String accept) {
-        VarMatrix.Asked a = new VarMatrix.Asked(id, asOf == null ? null : asOf.businessDate(), days, ccy, by, scenario, confidence, esConfidence,
-                window, horizon);
-        return ArrowAnswers.negotiate(accept, matrix.matrix(p, a), "records", "rows");
+        return ArrowAnswers.negotiate(accept, answer(id, days, ccy, by, scenario, confidence, esConfidence, window, horizon, asOf, p), "records", "rows");
+    }
+
+    /** The matrix as a CSV file: the same parameters, the same person's view, the file made here. */
+    @GetMapping("/matrix.csv")
+    public ResponseEntity<String> matrixCsv(@RequestParam String id, @RequestParam(required = false) Integer days,
+            @RequestParam(required = false) String ccy, @RequestParam(required = false) String by,
+            @RequestParam(required = false) String scenario, @RequestParam(required = false) Double confidence,
+            @RequestParam(name = "es-confidence", required = false) Double esConfidence, @RequestParam(required = false) String window,
+            @RequestParam(required = false) Integer horizon, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        Map<String, Object> a = answer(id, days, ccy, by, scenario, confidence, esConfidence, window, horizon, asOf, p);
+        return file(VarMatrixExport.CSV_TYPE, VarMatrixExport.filename(a, "csv"), VarMatrixExport.csv(a));
+    }
+
+    /** The matrix as a JSON Lines file, the CSV's twin (every CSV download has one). */
+    @GetMapping("/matrix.jsonl")
+    public ResponseEntity<String> matrixJsonl(@RequestParam String id, @RequestParam(required = false) Integer days,
+            @RequestParam(required = false) String ccy, @RequestParam(required = false) String by,
+            @RequestParam(required = false) String scenario, @RequestParam(required = false) Double confidence,
+            @RequestParam(name = "es-confidence", required = false) Double esConfidence, @RequestParam(required = false) String window,
+            @RequestParam(required = false) Integer horizon, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        Map<String, Object> a = answer(id, days, ccy, by, scenario, confidence, esConfidence, window, horizon, asOf, p);
+        return file(VarMatrixExport.JSONL_TYPE, VarMatrixExport.filename(a, "jsonl"), VarMatrixExport.jsonl(a));
+    }
+
+    private Map<String, Object> answer(String id, Integer days, String ccy, String by, String scenario, Double confidence, Double esConfidence,
+            String window, Integer horizon, AsOf asOf, Principal p) {
+        return matrix.matrix(p, new VarMatrix.Asked(id, asOf == null ? null : asOf.businessDate(), days, ccy, by, scenario, confidence,
+                esConfidence, window, horizon));
+    }
+
+    private static ResponseEntity<String> file(String type, String name, String body) {
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, type).header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store").body(body);
     }
 }

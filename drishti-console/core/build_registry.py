@@ -89,6 +89,13 @@ class Registry:
 
     def __init__(self) -> None:
         self._types: dict[str, ObjectType] = {}
+        self._declared: dict[str, ObjectType] = {}              # the hosted modules' declared types (plugin.yaml build-types), swapped whole
+
+    def declare(self, types: list[ObjectType]) -> None:
+        self._declared = {t.id: t for t in types if t.group in dict(GROUPS) and t.id not in self._types}
+
+    def _all(self) -> dict[str, ObjectType]:
+        return {**self._types, **self._declared}
 
     def register(self, t: ObjectType) -> None:
         if t.group not in dict(GROUPS):
@@ -98,14 +105,14 @@ class Registry:
         self._types[t.id] = t
 
     def types(self) -> list[ObjectType]:
-        return list(self._types.values())
+        return list(self._all().values())
 
     def get(self, type_id: str) -> ObjectType | None:
-        return self._types.get(type_id)
+        return self._all().get(type_id)
 
     def domains(self) -> dict[str, list[str]]:
         out: dict[str, list[str]] = {}
-        for t in self._types.values():
+        for t in self._all().values():
             out.setdefault(t.domain, []).append(t.id)
         return out
 

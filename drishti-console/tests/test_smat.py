@@ -19,7 +19,6 @@ type-ahead. The server's own logic (the values against the stored vectors, PV to
 from __future__ import annotations
 
 import server_answers
-import csv
 import io
 
 import pytest
@@ -30,7 +29,7 @@ from core import arrow_answer
 from core.app import create_app
 from core.auth import Identity
 from core.config import load_settings
-from plugins.banking.routes.smat_routes import smat_command, to_csv
+from plugins.banking.routes.smat_routes import smat_command
 import engine_fakes  # noqa: E402
 
 RISK_ABOUT = {"product": "Drishti Risk", "tagline": "VaR and exposure from your own pricing data",
@@ -97,6 +96,10 @@ def _var(backend, monkeypatch, sent: list):
     the server's bytes through and writes no Arrow of its own)."""
     async def var(method, path, ident, body=None, raw=False, accept="", **params):
         sent.append((method, path, getattr(ident, "user", None), accept, dict(params)))
+        if path in ("/matrix.csv", "/matrix.jsonl"):          # the files the server makes (VarMatrixExport.java); the console passes them on
+            ext = path.rsplit(".", 1)[1]
+            media = "text/csv; charset=utf-8" if ext == "csv" else "application/x-ndjson; charset=utf-8"
+            return f"made by the server,{ext}\n".encode(), {"content-type": media, "content-disposition": f'attachment; filename="scenario-matrix-TRD-T1-2026-09-30.{ext}"'}
         if path != "/matrix":
             return {}
         if raw and arrow_answer.MEDIA in (accept or ""):
@@ -123,22 +126,20 @@ def test_the_command_and_the_page(backend, monkeypatch):
     assert "/m/banking/api/var/matrix?" in js and "/api/smat/matrix.csv" in js and "/api/smat/matrix.arrow" in js
 
 
-def test_the_csv_and_arrow_exports_say_the_gaps_and_never_write_zeros(backend, monkeypatch):
-    _var(backend, monkeypatch, [])
+def test_the_csv_and_json_lines_are_the_servers_files_passed_on_and_arrow_is_the_servers_stream(backend, monkeypatch):
+    sent: list = []
+    _var(backend, monkeypatch, sent)
     app, c = _app(backend, monkeypatch, RISK_ABOUT)
-    r = c.get("/api/smat/matrix.csv", params={"id": "T1", "days": "3"})
-    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"] and "scenario-matrix-TRD-T1-2026-09-30.csv" in r.headers["content-disposition"]
-    rows = list(csv.reader(io.StringIO(r.text)))
-    assert rows[0] == ["scenario", "2026-09-28", "2026-09-29", "2026-09-30"]
-    assert rows[1] == ["2026-08-31", "", "-800.0", "-1000.0"]                         # the gap's cell empty, not 0
-    by = {row[0]: row[1:] for row in rows}
-    assert by["VaR 99% 1-day"] == ["", "800.0", "1000.0"] and by["Base PV"] == ["", "1000.0", "1000.0"]
-    assert by["source"] == ["engine", "lake", "open"] and by["gap"][0].startswith("DRS-5203")
+    for ext, media in (("csv", "text/csv"), ("jsonl", "application/x-ndjson")):
+        r = c.get(f"/api/smat/matrix.{ext}", params={"id": "T1", "days": "3", "evil": "x"})
+        assert r.status_code == 200 and r.headers["content-type"].startswith(media)
+        assert f"scenario-matrix-TRD-T1-2026-09-30.{ext}" in r.headers["content-disposition"] and r.headers["cache-control"] == "no-store"
+        assert r.text == f"made by the server,{ext}\n"                                  # nothing shaped here
+        call = [x for x in sent if x[1] == f"/matrix.{ext}"][-1]
+        assert call[2] == "alice" and call[4] == {"id": "T1", "days": "3"}               # as the person; only the page's parameters go on
     f = c.get("/api/smat/matrix.arrow", params={"id": "T1"})
     assert f.headers["content-type"].startswith(arrow_answer.MEDIA) and ".arrow" in f.headers["content-disposition"]
     assert arrow_answer.decode(f.content)["rows"] == ANSWER["rows"]
-    assert to_csv({**ANSWER, "by": "trade", "rows": [{"trade": "T1", "2026-09-30": -1.5}], "dates": [{"date": "2026-09-30", "total": -1.5}]}) \
-        .splitlines()[:3] == ["trade,2026-09-30", "T1,-1.5", "total,-1.5"]
 
 
 def test_drishti_finance_has_no_scenario_matrix(backend, monkeypatch):

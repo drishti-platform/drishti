@@ -16,7 +16,7 @@
 # (or in their browser), and is drawn like any other tile. A Python measure tile shows its number for each group as bars; a Python visual tile shows its chart or its
 # Vega-Lite specification. A tile that draws Python has no threshold alert of its own; to be told when a Python measure crosses a limit, make an alert on it (it is
 # read for you in the sandbox on its schedule or after a load: docs/guides/bi/README.md, "Python measures in alerts").
-# Reference: docs/guides/bi/README.md ("Python tiles"). The report it reads: modules/banking/bi/reports/python-desk-risk.report.yaml.
+# Reference: docs/guides/bi/README.md ("Python tiles"). The report it reads: config/bi/reports/banking/python-desk-risk.report.yaml.
 
 # CONVERTED from the board boards/python-wall.board.yaml by Drishti 2.4.0: a board is a report whose pages have layout: board
 # (docs/guides/bi/README.md). Each tile is a visual of type tile showing a visual of another report (from:); rotate and notify are under board:.

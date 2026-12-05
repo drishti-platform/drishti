@@ -169,7 +169,7 @@ def test_the_backtest_shows_the_engines_zone_multiplier_and_exceptions(stack, pe
     pg = sign_in(browser, base, "mara", PASSWORD)
     go(pg, base, "VAR BANK BACKTEST <GO>")
     pg.wait_for_url("**/var/backtesting?scope=BANK*")
-    d = get(pg, base, "/api/var/backtesting?scope=BANK")
+    d = get(pg, base, "/m/banking/api/var/backtesting?scope=BANK")
     bt_painted(pg, d["node"])
     print(f"\nbacktest BANK: {d['days']} days to {d['to']}, zone {d['zone']}, multiplier {d['multiplier']}, "
           f"counts {[(c['confidence'], c.get('actual'), c.get('hypothetical')) for c in d['counts']]}, synthetic {d.get('synthetic')}")
@@ -212,7 +212,7 @@ def test_the_backtest_shows_the_engines_zone_multiplier_and_exceptions(stack, pe
     pg.evaluate("window.__marker = 1")
     pg.locator(f'[data-bt-parts] .dg-row[data-node="{desk["node"]}"] .dg-cell').nth(1).click()
     bt_painted(pg, desk["node"])
-    dd = get(pg, base, "/api/var/backtesting?scope=" + "NODE:" + desk["node"])
+    dd = get(pg, base, "/m/banking/api/var/backtesting?scope=" + "NODE:" + desk["node"])
     assert pg.locator("[data-bt-zone]").inner_text().lower() == dd["zone"] == desk["zone"]
     assert pg.locator("[data-bt-mult]").inner_text() == f"{dd['multiplier']:.2f}"
     assert len(grid_rows(pg, "[data-bt-exc]")) == len(dd["exceptions"])
@@ -243,7 +243,7 @@ def test_the_explorer_links_to_the_backtest_of_the_scope_in_view(stack, people, 
     link.click()
     pg.wait_for_url("**/var/backtesting?scope=DESK*")
     assert "scope=DESK%3ARATES" in pg.url or "scope=DESK:RATES" in pg.url, pg.url
-    d = get(pg, base, "/api/var/backtesting?scope=DESK:RATES")
+    d = get(pg, base, "/m/banking/api/var/backtesting?scope=DESK:RATES")
     bt_painted(pg, d["node"])
     assert not pg.errors, pg.errors
     pg.context.close()
@@ -254,7 +254,7 @@ def test_the_period_statistics_are_the_engines(stack, people, browser):
     pg = sign_in(browser, base, "chen", PASSWORD)
     go(pg, base, f"VAR BANK STATS {PERIOD} <GO>")
     pg.wait_for_url(f"**/var/statistics?scope=BANK&period={PERIOD}*")
-    s = get(pg, base, f"/api/var/statistics?scope=BANK&period={PERIOD}&measure=var")
+    s = get(pg, base, f"/m/banking/api/var/statistics?scope=BANK&period={PERIOD}&measure=var")
     print(f"\nstatistics BANK {PERIOD}: {s.get('records')} records, end {s['periodEnd']}, average {s['average']}, high {s['high']}, "
           f"low {s['low']}, missing {len(s.get('missing') or [])}, synthetic {s.get('synthetic')}")
     assert s["records"] > 1
@@ -330,7 +330,7 @@ def test_a_report_run_is_generated_checked_and_signed_by_three_people(stack, peo
     mara = sign_in(browser, base, "mara", PASSWORD)
     go(mara, base, f"VAR REPORT {REPORT} {PERIOD} <GO>")
     mara.wait_for_url(f"**/var/reports/{REPORT}?period={PERIOD}*")
-    pack = get(mara, base, "/api/var/reports")
+    pack = get(mara, base, "/m/banking/api/var/reports")
     wait(mara, "document.querySelectorAll('[data-rp-pack] .dg-row').length === %d" % len(pack["reports"]))
     row = mara.locator("[data-rp-pack] .dg-row.rg-sel")
     assert REPORT in row.inner_text() and "not generated" in row.inner_text()
@@ -338,7 +338,7 @@ def test_a_report_run_is_generated_checked_and_signed_by_three_people(stack, peo
     # Generate freezes run v1 and opens it
     row.locator("button.dg-cell-btn").click()
     mara.wait_for_url(f"**/var/reports/{REPORT}?period={PERIOD}&version=1")
-    run = get(mara, base, f"/api/var/reports/{REPORT}/runs/{PERIOD}?version=1")
+    run = get(mara, base, f"/m/banking/api/var/reports/{REPORT}/runs/{PERIOD}?version=1")
     assert run["version"] == 1 and run["signoff"]["next"] == "maker"
     summary = run["checksSummary"]
     print(f"\nreport {REPORT} {PERIOD} v1: checks {summary}: " + "; ".join(f"{c['status']} {c.get('title') or c.get('check')}" for c in run["checks"]))
@@ -380,7 +380,7 @@ def test_a_report_run_is_generated_checked_and_signed_by_three_people(stack, peo
     mara.locator("[data-rp-narrative]").fill(text)
     mara.locator("[data-rp-save-narrative]").click()
     deadline = time.monotonic() + BROWSER_WAIT_MS / 1000
-    while get(mara, base, f"/api/var/reports/{REPORT}/runs/{PERIOD}?version=1")["signoff"].get("narrative") != text:
+    while get(mara, base, f"/m/banking/api/var/reports/{REPORT}/runs/{PERIOD}?version=1")["signoff"].get("narrative") != text:
         assert time.monotonic() < deadline, "the narrative was not saved: " + mara.locator("[data-rp-notice]").inner_text()
         mara.wait_for_timeout(200)
     assert approve(mara, "Movement reviewed against the desks' positions.") == "Approved."
@@ -389,7 +389,7 @@ def test_a_report_run_is_generated_checked_and_signed_by_three_people(stack, peo
     # four eyes: the maker may not sign the checker's step too (the queue offers her no Approve; nothing is signed)
     assert approve(mara, "") is None
     drawn(mara, 1, sign_label("Checker"))
-    assert get(mara, base, f"/api/var/reports/{REPORT}/runs/{PERIOD}?version=1")["signoff"]["next"] == "checker"
+    assert get(mara, base, f"/m/banking/api/var/reports/{REPORT}/runs/{PERIOD}?version=1")["signoff"]["next"] == "checker"
     assert mara.locator("[data-rp-narrative]").evaluate("e => e.readOnly")    # past the maker: the narrative is closed
     clean(mara)
     f1_opens(mara, "6-controls-definitions-checks-frozen-runs-and-sign-off")
@@ -424,7 +424,7 @@ def test_a_report_run_is_generated_checked_and_signed_by_three_people(stack, peo
     assert aria.locator("[data-rp-approve]").get_attribute("aria-disabled") == "true"
     files = aria.locator("[data-rp-files] a")
     assert [a.inner_text() for a in files.all()] == run["outputs"]               # released: no longer drafts
-    done = get(aria, base, f"/api/var/reports/{REPORT}/runs/{PERIOD}?version=1")
+    done = get(aria, base, f"/m/banking/api/var/reports/{REPORT}/runs/{PERIOD}?version=1")
     assert done["signoff"]["state"] == "signed"
     assert [(s["step"], s["who"]) for s in done["signoff"]["steps"]] == [("maker", "mara"), ("checker", "chen"), ("approver", "aria")]
     steps = aria.locator("[data-rp-steps]").inner_text()

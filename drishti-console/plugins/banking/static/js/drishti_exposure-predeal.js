@@ -17,7 +17,7 @@
 /* Counterparties → Pre-deal check (terminal/predeal.html; EXPOSURE_GUIDE.md section 18.9; the CCR cube mock-up C's pre-deal tiles and
    overlay). The trade is a drishti-inputs Form: the counterparty and its netting set (from the exposure tree the person sees), a booked
    trade to copy (the set's trades, from its contributions) or the trade described (asset class, maturity), the notional (money) and the
-   side. Check asks the server's pre-deal service (POST /api/exposure/predeal) and draws its answer: the decision and its reasons, the
+   side. Check asks the server's pre-deal service (POST /m/banking/api/exposure/predeal) and draws its answer: the decision and its reasons, the
    limit and each tenor bucket within, near or over with before, after, increment, use and headroom (risk grids), the figures current
    against with the trade (EPE, EEPE, peak PFE, peak EE, CE, EAD), the profile overlay with the limit and the incremental PFE per tenor
    (drishti-risk on drishti-chart), the table by tenor. Every number is the server's, as sent; the page formats and places them. How a
@@ -56,7 +56,7 @@
     });
   }
   function get(path, params) {
-    return fetch(drishti_url("/api/exposure/" + path + "?" + q(params || {})), { credentials: "same-origin", headers: { Accept: "application/json" } }).then(json);
+    return fetch(drishti_url("/m/banking/api/exposure/" + path + "?" + q(params || {})), { credentials: "same-origin", headers: { Accept: "application/json" } }).then(json);
   }
   function notice(t) { var n = $("[data-pd-notice]"); n.hidden = !t; n.textContent = t || ""; }
   function problem(e) {
@@ -166,7 +166,7 @@
     delete root.dataset.decision;
     $("[data-pd-source]").textContent = "checking…";
     var t0 = performance.now();
-    return fetch(drishti_url("/api/exposure/predeal" + (asOf ? "?asOf=" + encodeURIComponent(asOf) : "")), { method: "POST", credentials: "same-origin",
+    return fetch(drishti_url("/m/banking/api/exposure/predeal" + (asOf ? "?asOf=" + encodeURIComponent(asOf) : "")), { method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body(v)) }).then(json).then(function (a) {
       S.answer = a;
       draw(a, (performance.now() - t0) / 1000);

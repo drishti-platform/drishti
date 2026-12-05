@@ -60,7 +60,7 @@ def open_page(browser, base, query, block_arrow=False, size=None):  # noqa: F811
     pg.errors, pg.hosts, pg.accepts = [], set(), []
     pg.on("pageerror", lambda e: pg.errors.append(str(e)))
     pg.on("request", lambda r: (pg.hosts.add(urlparse(r.url).netloc),
-                                pg.accepts.append((r.url, r.headers.get("accept", ""))) if "/api/var/scope/" in r.url else None))
+                                pg.accepts.append((r.url, r.headers.get("accept", ""))) if "/m/banking/api/var/scope/" in r.url else None))
     if block_arrow:
         pg.route("**/vendor/apache-arrow/**", lambda route: route.abort())
     pg.goto(f"{base}/var?scope={DESK}{query}")
@@ -119,7 +119,7 @@ def test_an_arrow_answer_is_the_json_answer(stack, browser, path, shape, at):  #
       const kind = r.headers.get('content-type');
       const t = await window.Drishti.table.fromResponse(r, shape, at);
       return { kind, json: JSON.stringify(j, Object.keys(j).sort()), a: t.answer(), j };
-    }""", ["/api/var/" + path, shape, at])
+    }""", ["/m/banking/api/var/" + path, shape, at])
     assert "arrow" in got["kind"], got["kind"]
     a, j = got["a"], got["j"]
     a.pop("computeMs", None)

@@ -62,12 +62,12 @@ def test_predeal_typed_opens_the_pre_deal_check(client):
 
 def test_the_explorers_old_pre_deal_tab_opens_the_check(client):
     """One way: the explorer's Pre-deal tab is gone; its address opens Counterparties → Pre-deal check at the same counterparty or netting
-    set, and the explorer's what-if proxy is gone with it (the check asks POST /api/exposure/predeal)."""
+    set, and the explorer's what-if proxy is gone with it (the check asks POST /m/banking/api/exposure/predeal)."""
     r = client.get("/exposure?scope=CPTY:CP-ALDERSHOT&tab=predeal", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/predeal?counterparty=CP-ALDERSHOT"
     r = client.get("/exposure?scope=NSET:NS-ALDERSHOT-LDN&tab=predeal", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/predeal?nettingSet=NS-ALDERSHOT-LDN"
-    assert client.post("/api/exposure/what-if", json={}).status_code == 404
+    assert client.post("/m/banking/api/exposure/what-if", json={}).status_code == 404
     page = client.get("/predeal?counterparty=cp-aldershot")
     assert page.status_code == 200 and 'data-counterparty="CP-ALDERSHOT"' in page.text and "drishti_exposure-predeal.js" in page.text
     assert 'data-tab="predeal"' not in client.get("/exposure?scope=CPTY:CP-ALDERSHOT").text

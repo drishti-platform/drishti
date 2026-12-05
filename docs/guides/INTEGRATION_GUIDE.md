@@ -2051,7 +2051,7 @@ custom metadata as JSON (`drishti.answer`), with `drishti.table` saying where th
 a list of lists named by `columns`; `{"shape": "records", "at": "rows", "absent": [...]}` for a list of objects, `absent` naming the keys
 some objects leave out). Text that repeats (desks, books, currencies, dates) is a dictionary column; integers are 64-bit, numbers
 doubles, flags booleans. A table Arrow is not written with here (an object or a list in a cell, a column mixing text and numbers) comes
-as JSON with `200`, as does every call without that `Accept`: read the `Content-Type`. The console's `/api/var/...` and `/bi/api/...`
+as JSON with `200`, as does every call without that `Accept`: read the `Content-Type`. The console's `/m/banking/api/var/...` and `/bi/api/...`
 pass the header on and answer the same way. Why these two and not others, with the measurements: [DATA_GUIDE.md › Data formats: JSON Lines is the standard, section 2.6](DATA_GUIDE.md#26-arrow-to-the-browser-where-it-pays).
 
 ```bash

@@ -55,7 +55,7 @@
   }
   function api(path, q, opts) {
     opts = opts || {};
-    var url = drishti_url("/api/exposure/") + path + "?" + query(q, opts.plain);
+    var url = drishti_url("/m/banking/api/exposure/") + path + "?" + query(q, opts.plain);
     if (!opts.fresh && cache.has(url)) return cache.get(url);
     var pr = window.Drishti.Busy.fetch(drishti_url(url), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (b) {
@@ -68,7 +68,7 @@
     return pr;
   }
   function send(path, body) {
-    return window.Drishti.Busy.fetch(drishti_url("/api/exposure/" + path + (S.asOf ? "?asOf=" + encodeURIComponent(S.asOf) : "")), {
+    return window.Drishti.Busy.fetch(drishti_url("/m/banking/api/exposure/" + path + (S.asOf ? "?asOf=" + encodeURIComponent(S.asOf) : "")), {
       method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body)
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (b) {
@@ -251,9 +251,9 @@
     renderChart(d);
     bindExplain(d);
     var csv = $("[data-xx-csv]");
-    csv.href = drishti_url("/api/exposure/scope/profile?" + query({ scope: d.canonical, format: "csv" }));
+    csv.href = drishti_url("/m/banking/api/exposure/scope/profile?" + query({ scope: d.canonical, format: "csv" }));
     var jl = $("[data-xx-jsonl]");
-    if (jl) { jl.href = drishti_url("/api/exposure/scope/profile?" + query({ scope: d.canonical, format: "jsonl" })); }
+    if (jl) { jl.href = drishti_url("/m/banking/api/exposure/scope/profile?" + query({ scope: d.canonical, format: "jsonl" })); }
     document.title = "Exposure · " + d.label + (document.body.dataset.product ? " · " + document.body.dataset.product : "");
   }
 
@@ -513,11 +513,11 @@
       }), int);
     var p = h("p", "xx-note after", "USD. CSV of the profile: ");
     var a = h("a", null, "download");
-    a.href = drishti_url("/api/exposure/scope/profile?" + query({ scope: d.canonical, format: "csv" }));
+    a.href = drishti_url("/m/banking/api/exposure/scope/profile?" + query({ scope: d.canonical, format: "csv" }));
     p.appendChild(a);
     p.appendChild(document.createTextNode(" · "));
     var aj = h("a", null, "JSON Lines");
-    aj.href = drishti_url("/api/exposure/scope/profile?" + query({ scope: d.canonical, format: "jsonl" }));
+    aj.href = drishti_url("/m/banking/api/exposure/scope/profile?" + query({ scope: d.canonical, format: "jsonl" }));
     p.appendChild(aj);
     p.appendChild(document.createTextNode(" · drishti.py exposure profile '" + d.canonical + "' --csv (or --jsonl) · GET /api/v1/risk/exposure/scope/profile?format=csv"));
     pane.appendChild(p);
@@ -660,11 +660,11 @@
             act.appendChild(cmp);
             act.appendChild(document.createTextNode(" "));
             var csv = h("a", null, "CSV");
-            csv.href = drishti_url("/api/exposure/captures/" + encodeURIComponent(id) + "/csv");
+            csv.href = drishti_url("/m/banking/api/exposure/captures/" + encodeURIComponent(id) + "/csv");
             act.appendChild(csv);
             act.appendChild(document.createTextNode(" "));
             var jsonl = h("a", null, "JSONL");
-            jsonl.href = drishti_url("/api/exposure/captures/" + encodeURIComponent(id) + "/jsonl");
+            jsonl.href = drishti_url("/m/banking/api/exposure/captures/" + encodeURIComponent(id) + "/jsonl");
             act.appendChild(jsonl);
             return act;
           } }] });

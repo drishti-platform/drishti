@@ -272,7 +272,7 @@ differences named. Every export saves a recipe; its id is on the workbook's Main
 Flip a switch in Config and the workbook recomputes the alternative **without Drishti**; Main's alternatives block then checks it against
 the engine's own figure for that alternative. The formulas use only functions Excel, LibreOffice and Google Sheets share. A test
 recalculates the workbook in headless LibreOffice and compares it with the engine to the cent, with the defaults and with each switch
-flipped. **Hand-built cases workbook** (`/api/frtb/template.xlsx`) is the same workbook on the cases of section 10.
+flipped. **Hand-built cases workbook** (`/m/banking/api/frtb/playground/template`) is the same workbook on the cases of section 10.
 
 **The Explain tab's words** come from `modules/banking/java/banking-service/src/main/resources/playground/frtb-sa/template/explain.txt` (a line `## <title>`,
 then its text; `#` lines are comments), read by the playground frame's `PlaygroundTemplate.explain()`: in plain words what FRTB-SA

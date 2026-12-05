@@ -77,7 +77,7 @@
 
   function load(extra) {
     var p = params(extra);
-    var url = drishti_url("/api/smat/matrix?") + p.toString();
+    var url = drishti_url("/m/banking/api/var/matrix?") + p.toString();
     var big = S.days * 509 > ARROW_CELLS;
     if (big && window.Drishti.fetchTable && window.Arrow) {
       return window.Drishti.fetchTable(url, { shape: "records", at: "rows" }).then(function (t) {

@@ -33,6 +33,7 @@ from conftest import CONSOLE, FakeBackend  # noqa: E402
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 from select_helpers import choose, options, value  # <drishti-select>: drishti-inputs' Select
 import engine_fakes  # noqa: E402
+from module_api_fake import host_banking
 
 N, SHOWN, TOTAL = 509, 500, 560
 
@@ -104,6 +105,8 @@ class PlayBackend(FakeBackend):
 
     engine = engine_fakes.method
 
+    open_stream = engine_fakes.stream
+
     async def var(self, verb, path, ident, /, body=None, raw=False, accept="", **params):
         PlayBackend.asked.append((path, dict(params)))
         if path == "/playground":
@@ -122,6 +125,7 @@ def play_console():
 
     app = create_app(load_settings(CONSOLE / "config"))
     app.state.backend = PlayBackend()
+    host_banking(app)                                     # banking's declared API answers at /m/banking/api/
     server_answers.follow(app, {"product": "Drishti Risk", "edition": {"name": "risk", "title": "Drishti Risk"}})
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2))

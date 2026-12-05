@@ -19,7 +19,7 @@
    controls (they change the view's options and the engine answers again), the time-travel slider, sparklines in the grid's cells and the
    rail of a clicked cell's tail and explain (the one Explain). Tab B: components (the engine's comp_var by the first row dimension), the waterfall, the
    view's histogram, the factor heat map. Tab C: the DV01 ladder, the what-if side by side, explain. Every number is the server's
-   (/api/pivot/... and /api/pivot/mr/...); this file only draws, with Drishti Elements: the histograms are drishti-risk's
+   (/api/pivot/... and /m/banking/api/mr/...); this file only draws, with Drishti Elements: the histograms are drishti-risk's
    risk.pnl-distribution of the server's bins, the waterfall a drishti-chart waterfall, the components, heat map, ladder and what-if risk
    grids (<drishti-grid>, terminal layout), the sparklines drishti-core's. Keys: H 1D/10D, [ and ] step the date, W the what-if tray. */
 (function () {

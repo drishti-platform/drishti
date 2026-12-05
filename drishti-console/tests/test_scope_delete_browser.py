@@ -29,6 +29,7 @@ sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (
 
 from test_live_tabs_browser import _free_port  # noqa: E402
 import engine_fakes  # noqa: E402
+from module_api_fake import host_banking
 
 
 def _baskets():
@@ -48,6 +49,8 @@ class BasketBackend(FakeBackend):
         self.deleted = []
 
     engine = engine_fakes.method
+
+    open_stream = engine_fakes.stream
 
     async def var(self, method, path, ident, /, body=None, raw=False, accept="", **params):
         if path == "/baskets":
@@ -75,6 +78,7 @@ def served():
     app = create_app(load_settings(CONSOLE / "config"))
     be = BasketBackend()
     app.state.backend = be
+    host_banking(app)                                     # banking's declared API answers at /m/banking/api/
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2))
     thread = threading.Thread(target=server.run, daemon=True)

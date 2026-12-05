@@ -79,7 +79,7 @@ def test_var_payloads_both_ways(stack, browser):  # noqa: F811
 
     def path_both(scope):
         """The path as the page reads it (JSON) and as Arrow would carry it (the console's encoder: 509 values and dates the table)."""
-        raw = pg.evaluate("(u) => fetch(u, {headers: {Accept: 'application/json'}}).then(r => r.text())", f"/api/var/scope/path?scope={scope}&page=0").encode()
+        raw = pg.evaluate("(u) => fetch(u, {headers: {Accept: 'application/json'}}).then(r => r.text())", f"/m/banking/api/var/scope/path?scope={scope}&page=0").encode()
         return raw, arrow_answer.encode(json.loads(raw), "arrays", "series,scenarioDates")
 
     for name, scope in (("var-path-bank", "NODE:MGMT~BANK"), ("var-path-desk", DESK)):
@@ -87,7 +87,7 @@ def test_var_payloads_both_ways(stack, browser):  # noqa: F811
         r["jsonPaintedMs"] = paint_ms(browser, base, scope, "")
         arrow_bench.record(name, r)
     # the children's paths a drill fetches ahead (up to 12): the bytes of all of them
-    tree = pg.evaluate("fetch('/api/var/tree?hierarchy=MGMT').then(r => r.json())")
+    tree = pg.evaluate("fetch('/m/banking/api/var/tree?hierarchy=MGMT').then(r => r.json())")
     kids = [n["scope"] for n in tree["nodes"] if n.get("parent") == "MGMT~BANK"][:12]
     total = {"jsonBytes": 0, "jsonGzip": 0, "arrowBytes": 0, "arrowGzip": 0, "jsonParseMs": 0, "arrowParseMs": 0, "scopes": len(kids)}
     for s_ in kids:
@@ -96,7 +96,7 @@ def test_var_payloads_both_ways(stack, browser):  # noqa: F811
             total[k] = round(total[k] + r[k], 2)
     arrow_bench.record("var-path-children", total)
     for by in ("child", "position", "trade"):
-        url = f"/api/var/scope/contributions?scope={DESK}" + ("" if by == "child" else f"&by={by}")
+        url = f"/m/banking/api/var/scope/contributions?scope={DESK}" + ("" if by == "child" else f"&by={by}")
         if by == "child":                                                   # a node's few children: the page asks JSON (measured)
             raw = pg.evaluate("(u) => fetch(u, {headers: {Accept: 'application/json'}}).then(r => r.text())", url).encode()
             r = arrow_bench.measure_given(pg, raw, arrow_answer.encode(json.loads(raw), "records", "rows"))

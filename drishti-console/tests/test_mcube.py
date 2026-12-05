@@ -15,17 +15,15 @@
 """The MR cube in the console, the Pivot's preset mr (config/pivot-presets.yaml, routes/pivot_routes.py, plugins/banking/routes/mcube_routes.py;
 docs/guides/bi/README.md section 29, bi/PIVOT.md › Presets): MCUBE and its forms lead to /pivot?preset=mr, the pivot screen on source var with the MR
 lens (landing A, tabs B and C; one pivot engine, no second grid), the typed view laid over the landing, /mcube kept as the older address, every MR
-answer read from the server as the person through the same-origin proxy /api/pivot/mr/..., the server's refusals passed on in words. The
+answer the module's API (/m/banking/api/mr/..., tests/test_module_api_proxy.py). The
 parity of the preset with the cube it replaced is test_cube_presets.py; the figures themselves are the server's tests (VarMrCubeApiTest,
 VarMrCubeShardTest, MrCubeOffTest)."""
 from __future__ import annotations
 
 import pytest
 
-from core.backend import BackendError
 from plugins.banking.routes.mcube_routes import mcube_command, parse
 from test_play import RISK_ABOUT, _app
-import engine_fakes  # noqa: E402
 
 
 @pytest.mark.parametrize("typed, where", [
@@ -48,17 +46,7 @@ def test_the_typed_view_is_a_preset_of_the_pivot_view():
     assert parse([]) == {}
 
 
-def test_the_page_is_the_pivot_screen_with_the_mr_lens_and_the_api_is_read_as_the_person(backend, monkeypatch):
-    sent: list = []
-
-    async def pivot(verb, path, ident, body=None, raw=False, **params):
-        sent.append((verb, path, getattr(ident, "user", None), body, {k: v for k, v in params.items() if v not in (None, "")}))
-        if path == "/mr/versions":
-            raise BackendError(404, "DRS-1020", "MR cube is not running on this server")
-        return {"ok": True, "path": path}
-
-    monkeypatch.setattr(backend, "pivot", pivot, raising=False)
-    engine_fakes.patch(monkeypatch, backend, pivot=pivot)
+def test_the_page_is_the_pivot_screen_with_the_mr_lens(backend, monkeypatch):
     app, c = _app(backend, monkeypatch, RISK_ABOUT)
     r = c.get("/go", params={"q": "MCUBE DESK:RATES BY MGMT.BOOK <GO>"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/pivot?preset=mr&text=DESK%3ARATES+BY+MGMT.BOOK"
@@ -76,18 +64,5 @@ def test_the_page_is_the_pivot_screen_with_the_mr_lens_and_the_api_is_read_as_th
     assert 'data-view-id="asha/morning"' in c.get("/pivot?preset=mr&view=asha/morning").text
     plain = c.get("/pivot", params={"source": "var"}).text
     assert "drishti_mr-lens.js" not in plain and 'data-lens="mr"' not in plain
-    view = {"source": "var", "rows": ["MGMT.DESK"], "values": [{"measure": "var()"}]}
-    h = c.post("/api/pivot/mr/headline", json={"view": view})
-    assert h.status_code == 200 and sent[-1][:4] == ("POST", "/mr/headline", "alice", {"view": view})
-    assert c.post("/api/pivot/mr/detail", json={"view": view, "coords": {"MGMT.DESK": "DESK-X"}}).status_code == 200
-    assert sent[-1][1] == "/mr/detail"
-    assert c.post("/api/pivot/mr/history", json={"view": view}).status_code == 200
-    assert c.post("/api/pivot/mr/what-if", json={"view": view, "items": [{"copyOf": "T1", "factor": -1}]}).status_code == 200
-    assert sent[-1][1] == "/mr/what-if"
-    assert c.post("/api/pivot/mr/nope", json={}).status_code == 404
-    c.get("/api/pivot/mr/sensitivities", params={"scope": "BANK", "grid": "BANK-IR-TENOR", "class": "GIRR"})
-    assert sent[-1][1] == "/mr/sensitivities" and sent[-1][4] == {"scope": "BANK", "grid": "BANK-IR-TENOR", "class": "GIRR"}
-    n = len(sent)                                                  # a cell's move is the one Explain's (kind var): no MR explain route
-    assert c.get("/api/pivot/mr/explain", params={"scope": "DESK:RATES"}).status_code in (404, 405) and len(sent) == n
-    off = c.get("/api/pivot/mr/versions")
-    assert off.status_code == 404 and off.json()["code"] == "DRS-1020"
+    js = c.get("/static/js/drishti_mr-lens.js").text                           # the cube's answers are the module's API: /m/banking/api/mr/...
+    assert "/m/banking/api/mr/" in js and "/api/pivot/mr/" not in js

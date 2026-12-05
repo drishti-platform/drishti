@@ -1082,7 +1082,7 @@
   "engines" : [ {
     "api" : [ "/api/v1/risk/var" ],
     "cluster" : true,
-    "console" : [ "/var", "/api/var/", "/smat", "/api/smat/", "=/play", "/api/play/", "/admin/scopes" ],
+    "console" : [ "/var", "/smat", "/api/smat/", "=/play", "/api/play/", "/admin/scopes" ],
     "help" : [ "docs-guides-var-guide", "docs-tutorials-02-var-from-the-bank-to-a-trade", "docs-guides-regulatory-var-reporting" ],
     "here" : true,
     "id" : "var",
@@ -1097,7 +1097,7 @@
   }, {
     "api" : [ "/api/v1/risk/exposure" ],
     "cluster" : true,
-    "console" : [ "/exposure", "/api/exposure/", "/predeal" ],
+    "console" : [ "/exposure", "/predeal" ],
     "help" : [ "docs-guides-exposure-guide" ],
     "here" : true,
     "id" : "exposure",
@@ -1112,7 +1112,7 @@
   }, {
     "api" : [ "/api/v1/risk/sensitivities", "/api/v1/risk/risk-factors" ],
     "cluster" : true,
-    "console" : [ "/api/frtb/sensitivities", "/api/frtb/risk-factors" ],
+    "console" : [ ],
     "help" : [ ],
     "here" : true,
     "id" : "sensitivities",
@@ -1127,7 +1127,7 @@
   }, {
     "api" : [ "/api/v1/risk/frtb" ],
     "cluster" : true,
-    "console" : [ "/frtb", "/play/frtb", "/api/frtb/" ],
+    "console" : [ "/frtb", "/play/frtb" ],
     "help" : [ "docs-guides-frtb-sa-guide", "docs-tutorials-04-frtb-sa" ],
     "here" : true,
     "id" : "frtb-sa",
@@ -1142,7 +1142,7 @@
   }, {
     "api" : [ "/api/v1/risk/simm" ],
     "cluster" : true,
-    "console" : [ "/simm", "/play/simm", "/api/simm" ],
+    "console" : [ "/simm", "/play/simm" ],
     "help" : [ "docs-guides-simm-guide", "docs-tutorials-05-simm" ],
     "here" : true,
     "id" : "simm",
@@ -1157,7 +1157,7 @@
   }, {
     "api" : [ "/api/v1/risk/mr" ],
     "cluster" : true,
-    "console" : [ "/mcube", "/api/pivot/mr/" ],
+    "console" : [ "/mcube" ],
     "help" : [ ],
     "here" : true,
     "id" : "mr-cube",

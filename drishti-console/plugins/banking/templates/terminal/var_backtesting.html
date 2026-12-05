@@ -16,7 +16,7 @@
 {# Backtesting, VAR <scope> BACKTEST (VAR_GUIDE.md section 18.11; the approved mock-up backtesting A): one scope at a time, the chart of
    the 250 days (actual P&L bars, hypothetical P&L line, -VaR 99% and 97.5% of the day before, exceptions marked), the zone card with both
    counts and the multiplier, the bank and its desks with their own counts and a small chart, then the exceptions with the desks that
-   drove them. A shell: drishti_var-backtesting.js fills it from /api/var/backtesting. On a phone: the zone card only. #}
+   drove them. A shell: drishti_var-backtesting.js fills it from /m/banking/api/var/backtesting. On a phone: the zone card only. #}
 {% extends "base.html" %}
 {% block title %}Backtesting · {{ scope }} · {{ PRODUCT }}{% endblock %}
 {% block screen %}var-backtesting{% endblock %}

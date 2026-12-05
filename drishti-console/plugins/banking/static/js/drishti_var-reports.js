@@ -15,7 +15,7 @@
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* Report review and sign-off (terminal/var_reports.html; VAR_GUIDE.md section 18.14) and period statistics (var_statistics.html, section
-   18.10): fills the pages from /api/var/reports and /api/var/statistics. Every text is set with textContent; the server decides every
+   18.10): fills the pages from /m/banking/api/var/reports and /m/banking/api/var/statistics. Every text is set with textContent; the server decides every
    rule (the steps' order, four eyes, a failed check blocking sign-off) and says why in words, shown here as they come. The pilot pack,
    the report as it will be filed and the checks are risk grids (drishti-risk's preset: <drishti-grid>, terminal layout); a click on a
    report's cell (or Enter on it) opens its lineage. */
@@ -62,7 +62,7 @@
   if (stats) {
     (async () => {
       const p = new URLSearchParams({ scope: stats.dataset.scope, period: stats.dataset.period, measure: stats.dataset.measure });
-      const { ok, j } = await getJson(drishti_url("/api/var/statistics?") + p);
+      const { ok, j } = await getJson(drishti_url("/m/banking/api/var/statistics?") + p);
       const n = stats.querySelector("[data-st-notice]");
       if (!ok) { n.hidden = false; n.textContent = j.detail || "no statistics"; stats.querySelector("[data-st-meta]").textContent = ""; return; }
       stats.querySelector("[data-st-meta]").textContent = j.node + " · " + j.measure.toUpperCase() + " · " + j.period + " (" + j.from + " to " + j.to
@@ -88,10 +88,10 @@
     n.textContent = text || "";
   }
 
-  let pack = null;                                       // the pilot pack as the server answered it (GET /api/var/reports)
+  let pack = null;                                       // the pilot pack as the server answered it (GET /m/banking/api/var/reports)
 
   async function loadPack() {
-    const { ok, j } = await getJson(drishti_url("/api/var/reports"));
+    const { ok, j } = await getJson(drishti_url("/m/banking/api/var/reports"));
     if (!ok) { notice(j.detail); return null; }
     pack = j;
     $("[data-rp-pack-sub]").textContent = (j.reports || []).length + " reports · fiscal year end " + j.fiscalYearEnd;
@@ -128,7 +128,7 @@
 
   async function generate(rep, per) {
     notice("generating…");
-    const { ok, j } = await getJson(drishti_url("/api/var/reports/") + rep + "/runs?period=" + encodeURIComponent(per), { method: "POST",
+    const { ok, j } = await getJson(drishti_url("/m/banking/api/var/reports/") + rep + "/runs?period=" + encodeURIComponent(per), { method: "POST",
       headers: { "Content-Type": "application/json" }, body: "{}" });
     if (!ok) { notice(j.detail); return; }
     notice("");
@@ -138,7 +138,7 @@
   async function loadRun() {
     if (!report) { return; }
     const v = root.dataset.version ? "?version=" + root.dataset.version : "";
-    const { ok, j } = await getJson(drishti_url("/api/var/reports/") + report + "/runs/" + encodeURIComponent(period) + v);
+    const { ok, j } = await getJson(drishti_url("/m/banking/api/var/reports/") + report + "/runs/" + encodeURIComponent(period) + v);
     if (!ok) { notice(j.detail); return; }
     run = j;
     draw();
@@ -272,7 +272,7 @@
     files.replaceChildren();
     (run.outputs || []).forEach((f) => {
       const signed = s.state === "signed";
-      files.append(el("a", { class: "rg-btn", download: "", href: drishti_url("/api/var/reports/" + run.report + "/runs/" + encodeURIComponent(run.period)
+      files.append(el("a", { class: "rg-btn", download: "", href: drishti_url("/m/banking/api/var/reports/" + run.report + "/runs/" + encodeURIComponent(run.period)
         + "/file?format=" + f + "&version=" + run.version + (signed ? "" : "&draft=true")) }, signed ? f : f + " (draft)"));
     });
   }
@@ -290,7 +290,7 @@
 
   async function saveNarrative() {
     const body = { version: run.version, narrative: $("[data-rp-narrative]").value };
-    const { ok, j } = await getJson(drishti_url("/api/var/reports/") + run.report + "/runs/" + encodeURIComponent(run.period) + "/narrative", {
+    const { ok, j } = await getJson(drishti_url("/m/banking/api/var/reports/") + run.report + "/runs/" + encodeURIComponent(run.period) + "/narrative", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!ok) { notice(j.detail); return; }
     notice("");

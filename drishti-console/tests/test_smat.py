@@ -110,7 +110,7 @@ def _var(backend, monkeypatch, sent: list):
     engine_fakes.patch(monkeypatch, backend, var=var)
 
 
-def test_the_page_and_its_answers_are_read_as_the_person(backend, monkeypatch):
+def test_the_command_and_the_page(backend, monkeypatch):
     sent: list = []
     _var(backend, monkeypatch, sent)
     app, c = _app(backend, monkeypatch, RISK_ABOUT)
@@ -119,14 +119,8 @@ def test_the_page_and_its_answers_are_read_as_the_person(backend, monkeypatch):
     page = c.get("/smat?id=T1&days=3").text
     assert 'data-smat data-target="T1" data-days="3"' in page and "drishti_scenario-matrix.js" in page and "Arrow.es2015.min.js" in page
     assert "Only tail scenarios" in page and "Change vs day before" in page and 'data-sm-csv' in page
-    j = c.get("/api/smat/matrix", params={"id": "T1", "days": "3", "confidence": "0.95"})
-    assert j.status_code == 200 and j.json()["scope"] == "TRD:T1"
-    assert sent[-1][:3] == ("GET", "/matrix", "alice") and sent[-1][4] == {"id": "T1", "days": "3", "confidence": "0.95"}
-    a = c.get("/api/smat/matrix", params={"id": "T1", "days": "3"}, headers={"Accept": arrow_answer.MEDIA})
-    assert a.headers["content-type"].startswith(arrow_answer.MEDIA) and sent[-1][3] == arrow_answer.MEDIA
-    back = arrow_answer.decode(a.content)
-    assert back["rows"] == ANSWER["rows"] and back["dates"] == ANSWER["dates"]          # nulls stay nulls, never zeros
-    assert c.get("/api/smat/matrix").status_code == 400                                # no id: said in words
+    js = c.get("/static/js/drishti_scenario-matrix.js").text                  # the matrix itself is the module's API: /m/banking/api/var/matrix
+    assert "/m/banking/api/var/matrix?" in js and "/api/smat/matrix.csv" in js and "/api/smat/matrix.arrow" in js
 
 
 def test_the_csv_and_arrow_exports_say_the_gaps_and_never_write_zeros(backend, monkeypatch):

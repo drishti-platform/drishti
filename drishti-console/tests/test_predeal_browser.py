@@ -40,6 +40,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from conftest import CONSOLE, FakeBackend  # noqa: E402
 from core.backend import BackendError  # noqa: E402
 import engine_fakes  # noqa: E402
+from module_api_fake import host_banking
 import select_helpers  # noqa: E402
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 from scratch_ports import worker_port  # noqa: E402
@@ -116,6 +117,7 @@ def answer(command: str) -> dict:
 
 class PreDealBackend(FakeBackend):
     engine = engine_fakes.method
+    open_stream = engine_fakes.stream
 
     def __init__(self):
         super().__init__()
@@ -172,6 +174,7 @@ def predeal_console():
 
     app = create_app(load_settings(CONSOLE / "config"))
     app.state.backend = PreDealBackend()
+    host_banking(app)                                     # banking's declared API answers at /m/banking/api/
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="warning", timeout_graceful_shutdown=2))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -299,7 +302,7 @@ def test_with_banking_off_the_check_is_gone(backend, monkeypatch):
 
     c = _client(_console(backend, monkeypatch, BANKING_OFF, _answer(off_modules=("banking",))))
     assert c.get("/predeal", follow_redirects=False).status_code == 404
-    assert c.post("/api/exposure/predeal", json={"command": "PREDEAL CP-X LIKE T-1 5M"}).status_code == 404
+    assert c.post("/m/banking/api/exposure/predeal", json={"command": "PREDEAL CP-X LIKE T-1 5M"}).status_code == 404
     assert c.get("/static/js/drishti_exposure-predeal.js").status_code == 404
     said = unquote(c.get("/go", params={"q": "PREDEAL CP-X LIKE T-1 5M <GO>"}, follow_redirects=False).headers["location"])
     assert said.startswith("/t?error=PREDEAL") and "is not available to you" in said

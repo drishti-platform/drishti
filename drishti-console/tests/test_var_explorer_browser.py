@@ -82,7 +82,7 @@ def _engine_ready(base, seconds=120, opener=None):
     deadline = time.monotonic() + seconds
     while True:
         try:
-            with (opener.open if opener else urllib.request.urlopen)(base + "/api/var/scope?scope=BANK", timeout=10) as r:
+            with (opener.open if opener else urllib.request.urlopen)(base + "/m/banking/api/var/scope?scope=BANK", timeout=10) as r:
                 if r.status == 200:
                     return
         except (urllib.error.URLError, OSError):
@@ -329,7 +329,7 @@ def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(tr
     pg.locator('.vx-tree .dg-row[data-scope="NODE:MGMT~DESK-FX"] [data-vx-add]').click(force=True)
     wait(pg, "(document.querySelector('[data-vb-cell=\"DESK:0\"]') || {}).textContent === 'DESK-FX'")
     # columns pasted from Excel: three trades of the portfolio (the third taken away by its leading "-") and one that is not live
-    trades = pg.evaluate("fetch('/api/var/scope/contributions?scope=PORT:PF-USD-RATES&by=trade').then(r => r.json()).then(d => d.rows.slice(0, 3).map(r => r.key))")
+    trades = pg.evaluate("fetch('/m/banking/api/var/scope/contributions?scope=PORT:PF-USD-RATES&by=trade').then(r => r.json()).then(d => d.rows.slice(0, 3).map(r => r.key))")
     cell(pg, "TRD", 0).click()
     paste(pg, f"{trades[0]}\n{trades[1]}\n-{trades[2]}\n10000000\n")
     sheet_live(pg)
@@ -344,7 +344,7 @@ def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(tr
     scope = pg.evaluate("window.Drishti.VarBasket.compose()")
     assert scope.endswith(" - TRD:" + trades[2]) and "PORT:PF-USD-RATES" in scope, scope
     sel_var = float(pg.get_attribute("[data-vb-live]", "data-var"))
-    head = pg.evaluate("(s) => fetch('/api/var/scope?scope=' + encodeURIComponent(s)).then(r => r.json())", scope)
+    head = pg.evaluate("(s) => fetch('/m/banking/api/var/scope?scope=' + encodeURIComponent(s)).then(r => r.json())", scope)
     assert sel_var > 0 and sel_var == head["var"]
     live = pg.locator("[data-vb-live]").inner_text()
     assert "VAR" in live.upper() and "SUM OF THE PARTS" in live.upper() and "DIVERSIFICATION" in live.upper(), live
@@ -380,7 +380,7 @@ def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(tr
     assert basket.endswith("/" + name)
     assert pg.evaluate("window.Drishti.VarExplorer.state.head.var") == sel_var
     assert "saved basket · " + basket in pg.locator("[data-vb-state]").inner_text()
-    kept = pg.evaluate("(id) => fetch('/api/var/baskets/' + id).then(r => r.json())", basket)
+    kept = pg.evaluate("(id) => fetch('/m/banking/api/var/baskets/' + id).then(r => r.json())", basket)
     assert kept["sheet"]["TRD"][:2] == trades[:2] and kept["version"] == 1
     wait(pg, "document.querySelectorAll('[data-vx-baskets-mine] [data-vx-edit=\"BASKET:%s\"]').length > 0" % basket)
     wait(pg, "document.querySelector('[data-vx-basket]').hidden")            # 2.9.11.b: saved, the sheet collapses
@@ -428,7 +428,7 @@ def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(tr
     sheet_live(pg)
     pg.locator("[data-vb-save]").click()
     wait(pg, "document.querySelector('[data-vb-msg]').textContent.indexOf('version 2') >= 0", 60)
-    kept = pg.evaluate("(id) => fetch('/api/var/baskets/' + id).then(r => r.json())", basket)
+    kept = pg.evaluate("(id) => fetch('/m/banking/api/var/baskets/' + id).then(r => r.json())", basket)
     assert kept["version"] == 2 and "DESK" not in kept["sheet"]
     # the selection survives a reload
     pg.reload()
@@ -448,7 +448,7 @@ def test_construct_your_basket_sheet_paste_checks_save_reopen_edit_and_delete(tr
     pg.locator("[data-sd-dialog]").wait_for(state="visible")
     pg.locator("[data-sd-yes]").click()
     pg.locator(f'[data-vx-delete="{basket}"]').wait_for(state="detached")
-    assert pg.evaluate("(id) => fetch('/api/var/baskets/' + id).then(r => r.status)", basket) == 404
+    assert pg.evaluate("(id) => fetch('/m/banking/api/var/baskets/' + id).then(r => r.status)", basket) == 404
     # anywhere else: no Basket in the top bar and Alt+B does nothing; the explorer opens the sheet with the basket kept (this browser)
     pg.goto(str(trade_stack) + "/t")
     wait(pg, "!!document.querySelector('header, nav')")
@@ -471,7 +471,7 @@ def test_the_pre_deal_what_if_under_the_sheet(trade_stack, browser):
     pg.evaluate("localStorage.removeItem(window.Drishti.key('drishti.varBasket2'))")
     pg.reload()
     painted(pg, "DESK:DESK-FX")
-    trd = pg.evaluate("fetch('/api/var/scope/contributions?scope=DESK:DESK-FX&by=trade').then(r => r.json()).then(d => d.rows[0].key)")
+    trd = pg.evaluate("fetch('/m/banking/api/var/scope/contributions?scope=DESK:DESK-FX&by=trade').then(r => r.json()).then(d => d.rows[0].key)")
     pg.locator("[data-vx-whatif]").click()                                   # What-if… in the toolbar: the desk into the sheet
     wait(pg, "!document.querySelector('[data-vx-basket]').hidden && window.Drishti.VarBasket.parts() === 1")
     pg.locator("[data-vb-whatif-trade]").fill(trd)
@@ -499,7 +499,7 @@ def test_an_id_that_is_not_a_live_trade_says_so(stack, browser):
 
 def test_a_trade_page_has_its_risk_links(trade_stack, browser):
     """risk-links@1 on every deal Sutra: the P&L vector and the VaR of a live trade one click away; no exposure run here, said so."""
-    trd = urllib.request.urlopen(str(trade_stack) + "/api/var/scope/contributions?scope=DESK:DESK-RATES&by=trade", timeout=60)
+    trd = urllib.request.urlopen(str(trade_stack) + "/m/banking/api/var/scope/contributions?scope=DESK:DESK-RATES&by=trade", timeout=60)
     import json
     tid = [r["key"] for r in json.loads(trd.read())["rows"] if r["key"].startswith("MX-")][0]
     pg = open_var(browser, str(trade_stack), "/go?q=" + f"TRD {tid} <GO>".replace(" ", "+"))
@@ -556,7 +556,7 @@ def test_the_newest_date_is_captured_officially_at_start(stack):
     record = None
     while record is None and time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen(str(stack) + "/api/var/official", timeout=30) as r:
+            with urllib.request.urlopen(str(stack) + "/m/banking/api/var/official", timeout=30) as r:
                 record = json.loads(r.read())
         except urllib.error.HTTPError:
             time.sleep(1)                                                   # 404 until the capture at start has written it
@@ -617,7 +617,7 @@ def test_a_position_grain_date_drills_to_the_position_and_says_the_rest_in_words
     notes = pg2.locator("[data-vx-notices]").inner_text()
     assert "counted as POS:" + pos in notes, notes
     pg2.close()
-    doc = json.loads(urllib.request.urlopen(str(stack) + "/api/var/scope?scope=" + urllib.parse.quote("POS:" + pos), timeout=60).read())
+    doc = json.loads(urllib.request.urlopen(str(stack) + "/m/banking/api/var/scope?scope=" + urllib.parse.quote("POS:" + pos), timeout=60).read())
     assert doc["var"] >= 0 and doc["kind"] == "position"
     pg.close()
 
@@ -626,7 +626,7 @@ def test_a_trade_of_a_position_sent_whole_is_said_in_words(stack, browser):
     import yaml
     rows = yaml.safe_load((__import__("resolved").pack_dir("market-risk") / "seeds" / "system-baskets.yaml").read_text(encoding="utf-8"))["system-baskets"]
     assert rows                                                       # the seed loads
-    doc = json.loads(urllib.request.urlopen(str(stack) + "/api/var/scope/contributions?scope=DESK:DESK-RATES&by=position", timeout=60).read())
+    doc = json.loads(urllib.request.urlopen(str(stack) + "/m/banking/api/var/scope/contributions?scope=DESK:DESK-RATES&by=position", timeout=60).read())
     assert doc["by"] == "position"
     pg = open_var(browser, str(stack), "/go?q=" + "VAR TRD CLY-3000087 <GO>".replace(" ", "+"))
     wait(pg, "document.querySelector('[data-var]') && document.querySelector('[data-var]').dataset.empty === 'true'", 60)
@@ -642,7 +642,7 @@ def test_a_system_basket_of_positions_and_a_paste_into_the_trade_column(stack, b
     pg.locator('[data-by="trade"]').click()
     wait(pg, "document.querySelectorAll('[data-vx-ctable] .dg-row[data-scope^=\"POS:\"]').length > 0")
     pos = pg.locator('[data-vx-ctable] .dg-row[data-scope^="POS:"]').first.get_attribute("data-scope")[4:]
-    r = urllib.request.Request(str(stack) + "/api/var/basket/sheet", json.dumps({"TRD": [pos, "CLY-3000087"]}).encode(),
+    r = urllib.request.Request(str(stack) + "/m/banking/api/var/basket/sheet", json.dumps({"TRD": [pos, "CLY-3000087"]}).encode(),
                                {"content-type": "application/json"})
     pg.close()
     d = json.loads(urllib.request.urlopen(r, timeout=120).read())
@@ -663,7 +663,7 @@ def test_the_matured_items_switch_is_off_on_open_labels_every_figure_and_goes_ba
     assert pg.locator("[data-vx-matured-band]").is_hidden()
     official = pg.locator('.vx-tile[data-tile="0"] .v').inner_text()
     asked = []
-    pg.on("request", lambda r: asked.append(r.url) if "/api/var/scope?" in r.url and "matured=true" in r.url else None)
+    pg.on("request", lambda r: asked.append(r.url) if "/m/banking/api/var/scope?" in r.url and "matured=true" in r.url else None)
     sw.click()
     wait(pg, "!document.querySelector('[data-vx-matured-band]').hidden && !!document.querySelector('.vx-tile.vx-matured-on')", 60)
     assert asked, "the headline is asked with matured=true"

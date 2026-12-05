@@ -58,7 +58,7 @@ global.fetch = () => {
   return Promise.resolve(r);
 };
 const B = window.Drishti.Busy;
-B.fetch('/api/var/backtesting', {}).then((r) => {
+B.fetch('/m/banking/api/var/backtesting', {}).then((r) => {
   process.stdout.write(JSON.stringify({ status: r.status, calls: calls, waits: waits, notes: notes,
     left: document.getElementById('drishti-preparing') !== null,
     kinds: ['DRS-1024', 'ENG-5025', 'DRS-9501', 'DRS-1001'].map((c) => { const p = B.problem({ code: c, detail: c + ' x' }); return p && [p.preparing, p.retryAfter]; }) }));

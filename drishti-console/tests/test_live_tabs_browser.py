@@ -33,6 +33,7 @@ import time
 import pytest
 
 import engine_fakes
+from module_api_fake import host_banking
 from conftest import CONSOLE, FakeBackend
 
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
@@ -47,6 +48,8 @@ class TickingBackend(FakeBackend):
     """The stand-in server, with views that tick: every frame changes the first strip cell."""
 
     engine = engine_fakes.method                                  # the compute engines' calls (the engines' calls), each to the class's own var, exposure ...
+
+    open_stream = engine_fakes.stream
 
     async def stream(self, kind, id_, ident=None, opened=None):
         yield "view", json.dumps({"provenance": {"generation": 1}})
@@ -88,6 +91,7 @@ def console_url():
 
     app = create_app(load_settings(CONSOLE / "config"))
     app.state.backend = TickingBackend()
+    host_banking(app)                                     # banking's declared API answers at /m/banking/api/
     _APPS.append(app)
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2))

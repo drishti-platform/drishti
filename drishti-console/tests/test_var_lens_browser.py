@@ -188,7 +188,7 @@ def test_on_a_phone_the_controls_are_full_width_and_draw_in_every_theme(stack, b
 
 
 def test_the_engine_answers_through_the_lens(stack):
-    with urllib.request.urlopen(str(stack) + "/api/var/scope?scope=BANK&horizon=10d&method=sum", timeout=60) as r:
+    with urllib.request.urlopen(str(stack) + "/m/banking/api/var/scope?scope=BANK&horizon=10d&method=sum", timeout=60) as r:
         import json
         d = json.loads(r.read())
     assert d["horizon"] == "10D" and d["method"] == "SUM" and d["scenarios"] == 500 and d["k"] == 5

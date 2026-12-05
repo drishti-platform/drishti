@@ -34,8 +34,8 @@ code: [plugins.banking.console_hooks, plugins.banking.risk_api]
 # engines' words, pages, menus, Help, tiles and lenses are the engine catalogue's): this file keeps no copy
 help: help.yaml
 # the console pages and APIs this console code serves beyond the engines' console paths
-paths: [/frtb, /api/frtb/, /play/frtb, /simm, /api/simm/, /play/simm, /play, /api/play/, /mcube, /api/pivot/mr/, /var/backtesting,
-        /var/statistics, /var/reports, /api/var/, /var/stress-window, /api/home/trading/, /home/trading/, /api/home/market/, /admin/scopes]
+paths: [/frtb, /play/frtb, /simm, /play/simm, /play, /api/play/, /mcube, /var/backtesting,
+        /var/statistics, /var/reports, /var/stress-window, /api/home/trading/, /home/trading/, /api/home/market/, /admin/scopes]
 # its static files, globs under the static root: this folder's static/, and its Elements library under web/static/elements
 assets:
   - js/drishti_var-*.js

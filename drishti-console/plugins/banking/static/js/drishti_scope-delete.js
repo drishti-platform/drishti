@@ -17,7 +17,7 @@
 /* Deleting a saved VaR basket (an ad-hoc scope kept by name, docs/guides/VAR_GUIDE.md section 3.5), shared by the VaR explorer's
    Ad-hoc scopes list and Admin -> Ad-hoc scopes. One modal dialog names the basket, its owner and whom it is shared with (they lose it
    too), says captures of it are kept, and, for an administrator deleting someone else's, takes an optional reason (the audit log and the
-   owner's inbox carry it). It sends DELETE /api/var/baskets/<owner>/<name>?version=<the version shown> so a basket changed meanwhile is
+   owner's inbox carry it). It sends DELETE /m/banking/api/var/baskets/<owner>/<name>?version=<the version shown> so a basket changed meanwhile is
    refused (409) instead of deleted unseen. Esc or Cancel keeps it; focus starts on Cancel and returns to the button that opened it.
    window.Drishti.ScopeDelete.ask(basket, {admin, me}) resolves true when the basket was deleted, false when kept. */
 (function () {
@@ -74,7 +74,7 @@
 
   function remove(b, reason) {
     var cut = String(b.id).indexOf("/");
-    var url = drishti_url("/api/var/baskets/") + encodeURIComponent(String(b.id).slice(0, cut)) + "/" + encodeURIComponent(String(b.id).slice(cut + 1));
+    var url = drishti_url("/m/banking/api/var/baskets/") + encodeURIComponent(String(b.id).slice(0, cut)) + "/" + encodeURIComponent(String(b.id).slice(cut + 1));
     var q = new URLSearchParams();
     if (b.version !== undefined && b.version !== null) q.set("version", String(b.version));
     if (reason) q.set("reason", reason);

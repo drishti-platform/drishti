@@ -57,7 +57,7 @@ def free_port() -> int:
 
 
 class Stand:
-    """A stand-in server (/actuator/health) and console (/healthz, /readyz, /login, /go, /api/var/scope) on two loopback ports."""
+    """A stand-in server (/actuator/health) and console (/healthz, /readyz, /login, /go, /m/banking/api/var/scope) on two loopback ports."""
 
     def __init__(self, var=doctor.ACCEPT_VAR, es=doctor.ACCEPT_ES, server_up=True, ready=True, password=PASSWORD, var_status=200, profile=None):
         self.profile = profile
@@ -96,7 +96,7 @@ class Stand:
                     return self.send(303, b"", headers=[("Location", "/login")])
                 if u.path == "/go":
                     return self.send(200, b"<html>VaR</html>", "text/html")
-                if u.path == "/api/var/scope" and parse_qs(u.query).get("scope") == ["BANK"]:
+                if u.path == "/m/banking/api/var/scope" and parse_qs(u.query).get("scope") == ["BANK"]:
                     if stand.var_status != 200:
                         return self.send(stand.var_status, b'{"code":"DRS-1","detail":"no demo lake"}')
                     return self.send(200, json.dumps({"scope": "BANK", "var": stand.var, "es": stand.es}).encode())
@@ -151,7 +151,7 @@ def test_row01_the_release_figures_give_one_pass_line_and_exit_0(stand):
     out = lines(res)
     assert doctor.exit_code(res) == 0 and len(out) == 1 and out[0].startswith("PASS")
     assert "167,372,692" in out[0] and "210,131,972" in out[0] and "drishti-dev-admin" in out[0]
-    assert ("POST", s.cport, "/login", "drishti-dev-admin") in s.seen and ("GET", s.cport, "/api/var/scope") in s.seen
+    assert ("POST", s.cport, "/login", "drishti-dev-admin") in s.seen and ("GET", s.cport, "/m/banking/api/var/scope") in s.seen
     assert ("GET", s.sport, "/actuator/health") in s.seen and ("GET", s.cport, "/readyz") in s.seen
 
 

@@ -41,12 +41,15 @@
   var txt = R.textColumn;
   function box(cls) { var d = document.createElement("div"); if (cls) { d.className = cls; } return d; }
 
+  // the switches are named in words here and by the server's parameters in the call (the API proxy passes the query as it is)
+  var SERVER = { "curvature-source": "curvatureSource", "girr-curvature-shock": "girrCurvatureShock", "fx-curvature-divisor": "fxCurvatureDivisor",
+                 "girr-correlation": "girrCorrelation" };
   function query(extra) {
     var q = new URLSearchParams();
     if (scope) { q.set("scope", scope); }
     var asOf = new URLSearchParams(window.location.search).get("asOf");
     if (asOf) { q.set("asOf", asOf); }
-    Object.keys(state.choices).forEach(function (k) { q.set(k, state.choices[k]); });
+    Object.keys(state.choices).forEach(function (k) { q.set(SERVER[k] || k, state.choices[k]); });
     state.overrides.forEach(function (o) { q.append("override", o); });
     Object.keys(extra || {}).forEach(function (k) { if (extra[k]) { q.set(k, extra[k]); } });
     return q;
@@ -132,7 +135,7 @@
   function drill(cls, m) {
     var d = $("[data-fr-drill]");
     d.innerHTML = "<p class=\"muted\">loading " + esc(cls) + "…</p>";
-    getJson(drishti_url("/api/frtb/explain?") + query({ "class": cls }).toString()).then(function (x) {
+    getJson(drishti_url("/m/banking/api/frtb/sa/explain?") + query({ "class": cls }).toString()).then(function (x) {
       var c = (x.classes || []).filter(function (y) { return y.measure === m; })[0];
       if (!c) { d.innerHTML = "<p>No " + esc(m.toLowerCase()) + " in " + esc(cls) + ".</p>"; return; }
       d.innerHTML = "<h3>" + esc(CLASS[cls] || cls) + " " + esc(m.toLowerCase()) + "</h3><p class=\"mono\">" + SC.map(function (s, i) { return s + " " + money(c.charge[i]); }).join(" · ") + "</p>";
@@ -150,7 +153,7 @@
   }
   function contrib() {
     var by = $("[data-fr-by]").value;
-    getJson(drishti_url("/api/frtb/contributions?") + query({ by: by }).toString()).then(function (c) {
+    getJson(drishti_url("/m/banking/api/frtb/sa/contributions?") + query({ by: by }).toString()).then(function (c) {
       var rows = c.rows.slice(0, 200).map(function (r, i) { return { id: String(i), key: r.key, contribution: r.contribution, share: r.share }; });
       rows.push({ id: "SUM", key: "Sum (" + (c.addsUp ? "adds up to the total" : "does not add up") + ")", contribution: c.sum, total: true });   // the server's sum
       grid("[data-fr-contrib]", { title: "Contributions by " + c.by, rows: rows, getRowClass: function (r) { return r.total ? "tot" : null; },
@@ -159,7 +162,7 @@
     }).catch(function (e) { notice(e.message, true); });
   }
   function capital() {
-    getJson(drishti_url("/api/frtb/sa?") + query().toString()).then(function (a) {
+    getJson(drishti_url("/m/banking/api/frtb/sa?") + query().toString()).then(function (a) {
       state.data = a;
       meta(a);
       stack(a);
@@ -233,7 +236,7 @@
     if (steps[want]) { steps[want].scrollIntoView({ block: "nearest" }); }
   }
   function play() {
-    var url = recipe ? drishti_url("/api/frtb/recipes/") + encodeURIComponent(recipe) : drishti_url("/api/frtb/playground?") + query({ compare: $("[data-fr-compare]").value }).toString();
+    var url = recipe ? drishti_url("/m/banking/api/frtb/playground/recipes/") + encodeURIComponent(recipe) : drishti_url("/m/banking/api/frtb/playground?") + query({ compare: $("[data-fr-compare]").value }).toString();
     $("[data-fr-meta]").textContent = "loading…";
     getJson(url).then(function (a) {
       state.data = a;
@@ -256,12 +259,12 @@
       if (ev.target.matches("[data-fr-compare]")) { recipe = ""; play(); }
     });
     $("[data-fr-save]").addEventListener("click", function () {
-      getJson(drishti_url("/api/frtb/recipes?") + query().toString(), { method: "POST" }).then(function (r) {
+      getJson(drishti_url("/m/banking/api/frtb/playground/recipes?") + query().toString(), { method: "POST" }).then(function (r) {
         notice("Saved as recipe " + r.id + ": " + r.command + " computes it again to the cent (inputs as known at " + r.knownAt + ").");
       }).catch(function (e) { notice(e.message, true); });
     });
     $("[data-fr-export]").addEventListener("click", function () {
-      window.location.href = drishti_url("/api/frtb/export.xlsx?" + query().toString());
+      window.location.href = drishti_url("/m/banking/api/frtb/playground.xlsx?" + query().toString());
     });
   }
   if (mode === "play") { playground(); } else { capital(); }

@@ -13,8 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The VaR explorer's command words (plugins/banking/routes/var_routes.py): VAR <word> <rest> opens /var on the scope it means; an id of the retired
-stored VaR (VAR VAR-COMM, /v/var/VAR-COMM, /v/var-node/VN-<node>) opens the explorer at the matching scope with a notice; the page and
-its JSON need no server to answer a bad path."""
+stored VaR (VAR VAR-COMM, /v/var/VAR-COMM, /v/var-node/VN-<node>) opens the explorer at the matching scope with a notice; the page."""
 from plugins.banking.routes.var_routes import retired_link, var_command
 import engine_fakes  # noqa: E402
 
@@ -59,31 +58,6 @@ def test_other_commands_are_left_to_the_server():
     assert var_command("TRD MX-20000001".split(), "asha") is None
 
 
-def test_an_unknown_engine_path_is_refused_by_the_console(client):
-    r = client.get("/api/var/nothing-here")
-    assert r.status_code == 404 and r.json()["code"] == "DRS-1001"
-    r = client.post("/api/var/reload", json={})
-    assert r.status_code == 404
-
-
-def test_the_basket_trays_hints_and_what_if_go_to_the_engine_as_the_user(client, backend, monkeypatch):
-    """Construct your basket (VAR_GUIDE.md section 3.5): the tray's type-ahead (GET /api/var/hints) and its pre-deal what-if
-    (POST /api/var/what-if, with the page's business date) are the engine's; the console passes them on and nothing else."""
-    seen = []
-
-    async def var(method, path, ident, body=None, raw=False, **params):
-        seen.append((method, path, body, params))
-        return [{"type": "PORT", "id": "PF-USD-RATES", "scope": "PORT:PF-USD-RATES", "trades": 918, "var": 28968862}] if path == "/hints" else {"ok": 1}
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    r = client.get("/api/var/hints?q=pf%20usd&limit=8")
-    assert r.status_code == 200 and r.json()[0]["scope"] == "PORT:PF-USD-RATES"
-    assert seen[-1] == ("GET", "/hints", None, {"q": "pf usd", "limit": "8"})
-    r = client.post("/api/var/what-if?asOf=2026-09-30", json={"scope": "BASKET:asha/unwind", "items": [{"copyOf": "MX-30000121", "factor": -1}]})
-    assert r.status_code == 200
-    assert seen[-1][:3] == ("POST", "/what-if", {"scope": "BASKET:asha/unwind", "items": [{"copyOf": "MX-30000121", "factor": -1}]})
-    assert seen[-1][3] == {"asOf": "2026-09-30"}
-
-
 def test_the_basket_is_on_the_var_page_not_in_the_top_bar(client):
     """2.9.4: the top bar has no Basket button; the VaR explorer offers "Construct your basket" (Alt+B there) and loads the tray."""
     html = client.get("/t").text
@@ -115,42 +89,6 @@ def test_the_page_has_the_reporting_currency_picker_and_the_tab(client):
     assert js.count('header: "Trade currency"') >= 3                        # the contributions, the worst scenarios and a scenario's parts
     assert 'data-ccy=""' in client.get("/var?scope=BANK&ccy=12").text       # not a currency: the session's, else USD
     assert "data-vx-intraday" in html                                       # the intraday badge (filled when the figures include updates)
-
-
-def test_every_answer_passes_the_reporting_currency_to_the_engine(client, backend, monkeypatch):
-    seen = []
-
-    async def var(method, path, ident, body=None, raw=False, **params):
-        seen.append((method, path, body, params))
-        return {"ok": 1}
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    for url in ("/api/var/scope?scope=BANK&ccy=EUR", "/api/var/scope/path?scope=BANK&page=0&ccy=EUR", "/api/var/tree?hierarchy=MGMT&ccy=EUR",
-                "/api/var/scope/contributions?scope=BANK&by=trade&ccy=EUR", "/api/var/hints?q=x&ccy=EUR"):
-        assert client.get(url).status_code == 200
-        assert seen[-1][3]["ccy"] == "EUR", url
-    # the tab "In other currencies" and the picker's list are the engine's too
-    assert client.get("/api/var/scope/currencies?scope=DESK%3ADESK-RATES&ccy=CAD").status_code == 200
-    assert seen[-1][1] == "/scope/currencies" and seen[-1][3] == {"scope": "DESK:DESK-RATES", "ccy": "CAD"}
-    assert client.get("/api/var/currencies").status_code == 200 and seen[-1][1] == "/currencies"
-    # a capture in the page's currency
-    assert client.post("/api/var/captures?ccy=EUR", json={"scope": "BANK"}).status_code == 200
-    assert seen[-1][3] == {"asOf": "", "ccy": "EUR"}
-
-
-def test_apply_now_of_a_pv_stream_goes_to_the_engine(client, backend, monkeypatch):
-    """The var-pv-stream connector's Apply now (VAR_GUIDE.md section 8.4): the console passes the POST on as the user (the engine
-    checks the administrator), and the streams' status; any other path under intraday/ is refused."""
-    seen = []
-
-    async def var(method, path, ident, body=None, raw=False, **params):
-        seen.append((method, path, body, params))
-        return {"status": "applied", "rows": 3, "batchId": "K-2026-09-30-1"}
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    r = client.post("/api/var/intraday/streams/pv-updates/apply")
-    assert r.status_code == 200 and r.json()["rows"] == 3
-    assert seen[-1][:2] == ("POST", "/intraday/streams/pv-updates/apply")
-    assert client.get("/api/var/intraday/streams").status_code == 200 and seen[-1][1] == "/intraday/streams"
-    assert client.post("/api/var/intraday/other/apply").status_code == 404
 
 
 def test_no_confidence_is_hard_coded_the_labels_follow_the_answer(client):
@@ -206,32 +144,18 @@ def test_the_type_ahead_offers_the_horizons_and_confidences_once_a_scope_is_type
     assert var_suggestions("VAR DESK") == [] and var_suggestions("VAR") == [] and var_suggestions("TRD 1") == []
 
 
-def test_the_page_has_the_lens_pickers_and_keeps_the_lens_of_its_link(client, backend, monkeypatch):
+def test_the_page_has_the_lens_pickers_and_keeps_the_lens_of_its_link(client):
     html = client.get("/var?scope=BANK&h=10d&m=sum&q=0.95&esq=0.975").text
     assert 'data-h="10d"' in html and 'data-m="sum"' in html and 'data-q="0.95"' in html and 'data-esq="0.975"' in html
     assert ' label="Horizon"' in html and '<option value="10d:sum">10-day (sum)</option>' in html and '10-day (√10)' in html
     assert ' label="VaR confidence"' in html and ' label="ES confidence"' in html and "data-vx-method" in html
     bad = client.get("/var?scope=BANK&h=5d&m=full&q=x").text                # not a lens: the default
     assert 'data-h=""' in bad and 'data-m=""' in bad and 'data-q=""' in bad
-    seen = []
-
-    async def var(verb, path, ident, /, body=None, raw=False, **params):      # positional only: the lens's method is a parameter
-        seen.append((verb, path, body, params))
-        return {"ok": 1}
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    for url in ("/api/var/scope", "/api/var/scope/path", "/api/var/scope/history", "/api/var/scope/contributions", "/api/var/scope/currencies",
-                "/api/var/tree"):
-        assert client.get(url + "?scope=BANK&horizon=10d&method=sum&confidence=0.95&esConfidence=0.975").status_code == 200
-        assert {k: seen[-1][3].get(k) for k in ("horizon", "method", "confidence", "esConfidence")} == \
-            {"horizon": "10d", "method": "sum", "confidence": "0.95", "esConfidence": "0.975"}, url
-    assert client.get("/api/var/hints?q=x&horizon=10d").status_code == 200 and "horizon" not in seen[-1][3]   # the tray's hints stay 1-day
-    assert client.post("/api/var/captures", json={"scope": "BANK", "horizon": "10d", "method": "sum"}).status_code == 200
-    assert seen[-1][2]["horizon"] == "10d"                                    # a capture through the page's lens
 
 
-def test_stressed_var_in_a_command_the_page_and_every_answer(client, backend, monkeypatch):
+def test_stressed_var_in_a_command_and_the_page(client):
     """Stressed VaR (docs/guides/VAR_GUIDE.md section 18.8): ``SVAR`` in a command, ``set=stressed`` in the link, the Normal / Stressed
-    picker beside the Horizon, and ``set`` passed to every answer that takes a lens."""
+    picker beside the Horizon (``set`` reaches every answer through the module's API proxy, tests/test_module_api_proxy.py)."""
     assert var_command("VAR BANK SVAR".split(), "asha") == "/var?scope=BANK&set=stressed"
     assert var_command("VAR BANK SVAR 10D SUM".split(), "asha") == "/var?scope=BANK&h=10d&m=sum&set=stressed"
     assert var_command("VAR DESK DESK-RATES 10D SQRT SVAR".split(), "asha") == "/var?scope=DESK%3ADESK-RATES&h=10d&m=sqrt10&set=stressed"
@@ -240,59 +164,6 @@ def test_stressed_var_in_a_command_the_page_and_every_answer(client, backend, mo
     html = client.get("/var?scope=BANK&set=stressed").text
     assert 'data-set="stressed"' in html and ' label="Normal or stressed VaR"' in html and '<option value="stressed" selected>' in html
     assert 'data-set=""' in client.get("/var?scope=BANK&set=crisis").text                  # not a set: Normal
-    seen = []
-
-    async def var(verb, path, ident, /, body=None, raw=False, **params):
-        seen.append(params)
-        return {"ok": 1}
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    for url in ("/api/var/scope", "/api/var/scope/path", "/api/var/scope/history", "/api/var/scope/contributions", "/api/var/tree"):
-        assert client.get(url + "?scope=BANK&set=stressed").status_code == 200
-        assert seen[-1].get("set") == "stressed", url
-
-
-def test_deleting_a_basket_goes_to_the_engine_with_its_reason_and_version(client, backend, monkeypatch):
-    """Delete on a saved basket (VAR_GUIDE.md section 3.5): the console passes DELETE /baskets/<owner>/<name> on as the user, with the
-    optional reason and the version the dialog showed; the engine decides who may (the owner, or an administrator) and says no in words."""
-    from core.backend import BackendError
-    seen = []
-
-    async def var(method, path, ident, /, body=None, raw=False, **params):
-        seen.append((method, path, params))
-        if path.endswith("/nobody/gone"):
-            raise BackendError(404, "DRS-1003", "no basket nobody/gone of yours")
-        return None
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    r = client.delete("/api/var/baskets/rita/rates-hedges?reason=left%20the%20desk&version=2")
-    assert r.status_code == 204
-    assert seen[-1] == ("DELETE", "/baskets/rita/rates-hedges", {"reason": "left the desk", "version": "2"})
-    assert client.delete("/api/var/baskets/rita/x").status_code == 204 and seen[-1][2] == {}
-    r = client.delete("/api/var/baskets/nobody/gone")
-    assert r.status_code == 404 and "of yours" in r.json()["detail"]
-
-
-def test_the_basket_sheet_goes_to_the_engine_as_lists_and_comes_back_as_its_answer(client, backend, monkeypatch):
-    """Construct your basket is a sheet (VAR_GUIDE.md section 3.5): its columns go to the engine as lists (POST /basket/sheet, with the
-    page's date and currency), a scope is laid into it by the engine (GET /basket/sheet?scope=), the workbook is the engine's (raw
-    bytes passed on); the console checks and computes nothing."""
-    seen = []
-    sheet = {"wholeBank": True, "op": ["+", "-"], "TRD": ["MX-1", ""], "DESK": ["", "DESK-COMM"]}
-
-    async def var(method, path, ident, /, body=None, raw=False, **params):
-        seen.append((method, path, body, params))
-        if raw:
-            return b"PK\x03\x04", {"content-disposition": 'attachment; filename="mix.xlsx"'}
-        return {"found": 2, "notFound": 0, "cells": [], "var": 1.0} if method == "POST" else {"sheet": sheet}
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    r = client.post("/api/var/basket/sheet?asOf=2026-09-30&ccy=EUR", json=sheet)
-    assert r.status_code == 200 and r.json()["found"] == 2
-    assert seen[-1] == ("POST", "/basket/sheet", sheet, {"asOf": "2026-09-30", "ccy": "EUR"})
-    r = client.get("/api/var/basket/sheet?scope=BASKET:rita/mix")
-    assert r.status_code == 200 and r.json()["sheet"] == sheet
-    assert seen[-1][:2] == ("GET", "/basket/sheet") and seen[-1][3]["scope"] == "BASKET:rita/mix"
-    r = client.post("/api/var/basket/sheet.xlsx", json={"name": "mix", "sheet": sheet})
-    assert r.status_code == 200 and r.content.startswith(b"PK") and "mix.xlsx" in r.headers["content-disposition"]
-    assert seen[-1][:3] == ("POST", "/basket/sheet.xlsx", {"name": "mix", "sheet": sheet})
 
 
 def test_the_var_page_draws_the_basket_as_a_sheet_with_edit(client):

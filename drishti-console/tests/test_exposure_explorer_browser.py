@@ -65,7 +65,7 @@ def _engine_ready(base, seconds=300):
     deadline = time.monotonic() + seconds
     while True:
         try:
-            with urllib.request.urlopen(base + "/api/exposure/scope?scope=BANK", timeout=60) as r:
+            with urllib.request.urlopen(base + "/m/banking/api/exposure/scope?scope=BANK", timeout=60) as r:
                 if r.status == 200:
                     return
         except (urllib.error.URLError, OSError):
@@ -226,7 +226,7 @@ def test_pre_deal_check_opens_from_a_counterparty_and_the_server_answers(stack, 
 
 @pytest.mark.spread
 def test_a_netting_set_without_paths_says_so(stack, browser):
-    tree = get(str(stack), "/api/exposure/tree")
+    tree = get(str(stack), "/m/banking/api/exposure/tree")
     missing = [s["scope"] for g in tree.get("groups") or [] for cp in g.get("children") or [] for s in cp.get("children") or [] if s.get("noPaths")]
     assert missing, "the demo run leaves two counterparties without paths"
     pg = open_exp(browser, str(stack), "/exposure?scope=" + missing[0])

@@ -336,7 +336,7 @@
     root.querySelectorAll("[data-pg-set]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.pgSet === (lens.set === "STRESSED" ? "stressed" : "normal"))); });
     var c = $("[data-pg-ccy]").component;
     if (!c.options.length) {
-      window.Drishti.Busy.fetch(drishti_url("/api/var/currencies"), { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : { listed: [] }; }).then(function (x) {
+      window.Drishti.Busy.fetch(drishti_url("/m/banking/api/var/currencies"), { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : { listed: [] }; }).then(function (x) {
         var all = (x.listed || []).concat((x.available || []).filter(function (a) { return (x.listed || []).indexOf(a) < 0; }));
         if (all.indexOf(d.currency) < 0) { all.unshift(d.currency); }
         c.setOptions(all, d.currency);

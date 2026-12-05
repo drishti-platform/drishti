@@ -19,7 +19,6 @@ the engine and nothing else."""
 import pathlib
 
 from plugins.banking.routes.var_routes import pvar_command, var_command, var_suggestions
-import engine_fakes  # noqa: E402
 
 
 def test_pvar_opens_the_explorer_in_parametric_mode():
@@ -53,22 +52,6 @@ def test_the_explorer_has_a_parametric_toggle_and_no_views_of_its_own(client):
 def test_no_menu_item_names_parametric_var(client):
     menus = (pathlib.Path(__file__).resolve().parents[1] / "config" / "sitemap.yaml").read_text()
     assert "PVAR" not in menus and "Parametric VaR" not in menus
-
-
-def test_the_proxy_passes_parametric_and_matrix_on(client, backend, monkeypatch):
-    seen = []
-
-    async def var(method, path, ident, body=None, raw=False, **params):
-        seen.append((method, path, params))
-        return {"rows": [], "parametric": {"var": 1}}
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    r = client.get("/api/var/scope?scope=BANK&parametric=false")
-    assert r.status_code == 200
-    assert seen[-1][2].get("parametric") == "false"
-    client.get("/api/var/scope/contributions?scope=BANK&by=child&matrix=true")
-    assert seen[-1][1] == "/scope/contributions" and seen[-1][2].get("matrix") == "true"
-    client.get("/api/var/tree?parametric=false")
-    assert seen[-1][2].get("parametric") == "false"
 
 
 def test_the_type_ahead_offers_the_lens_after_a_pvar_scope():

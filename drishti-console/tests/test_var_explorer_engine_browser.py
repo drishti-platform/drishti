@@ -42,8 +42,8 @@ def _api(base, path):
 
 def test_the_bank_opens_without_a_console_error_and_the_tiles_show_the_figures(stack, browser):
     base = str(stack)
-    warm(base, "/api/var/scope?scope=BANK")
-    api = _api(base, "/api/var/scope?scope=BANK")
+    warm(base, "/m/banking/api/var/scope?scope=BANK")
+    api = _api(base, "/m/banking/api/var/scope?scope=BANK")
     pg = open_var(browser, base, "/var?scope=BANK")
     faults = Faults(pg)
     painted(pg, "BANK")
@@ -55,7 +55,7 @@ def test_the_bank_opens_without_a_console_error_and_the_tiles_show_the_figures(s
 
 def test_the_tabs_open_without_a_console_error(stack, browser):
     base = str(stack)
-    warm(base, "/api/var/scope?scope=BANK")
+    warm(base, "/m/banking/api/var/scope?scope=BANK")
     for tab in ("hist", "contrib", "captures"):
         pg = open_var(browser, base, f"/var?scope=BANK&tab={tab}")
         faults = Faults(pg)
@@ -66,7 +66,7 @@ def test_the_tabs_open_without_a_console_error(stack, browser):
 
 
 def test_the_lens_picker_redraws_the_page(stack, browser):
-    warm(str(stack), "/api/var/scope?scope=BANK")
+    warm(str(stack), "/m/banking/api/var/scope?scope=BANK")
     pg = open_var(browser, str(stack), "/var?scope=BANK&h=10d&m=sqrt10")
     faults = Faults(pg)
     lens_painted(pg, "10D-SQRT10|0.99|0.975")
@@ -76,5 +76,5 @@ def test_the_lens_picker_redraws_the_page(stack, browser):
 
 def test_the_tree_within_a_basket_and_the_contributions_by_position(stack):
     base = str(stack)
-    assert _api(base, "/api/var/tree?within=PORT:PF-USD-RATES")["within"] == "PORT:PF-USD-RATES"
-    assert _api(base, "/api/var/scope/contributions?scope=DESK:RATES&by=position")["rows"]
+    assert _api(base, "/m/banking/api/var/tree?within=PORT:PF-USD-RATES")["within"] == "PORT:PF-USD-RATES"
+    assert _api(base, "/m/banking/api/var/scope/contributions?scope=DESK:RATES&by=position")["rows"]

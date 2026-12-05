@@ -37,7 +37,7 @@
   <form class="pg-ask" method="get" action="{{ ('/play/frtb' if mode == 'play' else '/frtb') | u }}">
     <label>Scope <input class="pg-input mono" name="scope" value="{{ scope }}" placeholder="BANK, DESK:DESK-RATES, BOOK:BOOK-FX-1, EXAMPLE" autocomplete="off"></label>
     <button type="submit" class="pg-btn primary">Open</button>
-    <a class="pg-link" href="{{ BASE }}/api/frtb/template.xlsx" download title="The workbook of the design's hand-built cases: every figure a formula">Hand-built cases workbook</a>
+    <a class="pg-link" href="{{ BASE }}/m/banking/api/frtb/playground/template" download title="The workbook of the design's hand-built cases: every figure a formula">Hand-built cases workbook</a>
   </form>
   <p class="pg-notice" data-fr-notice role="status" hidden></p>
   {% if scope or recipe %}

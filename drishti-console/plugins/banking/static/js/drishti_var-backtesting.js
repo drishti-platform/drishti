@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* Backtesting (terminal/var_backtesting.html; VAR_GUIDE.md section 18.11): fills the page from /api/var/backtesting?scope=. The chart is
+/* Backtesting (terminal/var_backtesting.html; VAR_GUIDE.md section 18.11): fills the page from /m/banking/api/var/backtesting?scope=. The chart is
    drishti-risk's risk.backtest (actual P&L against −VaR of the day before at the chosen confidence, the hypothetical P&L beside it,
    exceptions marked, the server's zone and count on the card); the zone counts, the bank and its desks and the exceptions are risk grids
    (<drishti-grid>, terminal layout). Every figure is the server's. A scope chip or a desk row redraws the page in place. */
@@ -46,12 +46,12 @@
   async function load() {
     $("[data-bt-source]").textContent = "loading…";
     const asOf = root.dataset.asof ? "&asOf=" + encodeURIComponent(root.dataset.asof) : "";
-    const r = await window.Drishti.Busy.fetch(drishti_url("/api/var/backtesting?scope=" + encodeURIComponent(scope) + asOf), { credentials: "same-origin" });
+    const r = await window.Drishti.Busy.fetch(drishti_url("/m/banking/api/var/backtesting?scope=" + encodeURIComponent(scope) + asOf), { credentials: "same-origin" });
     const j = await r.json();
     if (!r.ok) { notice(j.detail || "the backtest could not be computed"); $("[data-bt-source]").textContent = ""; return; }
     data = j;
     if (j.parts && (!parts || j.parts.length > 1)) { parts = j.parts; }
-    $("[data-bt-xlsx]").href = drishti_url("/api/var/backtesting?format=xlsx&scope=" + encodeURIComponent(scope) + asOf);
+    $("[data-bt-xlsx]").href = drishti_url("/m/banking/api/var/backtesting?format=xlsx&scope=" + encodeURIComponent(scope) + asOf);
     history.replaceState(null, "", drishti_url("/var/backtesting?scope=" + encodeURIComponent(scope)));
     draw();
   }

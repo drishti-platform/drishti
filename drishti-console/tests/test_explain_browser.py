@@ -98,7 +98,7 @@ def without(a: dict, *keys) -> dict:
 
 def test_old_against_new_on_the_demo_data(stack):
     for scope in ("BANK", "DESK:DESK-RATES", "NODE:MGMT~DESK-FX"):
-        status, head = get(str(stack) + "/api/var/scope?" + urllib.parse.urlencode({"scope": scope, "parametric": "true"}))
+        status, head = get(str(stack) + "/m/banking/api/var/scope?" + urllib.parse.urlencode({"scope": scope, "parametric": "true"}))
         assert status == 200, scope
         x = explain(stack, kind="var", measure="var", scope=scope)
         assert x["value"] == head["var"] and x["asOf"] == head["businessDate"], scope
@@ -117,7 +117,7 @@ def test_old_against_new_on_the_demo_data(stack):
         new = explain(stack, kind="var", scope=scope, part="why")["why"]
         assert new["available"] and new["addsUp"]
         a = new["answer"]
-        _, h1 = get(str(stack) + "/api/var/scope?" + urllib.parse.urlencode({"scope": scope, "asOf": a["from"]}))
+        _, h1 = get(str(stack) + "/m/banking/api/var/scope?" + urllib.parse.urlencode({"scope": scope, "asOf": a["from"]}))
         assert abs(a["varFrom"] - h1["var"]) < 0.5 and abs(a["varTo"] - head["var"]) < 0.5, scope
         wf = [p for p in new["panels"] if p["id"] == "waterfall"][0]["data"]["steps"]
         assert [s["value"] for s in wf[1:-1]] == [l["effect"] for l in new["answer"]["lines"]]
@@ -181,8 +181,8 @@ def test_every_button_of_the_one_explain(stack, browser):
     pg.locator('[data-dx-tab="workbook"]').click()
     drawer_ready(pg, "workbook")
     hrefs = pg.eval_on_selector_all("[data-dx-workbook]", "els => els.map(e => e.getAttribute('href'))")
-    assert any(h.startswith("/api/var/explain.xlsx?scope=BANK") for h in hrefs) and any(h.startswith("/play?scope=BANK") for h in hrefs)
-    xlsx = [h for h in hrefs if h.startswith("/api/var/explain.xlsx")][0]
+    assert any(h.startswith("/m/banking/api/var/explain.xlsx?scope=BANK") for h in hrefs) and any(h.startswith("/play?scope=BANK") for h in hrefs)
+    xlsx = [h for h in hrefs if h.startswith("/m/banking/api/var/explain.xlsx")][0]
     with urllib.request.urlopen(str(stack) + xlsx, timeout=180) as r:
         assert r.status == 200 and "spreadsheetml" in r.headers.get("content-type", "") and r.read(2) == b"PK"
     # Esc closes, the focus goes back; E opens the page's main figure; the close button

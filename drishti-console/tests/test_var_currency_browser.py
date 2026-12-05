@@ -80,7 +80,7 @@ def test_the_picker_moves_every_panel_and_the_tab_loads_only_when_opened(stack, 
         pg.locator(f'.vx-tab[data-tab="{t}"]').click()
         wait(pg, "document.querySelector('[data-var]').dataset.tabPainted === %r" % t, 60)
     pg.locator('.vx-tab[data-tab="path"]').click()
-    assert not requests_to(pg, "/api/var/scope/currencies"), pg.seen
+    assert not requests_to(pg, "/m/banking/api/var/scope/currencies"), pg.seen
 
     choose(pg, "[data-vx-ccy]", "EUR")
     wait(pg, "document.querySelector('[data-var]').dataset.painted === 'DESK:DESK-RATES' && "
@@ -95,13 +95,13 @@ def test_the_picker_moves_every_panel_and_the_tab_loads_only_when_opened(stack, 
     assert "Reporting currency" in prov and "EUR, chosen in the header" in prov, prov
     assert "scenario PVs" in prov and "supplied" in prov and "via USD" in prov, prov
     wait(pg, "document.querySelector('.vx-tree .dg-hrow.dg-hleaf') && document.querySelector('.vx-tree .dg-hrow.dg-hleaf').innerText.indexOf('EUR') >= 0", 60)
-    assert all("ccy=EUR" in u for u in requests_to(pg, "/api/var/tree?")[-1:]), pg.seen
+    assert all("ccy=EUR" in u for u in requests_to(pg, "/m/banking/api/var/tree?")[-1:]), pg.seen
     shot(pg, "ccy-eur")
-    assert not requests_to(pg, "/api/var/scope/currencies"), "the tab is loaded only when opened"
+    assert not requests_to(pg, "/m/banking/api/var/scope/currencies"), "the tab is loaded only when opened"
 
     pg.locator('.vx-tab[data-tab="ccy"]').click()
     wait(pg, "((document.querySelector('[data-vx-ccytable] drishti-grid') || {}).grid ? document.querySelector('[data-vx-ccytable] drishti-grid').grid.model.rowCount() : 0) >= 5", 60)
-    assert len(requests_to(pg, "/api/var/scope/currencies")) == 1
+    assert len(requests_to(pg, "/m/banking/api/var/scope/currencies")) == 1
     rows = pg.evaluate("((document.querySelector('[data-vx-ccytable] drishti-grid') || {}).grid || null).model.rowModel.rows.map((r) => [r.currency, r.shown ? 'shown' : ''])")
     assert [r[0] for r in rows] == ["USD", "EUR", "CAD", "JPY", "GBP"], rows
     assert dict(rows)["EUR"] == "shown"
@@ -154,7 +154,7 @@ def test_a_trade_page_says_its_trade_currency(trade_stack, browser):
     its base PV in it; the VaR contributions by trade list it too."""
     rows = []
     for scope in ("NODE:MGMT~DESK-COMM", "BANK"):
-        with urllib.request.urlopen(str(trade_stack) + f"/api/var/scope/contributions?scope={scope}&by=trade", timeout=60) as r:
+        with urllib.request.urlopen(str(trade_stack) + f"/m/banking/api/var/scope/contributions?scope={scope}&by=trade", timeout=60) as r:
             rows = [x for x in json.loads(r.read())["rows"] if x.get("tradeCurrency") == "EUR" and x.get("tradeCurrencyFrom") == "scenario PVs"]
         if rows:
             break

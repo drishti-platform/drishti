@@ -21,7 +21,6 @@ from fastapi.testclient import TestClient
 
 from core.backend import BackendError
 from tests.test_sessions import FORM, _app
-import engine_fakes  # noqa: E402
 
 
 def _busy(code="DRS-9503", title="The download did not start", work="download", wait="30"):
@@ -44,11 +43,11 @@ def test_the_json_routes_pass_a_busy_refusal_on_with_its_retry_after_and_words()
     assert not is_busy(other) and problem(other, 503).headers.get("retry-after") is None
 
 
-def test_a_var_panel_gets_the_busy_refusal_with_retry_after(client, backend, monkeypatch):
-    async def var(*a, **k):
-        raise _busy("DRS-9502", "2026-10-01 cannot be opened just yet", "load", "20")
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    r = client.get("/api/var/scope", params={"scope": "DESK:DESK-COMM", "asOf": "2026-10-01"})
+def test_a_var_panel_gets_the_busy_refusal_with_retry_after(client, backend, monkeypatch, tmp_path):
+    from module_api_fake import Calls, host_banking
+    host_banking(client.app, monkeypatch, tmp_path)
+    Calls(backend, monkeypatch, answer=lambda m, p: _busy("DRS-9502", "2026-10-01 cannot be opened just yet", "load", "20"))
+    r = client.get("/m/banking/api/var/scope", params={"scope": "DESK:DESK-COMM", "asOf": "2026-10-01"})
     assert r.status_code == 503 and r.headers["retry-after"] == "20" and r.json()["busy"] is True and r.json()["code"] == "DRS-9502"
 
 

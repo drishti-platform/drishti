@@ -37,7 +37,7 @@
   <form class="pg-ask" method="get" action="{{ ('/play/simm' if mode == 'play' else '/simm') | u }}">
     <label>Netting set <input class="pg-input mono" name="nettingSet" value="{{ netting_set }}" placeholder="NS-ALDERSHOT-LDN, EXAMPLE, or a scope (an analytic)" autocomplete="off"></label>
     <button type="submit" class="pg-btn primary">Open</button>
-    <a class="pg-link" href="{{ BASE }}/api/simm/template.xlsx" download title="The workbook of the hand-built examples: every figure a formula, every licensed parameter cell empty">Template workbook</a>
+    <a class="pg-link" href="{{ BASE }}/m/banking/api/simm/playground/template" download title="The workbook of the hand-built examples: every figure a formula, every licensed parameter cell empty">Template workbook</a>
   </form>
   <p class="pg-notice" data-sm-notice role="status" hidden></p>
   {% if mode == 'screen' %}

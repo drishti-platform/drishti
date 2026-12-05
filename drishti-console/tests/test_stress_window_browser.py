@@ -48,7 +48,7 @@ def test_the_page_draws_its_chart_and_tables_across_the_page(stack, browser):
     assert pg.locator("[data-sw-ctrls], .sw-ctrls").first.is_visible()
     # the numbers are the server's: the chart a point for every window start it valued, the candidates its own, in its order
     wait(pg, chart_ready("[data-sw-chart]"), 60)
-    d = pg.evaluate("fetch('/api/var/stress-window?scope=BANK&hierarchy=MGMT', {credentials: 'same-origin'}).then((r) => r.json())")
+    d = pg.evaluate("fetch('/m/banking/api/var/stress-window?scope=BANK&hierarchy=MGMT', {credentials: 'same-origin'}).then((r) => r.json())")
     assert chart(pg, "[data-sw-chart]")["series"][0]["n"] == len(d["series"]["var"])
     cands = grid_rows(pg, "[data-sw-cands]")
     assert [c["data"]["first"] for c in cands] == [c["first"] for c in d["candidates"]]

@@ -13,11 +13,10 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Regulatory VaR's screens (plugins/banking/routes/var_regulatory_routes.py; VAR_GUIDE.md sections 18.10, 18.11 and 18.14): the commands VAR <scope> BACKTEST,
-VAR <scope> STATS <period> and VAR REPORT <report> <period> open their pages; the pages are shells; their JSON goes to the server's VaR
-engine as the person, with the parameters checked and nothing else passed on; a file comes back as the server made it."""
+VAR <scope> STATS <period> and VAR REPORT <report> <period> open their pages; the pages are shells; their JSON and files are the module's API
+(tests/test_module_api_proxy.py: the report and period grammar, the narrative's size)."""
 from plugins.banking.routes.var_routes import var_command
 from plugins.banking.routes.var_regulatory_routes import regulatory_command
-import engine_fakes  # noqa: E402
 
 
 def test_the_commands_open_their_pages():
@@ -39,28 +38,3 @@ def test_the_pages_are_shells(client):
         assert r.status_code == 200 and marker in r.text, url
     assert client.get("/var/reports/Bad Name").status_code == 404
 
-
-def test_the_json_goes_to_the_engine_as_the_person(client, backend, monkeypatch):
-    seen = []
-
-    async def var(method, path, ident, body=None, raw=False, **params):
-        seen.append((method, path, body, params))
-        if raw:
-            return b"PK\x03\x04", {"content-disposition": 'attachment; filename="x.xlsx"'}
-        return {"ok": 1}
-    engine_fakes.patch(monkeypatch, backend, var=var)
-    assert client.get("/api/var/backtesting?scope=DESK:RATES").json() == {"ok": 1}
-    assert seen[-1] == ("GET", "/backtesting", None, {"scope": "DESK:RATES", "asOf": ""})
-    r = client.get("/api/var/backtesting?scope=BANK&format=xlsx")
-    assert r.status_code == 200 and r.content.startswith(b"PK")
-    client.get("/api/var/statistics?scope=BANK&period=FY2026")
-    assert seen[-1][1] == "/statistics" and seen[-1][3]["period"] == "FY2026"
-    client.post("/api/var/reports/annual-report-var/runs?period=FY2026", json={})
-    assert seen[-1][:2] == ("POST", "/reports/annual-report-var/runs")
-    client.post("/api/var/reports/annual-report-var/runs/FY2026/narrative", json={"version": 2, "narrative": "the year in words", "extra": "dropped"})
-    assert seen[-1][1] == "/reports/annual-report-var/runs/FY2026/narrative" and seen[-1][2] == {"version": 2, "narrative": "the year in words"}
-    assert client.post("/api/var/reports/annual-report-var/runs/FY2026/signoff", json={}).status_code in (404, 405)   # sign-offs: the one Approvals queue
-    r = client.get("/api/var/reports/annual-report-var/runs/FY2026/file?format=pdf&draft=true")
-    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
-    assert client.get("/api/var/reports/annual-report-var/runs/FY2026/file?format=exe").status_code == 400
-    assert client.get("/api/var/reports/annual-report-var/runs/last-year").status_code == 400

@@ -116,22 +116,6 @@ def _problem(e: BackendError) -> JSONResponse:
     return busy_problem(e, e.status if 400 <= (e.status or 0) < 600 else 502)   # a busy or preparing refusal keeps its Retry-After and words
 
 
-@router.get("/api/smat/matrix")
-async def matrix(request: Request):
-    """The matrix as the person sees it: Arrow when the browser asks for it (``Accept: application/vnd.apache.arrow.stream``), JSON
-    otherwise."""
-    p = _params(request)
-    if not p.get("id"):
-        return JSONResponse({"code": "DRS-5001", "detail": "give a trade, a position or a VaR scope: id=T-1001, id=DESK:RATES"}, status_code=400)
-    try:
-        if arrow_answer.wanted(request.headers.get("accept")):
-            content, headers = await risk_api.var(request.app.state.backend, "GET", "/matrix", ident(request), raw=True, accept=arrow_answer.MEDIA, **p)
-            return arrow_answer.pass_on(content, headers, "records", "rows")
-        return JSONResponse(await risk_api.var(request.app.state.backend, "GET", "/matrix", ident(request), **p), headers={"Cache-Control": "no-store"})
-    except BackendError as e:
-        return _problem(e)
-
-
 def _filename(answer: dict, ext: str) -> str:
     stem = re.sub(r"[^A-Za-z0-9_.~-]+", "-", str(answer.get("scope") or answer.get("id") or "matrix")).strip("-")
     dates = answer.get("dates") or []

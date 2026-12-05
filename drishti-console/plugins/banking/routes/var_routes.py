@@ -29,11 +29,9 @@ import re
 from urllib.parse import parse_qs, quote, urlsplit
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import RedirectResponse
 
-from core import arrow_answer
 from core.backend import BackendError
-from core.csrf import json_body
 from routes.common import ident, render
 from plugins.banking import risk_api
 from core import plugins as _plugins
@@ -46,9 +44,6 @@ VAR_WORDS = {"BANK": "BANK", "LE": "LE", "DIV": "DIV", "DESK": "DESK", "BOOK": "
              "WHERE": "WHERE", "SCOPE": "SCOPE", "CAPTURE": "CAPTURE"}
 #: the retired stored kinds whose ids and links open the explorer
 RETIRED_KINDS = ("var", "var-node")
-#: the system baskets' API the page reads (VAR_GUIDE.md section 5.7): the list, its fields' words, one basket; and the retire of one
-SYSTEM_BASKETS = re.compile(r"^system-baskets(/fields|/[A-Z0-9][A-Z0-9._-]{0,63})?$")
-SYSTEM_RETIRE = re.compile(r"^system-baskets/[A-Z0-9][A-Z0-9._-]{0,63}/retire$")
 
 
 def retired_scope(old_id: str) -> str | None:
@@ -257,12 +252,6 @@ def _var_where(words: list[str], user: str) -> str | None:
     return f"/var?scope={quote(scope)}"
 
 
-def _problem(e: BackendError) -> JSONResponse:
-    from core.busy import problem as busy_problem
-
-    return busy_problem(e, e.status)                               # a busy refusal keeps its Retry-After and words (busy protection)
-
-
 #: a hierarchy's id (2.9.5: any configured one, LL; the page's selector lists the date's from the engine)
 HIERARCHY = re.compile(r"^[A-Z][A-Z0-9_]{0,31}$")
 
@@ -320,124 +309,6 @@ def _mr_cube_door(request: Request) -> bool:
     from core import engines
     ed = getattr(request.state, "edition", None) or request.app.state.editions.instance
     return engines.engine_available("mr-cube") and ed.word_on("MCUBE") and ed.word_on("PIVOT")
-
-
-#: GET endpoints of the engine the page may ask for, and the parameters each passes on
-#: "matured" is the explorer's matured-items switch (VAR_GUIDE.md, "Matured items"): this answer only, never kept for the person
-_GETS = {"scope": ("scope", "parametric", "matured"), "hints": ("q", "limit"), "scope/path": ("scope", "page", "size", "parametric", "matured"),
-         "scope/history": ("scope",), "scope/contributions": ("scope", "by", "scenario", "parametric", "matrix"), "tree": ("hierarchy", "parametric", "matured", "within"), "baskets": (), "captures": ("scope",),
-         "compare": ("a", "b"), "status": (), "official": (), "scope/currencies": ("scope",), "currencies": (),
-         "intraday/streams": (), "basket/sheet": ("scope",),         # a scope laid into the basket sheet (a basket, a portfolio's copy)
-         # the stress window selection (VAR_GUIDE.md section 18.9): the analysis of a node and the frozen proposals
-         "stress-window": ("scope", "hierarchy", "length", "confidence"), "stress-window/proposals": ("limit",)}
-#: the answers that take a lens (2.9.7, VAR_GUIDE.md section 18.6), and its parameters as the engine names them
-LENS_PATHS = ("scope", "scope/path", "scope/history", "scope/contributions", "scope/currencies", "tree")
-LENS_PARAMS = ("horizon", "method", "confidence", "esConfidence", "set")
-#: the answers a browser may take as Arrow (2.9.7, measured: DATA_GUIDE.md › Data formats: JSON Lines is the standard, section 6), with where each one's table is; the P&L path
-#: stays JSON (509 numbers and the page around them: Arrow was no smaller and no faster)
-ARROW_TABLES = {"scope/contributions": ("records", "rows")}
-#: an administrator's "apply now" of a PV topic's waiting window (the var-pv-stream connector, VAR_GUIDE.md section 8.4)
-APPLY_NOW = re.compile(r"^intraday/streams/[A-Za-z0-9_.-]{1,80}/apply$")
-PROPOSAL = re.compile(r"^stress-window/proposals/SWP-[0-9]{1,12}$")
-
-
-@router.get("/api/var/explain.xlsx")
-async def explain_workbook(request: Request):
-    """Why it moved as a workbook of formulas (VAR_GUIDE.md section 3.11; the Explain drawer's Workbook), streamed from the server as
-    the person."""
-    from core.workbook_stream import stream
-    q = request.query_params
-    p = {k: q[k] for k in ("scope", "from", "to", "confidence") if q.get(k)}
-    if not p.get("scope"):
-        return JSONResponse({"code": "DRS-5001", "detail": "give a VaR scope"}, status_code=400)
-    return await stream(request, risk_api.path("/var/explain.xlsx"), p, "var-explain.xlsx")
-
-
-@router.get("/api/var/{path:path}")
-async def api_get(request: Request, path: str):
-    q = request.query_params
-    try:
-        if path.startswith("captures/") and path.endswith(("/csv", "/jsonl")):     # a capture's CSV or JSON Lines (2.9.4), as the server made it
-            body, headers = await risk_api.var(request.app.state.backend, "GET", "/" + path, ident(request), raw=True, part=q.get("part", ""))
-            return Response(body, media_type="text/csv" if path.endswith("/csv") else "application/jsonl",
-                            headers={"Content-Disposition": headers.get("content-disposition", "attachment")})
-        if path.startswith("captures/") or path.startswith("baskets/") or PROPOSAL.match(path):
-            return await risk_api.var(request.app.state.backend, "GET", "/" + path, ident(request))
-        if SYSTEM_BASKETS.match(path):                   # the system baskets (VAR_GUIDE.md section 5.7): the list, one, the words of the fields
-            params = {k: q[k] for k in ("asOf", "all") if q.get(k)}
-            return await risk_api.var(request.app.state.backend, "GET", "/" + path, ident(request), **params)
-        if path not in _GETS:
-            return JSONResponse({"code": "DRS-1001", "detail": f"no VaR endpoint {path}"}, status_code=404)
-        params = {k: q.get(k, "") for k in _GETS[path]}
-        for k in ("asOf", "ccy"):                         # the business date and the reporting currency, on every answer
-            if q.get(k):
-                params[k] = q.get(k)
-        if path in LENS_PATHS:                            # 2.9.7: the horizon, the 10-day method and the confidences
-            for k in LENS_PARAMS:
-                if q.get(k):
-                    params[k] = q.get(k)
-        if path in ARROW_TABLES and arrow_answer.wanted(request.headers.get("accept")):   # 2.9.7: the table as Arrow (DATA_GUIDE.md › Data formats: JSON Lines is the standard, section 6)
-            content, headers = await risk_api.var(request.app.state.backend, "GET", "/" + path, ident(request), raw=True, accept=arrow_answer.MEDIA, **params)
-            return arrow_answer.pass_on(content, headers, *ARROW_TABLES[path])
-        return await risk_api.var(request.app.state.backend, "GET", "/" + path, ident(request), **params)
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.post("/api/var/basket/sheet.xlsx")
-async def basket_workbook(request: Request):
-    """The basket sheet as a workbook (VAR_GUIDE.md section 3.5): its columns as laid out and the cells that need a word, made by the
-    server as the person (it checks every cell again)."""
-    q = request.query_params
-    extra = {k: q[k] for k in ("asOf", "ccy") if q.get(k)}
-    sheet = await json_body(request)                      # a body that is not a JSON object is a 400/415 before the server is asked
-    try:
-        body, headers = await risk_api.var(request.app.state.backend, "POST", "/basket/sheet.xlsx", ident(request), body=sheet, raw=True, **extra)
-    except BackendError as e:
-        return _problem(e)
-    return Response(body, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": headers.get("content-disposition", 'attachment; filename="basket.xlsx"')})
-
-
-@router.post("/api/var/{path:path}")
-async def api_post(request: Request, path: str):
-    if APPLY_NOW.match(path):
-        try:
-            return await risk_api.var(request.app.state.backend, "POST", "/" + path, ident(request))
-        except BackendError as e:
-            return _problem(e)
-    if path == "stress-window/proposals":           # the proposal; its decision is made in the one Approvals queue
-        try:
-            return await risk_api.var(request.app.state.backend, "POST", "/" + path, ident(request), body=await json_body(request))
-        except BackendError as e:
-            return _problem(e)
-    if path == "system-baskets" or SYSTEM_RETIRE.match(path):   # create, edit or retire a system basket: the server checks the permission
-        try:
-            return await risk_api.var(request.app.state.backend, "POST", "/" + path, ident(request), body=await json_body(request),
-                                      asOf=request.query_params.get("asOf", ""))
-        except BackendError as e:
-            return _problem(e)
-    if path not in ("baskets", "captures", "what-if", "basket/sheet"):    # basket/sheet: the sheet's checks and figures (VAR_GUIDE.md 3.5)
-        return JSONResponse({"code": "DRS-1001", "detail": f"no VaR endpoint {path}"}, status_code=404)
-    try:
-        extra = {"ccy": request.query_params["ccy"]} if request.query_params.get("ccy") else {}    # a capture or a what-if in that currency
-        return await risk_api.var(request.app.state.backend, "POST", "/" + path, ident(request), body=await json_body(request),
-                                                   asOf=request.query_params.get("asOf", ""), **extra)
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.delete("/api/var/baskets/{owner}/{name}")
-async def api_delete_basket(request: Request, owner: str, name: str):
-    """Deletes a saved basket: the owner's own, or anyone's for an administrator (the server decides). ``reason`` (optional) goes into
-    the audit entry and the owner's inbox; ``version`` (optional) is the version the confirm dialog showed (a basket changed since: 409)."""
-    q = request.query_params
-    extra = {k: q[k][:500] for k in ("reason", "version") if q.get(k)}
-    try:
-        await risk_api.var(request.app.state.backend, "DELETE", f"/baskets/{quote(owner, safe='')}/{quote(name, safe='')}", ident(request), **extra)
-    except BackendError as e:
-        return _problem(e)
-    return Response(status_code=204)
 
 
 def pvar_command(words: list[str], user: str) -> str | None:
@@ -499,7 +370,7 @@ async def stress_window_page(request: Request, scope: str = "BANK", hierarchy: s
 @router.get("/admin/scopes")
 async def scopes(request: Request, owner: str = ""):
     """Admin → Saved VaR baskets (the banking module's Admin page): every person's saved VaR baskets (their ad-hoc scopes kept by name),
-    filtered by owner, each with Delete and an optional reason (docs/guides/VAR_GUIDE.md section 3.5). Deleting goes through /api/var/baskets/<owner>/<name>, which the server allows an administrator."""
+    filtered by owner, each with Delete and an optional reason (docs/guides/VAR_GUIDE.md section 3.5). Deleting goes through /m/banking/api/var/baskets/<owner>/<name>, which the server allows an administrator."""
     me = ident(request)
     if not me.is_admin:
         from routes.admin_routes import _forbidden

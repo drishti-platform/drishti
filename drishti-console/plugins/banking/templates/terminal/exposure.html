@@ -16,7 +16,7 @@
 {# The exposure explorer (EXPOSURE_GUIDE.md section 3; the approved combined mock-up): the command line with the switches and the run;
    the breadcrumb with Back; the scope tree (bank, legal entities, counterparties, netting sets, the open set's trades) with each node's
    peak PFE; the headline tiles (each explained by the one Explain, drishti-insight); the profile chart (drishti-risk on drishti-chart); tabs (their tables drishti-grid, terminal layout) that change with the scope's level; at a counterparty or a netting set, Pre-deal check › opens Counterparties → Pre-deal check. A shell: drishti_exposure-explorer.js fills every
-   panel from /api/exposure/... and moves the whole screen to a scope in place. #}
+   panel from /m/banking/api/exposure/... and moves the whole screen to a scope in place. #}
 {% extends "base.html" %}
 {% block title %}Exposure · {{ scope }} · {{ PRODUCT }}{% endblock %}
 {% block screen %}exposure{% endblock %}

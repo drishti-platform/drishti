@@ -29,12 +29,9 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import RedirectResponse
 
-from core.backend import BackendError
-from core.csrf import json_body
-from routes.common import ident, render
-from plugins.banking import risk_api
+from routes.common import render
 from core import plugins as _plugins
 
 router = APIRouter(include_in_schema=False)
@@ -90,12 +87,6 @@ def exp_command(words: list[str]) -> str | None:
     return explorer(" ".join(words[1:]))
 
 
-def _problem(e: BackendError) -> JSONResponse:
-    from core.busy import problem as busy_problem
-
-    return busy_problem(e, e.status)                               # a busy refusal keeps its Retry-After and words (busy protection)
-
-
 def predeal_page(command: str = "", counterparty: str = "", netting_set: str = "") -> str:
     """The address of Counterparties → Pre-deal check: a typed command, or the counterparty and the netting set to start from."""
     q = [("command", command), ("counterparty", counterparty), ("nettingSet", netting_set)]
@@ -124,54 +115,12 @@ async def page(request: Request, scope: str = "", capture: str = "", tab: str = 
                   screen="exposure")
 
 
-#: GET endpoints of the engine the page may ask for, and the parameters each passes on
-_GETS = {"scope": ("scope", "q", "collateral"), "scope/profile": ("scope", "q", "collateral", "dates", "format"),
-         "scope/distribution": ("scope", "q", "collateral", "date", "bins", "bands"),
-         "scope/contributions": ("scope", "q", "collateral", "by", "figure", "date", "alone", "profile"), "tree": ("q",),
-         "captures": ("scope",), "compare": ("a", "b"), "status": (), "official": (), "retention": ()}
-
-
-@router.get("/api/exposure/{path:path}")
-async def api_get(request: Request, path: str):
-    q = request.query_params
-    try:
-        # a download: a capture's CSV or JSON Lines, or the profile as either (format=csv|jsonl), passed through as the server made it
-        fmt = path.rsplit("/", 1)[-1] if path.startswith("captures/") and path.endswith(("/csv", "/jsonl")) else q.get("format") if path == "scope/profile" else None
-        csv = fmt in ("csv", "jsonl")
-        if path.startswith("captures/") and not csv:
-            return await risk_api.exposure(request.app.state.backend, "GET", "/" + path, ident(request))
-        if path not in _GETS and not csv:
-            return JSONResponse({"code": "DRS-1001", "detail": f"no exposure endpoint {path}"}, status_code=404)
-        params = {k: q.get(k, "") for k in _GETS.get(path, ())}
-        if q.get("asOf"):
-            params["asOf"] = q.get("asOf")
-        if csv:
-            body, headers = await risk_api.exposure(request.app.state.backend, "GET", "/" + path, ident(request), raw=True, **params)
-            return Response(body, media_type="text/csv" if fmt == "csv" else "application/jsonl",
-                            headers={"Content-Disposition": headers.get("content-disposition", "attachment")})
-        return await risk_api.exposure(request.app.state.backend, "GET", "/" + path, ident(request), **params)
-    except BackendError as e:
-        return _problem(e)
-
-
 @router.get("/predeal")
 async def predeal(request: Request, command: str = "", counterparty: str = "", nettingSet: str = ""):  # noqa: N803 - the API's name
     """Counterparties → Pre-deal check: a shell; plugins/banking/static/js/drishti_exposure-predeal.js asks the server's pre-deal service
     (``POST /api/exposure/predeal``) and draws its answer on Drishti Elements; every number is the server's."""
     return render(request, "terminal/predeal.html", command=command, counterparty=counterparty.upper(), netting_set=nettingSet.upper(),
                   as_of=request.query_params.get("asOf", ""), screen="predeal")
-
-
-@router.post("/api/exposure/{path:path}")
-async def api_post(request: Request, path: str):
-    if path not in ("captures", "predeal"):
-        return JSONResponse({"code": "DRS-1001", "detail": f"no exposure endpoint {path}"}, status_code=404)
-    q = request.query_params
-    try:
-        return await risk_api.exposure(request.app.state.backend, "POST", "/" + path, ident(request), body=await json_body(request),
-                                                        **({"asOf": q.get("asOf")} if q.get("asOf") else {}))
-    except BackendError as e:
-        return _problem(e)
 
 
 def redirect_for(typed: str) -> RedirectResponse | None:

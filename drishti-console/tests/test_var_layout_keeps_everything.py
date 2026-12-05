@@ -34,6 +34,7 @@ import pytest
 
 from conftest import CONSOLE, FakeBackend
 import engine_fakes  # noqa: E402
+from module_api_fake import host_banking
 
 # ------------------------------------------------------------------------------------------------------------------ the inventory
 #: the page as served (terminal/var.html): (what it is, the text that must be in the page)
@@ -186,6 +187,8 @@ class LayoutBackend(FakeBackend):
 
     engine = engine_fakes.method
 
+    open_stream = engine_fakes.stream
+
     async def var(self, method, path, ident, /, body=None, raw=False, accept="", **params):
         from core.backend import BackendError
         if path == "/scope":
@@ -243,7 +246,7 @@ class LayoutBackend(FakeBackend):
                                       "empty": False, "data": {"text": "VaR rose by 1,000 (" + view + ")."}}]}
         if part in ("all", "workbook"):
             out["workbook"] = {"available": True, "links": [
-                {"label": "Why it moved: every state and step as an Excel formula (.xlsx)", "href": "/api/var/explain.xlsx?scope=" + h["canonical"], "note": "checked"},
+                {"label": "Why it moved: every state and step as an Excel formula (.xlsx)", "href": "/m/banking/api/var/explain.xlsx?scope=" + h["canonical"], "note": "checked"},
                 {"label": "Worked in the playground: the grid and its formula workbook", "href": "/play?scope=" + h["canonical"], "note": ""}]}
         if part != "preview":
             out["checks"] = [{"ok": True, "text": "inputs complete (120 of 120 trades with a vector)"}]
@@ -264,6 +267,7 @@ def served():
     app = create_app(load_settings(CONSOLE / "config"))
     be = LayoutBackend()
     app.state.backend = be
+    host_banking(app)                                     # banking's declared API answers at /m/banking/api/
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2))
     thread = threading.Thread(target=server.run, daemon=True)

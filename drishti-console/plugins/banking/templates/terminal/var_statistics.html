@@ -15,7 +15,7 @@
 #}
 {# Period statistics, VAR <scope> STATS <period> (VAR_GUIDE.md section 18.10; the statistics row of the approved mock-up report-signoff A):
    period end, average, high, low, the 60-day average and the 12-week stressed VaR average of a node over a fiscal year or quarter, from
-   the official records; the records missing in the period named. A shell: drishti_var-reports.js fills it from /api/var/statistics. #}
+   the official records; the records missing in the period named. A shell: drishti_var-reports.js fills it from /m/banking/api/var/statistics. #}
 {% extends "base.html" %}
 {% block title %}Period statistics · {{ scope }} · {{ PRODUCT }}{% endblock %}
 {% block screen %}var-statistics{% endblock %}

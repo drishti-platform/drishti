@@ -24,12 +24,8 @@ from __future__ import annotations
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 
-from core.backend import BackendError
-from core.csrf import json_body
-from plugins.banking import risk_api
-from routes.common import ident
 from core import plugins as _plugins
 
 router = APIRouter(include_in_schema=False)
@@ -99,49 +95,11 @@ def redirect_for(typed: str):
     return RedirectResponse(where, status_code=303) if where else None
 
 
-def _problem(e: BackendError) -> JSONResponse:
-    from core.busy import problem as busy_problem
-
-    return busy_problem(e, e.status if 400 <= (e.status or 0) < 600 else 502)
-
-
 @router.get("/mcube")
 async def page(request: Request, text: str = "", view: str = "", date: str = ""):
     """The older address of the MR cube: the Pivot's preset ``mr``, with what was asked."""
     q = {k: v for k, v in (("text", text), ("view", view), ("date", date)) if v}
     return RedirectResponse(PRESET + ("&" + urlencode(q) if q else ""), status_code=308)
-
-
-async def _call(request: Request, method: str, path: str, body=None, **params):
-    try:
-        return JSONResponse(await risk_api.mr(request.app.state.backend, method, path, ident(request), body=body, **params),
-                            headers={"Cache-Control": "no-store"})
-    except BackendError as e:
-        return _problem(e)
-
-
-async def _body(request: Request) -> dict:
-    """The request's JSON object through the console's one reader (400 for bad JSON, 415 when not sent as JSON)."""
-    b = await json_body(request)
-    return b if isinstance(b, dict) else {}
-
-
-@router.get("/api/pivot/mr/versions")
-async def versions(request: Request):
-    return await _call(request, "GET", "/versions")
-
-
-@router.get("/api/pivot/mr/sensitivities")
-async def sensitivities(request: Request):
-    q = request.query_params
-    return await _call(request, "GET", "/sensitivities", **{k: q.get(k, "") for k in ("scope", "grid", "by", "class", "measure", "ccy", "asOf")})
-
-
-@router.post("/api/pivot/mr/{action}")
-async def post(request: Request, action: str):
-    if action not in ("headline", "detail", "history", "what-if"):
-        return JSONResponse({"detail": "no such MR cube action"}, status_code=404)
-    return await _call(request, "POST", "/" + action, await _body(request))
 
 
 # ---- the core's hooks (core/plugins.py, KERNEL_AND_MODULES.md C2 and C5) ---------------------------------------------------------------

@@ -20,10 +20,10 @@
    The sheet has a column per kind of part and the Op column (+ adds the row, − takes it away; a leading "-" on an id takes it away too).
    It fills by typing in a cell, by the type-ahead above it (a hint lands in its kind's column; Add (+) or Take away (−) says which), by
    "+ basket" on any row of the explorer, or by pasting whole columns from Excel. "Start from the whole bank" (a checkbox, never a row)
-   makes the basket the bank and the rows refine it. The sheet goes to the server as lists (POST /api/var/basket/sheet), which checks
+   makes the basket the bank and the rows refine it. The sheet goes to the server as lists (POST /m/banking/api/var/basket/sheet), which checks
    every cell (found, or not found with the reason in words; a minus that takes nothing away; a + under the whole bank) and computes the
    basket's VaR, ES, sum of the parts, diversification and trades: the console renders the answer and computes nothing. Under the figures
-   the pre-deal what-if (POST /api/var/what-if, the server's VaR engine: no compute workers needed), then the name, sharing, Save and
+   the pre-deal what-if (POST /m/banking/api/var/what-if, the server's VaR engine: no compute workers needed), then the name, sharing, Save and
    Open without saving. A saved basket opens back into the sheet column by column (Edit; an administrator's edit is saved under its owner); a
    system basket is the bank's, so it opens as a copy (Edit a copy). Whoever holds the permission var:system-baskets also sees System
    basket under the sheet (VAR_GUIDE.md section 5.7): the system basket's fields in a drishti-inputs Form (id, name, description, owner,
@@ -67,10 +67,10 @@
     return (p ? "&asOf=" + encodeURIComponent(p) : "") + (c && /^[A-Za-z]{3}$/.test(c) ? "&ccy=" + encodeURIComponent(c.toUpperCase()) : "");
   }
   function get(path) {
-    return window.Drishti.Busy.fetch(drishti_url("/api/var/" + path + asOf()), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(reply);
+    return window.Drishti.Busy.fetch(drishti_url("/m/banking/api/var/" + path + asOf()), { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(reply);
   }
   function post(path, body) {
-    return window.Drishti.Busy.fetch(drishti_url("/api/var/" + path + (asOf() ? "?" + asOf().slice(1) : "")), { method: "POST", credentials: "same-origin",
+    return window.Drishti.Busy.fetch(drishti_url("/m/banking/api/var/" + path + (asOf() ? "?" + asOf().slice(1) : "")), { method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) }).then(reply);
   }
   function reply(r) {
@@ -796,7 +796,7 @@
   /** The sheet as a workbook, made by the server (it checks every cell again). */
   function download() {
     el.msg.textContent = "making the workbook…";
-    fetch(drishti_url("/api/var/basket/sheet.xlsx" + (asOf() ? "?" + asOf().slice(1) : "")), { method: "POST", credentials: "same-origin",
+    fetch(drishti_url("/m/banking/api/var/basket/sheet.xlsx" + (asOf() ? "?" + asOf().slice(1) : "")), { method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: T.name || "basket", sheet: payload() }) })
       .then(function (r) {
         if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.detail || "HTTP " + r.status); });

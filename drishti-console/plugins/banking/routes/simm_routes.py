@@ -25,19 +25,14 @@ import re
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
 
-from core.backend import BackendError
-from routes.common import ident, render
-from plugins.banking import risk_api
+from routes.common import render
 from core import plugins as _plugins
 
 router = APIRouter(include_in_schema=False)
 
 WORD = "SIMM"
 RECIPE = re.compile(r"^SM-[A-Z0-9-]{4,40}$", re.I)
-#: the query words the pages pass through to the server
-KEEP = ("nettingSet", "scope", "counterparty", "version", "concentration", "hvr", "side", "compare", "direction", "class", "asOf")
 
 
 def _target(words: list[str]) -> dict:
@@ -79,20 +74,6 @@ def redirect_for(typed: str):
     return RedirectResponse(where, status_code=303) if where else None
 
 
-def _problem(e: BackendError) -> JSONResponse:
-    from core.busy import problem as busy_problem
-    return busy_problem(e, e.status if 400 <= (e.status or 0) < 600 else 502)   # a busy or preparing refusal keeps its Retry-After and words
-
-
-def _params(request: Request, keep: tuple[str, ...] = KEEP) -> dict:
-    qp = request.query_params
-    p: dict = {k: qp.get(k) for k in keep if qp.get(k)}
-    overrides = qp.getlist("override")
-    if overrides:
-        p["override"] = overrides
-    return p
-
-
 @router.get("/simm")
 async def simm_page(request: Request, nettingSet: str = "", counterparty: str = ""):
     """SIMM: the screen's shell (mock-up A, the netting-set list with the breakdown, and C, against the counterparty's call)."""
@@ -107,75 +88,6 @@ async def playground_page(request: Request, nettingSet: str = "", recipe: str = 
     recipe = recipe.strip().upper() if RECIPE.match(recipe.strip()) else ""
     return render(request, "terminal/simm.html", netting_set=nettingSet.strip(), counterparty="", recipe=recipe, screen="play-simm", mode="play",
                   command_text=("PLAY SIMM RUN " + recipe) if recipe else f"PLAY SIMM {nettingSet.strip()}".strip())
-
-
-async def _get(request: Request, path: str, **params):
-    try:
-        return JSONResponse(await risk_api.risk(request.app.state.backend, "GET", path, ident(request), **params), headers={"Cache-Control": "no-store"})
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.get("/api/simm")
-async def simm(request: Request):
-    return await _get(request, "/simm", **_params(request))
-
-
-@router.get("/api/simm/netting-sets")
-async def netting_sets(request: Request):
-    return await _get(request, "/simm/netting-sets", **_params(request))
-
-
-@router.get("/api/simm/explain")
-async def explain(request: Request):
-    return await _get(request, "/simm/explain", **_params(request))
-
-
-@router.get("/api/simm/against")
-async def against(request: Request):
-    return await _get(request, "/simm/against", **_params(request))
-
-
-@router.get("/api/simm/versions")
-async def versions(request: Request):
-    return await _get(request, "/simm/versions")
-
-
-@router.get("/api/simm/playground")
-async def playground(request: Request):
-    return await _get(request, "/simm/playground", **_params(request))
-
-
-@router.post("/api/simm/recipes")
-async def save_recipe(request: Request):
-    try:
-        return JSONResponse(await risk_api.risk(request.app.state.backend, "POST", "/simm/playground/recipes", ident(request), **_params(request)))
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.get("/api/simm/recipes/{rid}")
-async def replay(request: Request, rid: str):
-    if not RECIPE.match(rid):
-        return JSONResponse({"code": "DRS-5001", "detail": "a SIMM recipe id is SM-..."}, status_code=400)
-    return await _get(request, f"/simm/playground/recipes/{rid.upper()}")
-
-
-@router.get("/api/simm/export.xlsx")
-async def export(request: Request):
-    """The workbook of live formulas for what is on screen (its switches, side and overrides), streamed from the server; a recipe is saved."""
-    from core.workbook_stream import stream
-    query = []
-    for k, v in _params(request, ("nettingSet", "scope", "version", "concentration", "hvr", "side", "asOf")).items():
-        for x in (v if isinstance(v, list) else [v]):
-            query.append((k, x))
-    return await stream(request, risk_api.path("/simm/playground.xlsx" + ("?" + urlencode(query) if query else "")), {}, "simm-playground.xlsx")
-
-
-@router.get("/api/simm/template.xlsx")
-async def template(request: Request):
-    from core.workbook_stream import stream
-    return await stream(request, risk_api.path("/simm/playground/template"), {}, "simm-playground-template.xlsx")
 
 
 # ---- the core's hooks (core/plugins.py, KERNEL_AND_MODULES.md C2) ----------------------------------------------------------------------

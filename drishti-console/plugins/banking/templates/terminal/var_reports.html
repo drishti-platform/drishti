@@ -16,7 +16,7 @@
 {# Reports, review and sign-off, VAR REPORT <report> <period> (VAR_GUIDE.md section 18.14; the approved mock-up report-signoff A): the
    pilot pack, the period statistics, the report as it will be filed (every cell drills to its lineage), the narrative; on the right the
    sign-off chain (each step is signed in the one Approvals queue), the checks, and the selected cell's lineage. A shell: drishti_var-reports.js fills it from
-   /api/var/reports. #}
+   /m/banking/api/var/reports. #}
 {% extends "base.html" %}
 {% block title %}Reports · {{ report or 'review and sign-off' }} · {{ PRODUCT }}{% endblock %}
 {% block screen %}var-reports{% endblock %}

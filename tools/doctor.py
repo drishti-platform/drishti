@@ -401,7 +401,7 @@ def acceptance(console: str, password: str | None = None, expect_var: int = ACCE
     try:
         with op.open(base + "/go?q=" + quote("VAR BANK"), timeout=300) as r:       # the command a person types: the VaR screen opens
             r.read()
-        with op.open(base + "/api/var/scope?scope=BANK", timeout=300) as r:       # its figures, as the screen asks for them, through the console
+        with op.open(base + "/m/banking/api/var/scope?scope=BANK", timeout=300) as r:       # its figures, as the screen asks for them, through the console
             doc = json.loads(r.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as e:
         detail = ""

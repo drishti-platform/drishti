@@ -42,7 +42,7 @@ def page(browser, stack, path, width=1500):
 def test_pvar_view_a_the_tooltips_and_the_curve(browser, stack):
     pg = page(browser, stack, "/go?q=PVAR%20BANK%20%3CGO%3E")
     wait(pg, "document.querySelectorAll('[data-vp-tiles] .vp-tile').length === 3", seconds=60)
-    api = pg.evaluate("fetch('/api/var/scope?scope=BANK').then(r => r.json())")
+    api = pg.evaluate("fetch('/m/banking/api/var/scope?scope=BANK').then(r => r.json())")
     pvar = api["parametric"]["var"]
     tile = pg.inner_text("[data-vp-tile='pvar']")
     assert "Parametric VaR" in tile

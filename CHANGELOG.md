@@ -17,6 +17,18 @@
 
 ## 2.9.11.i9e (unreleased)
 
+- **The module API proxy finished (KERNEL_AND_MODULES.md 9.5), banking's pass-through handlers retired onto it**: `/m/<id>/api/<path>` forwards to
+  the server's `/api/v1/<prefix>/<path>` as the person for exactly the endpoints a module declares under `api:` in its `console/plugin.yaml`
+  (`prefix`, `limits`, `proxy: METHOD /path`; a variable can be held to a pattern with `where`, an endpoint given its own `timeout` and `max-body`);
+  GET, POST, PUT and DELETE (a write passes the console's same-origin check and carries JSON), the query and body as they came, the answer streamed
+  back with its status, media type (JSON, JSON Lines, CSV, Arrow, xlsx) and file name, a busy refusal with its `Retry-After`; anything undeclared is
+  404 at the console. No module code in the console (`core/module_api.py`, one door `BackendClient.open_stream`). A bad `api:` block refuses the
+  module's console part with the reason. Banking declares 85 endpoints (`modules/banking/console/plugin.yaml`); its VaR, exposure, FRTB-SA, SIMM, MR
+  cube, regulatory and scenario-matrix JSON handlers (`/api/var/**`, `/api/exposure/**`, `/api/frtb/**`, `/api/simm/**`, `/api/pivot/mr/**`,
+  `/api/smat/matrix`) are gone from `drishti-console/plugins/banking`; its pages call `/m/banking/api/...` with the server's own parameter names (the
+  FRTB switches are sent as `curvatureSource`, `girrCurvatureShock`, `fxCurvatureDivisor`, `girrCorrelation`). A module without an `api:` block passes
+  nothing: genomics declares its 20 reads. Test: `tests/test_module_api_proxy.py`.
+
 - Admin: the six engine files of the in-tree engines (var, exposure, sensitivities, frtb-sa, simm, mr-cube) are no longer shown DOWN / "not installed" on Admin -> Health (Components, and the overall status) or in the engines' lists. A module's engines attach after the engine host reads its folder, so the host held a file naming one as a hosted engine without a JAR; `EngineHost.engines()` and `engine(id)` now ask the server's in-tree test each time and leave out a file-only engine the server itself provides, whatever its route (`var.route`, `exposure.route`, `simm.route`) says. Test `BuiltInEngineFileTest`.
 
 - i9d carry-in: the Home backtest tables (`home_backtest`, `home_backtest_summary`) carry the engine's refusal (DRS-1022 and any other coded one, an uncoded failure as DRS-1022 "home backtest not available: <reason>") to the caller instead of an empty table with a WARN; "no history for the day" and "not allowed" stay empty. GenUI's column-name fit takes its banking words (pnl, exposure, var, notional, cpty ...) from the banking module's `DomainVocabulary` (`columnSynonyms`, `columnAbbreviations`), not from the kernel. GenUI guide section 8 says what a token reads without `genui:use` and what the scope adds.

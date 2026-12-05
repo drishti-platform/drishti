@@ -45,11 +45,54 @@ async def _call(fns: dict, method_: str, path: str, ident, body=None, raw=False,
     return await fn(method_, sub, ident, **kw)
 
 
+def _params(pairs) -> dict:
+    """A call's query pairs as the fakes read them: a repeated parameter becomes a list."""
+    out: dict = {}
+    for k, v in pairs or []:
+        out[k] = (out[k] + [v] if isinstance(out[k], list) else [out[k], v]) if k in out else v
+    return out
+
+
+def _upstream(path: str, result):
+    """A fake's answer as the server's streamed answer (``BackendClient.open_stream``): JSON, or a (bytes, headers) pair for a download."""
+    import json
+
+    from module_api_fake import Upstream
+
+    if isinstance(result, tuple) and len(result) == 2 and isinstance(result[0], (bytes, bytearray)):
+        head = {str(k).lower(): v for k, v in dict(result[1]).items()}
+        media = head.get("content-type") or ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if ".xlsx" in path else "application/json")
+        return Upstream(bytes(result[0]), media=media, **({"content_disposition": head["content-disposition"]} if head.get("content-disposition") else {}))
+    if isinstance(result, (bytes, bytearray)):
+        return Upstream(bytes(result), media="application/octet-stream")
+    return Upstream(b"" if result is None else json.dumps(result).encode(), status=204 if result is None else 200)
+
+
+async def _stream(fns: dict, method_: str, path: str, ident, params, content, headers):
+    import json
+
+    accept = (headers or {}).get("Accept", "")
+    raw = bool(accept) or path.split("?")[0].endswith((".xlsx", "/csv", "/jsonl", "/template", ".csv"))
+    got = await _call(fns, method_, path, ident, json.loads(content) if content else None, raw, accept, None, **_params(params))
+    return _upstream(path, got)
+
+
+def stream(self, method_, path, ident, *, params=None, content=None, headers=None, read_timeout=None):
+    """The module API proxy's call (``BackendClient.open_stream``) of a fake backend class (``open_stream = engine_fakes.stream``): each path of
+    the module's API to the class's own ``var``, ``exposure``, ``frtb``, ``simm`` or ``pivot``, the answer made into the streamed one."""
+    fns = {n: getattr(self, n) for n in ("var", "exposure", "frtb", "simm", "pivot") if hasattr(self, n)}
+    return _stream(fns, method_, path, ident, params, content, headers)
+
+
 def patch(monkeypatch, backend, **fns) -> None:
     """``backend.engine`` handing each module path to the fake of its engine (``var=``, ``exposure=``, ``frtb=``, ``simm=``, ``pivot=``)."""
     async def engine(method_, path, ident, /, body=None, raw=False, accept="", timeout=None, **params):
         return await _call(fns, method_, path, ident, body, raw, accept, timeout, **params)
     monkeypatch.setattr(backend, "engine", engine, raising=False)
+
+    async def open_stream(method_, path, ident, *, params=None, content=None, headers=None, read_timeout=None):
+        return await _stream(fns, method_, path, ident, params, content, headers)
+    monkeypatch.setattr(backend, "open_stream", open_stream, raising=False)
 
 
 async def method(self, method_, path, ident, /, body=None, raw=False, accept="", timeout=None, **params):

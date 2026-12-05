@@ -49,15 +49,15 @@ def _api(base, path):
 def test_the_page_lists_the_netting_sets_and_opens_a_record_without_a_console_error(stack, browser):
     base = str(stack)
     _engine_ready(base)
-    listed = _api(base, "/api/simm/netting-sets")
+    listed = _api(base, "/m/banking/api/simm/netting-sets")
     assert listed["rows"], listed
     first = listed["rows"][0]["nettingSet"]
-    warm(base, "/api/simm?nettingSet=" + first)
+    warm(base, "/m/banking/api/simm?nettingSet=" + first)
     pg = open_var(browser, base, "/simm?nettingSet=" + first)
     faults = Faults(pg)
     wait(pg, "document.querySelector('[data-sm-pane]') !== null", 180)
     assert faults.errors == []
-    record = _api(base, "/api/simm?nettingSet=" + first)
+    record = _api(base, "/m/banking/api/simm?nettingSet=" + first)
     for key in ("IM_COLLECT", "IM_POST", "SIMM_VERSION", "BY_RISK_CLASS"):
         assert key in record, key
     pg.close()

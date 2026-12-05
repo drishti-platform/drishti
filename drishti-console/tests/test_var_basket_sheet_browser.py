@@ -34,6 +34,7 @@ sync_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (
 from test_live_tabs_browser import _free_port  # noqa: E402
 from test_workbench_browser import wait  # noqa: E402
 import engine_fakes  # noqa: E402
+from module_api_fake import host_banking
 
 COLS = [{"key": k, "title": t} for k, t in (("TRD", "Trade"), ("POS", "Position"), ("PORT", "System basket"), ("BOOK", "Book"),
                                             ("DESK", "Desk"), ("LL", "Limit letter"), ("CPTY", "Counterparty"))]
@@ -71,6 +72,8 @@ class SheetBackend(FakeBackend):
                 "diversification": 50.0 * found, "partsAdded": found, "confidence": 0.99, "esConfidence": 0.975, "computeMs": 3}
 
     engine = engine_fakes.method
+
+    open_stream = engine_fakes.stream
 
     async def var(self, method, path, ident, /, body=None, raw=False, accept="", **params):
         from core.backend import BackendError
@@ -146,6 +149,7 @@ def served():
     app = create_app(load_settings(CONSOLE / "config"))
     be = SheetBackend()
     app.state.backend = be
+    host_banking(app)                                     # banking's declared API answers at /m/banking/api/
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", timeout_graceful_shutdown=2))
     thread = threading.Thread(target=server.run, daemon=True)

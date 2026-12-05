@@ -183,7 +183,7 @@ def start_console(tree: Path, port: int, tag: str) -> subprocess.Popen:
     deadline = time.monotonic() + 300
     while True:
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/var/scope?scope=BANK", timeout=60) as r:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/m/banking/api/var/scope?scope=BANK", timeout=60) as r:
                 if r.status == 200:
                     break
         except (urllib.error.URLError, OSError):

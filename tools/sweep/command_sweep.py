@@ -275,7 +275,7 @@ def check(c: Client, word: str, cmd: str, has_data: bool, expect_off: bool) -> d
         row["rows"] = n
     elif path.path == "/var":                                           # a risk page: the headline number its page draws from the API
         scope = urllib.parse.parse_qs(path.query).get("scope", ["BANK"])[0]
-        head = c.json("/api/var/scope?scope=" + urllib.parse.quote(scope))
+        head = c.json("/m/banking/api/var/scope?scope=" + urllib.parse.quote(scope))
         if not head or head.get("var") in (None, 0):
             return done("FAIL", f"no VaR headline for {scope}")
         row["headline"] = head["var"]

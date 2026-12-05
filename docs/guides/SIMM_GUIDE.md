@@ -255,7 +255,7 @@ overrides, the engine version and every figure of both sides. It gets an id (`SM
 Flip a switch in Config, or the side, and the workbook recomputes **without Drishti**; Main then checks against the engine's own figure for
 that alternative. The formulas use only functions Excel, LibreOffice and Google Sheets share. A test recalculates the workbook in
 headless LibreOffice and compares it with the engine to the cent: two demo netting sets with both sides, each switch flipped, and the
-hand-built examples with every add-on. **Template workbook** (`/api/simm/template.xlsx`) is the same workbook on the hand-built examples
+hand-built examples with every add-on. **Template workbook** (`/m/banking/api/simm/playground/template`) is the same workbook on the hand-built examples
 with **every parameter cell empty**: the shared template never holds a licensed number.
 
 ## 9. API, command line and settings

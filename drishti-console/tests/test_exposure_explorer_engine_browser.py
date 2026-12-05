@@ -41,7 +41,7 @@ def _api(base, path):
 def test_the_bank_opens_without_a_console_error(stack, browser):
     base = str(stack)
     _engine_ready(base)
-    api = _api(base, "/api/exposure/scope?scope=BANK")
+    api = _api(base, "/m/banking/api/exposure/scope?scope=BANK")
     pg = open_var(browser, base, "/exposure?scope=BANK")
     faults = Faults(pg)
     painted(pg, "BANK")
@@ -53,15 +53,15 @@ def test_the_bank_opens_without_a_console_error(stack, browser):
 def test_the_contributions_by_counterparty_and_the_profile_files(stack):
     base = str(stack)
     _engine_ready(base)
-    assert _api(base, "/api/exposure/scope/contributions?scope=BANK&by=counterparty")["rows"]
-    with urllib.request.urlopen(base + "/api/exposure/scope/profile?scope=BANK&format=csv", timeout=180) as r:
+    assert _api(base, "/m/banking/api/exposure/scope/contributions?scope=BANK&by=counterparty")["rows"]
+    with urllib.request.urlopen(base + "/m/banking/api/exposure/scope/profile?scope=BANK&format=csv", timeout=180) as r:
         assert r.status == 200
 
 
 def test_a_netting_set_opens_its_tabs(stack, browser):
     base = str(stack)
     _engine_ready(base)
-    warm(base, "/api/exposure/scope?scope=" + SET)   # a cold engine answers 503 "preparing" to the first ask, and the page would log it
+    warm(base, "/m/banking/api/exposure/scope?scope=" + SET)   # a cold engine answers 503 "preparing" to the first ask, and the page would log it
     pg = open_var(browser, base, "/exposure?scope=" + SET)
     faults = Faults(pg)
     wait(pg, "document.querySelector('[data-exposure]') && document.querySelector('[data-exposure]').dataset.painted === %r" % SET, PAINT_S)

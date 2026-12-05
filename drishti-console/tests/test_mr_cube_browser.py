@@ -17,7 +17,7 @@ from the cached demo lake (built once per run), served by its Delta connector, t
 
 - ``MCUBE <GO>`` opens the Pivot's preset mr, the pivot screen on source var with the MR lens: the landing view (desks by risk class), the headline strip, the
   slider and the tabs; no second grid, no script error;
-- every cell's VaR shown is the VaR engine's for the cell's scope (``/api/var/scope``) to the cent, and a total is never a sum: the desks'
+- every cell's VaR shown is the VaR engine's for the cell's scope (``/m/banking/api/var/scope``) to the cent, and a total is never a sum: the desks'
   VaRs add up to more than the bank's, and the grand total's diversification is the difference;
 - a cell clicked fills the rail with its tail (the histogram, V and E) and its provenance names its scope; its trades are listed
   (drill-through) and a desk opens by its books, each the engine's VaR;
@@ -56,7 +56,7 @@ def fetch(pg, method, path, body=None):
 
 def scope_var(pg, scope):
     """The VaR explorer's figure for a scope: money in whole units (the cube's cells are to the cent, so they agree within half a unit)."""
-    r = fetch(pg, "GET", "/api/var/scope?scope=" + urllib.parse.quote(scope))
+    r = fetch(pg, "GET", "/m/banking/api/var/scope?scope=" + urllib.parse.quote(scope))
     assert r["status"] == 200, (scope, r)
     return r["body"]["var"]
 
@@ -223,11 +223,11 @@ def test_tab_b_components_add_up_and_the_10_day_lens_asks_again(stack, browser):
     assert len(shown) - 1 == sum(1 for r in a["rows"] if r["kind"] in ("node", "others"))
     shot(pg, "mr-cube-tab-b")
     pg.click('[data-mr-tab="pivot"]')
-    one_day = fetch(pg, "POST", "/api/pivot/mr/headline", {"view": view(pg)})["body"]["var"]      # the lens's own 1-day figure, to the cent
+    one_day = fetch(pg, "POST", "/m/banking/api/mr/headline", {"view": view(pg)})["body"]["var"]      # the lens's own 1-day figure, to the cent
     pg.click('[data-mr-seg="horizon"] button[data-v="10d"]')
     wait(pg, "(window.Drishti.PivotScreen.view().options || {}).horizon === '10d'", 60)
     wait(pg, "!!document.querySelector('[data-mr-tiles] .mr-tile .mr-tv')", 60)
-    ten = fetch(pg, "POST", "/api/pivot/mr/headline", {"view": view(pg)})["body"]
+    ten = fetch(pg, "POST", "/m/banking/api/mr/headline", {"view": view(pg)})["body"]
     assert abs(ten["var"] - one_day * 10 ** 0.5) <= 1e-9 * abs(ten["var"]), (ten["var"], one_day)          # √10 of the same 1-day figure
     assert not pg.errors, pg.errors
     pg.close()

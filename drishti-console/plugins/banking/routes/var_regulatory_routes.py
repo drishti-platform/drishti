@@ -20,27 +20,23 @@
 * ``/var/reports`` and ``/var/reports/<report>?period=FY2026``: the report runs and their review and sign-off
   (``VAR REPORT annual-report-var FY2026``).
 
-Each page is a shell: plugins/banking/static/js/drishti_var-backtesting.js and drishti_var-reports.js fill it from the same-origin JSON below, which asks the
-server (``/api/v1/risk/var/backtesting``, ``/statistics``, ``/reports``) as the person. Behind the edition's ``VAR`` word, as the explorer."""
+Each page is a shell: plugins/banking/static/js/drishti_var-backtesting.js and drishti_var-reports.js fill it from the same-origin JSON of the module's API proxy
+(``/m/banking/api/var/backtesting``, ``/statistics``, ``/reports``: modules/banking/console/plugin.yaml), which asks the server as the person. Behind the edition's ``VAR`` word, as the explorer."""
 from __future__ import annotations
 
 import re
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse
 
-from core.backend import BackendError
-from core.csrf import json_body
-from routes.common import ident, render
-from plugins.banking import risk_api
+from routes.common import render
 
 router = APIRouter(include_in_schema=False)
 
 #: a report's id (its file name) and a period (FY2026, FY2026Q1, 2026-01-01..2026-03-31)
 REPORT = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 PERIOD = re.compile(r"^(?:FY\d{4}(?:Q[1-4])?|\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2})$", re.I)
-FORMATS = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "csv": "text/csv", "pdf": "application/pdf"}
 
 
 def regulatory_command(words: list[str]) -> str | None:
@@ -117,93 +113,3 @@ async def report_page(request: Request, report: str, period: str = "", version: 
     return render(request, "terminal/var_reports.html", report=report, period=period if PERIOD.match(period or "") else "",
                   version=version if version.isdigit() else "", user=(me.user if me else "") or "", screen="var",
                   command_text=f"VAR REPORT {report} {period}".strip())
-
-
-@router.get("/api/var/backtesting")
-async def api_backtesting(request: Request):
-    q = request.query_params
-    try:
-        if q.get("format") == "xlsx":
-            body, headers = await risk_api.var(request.app.state.backend, "GET", "/backtesting", ident(request), raw=True, scope=q.get("scope", ""),
-                                                                format="xlsx", asOf=q.get("asOf", ""))
-            return Response(body, media_type=FORMATS["xlsx"], headers={"Content-Disposition": headers.get("content-disposition", "attachment")})
-        return await risk_api.var(request.app.state.backend, "GET", "/backtesting", ident(request), scope=q.get("scope", ""), asOf=q.get("asOf", ""))
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.get("/api/var/statistics")
-async def api_statistics(request: Request):
-    q = request.query_params
-    try:
-        return await risk_api.var(request.app.state.backend, "GET", "/statistics", ident(request), scope=q.get("scope", ""), period=q.get("period", ""),
-                                                   measure=q.get("measure", "var"))
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.get("/api/var/reports")
-async def api_reports(request: Request):
-    try:
-        return await risk_api.var(request.app.state.backend, "GET", "/reports", ident(request))
-    except BackendError as e:
-        return _problem(e)
-
-
-def _checked(report: str, period: str) -> JSONResponse | None:
-    if not REPORT.match(report or "") or not PERIOD.match(period or ""):
-        return JSONResponse({"code": "DRS-5001", "detail": "a report id and a period (FY2026, FY2026Q1, 2026-01-01..2026-03-31)"}, status_code=400)
-    return None
-
-
-@router.post("/api/var/reports/{report}/runs")
-async def api_generate(request: Request, report: str):
-    period = request.query_params.get("period", "")
-    if (bad := _checked(report, period or "FY2000")) is not None:
-        return bad
-    try:
-        return await risk_api.var(request.app.state.backend, "POST", f"/reports/{report}/runs", ident(request), period=period)
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.get("/api/var/reports/{report}/runs/{period}")
-async def api_run(request: Request, report: str, period: str):
-    if (bad := _checked(report, period)) is not None:
-        return bad
-    try:
-        return await risk_api.var(request.app.state.backend, "GET", f"/reports/{report}/runs/{quote(period)}", ident(request),
-                                                    version=request.query_params.get("version", ""))
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.post("/api/var/reports/{report}/runs/{period}/narrative")
-async def api_narrative(request: Request, report: str, period: str):
-    """The maker's narrative; the sign-off itself is made in the one Approvals queue."""
-    if (bad := _checked(report, period)) is not None:
-        return bad
-    body = await json_body(request)
-    keep = {k: body.get(k) for k in ("version", "narrative") if body.get(k) is not None}
-    if isinstance(keep.get("narrative"), str):
-        keep["narrative"] = keep["narrative"][:4000]
-    try:
-        return await risk_api.var(request.app.state.backend, "POST", f"/reports/{report}/runs/{quote(period)}/narrative", ident(request), body=keep)
-    except BackendError as e:
-        return _problem(e)
-
-
-@router.get("/api/var/reports/{report}/runs/{period}/file")
-async def api_file(request: Request, report: str, period: str):
-    if (bad := _checked(report, period)) is not None:
-        return bad
-    q = request.query_params
-    fmt = q.get("format", "xlsx")
-    if fmt not in FORMATS:
-        return JSONResponse({"code": "DRS-5001", "detail": "a file is xlsx, csv or pdf"}, status_code=400)
-    try:
-        body, headers = await risk_api.var(request.app.state.backend, "GET", f"/reports/{report}/runs/{quote(period)}/file", ident(request), raw=True,
-                                                            format=fmt, version=q.get("version", ""), draft=q.get("draft", ""))
-    except BackendError as e:
-        return _problem(e)
-    return Response(body, media_type=FORMATS[fmt], headers={"Content-Disposition": headers.get("content-disposition", "attachment")})

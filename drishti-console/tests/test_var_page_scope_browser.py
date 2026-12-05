@@ -106,13 +106,13 @@ def test_the_tree_shows_only_the_chosen_scope(stack, browser):
 
 def test_a_basket_shows_its_own_positions_by_the_chosen_hierarchy(stack, browser):
     base = str(stack)
-    t = _get(base, "/api/var/tree?within=" + urllib.parse.quote(BASKET))
+    t = _get(base, "/m/banking/api/var/tree?within=" + urllib.parse.quote(BASKET))
     assert t["within"] == BASKET and t["nodes"][0]["scope"] == BASKET and t["nodes"][0]["level"] == "basket"
-    head = _get(base, "/api/var/scope?scope=" + urllib.parse.quote(BASKET))
+    head = _get(base, "/m/banking/api/var/scope?scope=" + urllib.parse.quote(BASKET))
     assert t["nodes"][0]["var"] == round(head["var"])
     part = t["nodes"][-1]                                                           # a node's figure: the engine's for the basket's part in it
     assert part["scope"].startswith("(" + BASKET + ") & NODE:")
-    assert part["var"] == round(_get(base, "/api/var/scope?scope=" + urllib.parse.quote(part["scope"]))["var"])
+    assert part["var"] == round(_get(base, "/m/banking/api/var/scope?scope=" + urllib.parse.quote(part["scope"]))["var"])
     pg = open_var(browser, base, "/var?scope=" + urllib.parse.quote(BASKET), size={"width": 1366, "height": 900})
     painted(pg, BASKET)
     wait(pg, "!!(document.querySelector('[data-vx-tree] drishti-tree') || {}).tree")

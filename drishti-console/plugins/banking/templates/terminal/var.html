@@ -24,7 +24,7 @@
    approved mock-up var-horizon-picker) the Horizon (1-day, 10-day √10, 10-day sum), the VaR confidence and the ES confidence: each
    redraws every panel, goes into the link (h=10d&m=sum&q=0.99&esq=0.975) and is kept in the person's settings (varView); the method
    strip under the tiles names the horizon, the method and the confidence. A shell: drishti_var-explorer.js
-   fills every panel from /api/var/... and moves the whole screen to a scope in place, panel by panel, each saying when it is computing. #}
+   fills every panel from /m/banking/api/var/... and moves the whole screen to a scope in place, panel by panel, each saying when it is computing. #}
 {% extends "base.html" %}
 {% block title %}VaR · {{ scope }} · {{ PRODUCT }}{% endblock %}
 {% block screen %}var{% endblock %}

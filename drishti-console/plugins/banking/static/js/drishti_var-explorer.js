@@ -123,12 +123,12 @@
     if (!fresh && cache.has(key)) return cache.get(key);
     var table = tableOf(path, q);
     var pr = table && window.Drishti.fetchTable
-      ? window.Drishti.fetchTable(drishti_url("/api/var/") + path + "?" + p.toString(), { shape: table[0], at: table[1] }).then(function (t) {
+      ? window.Drishti.fetchTable(drishti_url("/m/banking/api/var/") + path + "?" + p.toString(), { shape: table[0], at: table[1] }).then(function (t) {
           var d = t.answer();                          // the same answer as the JSON one, read from the typed columns (2.9.7)
           Object.defineProperty(d, "__table", { value: t, enumerable: false });
           return d;
         }, function (e) { var x = new Error(e.detail || e.message); x.status = e.status; x.code = e.code; x.body = e.body; throw x; })
-      : window.Drishti.Busy.fetch(drishti_url("/api/var/" + path + "?" + p.toString()), { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      : window.Drishti.Busy.fetch(drishti_url("/m/banking/api/var/" + path + "?" + p.toString()), { headers: { Accept: "application/json" }, credentials: "same-origin" })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (b) {
           if (!r.ok) { var e = new Error(b.detail || ("HTTP " + r.status)); e.status = r.status; e.code = b.code; e.body = b; throw e; }
@@ -144,7 +144,7 @@
     var qs = new URLSearchParams();
     if (S.asOf) qs.set("asOf", S.asOf);
     if (S.ccy && S.ccy !== "USD") qs.set("ccy", S.ccy);
-    return window.Drishti.Busy.fetch(drishti_url("/api/var/" + path + (qs.toString() ? "?" + qs.toString() : "")), {
+    return window.Drishti.Busy.fetch(drishti_url("/m/banking/api/var/" + path + (qs.toString() ? "?" + qs.toString() : "")), {
       method: method, credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: body ? JSON.stringify(body) : undefined
     }).then(function (r) {
@@ -724,7 +724,7 @@
               s.appendChild(cellButton("Compare with now", "vx-link", function () { compare(c.id, "now"); }));
               [["CSV", "/csv"], ["JSONL", "/jsonl"]].forEach(function (a) {           // 2.9.4: the same rows, one a line
                 var l = h("a", "vx-link", a[0]);
-                l.href = drishti_url("/api/var/captures/" + encodeURIComponent(c.id) + a[1]);
+                l.href = drishti_url("/m/banking/api/var/captures/" + encodeURIComponent(c.id) + a[1]);
                 s.appendChild(document.createTextNode(" "));
                 s.appendChild(l);
               });

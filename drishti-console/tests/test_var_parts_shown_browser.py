@@ -36,7 +36,7 @@ def stack(tmp_path_factory):
 
 def test_limited_rows_say_how_many_of_how_many_are_shown(stack, browser):
     base = str(stack)
-    with urllib.request.urlopen(base + "/api/var/scope/contributions?scope=DESK:DESK-RATES&by=position", timeout=60) as r:
+    with urllib.request.urlopen(base + "/m/banking/api/var/scope/contributions?scope=DESK:DESK-RATES&by=position", timeout=60) as r:
         d = json.loads(r.read())
     assert d["truncated"] is True and d["shown"] == MAX_PARTS and len(d["rows"]) == MAX_PARTS
     total = d["total"]

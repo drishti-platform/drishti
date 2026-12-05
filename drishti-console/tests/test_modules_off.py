@@ -76,8 +76,8 @@ def test_banking_off_is_gone_from_every_door(backend, monkeypatch):
     assert '<meta name="drishti-modules" content="external-data">' in t                                                                # only the hosted module that is on (external-data: its console part): the Elements loader refuses drishti-risk
     for page in ("/var", "/var/reports", "/exposure", "/predeal", "/frtb", "/simm", "/smat", "/play", "/mcube", "/admin/scopes"):
         assert c.get(page, follow_redirects=False).status_code == 404, page
-    for api in ("/api/var/scope?scope=BANK", "/api/exposure/scope?scope=BANK", "/api/frtb/sa", "/api/simm/versions", "/api/pivot/mr/versions",
-                "/api/home/trading/me", "/api/home/market/desk"):
+    for api in ("/m/banking/api/var/scope?scope=BANK", "/m/banking/api/exposure/scope?scope=BANK", "/m/banking/api/frtb/sa/explain",
+                "/m/banking/api/simm/versions", "/m/banking/api/mr/versions", "/api/home/trading/me", "/api/home/market/desk"):
         assert c.get(api).status_code == 404, api
     for typed in ("VAR BANK", "SMAT DESK:RATES", "PLAY VAR BANK", "FRSA BANK", "SIMM", "MCUBE", "EXP CPTY CP-X", "PREDEAL CP-X LIKE T1 5M"):
         said = _refusal(c.get("/go", params={"q": typed + " <GO>"}, follow_redirects=False))
@@ -173,8 +173,8 @@ def test_a_single_function_off_is_gone_and_the_rest_stays(backend, monkeypatch):
 
 
 def test_a_function_waiting_for_data_explains_itself(backend, monkeypatch):
-    """EXP with no exposure-path bound: its page is here and says what it needs (200, links to Admin -> Data bindings and Help), its
-    console API answers 409 DRS-1035, the command line says the same words; nothing answers 404."""
+    """EXP with no exposure-path bound: its page is here and says what it needs (200, links to Admin -> Data bindings and Help), the command line
+    says the same words (its API is the module's: the server says it, 409 DRS-1035); nothing answers 404."""
     answer = _answer()
     text = "EXP needs data: exposure-path is not bound; ask your data administrator"
     answer["functions"]["off"] = [{"word": "EXP", "module": "banking", "gate": "data", "reason": text, "text": text}]
@@ -183,8 +183,6 @@ def test_a_function_waiting_for_data_explains_itself(backend, monkeypatch):
     assert r.status_code == 200, r.status_code
     assert 'data-needs-data="EXP"' in r.text and "needs data" in r.text and "exposure-path is not bound" in r.text
     assert 'href="/admin/bindings"' in r.text and "/help?q=" in r.text
-    api = c.get("/api/exposure/scope?scope=BANK")
-    assert api.status_code == 409 and api.json()["code"] == "DRS-1035" and "exposure-path" in api.json()["detail"]
     assert _refusal(c.get("/go", params={"q": "EXP <GO>"}, follow_redirects=False)).endswith(text)
     assert c.get("/var").status_code == 200
 

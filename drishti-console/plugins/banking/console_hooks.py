@@ -17,8 +17,8 @@
 on a phone, its connector action."""
 from core import plugins
 
-plugins.word("VAR", ("/var", "/api/var/", "/admin/scopes"))
-plugins.word("EXP", ("/exposure", "/api/exposure/"), mnemonic=True)
+plugins.word("VAR", ("/var", "/m/banking/api/var/", "/admin/scopes"))
+plugins.word("EXP", ("/exposure", "/m/banking/api/exposure/"), mnemonic=True)
 plugins.word("SMAT", ("/smat", "/api/smat/"))
 plugins.word("PLAY", ("/play", "/api/play/"))
 
@@ -49,4 +49,4 @@ plugins.phone_page("exposure", {"tiles": ("must", "CE, EPE and peak PFE"), "char
                                 "tree": ("more", "Scopes"), "fan": ("desk", "Paths")})
 
 plugins.connector_action("var-pv-stream", "Apply now", "Apply the waiting window of {name} now, as one intraday batch",
-                         "The PV topic's waiting window applied now, as one intraday batch (VAR_GUIDE.md section 8.4)", "/api/var/intraday/streams/{name}/apply")
+                         "The PV topic's waiting window applied now, as one intraday batch (VAR_GUIDE.md section 8.4)", "/m/banking/api/var/intraday/streams/{name}/apply")

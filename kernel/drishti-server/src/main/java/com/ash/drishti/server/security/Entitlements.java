@@ -539,8 +539,7 @@ public final class Entitlements {
                 pv = pv.withForm(com.ash.rachana.wire.FormViews.forRoles(pv.form(), formRoles(p)));
             }
             if (pv.denied() != null && pv.denied().startsWith("no access to ") && packs.commandOff(pv.denied().substring("no access to ".length()))) {
-                pv = new ViewModel.PanelView(pv.id(), pv.kind(), pv.title(), pv.code(), pv.key(), pv.area(), pv.inferred(), pv.explanation(), pv.data(),
-                        pv.error(), pv.empty(), pv.span(), pv.height(), INACTIVE_PANEL, pv.wire(), pv.refresh(), pv.form(), pv.provenance(), pv.compute());
+                pv = com.ash.drishti.engine.rachana.ViewCopies.withDenied(pv, INACTIVE_PANEL);
             }
             if (pv.data() instanceof PanelData.Links l) {
                 List<PanelData.LinkItem> items = l.links().stream().map(i -> i.link() == null || mayOpen(p, i.link().kind()) ? i
@@ -548,8 +547,7 @@ public final class Entitlements {
                         : new PanelData.LinkItem(i.label(), i.text(), null, DENIED, "denied")).toList();
                 panels.add(pv.withData(new PanelData.Links(items)));
             } else if (pv.data() instanceof PanelData.Table t && t.rows() != null) {
-                panels.add(pv.withData(new PanelData.Table(t.columns(), t.numeric(), rows(p, t.rows()), t.total(), t.more(), t.search(), t.pivot(),
-                        t.expand(), t.levels(), t.root(), t.emptyLabel())));
+                panels.add(pv.withData(com.ash.drishti.engine.rachana.ViewCopies.withRows(t, rows(p, t.rows()))));
             } else {
                 panels.add(pv);
             }
@@ -569,9 +567,9 @@ public final class Entitlements {
         List<PanelData.Row> out = new ArrayList<>(rows.size());
         for (PanelData.Row r : rows) {
             List<ViewModel.Cell> cells = r.cells() == null ? null : r.cells().stream().map(c -> c == null || c.link() == null || mayOpen(p, c.link().kind()) ? c
-                    : new ViewModel.Cell(c.label(), c.text(), packs.commandOff(c.link().kind()) ? "inactive" : c.tone(), null, c.emphasis(), c.path())).toList();
+                    : com.ash.drishti.engine.rachana.ViewCopies.retouched(c, packs.commandOff(c.link().kind()) ? "inactive" : c.tone(), null)).toList();
             List<PanelData.Row> kids = r.children() == null || r.children().isEmpty() ? r.children() : rows(p, r.children());
-            out.add(new PanelData.Row(cells, r.highlight(), r.path(), kids, r.pick(), r.crumb(), r.kidsTotal(), r.ev()));
+            out.add(com.ash.drishti.engine.rachana.ViewCopies.retouched(r, cells, kids));
         }
         return out;
     }

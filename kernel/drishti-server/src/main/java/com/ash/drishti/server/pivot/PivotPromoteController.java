@@ -52,7 +52,10 @@ public class PivotPromoteController {
     private final SutraRegistry sutras;
     private final SutraGovernance governance;
     private final RachanaProperties rachana;
-    private final SutraPivotEditor editor = new SutraPivotEditor(com.ash.drishti.rachana.DrishtiRachana.parser());
+    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
+    private SutraPivotEditor editor() {
+        return new SutraPivotEditor(com.ash.drishti.rachana.DrishtiRachana.parser());
+    }
 
     public PivotPromoteController(Entitlements entitlements, SutraRegistry sutras, SutraGovernance governance, RachanaProperties rachana) {
         this.entitlements = entitlements;
@@ -98,7 +101,7 @@ public class PivotPromoteController {
         String base = sutras.source(s.name(), s.version()).orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, s.id()));
         SutraLayoutEditor.Edit edit;
         try {
-            edit = editor.apply(base, panel, parsed.spec());
+            edit = editor().apply(base, panel, parsed.spec());
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "cannot write this pivot into " + s.id() + ": " + e.getMessage());
         }

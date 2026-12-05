@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.engine.rachana;
 
+import com.ash.rachana.view.PanelData;
 import com.ash.rachana.view.ViewModel;
 import java.util.List;
 
@@ -36,5 +37,31 @@ public final class ViewCopies {
     /** {@code v} with its panels replaced. */
     public static ViewModel withPanels(ViewModel v, List<ViewModel.PanelView> panels) {
         return retouched(v, v.title(), panels, v.keys());
+    }
+
+    /**
+     * {@code r} with its cells and children replaced and everything else as Core built it (path, pick, crumb, kids total, event key, state writes,
+     * the effect list of a click and the row actions). A copy that named the members one by one dropped what Core added since.
+     */
+    public static PanelData.Row retouched(PanelData.Row r, List<ViewModel.Cell> cells, List<PanelData.Row> children) {
+        return new PanelData.Row(cells, r.highlight(), r.path(), children, r.pick(), r.crumb(), r.kidsTotal(), r.ev(), r.set(), r.on(), r.actions());
+    }
+
+    /** {@code c} with its tone and link replaced and everything else as built (label, text, emphasis, path, event key, set, on, mask, sub, route). */
+    public static ViewModel.Cell retouched(ViewModel.Cell c, String tone, ViewModel.LinkView link) {
+        return new ViewModel.Cell(c.label(), c.text(), tone, link, c.emphasis(), c.path(), c.ev(), c.set(), c.on(), c.masked(), c.sub(), c.route());
+    }
+
+    /** {@code pv} with its denial replaced and everything else as built (actions, notices, load, select, icon, landmark included). */
+    public static ViewModel.PanelView withDenied(ViewModel.PanelView pv, String denied) {
+        return new ViewModel.PanelView(pv.id(), pv.kind(), pv.title(), pv.code(), pv.key(), pv.area(), pv.inferred(), pv.explanation(), pv.data(),
+                pv.error(), pv.empty(), pv.span(), pv.height(), denied, pv.wire(), pv.refresh(), pv.form(), pv.provenance(), pv.compute(), pv.actions(),
+                pv.notices(), pv.load(), pv.select(), pv.icon());
+    }
+
+    /** {@code t} with other rows and everything else as built: the one place a table is copied for its rows (a new member of {@code Table} is named here, and in the size check of the test). */
+    public static PanelData.Table withRows(PanelData.Table t, List<PanelData.Row> rows) {
+        return new PanelData.Table(t.columns(), t.numeric(), rows, t.total(), t.more(), t.search(), t.pivot(), t.expand(), t.levels(), t.root(),
+                t.emptyLabel());
     }
 }

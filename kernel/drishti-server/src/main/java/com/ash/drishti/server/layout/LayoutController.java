@@ -65,7 +65,10 @@ public class LayoutController {
     private final SutraRegistry sutras;
     private final SutraGovernance governance;
     private final RachanaProperties rachana;
-    private final SutraLayoutEditor editor = new SutraLayoutEditor(com.ash.drishti.rachana.DrishtiRachana.parser());
+    /** Built at each use, never held: a module started later adds host kinds to the instance, and a parser of an older one refuses them (DRS-2021). */
+    private SutraLayoutEditor editor() {
+        return new SutraLayoutEditor(com.ash.drishti.rachana.DrishtiRachana.parser());
+    }
 
     public LayoutController(LayoutProperties props, Entitlements entitlements, PreferenceStore store, SutraRegistry sutras,
             SutraGovernance governance, RachanaProperties rachana) {
@@ -149,7 +152,7 @@ public class LayoutController {
                 .orElseThrow(() -> new DrishtiException(ErrorCode.SUTRA_NOT_FOUND, s.id()));
         SutraLayoutEditor.Edit edit;
         try {
-            edit = editor.apply(base, LayoutOverlay.placements(layout), dropHidden);
+            edit = editor().apply(base, LayoutOverlay.placements(layout), dropHidden);
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "cannot write this layout into " + s.id() + ": " + e.getMessage());
         }

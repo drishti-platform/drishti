@@ -18,7 +18,6 @@ edition/EditionConfiguration.java entitlements>shell 3
 engines/EngineAdminController.java cluster>lake-access 1
 engines/EngineAdminController.java cluster>module-host 1
 facts/HomeFactFetcher.java rachana-host>shell 2
-governance/SutraApprovals.java rachana-host>bi 1
 governance/SutraApprovals.java rachana-host>shell 1
 live/DrishtiLiveTables.java live-tables>shell 2
 live/FormResults.java live-tables>pivot 1

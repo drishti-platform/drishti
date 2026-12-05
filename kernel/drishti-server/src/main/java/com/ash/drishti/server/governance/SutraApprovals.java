@@ -115,7 +115,7 @@ public class SutraApprovals implements ApprovalSource {
         if (x.comment() != null && !x.pending()) {
             facts.put("decision", x.comment());
         }
-        return new Detail(item(x, p), com.ash.drishti.server.bi.gov.LineDiff.approvalDiff(before, x.text()), effect, rules, facts);
+        return new Detail(item(x, p), com.ash.drishti.server.governance.LineDiff.approvalDiff(before, x.text()), effect, rules, facts);
     }
 
     @Override

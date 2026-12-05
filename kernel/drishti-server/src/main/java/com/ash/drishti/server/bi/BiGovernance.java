@@ -25,7 +25,7 @@ import com.ash.drishti.server.bi.dataset.DatasetParser;
 import com.ash.drishti.server.bi.engine.QueryRequest;
 import com.ash.drishti.server.bi.engine.QueryService;
 import com.ash.drishti.server.bi.gov.ImpactAnalyzer;
-import com.ash.drishti.server.bi.gov.LineDiff;
+import com.ash.drishti.server.governance.LineDiff;
 import com.ash.drishti.server.bi.gov.Surface;
 import com.ash.drishti.server.bi.report.DatasetSet;
 import com.ash.drishti.server.bi.report.Report;

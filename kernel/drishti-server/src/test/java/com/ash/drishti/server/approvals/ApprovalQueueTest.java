@@ -116,7 +116,7 @@ class ApprovalQueueTest {
             if (!status.containsKey(id) || !sees(id, p)) {
                 throw new DrishtiException(ErrorCode.PROPOSAL_NOT_FOUND, "no " + id);
             }
-            return new Detail(item(id, p), com.ash.drishti.server.bi.gov.LineDiff.approvalDiff("a\nb\n", "a\nc\n"), List.of("the effect"), List.of("the rule"), Map.of());
+            return new Detail(item(id, p), com.ash.drishti.server.governance.LineDiff.approvalDiff("a\nb\n", "a\nc\n"), List.of("the effect"), List.of("the rule"), Map.of());
         }
 
         @Override

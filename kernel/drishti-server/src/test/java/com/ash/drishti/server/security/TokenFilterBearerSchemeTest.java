@@ -59,6 +59,7 @@ class TokenFilterBearerSchemeTest {
 
     private static MockHttpServletResponse call(TokenFilter f, String bearer) throws Exception {
         MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/v1/views/trade/T1");
+        req.setServletPath("/api/v1/views/trade/T1");
         req.addHeader("Authorization", "Bearer " + bearer);
         req.addHeader("Origin", "https://crm.example");
         MockHttpServletResponse res = new MockHttpServletResponse();
@@ -102,6 +103,7 @@ class TokenFilterBearerSchemeTest {
             }
         };
         MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/v1/views/trade/T1");
+        req.setServletPath("/api/v1/views/trade/T1");
         req.addHeader("Authorization", "Bearer emb.a.b");
         req.addHeader("Origin", "https://crm.example");
         MockFilterChain chain = new MockFilterChain();

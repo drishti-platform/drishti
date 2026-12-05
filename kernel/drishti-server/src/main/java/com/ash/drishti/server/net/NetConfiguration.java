@@ -273,53 +273,10 @@ public class NetConfiguration {
         return r;
     }
 
-    /** BI runs on the cluster (ARCHITECTURE.md §28 13): the model owners over the members alive, calls for a person, the lease and adoption loop. */
-    @Bean(destroyMethod = "close")
-    public RunCluster runCluster(NetService net, com.ash.drishti.server.bi.runs.RunService runs, com.ash.drishti.server.bi.runs.RunsProperties props) {
-        RunCluster c = new RunCluster(net, runs, props);
-        c.start();
-        return c;
-    }
-
-    /** A standing query's stream or close asked of a node that does not hold it is relayed from the one that does (its id names it). */
+    /** The cluster's calls for a person (ARCHITECTURE.md §28 13): the model owners over the members alive; BI's lease loop is bi.runs.RunLeases. */
     @Bean
-    public com.ash.drishti.server.bi.mq.StandingHolders standingHolders(RunCluster cluster) {
-        return new com.ash.drishti.server.bi.mq.StandingHolders() {
-            @Override
-            public String self() {
-                return cluster.on() ? cluster.self() : null;
-            }
-
-            @Override
-            public boolean forwarded(jakarta.servlet.http.HttpServletRequest request) {
-                return NetCaller.fromPeer() || request.getAttribute(NetCallFilter.PEER) != null;
-            }
-
-            @Override
-            public boolean alive(String node) {
-                return cluster.alive(node);
-            }
-
-            @Override
-            public java.net.http.HttpResponse<java.io.InputStream> stream(String node, String pathAndQuery, com.ash.drishti.kernel.api.security.Principal p)
-                    throws java.io.IOException {
-                return cluster.stream(node, pathAndQuery, p);
-            }
-
-            @Override
-            public int delete(String node, String path, com.ash.drishti.kernel.api.security.Principal p) throws java.io.IOException {
-                return cluster.call(node, "DELETE", path, new byte[0], p, cluster.timeout()).status();
-            }
-        };
-    }
-
-    /** After the caller is known: a run's own calls go to the node that holds it (ARCHITECTURE.md §28 13.2). */
-    @Bean
-    public FilterRegistrationBean<RunForwardFilter> runForwardFilter(RunCluster cluster, com.ash.drishti.server.bi.runs.RunService runs, ForwardLog log) {
-        FilterRegistrationBean<RunForwardFilter> r = new FilterRegistrationBean<>(new RunForwardFilter(cluster, runs, log));
-        r.addUrlPatterns("/api/v1/bi/runs/*");
-        r.setOrder(4);
-        return r;
+    public RunCluster runCluster(NetService net) {
+        return new RunCluster(net);
     }
 
     /** After the path guard and the size limit, before the token filter: a node's call is verified here and needs no bearer token. */

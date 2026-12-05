@@ -21,8 +21,6 @@ import com.ash.drishti.net.security.NetHeaders;
 import com.ash.drishti.net.security.OnBehalfOf;
 import com.ash.drishti.net.transport.PeerHttp;
 import com.ash.drishti.server.shard.ShardDirectory;
-import com.ash.drishti.server.bi.runs.RunService;
-import com.ash.drishti.server.bi.runs.RunsProperties;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,28 +32,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * BI runs on a Drishti*net cluster (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 13): {@link ShardDirectory} over the members that are alive, so a heavy run executes
  * on its model's owning node; calls to another node for one person (signed, the hop header, an on-behalf-of token: the owner computes it as that person,
- * with that person's row rules and masks); and the lease loop, which renews this node's runs and adopts the runs of a dead node whose lease lapsed (a
- * shared identity database: one conditional update decides the winner). Members are called at the address they advertise, which is never a loopback one.
+ * with that person's row rules and masks). The lease loop, which renews this node's runs and adopts the runs of a dead node whose lease lapsed, is
+ * {@code bi.runs.RunLeases}. Members are called at the address they advertise, which is never a loopback one.
  */
-public final class RunCluster implements AutoCloseable {
-
-    private static final Logger LOG = LoggerFactory.getLogger(RunCluster.class);
+public final class RunCluster {
 
     private final NetService net;
-    private final RunService runs;
-    private final RunsProperties props;
-    private volatile Thread loop;
 
-    public RunCluster(NetService net, RunService runs, RunsProperties props) {
+    public RunCluster(NetService net) {
         this.net = net;
-        this.runs = runs;
-        this.props = props;
     }
 
     /** True while this node is a member of a running cluster. */
@@ -137,33 +126,5 @@ public final class RunCluster implements AutoCloseable {
     public Duration timeout() {
         Duration t = net.config().routing().forwardTimeout();
         return t.compareTo(Duration.ofSeconds(10)) < 0 ? Duration.ofSeconds(10) : t;
-    }
-
-    /** Starts the lease loop: every {@code lease.renew} this node renews its runs' leases and, in a cluster, adopts the runs of dead nodes. */
-    public void start() {
-        Duration every = props.lease().renew();
-        loop = Thread.ofVirtual().name("bi-runs-leases").start(() -> {
-            while (!Thread.currentThread().isInterrupted()) {
-                try {
-                    Thread.sleep(every.toMillis());
-                    runs.renewLeases();
-                    if (on()) {
-                        runs.adoptOrphans(this::alive, this::owner);
-                    }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } catch (RuntimeException e) {
-                    LOG.warn("BI runs: the lease loop failed once: {}", e.getMessage());
-                }
-            }
-        });
-    }
-
-    @Override
-    public void close() {
-        Thread t = loop;
-        if (t != null) {
-            t.interrupt();
-        }
     }
 }

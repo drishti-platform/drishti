@@ -20,6 +20,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -229,10 +230,13 @@ public record IdentitySchema(boolean postgres, Map<String, Table> tables, Map<St
                 }
                 for (String t : names) {
                     Map<String, Column> m = cols.computeIfAbsent(t.toLowerCase(Locale.ROOT), k -> new LinkedHashMap<>());
-                    try (ResultSet r = st.executeQuery("PRAGMA table_info(\"" + t.replace("\"", "\"\"") + "\")")) {
-                        while (r.next()) {
-                            String name = r.getString("name").toLowerCase(Locale.ROOT);
-                            m.put(name, new Column(name, r.getString("type"), r.getInt("notnull") == 1 || r.getInt("pk") > 0, null));
+                    try (PreparedStatement ps = c.prepareStatement("SELECT name, type, \"notnull\", pk FROM pragma_table_info(?)")) {
+                        ps.setString(1, t);
+                        try (ResultSet r = ps.executeQuery()) {
+                            while (r.next()) {
+                                String name = r.getString("name").toLowerCase(Locale.ROOT);
+                                m.put(name, new Column(name, r.getString("type"), r.getInt("notnull") == 1 || r.getInt("pk") > 0, null));
+                            }
                         }
                     }
                 }

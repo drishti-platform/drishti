@@ -226,14 +226,6 @@ public class AiController {
     }
 
     public static DrishtiException map(LlmException e) {
-        ErrorCode code = switch (e.kind()) {
-            case TIMEOUT -> ErrorCode.AI_TIMEOUT;
-            case RATE_LIMITED -> ErrorCode.AI_RATE_LIMITED;
-            case POLICY -> ErrorCode.AI_POLICY;
-            case NOT_FOUND -> ErrorCode.AI_NOT_FOUND;
-            case UNSUPPORTED, CONFIG -> ErrorCode.BAD_REQUEST;
-            default -> ErrorCode.AI_FAILED;
-        };
-        return new DrishtiException(code, e.getMessage());
+        return com.ash.drishti.server.ai.AiErrors.map(e);
     }
 }

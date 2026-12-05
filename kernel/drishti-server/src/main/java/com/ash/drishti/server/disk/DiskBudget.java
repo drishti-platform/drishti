@@ -192,41 +192,14 @@ public class DiskBudget {
         return out;
     }
 
-    /** The usable bytes on the disk holding {@code p}, as this budget sees it (a test may give a small disk). */
-    public long usableBytes(Path p) {
-        return usable(p);
-    }
-
     /** The usable bytes on the disk holding {@code p} (its nearest existing ancestor). */
     public static long usable(Path p) {
-        FileStore s = store(p);
-        try {
-            return s == null ? Long.MAX_VALUE / 4 : s.getUsableSpace();
-        } catch (IOException e) {
-            return Long.MAX_VALUE / 4;
-        }
+        return com.ash.drishti.server.admission.DiskSpace.usable(p);
     }
 
     /** The size of the disk holding {@code p}. */
     public static long total(Path p) {
-        FileStore s = store(p);
-        try {
-            return s == null ? 0 : s.getTotalSpace();
-        } catch (IOException e) {
-            return 0;
-        }
-    }
-
-    private static FileStore store(Path p) {
-        Path x = p == null ? null : p.toAbsolutePath();
-        while (x != null && !Files.exists(x)) {
-            x = x.getParent();
-        }
-        try {
-            return x == null ? null : Files.getFileStore(x);
-        } catch (IOException e) {
-            return null;
-        }
+        return com.ash.drishti.server.admission.DiskSpace.total(p);
     }
 
     /** The bytes of every regular file under {@code dir}. */

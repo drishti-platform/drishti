@@ -81,7 +81,7 @@ public interface Signals extends AutoCloseable {
         HeapAfterGc heap = new HeapAfterGc();
         heap.listen();
         long max = com.ash.drishti.server.caches.MemoryBudget.heapBytes();
-        LongSupplier disk = () -> com.ash.drishti.server.disk.DiskBudget.usable(dataDir);
+        LongSupplier disk = () -> com.ash.drishti.server.admission.DiskSpace.usable(dataDir);
         return new Signals() {
             @Override
             public void close() {
@@ -109,7 +109,7 @@ public interface Signals extends AutoCloseable {
             }
 
             public long totalDiskBytes() {
-                return com.ash.drishti.server.disk.DiskBudget.total(dataDir);
+                return com.ash.drishti.server.admission.DiskSpace.total(dataDir);
             }
         };
     }

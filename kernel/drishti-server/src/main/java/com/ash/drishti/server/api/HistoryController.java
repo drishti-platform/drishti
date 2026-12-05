@@ -243,11 +243,7 @@ public class HistoryController {
 
     /** The label of the leaf's own field: {@code legs[FIXED].notional} is labelled as {@code notional} would be. */
     public static String label(String path) {
-        String last = path.substring(path.lastIndexOf('.') + 1);
-        int bracket = last.indexOf('[');
-        String field = bracket >= 0 ? last.substring(0, bracket) : last;
-        String label = Semantics.humanize(field.isEmpty() ? path : field);
-        return bracket >= 0 && last.endsWith("]") ? label + " " + last.substring(bracket) : label;
+        return com.ash.drishti.server.data.FieldLabels.label(path);
     }
 
     private static EntityDocument join(CompletableFuture<EntityDocument> f) {

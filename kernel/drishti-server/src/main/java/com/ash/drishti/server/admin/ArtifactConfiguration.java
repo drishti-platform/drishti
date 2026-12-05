@@ -64,7 +64,7 @@ public class ArtifactConfiguration {
 
     /** Drishti's own folder of BI files uploaded in Admin ({@code drishti.admin.bi-uploads-dir}, default {@code <data>/admin/bi-uploads}); never the operator's folder. */
     public static String uploadsDir(org.springframework.core.env.Environment env) {
-        return env.getProperty("drishti.admin.bi-uploads-dir", PackPaths.dataDir(env) + "/admin/bi-uploads");
+        return com.ash.drishti.server.data.UploadFolders.dir(env);
     }
 
     @Bean

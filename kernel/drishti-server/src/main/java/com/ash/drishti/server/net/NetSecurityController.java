@@ -22,7 +22,6 @@ import com.ash.drishti.net.config.AccessSettings;
 import com.ash.drishti.net.config.NetFolder;
 import com.ash.drishti.net.config.NetSchema;
 import com.ash.drishti.net.member.Member;
-import com.ash.drishti.server.connectors.ConnectorManager;
 import com.ash.drishti.server.security.Entitlements;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.server.security.RoleCatalog;
@@ -164,7 +163,7 @@ public class NetSecurityController {
                 : "a previous key is accepted and still used by " + net.key().previousUses().keySet());
         Map<String, String> tls = new LinkedHashMap<>();
         net.config().node().tls().forEach((k, v) -> tls.put("tls." + k, v));
-        Map<String, Object> summary = tls.isEmpty() ? null : ConnectorManager.tlsSummary(tls);
+        Map<String, Object> summary = tls.isEmpty() ? null : TlsSummary.of(tls);
         out.put("tls", summary);
         out.put("refusals", net.refusals().stream().map(r -> {
             Map<String, Object> m = new LinkedHashMap<>();

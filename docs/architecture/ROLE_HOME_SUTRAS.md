@@ -116,7 +116,7 @@ Everything on it is a panel over a home table (`GET /api/v1/homes/<home>/tables/
 | View as | an administrator's only (`FORBIDDEN` for anyone else), and only a Home that is offered; a stored choice of a person who is no longer an administrator is ignored; the rows are always read as the viewer, so a Home never shows data the viewer may not see |
 | Since you were here | `home_digest` with `?since=` the visit before this one (`prevVisit`) while this visit is the one just recorded (one visit counts per half hour), else `lastVisit`; none: the Home's cut-off |
 
-The module Homes are built the same way: genomics (`config/homes/genomics/`), market data (`config/homes/market-data/`, role `market-data-reader`) and the economist (`config/homes/external-data/`).
+The module Homes are built the same way: market data (`config/homes/market-data/`, role `market-data-reader`) and the economist (`config/homes/external-data/`).
 
 ## 7. The Home template: one machinery, dense, any domain
 
@@ -149,7 +149,7 @@ layouts:
 **The panel library** is the `*.panels.yaml` files beside the Homes: the kernel's in `config/homes/core/core.panels.yaml` (status, kpis, exceptions,
 needs, changes, watchlist, health, table-days, load-log, components, checks, nodes, calendar, news, activity, launch: they name no domain) and each module's own
 (`modules/banking/homes/banking.panels.yaml`: desk-limits, book-limits, exposure, backtest, stress, margin-calls, model-runs; the trading module's `config/homes/trading/`: positions,
-book-pnl, movers, blotter, traders; market data's: market-moves, market-groups, market-curve, market-freshness; genomics': gwas-top, clinvar, cohorts, genomics-loads, genomics-needs; the economist's: indicators).
+book-pnl, movers, blotter, traders; market data's: market-moves, market-groups, market-curve, market-freshness; the economist's: indicators).
 A panel name is unique across the libraries, and a library names only its own domain (a test refuses a domain word in the kernel's). A panel is a Sutra panel (a `table`, its rows clicking
 through to their command: `place.open`, such as `VAR DESK {DESK}`, filled by the server from the row and set as the row's host effect `open`), the home tables it reads, an optional mnemonic it `requires`, and how the painter shows it
 (`place`: `present: tiles | line | chips`, `draw: {column: spark | bullet | strip | chip | toned}`, `rows`: the most rows before it scrolls). Every
@@ -205,7 +205,6 @@ Every Home is a `.home.yaml` + `.measures.yaml` of the template; the first layou
 | market-data (market-data) | wall, quality | USD OIS 10Y, 2s10s, EUR/USD vol, CDS median (each with its day change), checks clean, critical, warnings, moves past 3 sigma, sources | market-moves, market-groups, market-curve, market-freshness, exceptions, needs, health, table-days, watchlist, activity |
 | economist (external-data) | cockpit, wall | sources, stale, tables tracked and behind, loads, failed, late, alerts | calendar, indicators, news (none served yet: the economy module has no server part), exceptions, needs, table-days, health, watchlist, load-log, activity |
 | administrator (core) | cockpit, wall | nodes, engines, modules, sources, failed loads, late loads, alerts, approvals waiting | nodes, components, exceptions, needs, watchlist, health, load-log, table-days, checks, activity |
-| genomicist (genomics) | cockpit, wall | samples, variants, genome-wide hits, cohorts, genes followed, traits tested, ClinVar updates, tables loaded | gwas-top, clinvar, cohorts, genomics-loads, genomics-needs, exceptions, changes, needs, watchlist, health, activity |
 
 The role to Home map is `drishti.homes.roles` (the new Homes: `desk-head`, `risk-controller` and `middle-office`, `platform-admin`); an administrator is offered every Home whose modules are on.
 
@@ -216,7 +215,7 @@ the module cannot place on books or a desk reads empty tables.
 
 **The banking module's counts**: `DESKS`, `DESKS_NEAR` (limit use 80% or more), `DESKS_AT` (95%), `BOOKS...` on the engine `var`; `CPTY`, `CPTY_NEAR`, `CPTY_AT`, `CPTY_NOLIMIT` on `exposure`. **Market data** (`marketdata`):
 the desk's four tiles with their day change (`TILE1`..`TILE4`), the data checks (`CHECKED`, `CLEAN`, `CRITICAL`, `WARNINGS`) and the moves (`MOVES`, `MOVES_3S`); tables `market_groups` (moves by asset class), `market_curve`
-with its slope, `market_moves` with the move and its sigma as drawn cells. **Genomics** adds `genomics_cohorts` and the measures `COHORTS`, `GENES`, `TRAITS`, `CLINVAR_NEW`, `FEEDS`, `FEEDS_ALL`.
+with its slope, `market_moves` with the move and its sigma as drawn cells.
 
 The panels of tables that no module serves yet (stress, margin calls, model runs, calendar, news, indicators) are named in the layouts and appear when their table is served; the economy module has no server part yet.
 
@@ -235,7 +234,6 @@ The panels of tables that no module serves yet (stress, margin calls, model runs
 | `market-data/market-data` | market-data-reader |
 | `external-data/economist` | economist |
 | `core/administrator` | platform-admin |
-| `genomics/genomicist` | genomicist, geneticist, genomics-reader |
 
 **What is counted and what is left out.** A panel whose table nobody serves is left out; a KPI counted against nothing is left out (`HomeTables`); `requires` is answered by the function switches (`HomeController`).
 The fold budget a test holds each Home to is 6 to 10 KPIs, 6 to 16 panels a layout and at most four panels an area (`HomeTemplateTest`). A row's command is `place.open` (`HomeComposer`). On a phone

@@ -8,7 +8,7 @@
 <path d="M24,84 L130,84 L148,114 L130,144 L24,144 Z" fill="#1f5fbf"/>
 <text x="80" y="120" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">new</text>
 <rect x="160" y="84" width="576" height="60" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
-<text x="174" y="108" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">drishti.py module new genomics</text>
+<text x="174" y="108" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">drishti.py module new sample</text>
 <text x="174" y="129" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">the archetype: a parent pom and compute, service, python, packs, console, docs, test</text>
 <path d="M24,154 L130,154 L148,184 L130,214 L24,214 Z" fill="#2bb3a3"/>
 <text x="80" y="190" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">run</text>

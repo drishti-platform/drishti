@@ -13,7 +13,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 
-  Mock-up (static, design only): the same console white-labelled as Drishti Finance and Drishti Genomics, three alternatives (docs/architecture/KERNEL_AND_MODULES.md section 17).
+  Mock-up (static, design only): the same console white-labelled as Drishti Finance and Drishti Sample, three alternatives (docs/architecture/KERNEL_AND_MODULES.md section 17).
   ?v=A|B|C and ?theme=dark|light pick the view (for screenshots).
 -->
 <!doctype html>
@@ -67,7 +67,7 @@ tr.sel td{background:var(--sf2)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.chips span{border:1px solid var(--b-bd);border-radius:10px;padding:1px 8px;font:11px ui-monospace,monospace;color:var(--b-mu)}
 .foot{margin-top:10px;font-size:11px;color:var(--b-mu)}
 </style></head><body>
-<div class="top"><b>MOCK-UP</b><div class="cmd">One kernel, two distributions: drishti.finance · drishti.genomics</div></div>
+<div class="top"><b>MOCK-UP</b><div class="cmd">One kernel, two distributions: drishti.finance · drishti.sample</div></div>
 <div class="pick"><button data-v="A" class="on">A · Side by side</button><button data-v="B">B · One console, switch</button><button data-v="C">C · File → result</button>
 <span class="sp"></span><button id="theme">Light / dark</button></div>
 
@@ -84,13 +84,13 @@ tr.sel td{background:var(--sf2)}
  <div class="foot">Modules: banking 3.0.0 · capitalmarkets 1.3.0 · economy 1.4.0 · Help: Drishti Finance Help (Risk measures, Analytics, Data …)</div></div>
 </div>
 <div class="con gen">
- <div class="ch"><span class="logo">⬢</span><b>Drishti Genomics</b><span class="lens">Cohorts ▾</span><div class="ccmd">COHORT BRCA-2026 &lt;GO&gt;</div><span class="mu">priya · 2026-11-08</span></div>
- <div class="cm"><span class="on">Home</span><span>Cohorts</span><span>Variants</span><span>Lab</span><span>Analyse</span><span>Build</span><span>Data</span><span>Admin</span><span>Help</span></div>
- <div class="cb"><div class="wel">Cohorts, variant calls and sample QC for your studies.</div>
- <div class="tiles"><div class="tile"><small>Samples</small><b>12,480</b><i>in 9 cohorts</i></div><div class="tile"><small>Variants called</small><b>4.71m</b><i class="up">+38k today</i></div><div class="tile"><small>QC pass rate</small><b>97.3%</b><i>run 118</i></div><div class="tile"><small>Coverage (median)</small><b>34×</b><i>target 30×</i></div></div>
- <div class="hc"><div class="hcard">A cohort<small>COHORT BRCA-2026</small></div><div class="hcard">A variant across cohorts<small>VARIANT chr17:43044295</small></div><div class="hcard">A sample and its QC<small>SAMPLE S-00042</small></div><div class="hcard">A sequencing run<small>QC RUN-118</small></div></div>
- <div class="chips"><span>COHORT BRCA-2026</span><span>VARIANT chr13:32315474</span><span>SAMPLE S-00042</span><span>PIVOT</span><span>BI</span></div>
- <div class="foot">Modules: genomics 0.1.0 · Help: Drishti Genomics Help (Genomics, Analytics, Data …) · no banking page, word, Help or file exists here</div></div>
+ <div class="ch"><span class="logo">⬢</span><b>Drishti Sample</b><span class="lens">Research ▾</span><div class="ccmd">SET A-2026 &lt;GO&gt;</div><span class="mu">priya · 2026-11-08</span></div>
+ <div class="cm"><span class="on">Home</span><span>Research</span><span>Library</span><span>Lab</span><span>Analyse</span><span>Build</span><span>Data</span><span>Admin</span><span>Help</span></div>
+ <div class="cb"><div class="wel">Sets, records and quality checks for your studies.</div>
+ <div class="tiles"><div class="tile"><small>Items</small><b>12,480</b><i>in 9 sets</i></div><div class="tile"><small>Records</small><b>4.71m</b><i class="up">+38k today</i></div><div class="tile"><small>QC pass rate</small><b>97.3%</b><i>run 118</i></div><div class="tile"><small>Coverage (median)</small><b>34×</b><i>target 30×</i></div></div>
+ <div class="hc"><div class="hcard">A set<small>SET A-2026</small></div><div class="hcard">A record across sets<small>RECORD r-17-4304</small></div><div class="hcard">An item and its checks<small>ITEM S-00042</small></div><div class="hcard">A sequencing run<small>QC RUN-118</small></div></div>
+ <div class="chips"><span>SET A-2026</span><span>RECORD r-13-3231</span><span>ITEM S-00042</span><span>PIVOT</span><span>BI</span></div>
+ <div class="foot">Modules: sample 0.1.0 · Help: Drishti Sample Help (Sample, Analytics, Data …) · no banking page, word, Help or file exists here</div></div>
 </div>
 </div>
 <div class="note"><b>A, side by side (recommended for this review).</b> The same kernel build, two distribution files: name, logo, theme tokens, lens, menus, Home cards, chips and Help all differ; the shared parts (Pivot, BI, Build, Data, Admin, the command line) are the kernel's and look the same. Best to judge white-labelling at a glance.</div>
@@ -112,32 +112,32 @@ tr.sel td{background:var(--sf2)}
 <!-- ================= C ================= -->
 <div class="v" id="C">
 <div class="grid">
-<div class="term">distribution: <span class="k">drishti.genomics</span>
+<div class="term">distribution: <span class="k">drishti.sample</span>
 brand:
-  product: <span class="k">Drishti Genomics</span>
-  logo: { light: brand/genomics-logo-light.svg, … }
+  product: <span class="k">Drishti Sample</span>
+  logo: { light: brand/sample-logo-light.svg, … }
 theme:
-  tokens: <span class="k">genomics-teal</span>
+  tokens: <span class="k">sample-teal</span>
   overrides: { --ac: "#2bb3a3" }
   mode: light
 modules:
-  - { id: <span class="k">genomics</span>, version: "&gt;=0.1 &lt;1", required: true }
+  - { id: <span class="k">sample</span>, version: "&gt;=0.1 &lt;1", required: true }
 lenses:
-  offered: [cohorts, variants, lab, cio]
-  default: <span class="k">cohorts</span>
+  offered: [research, library, lab, cio]
+  default: <span class="k">research</span>
 home:
-  cohorts: { cards: [COHORT BRCA-2026, VARIANT …] }
+  research: { cards: [SET A-2026, RECORD …] }
 menus:
-  order: [Home, Cohorts, Variants, Lab, Analyse, …]
+  order: [Home, Research, Library, Lab, Analyse, …]
 docs:
-  title: <span class="k">Drishti Genomics Help</span>
+  title: <span class="k">Drishti Sample Help</span>
 bindings:
   defaults: { convention: genolake }
 <span class="g">✓ valid · ✓ modules installed and licensed · ✓ lenses' modules on</span></div>
 <div class="con gen">
- <div class="ch"><span class="logo">⬢</span><b>Drishti Genomics</b><span class="lens">Cohorts ▾</span><div class="ccmd">COHORT BRCA-2026 &lt;GO&gt;</div></div>
- <div class="cm"><span class="on">Home</span><span>Cohorts</span><span>Variants</span><span>Lab</span><span>Analyse</span><span>Build</span><span>Data</span><span>Admin</span><span>Help</span></div>
- <div class="cb"><div class="hc"><div class="hcard">A cohort<small>COHORT BRCA-2026</small></div><div class="hcard">A variant across cohorts<small>VARIANT chr17:43044295</small></div><div class="hcard">A sample and its QC<small>SAMPLE S-00042</small></div></div>
+ <div class="ch"><span class="logo">⬢</span><b>Drishti Sample</b><span class="lens">Research ▾</span><div class="ccmd">SET A-2026 &lt;GO&gt;</div></div>
+ <div class="cm"><span class="on">Home</span><span>Research</span><span>Library</span><span>Lab</span><span>Analyse</span><span>Build</span><span>Data</span><span>Admin</span><span>Help</span></div>
+ <div class="cb"><div class="hc"><div class="hcard">A set<small>SET A-2026</small></div><div class="hcard">A record across sets<small>RECORD r-17-4304</small></div><div class="hcard">An item and its checks<small>ITEM S-00042</small></div></div>
  <div class="foot">Each line on the left maps to what changed on the right.</div></div>
 </div>
 </div>
@@ -152,11 +152,11 @@ document.getElementById('theme').onclick=function(){var r=document.documentEleme
 if(q.get('v'))show(q.get('v'));})();
 
 (function(){var f=true,c=document.getElementById('bcon'),s=document.getElementById('bswitch');if(!s)return;s.onclick=function(){f=!f;c.className='con '+(f?'fin':'gen');
-document.getElementById('blogo').textContent=f?'◆':'⬢';document.getElementById('bname').textContent=f?'Drishti Finance':'Drishti Genomics';
-document.getElementById('blens').textContent=f?'Risk ▾':'Cohorts ▾';document.getElementById('bcmd').textContent=f?'VAR DESK RATES <GO>':'COHORT BRCA-2026 <GO>';
-s.textContent='Preview as: '+(f?'drishti.finance':'drishti.genomics')+' ▾';
-document.getElementById('bmenu').innerHTML=(f?['Home','Risk','Markets','World']:['Home','Cohorts','Variants','Lab']).concat(['Analyse','Build','Data','Admin','Help']).map(function(m,i){return '<span'+(i?'':' class="on"')+'>'+m+'</span>'}).join('');
-document.getElementById('bwel').textContent=f?"Good morning. VaR, exposure and limits for today's business date.":'Cohorts, variant calls and sample QC for your studies.';
-document.getElementById('bcards').innerHTML=f?'<div class="hcard">VaR of the bank<small>VAR BANK</small></div><div class="hcard">Exposure of a counterparty<small>EXP CPTY:CP-ALDERSHOT</small></div><div class="hcard">World economy<small>ECON CAN</small></div>':'<div class="hcard">A cohort<small>COHORT BRCA-2026</small></div><div class="hcard">A variant across cohorts<small>VARIANT chr17:43044295</small></div><div class="hcard">A sample and its QC<small>SAMPLE S-00042</small></div>';}})();
+document.getElementById('blogo').textContent=f?'◆':'⬢';document.getElementById('bname').textContent=f?'Drishti Finance':'Drishti Sample';
+document.getElementById('blens').textContent=f?'Risk ▾':'Research ▾';document.getElementById('bcmd').textContent=f?'VAR DESK RATES <GO>':'SET A-2026 <GO>';
+s.textContent='Preview as: '+(f?'drishti.finance':'drishti.sample')+' ▾';
+document.getElementById('bmenu').innerHTML=(f?['Home','Risk','Markets','World']:['Home','Research','Library','Lab']).concat(['Analyse','Build','Data','Admin','Help']).map(function(m,i){return '<span'+(i?'':' class="on"')+'>'+m+'</span>'}).join('');
+document.getElementById('bwel').textContent=f?"Good morning. VaR, exposure and limits for today's business date.":'Sets, records and quality checks for your studies.';
+document.getElementById('bcards').innerHTML=f?'<div class="hcard">VaR of the bank<small>VAR BANK</small></div><div class="hcard">Exposure of a counterparty<small>EXP CPTY:CP-ALDERSHOT</small></div><div class="hcard">World economy<small>ECON CAN</small></div>':'<div class="hcard">A set<small>SET A-2026</small></div><div class="hcard">A record across sets<small>RECORD r-17-4304</small></div><div class="hcard">An item and its checks<small>ITEM S-00042</small></div>';}})();
 </script>
 </body></html>

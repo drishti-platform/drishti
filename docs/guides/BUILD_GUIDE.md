@@ -4970,7 +4970,6 @@ this table is the map. Seven packs are on by default; the others are turned on b
 | `gleif` | `GLEIF` | — | `LEI` `LEIG` `LEIR` `LEIC` `LEIM` (with `us-equities` on, a company and its LEI link both ways) | `LEI 8I5DZWZKVSZI1NUHU748`, `LEIG ALL` | [gleif](../../modules/reference-data/packs/gleif/README.md) |
 | `funds` | `FUNDS` | — | `FUND` `HELD` `TRACK` (after `us-equities`; [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) | `FUND QQQ`, `HELD AAPL` | [funds](../../modules/external-data/packs/funds/README.md) |
 | `compute-demo` | `CMPD` | — | `PBOOK` `PSTRIP` `PSUM` `PSUMJ` (a sample pack for reactive connectors; [tutorial 19, Part C](../tutorials/25-computed-panels.md)) | `PSUM …` | [compute-demo](../../examples/packs/compute-demo/README.md) |
-| genomics showcase (genomics module) | `GENOMICS` `PROTENG` | — | `genomics-showcase` and `protein-engineering`: the showcase's synthetic cohort and protein campaign (off by default, read from the demo lake; [GENOMICS_SHOWCASE.md](../../modules/genomics/docs/guide.md)) | `GWAS RESPONSE`, `PROTEIN HLXK7` | [genomics-showcase](../../modules/genomics/packs/genomics-showcase/README.md) |
 | public sector (economy module) | `WDEV` `CBNK` `STCAN` `OECDP` `ONEWS` `GDLT` | — | world development, central banks, national statistics, OECD, official news, GDELT events ([WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)) | | [world-development](../../modules/external-data/packs/world-development/README.md), [central-banks](../../modules/external-data/packs/central-banks/README.md), [national-statistics](../../modules/external-data/packs/national-statistics/README.md), [oecd](../../modules/external-data/packs/oecd/README.md), [official-news](../../modules/news-and-events/packs/official-news/README.md), [gdelt-events](../../modules/news-and-events/packs/gdelt-events/README.md) |
 
 **Links between packs.** A `core` counterparty carries its country of risk and two link fields that open other packs when they are on: `ECONOMY`
@@ -4986,7 +4985,7 @@ packs that extend them bring them in.
 | Everything, with US equities and their LEIs | `core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif` |
 | Everything, with the 200 largest US funds and ETFs too | the line above plus `,funds` |
 
-**Example packs.** `examples/packs/` holds example packs that are not shipped in the images (`finance`, `logistics`, `genomics`, `retail-banking`,
+**Example packs.** `examples/packs/` holds example packs that are not shipped in the images (`finance`, `logistics`, `retail-banking`,
 `operational-risk`, `climate-risk`, `liquidity-risk`); they keep their own attribute names. Name the folder in `drishti.packs.extra-dirs`
 (`DRISHTI_PACKS_EXTRA_DIRS=examples/packs`) and the pack in `DRISHTI_PACKS`; `finance` defines `trade` and `counterparty` itself, so it is an
 alternative to the seven, not an addition.
@@ -5073,7 +5072,7 @@ it extends. Roles work on top of packs ([section 7.5](#75-roles-and-field-masks)
 
 A pack that exists to demonstrate Drishti is marked `sample: true`. The shipped ones are **compute-demo** and **news-and-markets** (its Google News and
 Yahoo Finance connectors are off as shipped, the Yahoo endpoint is unofficial and restricted, and names and tickers leave the network when they are on:
-internal demonstrations only); `genomics` and `logistics` in `examples/packs/` are samples too. `world-economy` carries real public data and is not a
+internal demonstrations only); `logistics` in `examples/packs/` is a sample too. `world-economy` carries real public data and is not a
 sample; the banking, markets and risk packs are the reference packs real ones build on. Who sees sample packs is `drishti.packs.samples`
 (`DRISHTI_PACKS_SAMPLES`):
 

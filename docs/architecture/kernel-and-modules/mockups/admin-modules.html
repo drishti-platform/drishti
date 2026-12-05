@@ -61,7 +61,7 @@ tr.sel td{background:var(--sf2)}
 <span class="mu">Kernel 2.9.11.i · kernel API 1.4 (serves 1.3–1.4) · drishti.finance 1.0.0 · licence ACME-BANK-2026 to 2027-10-31</span><span class="sp"></span>
 <span class="btn">Distribution</span><span class="btn">Trusted publishers</span><span class="btn p">Install module…</span></div>
 <div class="banner"><span class="pill p-wa">RESTART NEEDED</span><span>banking 3.0.0 → 3.0.1 approved by bob 10:42 · applies on a rolling restart of 3 nodes</span><span class="sp"></span><span class="btn">Rolling restart…</span></div>
-<div class="banner" style="border-color:var(--ln)"><span class="pill" style="color:var(--ln);border-color:var(--ln)">WAITING FOR A SECOND ADMINISTRATOR</span><span>alice proposes <b>remove genomics 0.1.0</b> · reason "sample only"</span><span class="sp"></span><span class="btn">Review</span></div>
+<div class="banner" style="border-color:var(--ln)"><span class="pill" style="color:var(--ln);border-color:var(--ln)">WAITING FOR A SECOND ADMINISTRATOR</span><span>alice proposes <b>remove sample 0.1.0</b> · reason "sample only"</span><span class="sp"></span><span class="btn">Review</span></div>
 <div class="grid">
 <div class="card tw"><h3>Installed (5)</h3>
 <table><tr><th>Module</th><th>Version</th><th>Publisher</th><th>State</th><th>Licence</th><th>Data needs</th><th>Taint</th></tr>
@@ -69,7 +69,7 @@ tr.sel td{background:var(--sf2)}
 <tr><td><b>capitalmarkets</b><div class="mu">Capital markets</div></td><td>1.3.0</td><td>drishti ✓</td><td><span class="pill p-ok">LOADED</span></td><td class="ok">capmkts</td><td>12/12</td><td>–</td></tr>
 <tr><td><b>economy</b><div class="mu">Economy and public sector</div></td><td>1.4.0</td><td>drishti ✓</td><td><span class="pill p-ok">LOADED</span></td><td class="ok">economy</td><td>9/9</td><td>–</td></tr>
 <tr><td><b>riskx-climate</b><div class="mu">Climate stress (partner)</div></td><td>0.4.2</td><td>acme-dev <span class="bad">✗</span></td><td><span class="pill p-bad">REFUSED</span></td><td class="mu">–</td><td class="mu">–</td><td>–</td></tr>
-<tr><td><b>genomics</b><div class="mu">Genomics sample</div></td><td>0.1.0</td><td>drishti ✓</td><td><span class="pill p-mu">OFF</span></td><td class="wa">not licensed</td><td class="mu">–</td><td>–</td></tr>
+<tr><td><b>sample</b><div class="mu">Sample module</div></td><td>0.1.0</td><td>drishti ✓</td><td><span class="pill p-mu">OFF</span></td><td class="wa">not licensed</td><td class="mu">–</td><td>–</td></tr>
 </table>
 <div class="card" style="border-color:var(--bad)"><h3 class="bad">Refused: riskx-climate 0.4.2</h3>
 <div><b>V2 signature:</b> the publisher <code>acme-dev</code> is not trusted on this site. The module is absent everywhere: no page, function, Help or file.</div>
@@ -96,7 +96,7 @@ tr.sel td{background:var(--sf2)}
 <div class="cards">
 <div class="mc r"><h4>riskx-climate <span class="mu">0.4.2</span></h4><div class="meta">Climate stress · acme-dev</div><div class="row"><span class="pill p-bad">REFUSED</span></div><div style="margin-top:8px">The publisher acme-dev is not trusted on this site.</div><div class="row"><span class="btn">Trust publisher…</span><span class="btn">Remove…</span></div></div>
 <div class="mc" style="border-top-color:var(--wa)"><h4>banking <span class="mu">3.0.0 → 3.0.1</span></h4><div class="meta">Banking and risk</div><div class="row"><span class="pill p-wa">RESTART NEEDED</span></div><div style="margin-top:8px">Upgrade approved by bob at 10:42.</div><div class="row"><span class="btn p">Rolling restart…</span></div></div>
-<div class="mc" style="border-top-color:var(--ln)"><h4>genomics <span class="mu">0.1.0</span></h4><div class="meta">Genomics sample</div><div class="row"><span class="pill" style="color:var(--ln);border-color:var(--ln)">REMOVAL PROPOSED</span></div><div style="margin-top:8px">alice: "sample only". You can approve.</div><div class="row"><span class="btn p">Approve</span><span class="btn">Reject</span></div></div>
+<div class="mc" style="border-top-color:var(--ln)"><h4>sample <span class="mu">0.1.0</span></h4><div class="meta">Sample module</div><div class="row"><span class="pill" style="color:var(--ln);border-color:var(--ln)">REMOVAL PROPOSED</span></div><div style="margin-top:8px">alice: "sample only". You can approve.</div><div class="row"><span class="btn p">Approve</span><span class="btn">Reject</span></div></div>
 </div>
 <h2>Running</h2>
 <div class="cards">
@@ -105,7 +105,7 @@ tr.sel td{background:var(--sf2)}
 <div class="mc"><h4>economy <span class="mu">1.4.0</span></h4><div class="meta">Economy and public sector · drishti ✓</div><div class="row"><span class="pill p-ok">LOADED</span></div><div class="row mu">ECON · WDI · CB · GDELT · +12</div><div class="row"><span class="btn">Open</span></div></div>
 </div>
 <h2>Off</h2>
-<div class="cards"><div class="mc o"><h4>genomics <span class="mu">0.1.0</span></h4><div class="meta">not licensed</div><div class="row"><span class="pill p-mu">OFF</span></div></div></div>
+<div class="cards"><div class="mc o"><h4>sample <span class="mu">0.1.0</span></h4><div class="meta">not licensed</div><div class="row"><span class="pill p-mu">OFF</span></div></div></div>
 </div>
 <div class="note"><b>B, cards by state.</b> Friendliest for an occasional administrator: "what needs me" first, one card per module, big actions; reads well on a phone. Weak spot: compares badly across modules (versions, needs, licence) and grows long; the full verify report needs a second page.</div>
 </div>
@@ -120,7 +120,7 @@ banking         3.0.0   drishti   <span class="g">LOADED</span>    banking   37/
 capitalmarkets  1.3.0   drishti   <span class="g">LOADED</span>    capmkts   12/12     -      0.4/0.5G
 economy         1.4.0   drishti   <span class="g">LOADED</span>    economy   9/9       -      0.3/0.5G
 riskx-climate   0.4.2   acme-dev  <span class="r">REFUSED</span>   -         -         -      -          <span class="r">V2 publisher not trusted</span>
-genomics        0.1.0   drishti   <span class="m">OFF</span>       <span class="y">no lic</span>    -         -      -          <span class="y">removal proposed (alice) · F5 approve</span>
+sample          0.1.0   drishti   <span class="m">OFF</span>       <span class="y">no lic</span>    -         -      -          <span class="y">removal proposed (alice) · F5 approve</span>
 
 <span class="k">› INFO banking</span>
   sig      Ed25519 OK  DMOD.MF 6f1c…d3e4  cert drishti-modules-2026

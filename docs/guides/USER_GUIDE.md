@@ -99,7 +99,7 @@ line (`Ctrl+K` / `⌘K`). Your Home is a set of panels drawn from the figures th
 roles and, like every table, your row rules and masks. The panels are the parts of your role's Home (a Rachana screen of library parts), so a
 panel looks and behaves like the same part anywhere else in Drishti.
 
-**How it reads.** Every Home (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist, administrator, genomicist) uses the dense layout: the whole width of the screen, one status
+**How it reads.** Every Home (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist, administrator) uses the dense layout: the whole width of the screen, one status
 line (business date, the cut-off, sources, loads, engines), a strip of key figures (each with its change, a 30-day line and its limit or what it
 is counted against), then columns of small tables, exceptions and what needs you top left, and a launch bar of your mnemonics at the bottom. Every
 row opens its function. A panel whose data your server does not have is not shown at all; a panel with nothing to say is one line ("No exceptions:
@@ -121,7 +121,6 @@ the risk controller's **Checklist** and **Wall**); your choice is kept on the se
 | Market data | the biggest moves in standard deviations, by asset class, the USD curve, the data checks, freshness by table |
 | Economist | freshness of the public sources by table, and (when the economy tables are served) indicators, the calendar and headlines |
 | Administrator | nodes, engines and modules, sources and loads, exceptions, the approvals and alerts waiting for you |
-| Genomicist | cohorts, the strongest associations, ClinVar updates for your genes, the genomics data loaded and what needs a file |
 | Operations | the 14-day load state by table, today's loads, exceptions, health, engines and modules |
 
 An administrator is offered every Home whose modules are on (the **Home** picker in the page head). A panel whose data your server does not have yet is left out and its neighbours take the room.
@@ -139,12 +138,9 @@ An administrator is offered every Home whose modules are on (the **Home** picker
   desk and exposure against limits; a trader their positions and P&L; a credit officer exposure against limits; an economist the indicators, the
   release calendar and headlines (the external-data module supplies them). Every Home also has **Quick mnemonics**, **Data loads** and
   **Since you were here**.
-- **Since you were here:** what the server recorded since you were last on your Home (data loads, limit moves, measures that moved, such as new
-  variants in a cohort or a desk's VaR). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
+- **Since you were here:** what the server recorded since you were last on your Home (data loads, limit moves, measures that moved, such as
+  a desk's VaR). The first time you come there is no earlier visit and the panel reads since the Home's reference cut-off.
   A refresh or a click on the page does not move that time; only coming back after more than half an hour does.
-- **A genomics Home** (for the genomicist roles): cohort samples, new variants since the cut-off, the strongest associations with a small
-  association map (the tallest peak of each stretch of the genome, coloured by chromosome), ClinVar updates for the genes your cohorts carry,
-  the genomics data loads (the ClinVar and Ensembl feeds and the files of your own that were read) and, under **Needs you**, any VCF file that failed validation.
 - **A market-data Home** (for the market-data roles): the desk tiles (USD OIS 10Y, the 2s10s slope, the EUR/USD one-month at-the-money vol, the
   CDS median) with their day change, the USD OIS curve, the biggest moves of the last weeks, the data checks (what is stale, has gaps or is broken)
   and the data loads.
@@ -162,7 +158,7 @@ An administrator is offered every Home whose modules are on (the **Home** picker
 the Home's own layout back. What you pin, hide, move or snooze, when you last visited and your start Home are **your own setting** on the server,
 so they follow you to every browser and are never seen by anyone else. Light and dark follow your theme.
 
-**Which Home opens first.** Each role is tied to a Home (the risk manager's, the trader's, the genomicist's, the market-data Home); you are offered the
+**Which Home opens first.** Each role is tied to a Home (the risk manager's, the trader's, the market-data Home); you are offered the
 Homes of your roles, and only while the module that owns a Home is on. With one Home there is nothing to choose. With several, the page head has a
 **Home** picker and the one you choose becomes your start Home (kept on the server, so it opens the same on any browser).
 
@@ -269,7 +265,7 @@ it changes); a test holds every page of the console to an entry or to the page i
 
 **The engines' pages live under Risk.** VaR, Why it moved, the VaR Playground, the scenario matrix, regulatory reports, backtesting, the stress window, VaR results and official records; the Exposure explorer, a counterparty or a netting set; FRTB-SA and SIMM with their playgrounds: each is an item of the **Risk** menu (a column per subject: VaR, Exposure, Capital and margin), its command on the right, and the Pivot stays under **Views**. Risk shows only the pages of engines running on a server of the cluster (an engine an administrator turns off in *Admin → Engines* leaves it, with its pages and help) and only those your role opens: a market-risk role sees VaR, FRTB-SA and SIMM, a credit-risk role Exposure and SIMM, an administrator every engine. The same rule holds on the command line: an engine's command words (`VAR`, `SMAT`, `SWIN`, `PLAY VAR`; `EXP`, `PLAY EXP`; `FRSA`, `PLAY FRTB`; `SIMM`, `PLAY SIMM`) are not offered in the type-ahead to a role that does not open the engine, and typing one says *VaR is not opened for your role; ask an administrator.* instead of running it. Help is not gated: every running engine's guide and tutorial stay open to everyone. Who opens which engine is its catalogue entry's `opens:` (`drishti-console/plugins/banking/engines.yaml`); the engines' switches and status are *Admin → Engines* only.
 
-**In a distribution or a lens, the same five menus.** Every distribution draws **Views · Domains · Create · Admin · Help**; what differs is the columns of **Domains**, which come from the modules the distribution holds. Drishti Risk's Domains is named **Risk** (its one domain) with a column per engine running; Drishti Finance's Domains holds Blotter, Positions, Risk, Counterparties, Markets, Companies and Economies as columns; Drishti Genomics' is named **Genomics**. A lens or an edition only puts the columns it names first, in its order; it never takes a menu out of the bar. **Create** holds every designer and the BI tools, **Admin** is for administrators, and **Help** for everyone.
+**In a distribution or a lens, the same five menus.** Every distribution draws **Views · Domains · Create · Admin · Help**; what differs is the columns of **Domains**, which come from the modules the distribution holds. Drishti Risk's Domains is named **Risk** (its one domain) with a column per engine running; Drishti Finance's Domains holds Blotter, Positions, Risk, Counterparties, Markets, Companies and Economies as columns. A lens or an edition only puts the columns it names first, in its order; it never takes a menu out of the bar. **Create** holds every designer and the BI tools, **Admin** is for administrators, and **Help** for everyone.
 
 Each entry shows its command beside its name and runs it as if you had typed it, so a menu never holds anything the command line does not; an entry ending in `…` (*A counterparty*, *A country*) puts its words in the command line for you to type the id. An entry shows only when the edition keeps its command, and the VaR Playground and Backtesting entries only once those screens are on the server. Administrators set the menus in the edition's file ([LENSES.md](ADMIN_GUIDE.md#12-what-a-lens-is)).
 

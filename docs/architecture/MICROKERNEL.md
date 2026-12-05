@@ -26,7 +26,7 @@ true, the `drishti-api` surface and the guard that contains a module's faults at
 | Part | What it is | How it is delivered | Where it lives |
 |---|---|---|---|
 | Kernel | the server's own libraries: the API, identity, the pack and connector machinery, the module runtime, the engine host, the registry, the AI layer and the server | built from this repository: eleven Maven modules under `kernel/` (`drishti-ai`, `-api`, `-common`, `-engine`, `-engine-host`, `-identity`, `-kernel-api`, `-module-runtime`, `-packs`, `-registry`, `-server`) | the server JARs |
-| Module | a domain: lenses, functions, packs, connectors, console pages and optionally Java code | a `.dmod` package; seven ship (banking, external-data, genomics, market-data, news-and-events, reference-data, trading-systems) | the module folders; [K&M](KERNEL_AND_MODULES.md) |
+| Module | a domain: lenses, functions, packs, connectors, console pages and optionally Java code | a `.dmod` package; six ship (banking, external-data, market-data, news-and-events, reference-data, trading-systems) | the module folders; [K&M](KERNEL_AND_MODULES.md) |
 | Engine | a computation with its own state, hosted by the kernel and built against the JDK-only engine API | a JAR in `lib/engines` and an engine file | `lib/engines`, hosted by `kernel/drishti-engine-host`; [ENGINES_IN_DRISHTI](ENGINES_IN_DRISHTI.md) |
 | Connector | a source of data: a `SourcePlugin` and a connector file | a plugin JAR and a file in a pack or the site's connectors folder | `plugins/`, the packs; [DATA_GUIDE](../guides/DATA_GUIDE.md) |
 

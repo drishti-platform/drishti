@@ -196,7 +196,7 @@ panels:
 
 ## 6. Other planned items
 
-- Libraries `genomics`, `economy` and `geo` beside `core`, `finance`, `ops` and `ai` ([README](../README.md#rachana-fragment-libraries)); the rest of the catalogued `ops` and `ai` fragments after the first cut of twelve.
+- Libraries `economy` and `geo` beside `core`, `finance`, `ops` and `ai` ([README](../README.md#rachana-fragment-libraries)); the rest of the catalogued `ops` and `ai` fragments after the first cut of twelve.
 - The `profiles:` top-level key (SPEC 2.2), so a file says which profile it needs.
 - Library gates LG6 (every runtime agrees on `rachana lib test`), LG7 (every example paints) and LG9 (a model composes screens from the
   library's fragments); `rachana lib` commands beyond the ten that exist (`new`, `add`, `update`, `test`, `doc`, a gallery).

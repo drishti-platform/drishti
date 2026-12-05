@@ -82,7 +82,7 @@ answers the thin console adds are the ones a Java console would ask too.
 | Isolation | a heavy page render, a template bug or the console's garbage collection shares the heap and CPU with VaR and pivot compute | UI load, GC pauses and crashes **never touch compute**; a console restart drops no computation |
 | Scaling and restart | one unit: scaling the UI scales the compute, and restarting for a template change restarts the engines | consoles scale out on cheap machines and restart (rolling) on their own; kernels keep their caches warm |
 | Attack surface | sign-in pages, uploads, templates and the static file server would live inside the data and compute process | the kernel exposes only its REST API to consoles and clients; the browser-facing surface lives in the console |
-| Many kernels | a kernel's UI shows only that kernel | **one console in front of many kernels** (10.6): finance production and a genomics cluster side by side |
+| Many kernels | a kernel's UI shows only that kernel | **one console in front of many kernels** (10.6): finance production and a sample cluster side by side |
 
 ## 2. The tiers
 
@@ -178,25 +178,25 @@ The runtime is the glue drawn in section 1.1's picture.
 
 ## 6. One console, many kernels (i5)
 
-![One console in front of two kernels: the finance production cluster and the genomics cluster, each with its own modules, token and health; menus, pages and Help are the union, labelled per kernel; one kernel down greys only its pages](../architecture/kernel-and-modules/diagrams/console-multi-kernel.svg)
+![One console in front of two kernels: the finance production cluster and the sample cluster, each with its own modules, token and health; menus, pages and Help are the union, labelled per kernel; one kernel down greys only its pages](../architecture/kernel-and-modules/diagrams/console-multi-kernel.svg)
 
 - **Configuration.** A console lists its kernels in `kernels:` (example:
-  [examples/console/application.yaml](../architecture/kernel-and-modules/examples/console/application.yaml)). Each entry has an id (`finance`, `genomics`), a
+  [examples/console/application.yaml](../architecture/kernel-and-modules/examples/console/application.yaml)). Each entry has an id (`finance`, `sample`), a
   label and colour for the header, the entry URLs (`backend.urls` with discovery, as today), its own token secret or OIDC audience, and
   limits (connections, timeouts). One kernel is the **identity kernel**, which verifies sign-in and maps identity to access (section 11).
 - **Each connection has its own module set.** The console keeps a **route table per kernel** (from that kernel's registry). Menus, Home
   cards, Help, search and command words are the **union**, and each entry is **labelled with its kernel** when the console has more than
-  one (*VaR · Finance*, *Variant explorer · Genomics*). A module id must be unique across the console's kernels. The same module on two
+  one (*VaR · Finance*, *Sample explorer · Sample*). A module id must be unique across the console's kernels. The same module on two
   kernels (production and UAT) is refused unless the second kernel's entry sets `prefix: uat`, which serves it at `/k/uat/m/<id>/…`.
 - **The kernel switcher** in the header chooses the **current kernel** for kernel pages (Pivot, BI, Build, Data, Admin). With one kernel
-  there is no switcher and today's addresses are unchanged. With several, kernel pages carry the kernel in the address (`/k/genomics/pivot`),
+  there is no switcher and today's addresses are unchanged. With several, kernel pages carry the kernel in the address (`/k/sample/pivot`),
   so a link always opens on the right kernel. Module pages need no prefix, because their module belongs to exactly one kernel. Mock-ups:
   section 17 (f).
 - **Routing per kernel.** Every request to a kernel names the kernel: module pages by the module's owner, kernel pages by the address,
   search and Home by fan-out to all kernels (virtual threads, a deadline per kernel), with the results merged and labelled.
 - **Failure isolation per kernel.** Each kernel connection has its own HTTP pool, a concurrency limit (a semaphore on virtual threads) and a
   circuit breaker. A slow or down kernel **greys only its own pages**: its menus show *unavailable*, its pages show the kernel's notice
-  (*Genomics is not answering; other areas work*), and its Home cards turn into notices. The other kernels' pages, and the console itself,
+  (*Sample is not answering; other areas work*), and its Home cards turn into notices. The other kernels' pages, and the console itself,
   are unaffected. Health shows one row per kernel.
 - **Security: per-kernel tokens, never shared.** A person's call to kernel A carries a token minted for A only (a console-signed JWT with
   audience A, or an OAuth token exchanged for A's audience: section 11). The console never sends one kernel's token or data to another kernel. Roles are **per kernel**:
@@ -207,7 +207,7 @@ The runtime is the glue drawn in section 1.1's picture.
   modules are shown and the docs. Each kernel's distribution decides **what is loaded** there. What a person sees is the intersection of
   the console's distribution and the modules active on its kernels, filtered by the person's roles on each kernel. So one estate can run
   a *Drishti Finance* console for the bank's desks in front of the finance kernel, and a *Drishti Research* console in front of finance
-  and genomics, with different brands and the same kernels.
+  and sample, with different brands and the same kernels.
 
 ## 7. Python's future
 

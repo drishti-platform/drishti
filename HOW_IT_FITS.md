@@ -7,8 +7,8 @@
 # How Drishti fits together
 
 Drishti is a platform for any domain: live, explainable analytics on the data you already have, with screens written in one grammar
-(Rachana, drawn by Elements) and everything specific to a field brought by a module (banking risk, capital markets, economic data and
-genomics are modules today). A short tour for someone new to it: an architect, a developer, an administrator. One idea per section, one picture per
+(Rachana, drawn by Elements) and everything specific to a field brought by a module (banking risk, capital markets and economic data are
+modules today). A short tour for someone new to it: an architect, a developer, an administrator. One idea per section, one picture per
 idea, one small real example each. The long references are linked at the end; this page only shows how the pieces connect.
 Also as a [PDF](HOW_IT_FITS.pdf).
 
@@ -79,7 +79,6 @@ The kernel knows no industry: it has no idea what a trade or a gene is. Modules 
 | `market-data` | prices, curves, volatilities and FX; needed by banking |
 | `capital-markets` (id `capitalmarkets`) | US equities (filings, facts, indices), funds and ETFs |
 | `economy` | economies, central banks, official statistics, public-sector data and news |
-| `genomics` | a sample third party's module: variants, genes, cohorts; it proves the kernel carries no finance |
 
 **Example.** `VAR BANK <GO>` is typed into a console, answered by banking's VaR engine running inside a kernel, from trade-level P&L
 the bank's own systems loaded into a lake.
@@ -130,7 +129,7 @@ loaded.
 - Only a first-party module may carry a **kernel-internals allowance** (`kernel-internals:` in its manifest): a short list of kernel
   packages it may still reach, which only ever shrinks. Banking has one. A module with an allowance loads only on the **exact kernel build**
   it was packed for (*built for kernel X, this is Y: install the matching module*).
-- A **third-party** module (the genomics sample, or a vendor's) uses the public kernel API only and loads on any kernel inside its
+- A **third-party** module (a vendor's, or a domain application in its own repository) uses the public kernel API only and loads on any kernel inside its
   `kernel` range.
 
 **Where a module's classes come from**, in this order:
@@ -154,8 +153,8 @@ the Markets shelf and the World shelf at once. A screen gets its data through th
 person sees it only with the **keys**: the access rights checked on every call.
 
 **Example.** `banking-1.0.0.dmod` says `origin: first-party`, `requires: market-data`, function `VAR` at `/api/v1/risk/var`, engines
-`var`, `exposure`, `frtb-sa`, `simm` and the packs `trading`, `market-risk`, `counterparty-risk`. The genomics sample says
-`origin: third-party` and brings its own VCF reader, kinds `variant`, `sample`, `gene`, `cohort` and a lollipop visual.
+`var`, `exposure`, `frtb-sa`, `simm` and the packs `trading`, `market-risk`, `counterparty-risk`.  A third-party module says
+`origin: third-party` and brings its own readers, kinds and visuals.
 
 ## 4. Data: bindings
 
@@ -259,7 +258,7 @@ they work again.
 
 ## 7. Distributions (white label)
 
-![One build, several products: one kernel build, one console build and the module packages make Drishti Risk, Drishti Finance, Drishti Genomics and Drishti All, each from one distribution file; two consoles, Risk on 17480 and Finance on 17481, can run over one cluster](docs/how-it-fits/distributions.svg)
+![One build, several products: one kernel build, one console build and the module packages make Drishti Risk, Drishti Finance, Drishti Public Sector and Drishti All, each from one distribution file; two consoles, Risk on 17480 and Finance on 17481, can run over one cluster](docs/how-it-fits/distributions.svg)
 
 A **distribution** is one file that turns the kernel into a product: its modules, brand, theme, lenses, menus, Home and Help. One kernel
 build and one console build make all of them.
@@ -268,7 +267,7 @@ build and one console build make all of them.
 |---|---|---|---|
 | **Drishti Risk** | traders, risk analysts and managers | banking, market-data | `python tools/drishti.py start all --distribution risk` |
 | **Drishti Finance** | investment and research analysts, economists | capital-markets, economy, market-data | `python tools/drishti.py start all --distribution finance` |
-| **Drishti Genomics** | the sample that proves the kernel is domain-free | genomics | `python tools/drishti.py start all --distribution genomics` |
+| **Drishti Public Sector** | public-sector analysts and economists | external-data, news-and-events | `python tools/drishti.py start all --distribution public-sector` |
 | **Drishti All** | developers, QA, demos; the default | every module | `python tools/drishti.py start all` |
 
 `config/distributions/drishti.risk.yaml`, abridged:
@@ -392,7 +391,7 @@ exists and the next ones only narrow it.
 |---|---|
 | the full design of the kernel, modules, loading, data needs, placement and the distribution file | [KERNEL_AND_MODULES.md](docs/architecture/KERNEL_AND_MODULES.md) |
 | each distribution, what is shared, and how to start it | [DISTRIBUTIONS.md](docs/architecture/KERNEL_AND_MODULES.md) |
-| building a module: the SDK, the archetype, the three ways to pack, the genomics sample step by step | [DEVELOPER_GUIDE.md section 1.6](docs/guides/DEVELOPER_GUIDE.md#16-the-module-sdk) |
+| building a module: the SDK, the archetype, the three ways to pack, a module step by step | [DEVELOPER_GUIDE.md section 1.6](docs/guides/DEVELOPER_GUIDE.md#16-the-module-sdk) |
 | modules on or off, the `modules/` and `lib/` folders, data bindings, white label, Admin → Modules | [ADMIN_GUIDE.md section 22](docs/guides/ADMIN_GUIDE.md#22-modules-on-or-off) to [section 25](docs/guides/ADMIN_GUIDE.md#25-modules) |
 | several servers as one, placement and installing across a cluster | [CLUSTER_GUIDE.md section 1.9](docs/guides/CLUSTER_GUIDE.md#19-module-placement) and [1.10](docs/guides/CLUSTER_GUIDE.md#110-installing-a-module-on-a-cluster) |
 | lakes, connectors and the bindings file in detail | [DATA_LAKE_GUIDE.md, Data bindings](docs/guides/DATA_LAKE_GUIDE.md#61-data-bindings) |

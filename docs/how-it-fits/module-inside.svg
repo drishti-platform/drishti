@@ -46,8 +46,8 @@
 <text x="386" y="541" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">then: exact kernel build</text>
 <rect x="560" y="416" width="176" height="138" rx="8" fill="#ffffff" stroke="#5c6a80" stroke-width="1.5"/>
 <text x="572" y="438" font-size="13" font-weight="700" fill="#5c6a80" text-anchor="start">third-party</text>
-<text x="572" y="456" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">anyone&#x27;s, e.g. the</text>
-<text x="572" y="473" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">genomics sample;</text>
+<text x="572" y="456" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">anyone&#x27;s, built</text>
+<text x="572" y="473" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">apart;</text>
 <text x="572" y="490" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">public kernel API</text>
 <text x="572" y="507" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">only; loads on any</text>
 <text x="572" y="524" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">kernel in its</text>

@@ -44,11 +44,11 @@ kernels:                                      # one or many; the order is the or
     audience: drishti-finance                 # the aud of every token this console mints for this kernel
     limits: { connections: 200, concurrent-calls: 400, timeout-ms: 30000 }
     breaker: { failure-rate: 50, open-seconds: 20 }
-  - id: genomics
-    label: Genomics
+  - id: sample
+    label: Sample
     colour-token: accent-3
     urls: [https://drishti-gpu.lab.example:17480]
-    audience: drishti-genomics
+    audience: drishti-sample
     limits: { connections: 50, concurrent-calls: 100, timeout-ms: 60000 }
     breaker: { failure-rate: 50, open-seconds: 20 }
   # - id: finance-uat                         # the same modules as finance: refused unless prefixed (/k/uat/m/banking/...)

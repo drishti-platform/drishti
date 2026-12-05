@@ -30,8 +30,8 @@
 <rect x="625" y="325" width="97" height="22" rx="11" fill="#ffffff" stroke="#2bb3a3"/>
 <text x="714" y="341" font-size="12" font-weight="700" fill="#2bb3a3" text-anchor="end">2.9.11.i3</text>
 <text x="148" y="364" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• placement per part · singletons · heavy guards</text>
-<text x="148" y="384" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• cluster deploy · rolling · distributions · genomics</text>
-<text x="148" y="410" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">proof: banking on main + b only · genomics from config</text>
+<text x="148" y="384" font-size="13" font-weight="400" fill="#1a2333" text-anchor="start">• cluster deploy · rolling · distributions · sample</text>
+<text x="148" y="410" font-size="13" font-weight="700" fill="#1e8a55" text-anchor="start">proof: banking on main + b only · sample from config</text>
 <path d="M24,432 L104,432 L124,484 L104,536 L24,536 Z" fill="#6a4fb3"/>
 <text x="64" y="492" font-size="22" font-weight="800" fill="#ffffff" text-anchor="middle">PC</text>
 <rect x="134" y="432" width="602" height="104" rx="8" fill="#ebe5f7" stroke="#6a4fb3" stroke-width="1.5"/>

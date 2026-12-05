@@ -13,7 +13,7 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 
-  Mock-up (static, design only): the Module SDK's `drishti.py module run` for the genomics sample module, three alternatives
+  Mock-up (static, design only): the Module SDK's `drishti.py module run` for a sample module, three alternatives
   (docs/architecture/KERNEL_AND_MODULES.md sections 8.4, 8.6 and 17): A terminal and browser side by side with a developer bar on top,
   B the browser with a developer drawer, C a floating developer pill.
   ?v=A|B|C or #A|#B|#C and ?theme=dark|light pick the view (for screenshots).
@@ -54,20 +54,20 @@
 .rel{position:relative;min-height:470px}
 @media (max-width:1000px){.side{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<div class="top"><b>DRISHTI</b><div class="cmd">MODULE SDK · drishti.py module run</div><span class="mu">Developer machine · genomics</span></div>
+<div class="top"><b>DRISHTI</b><div class="cmd">MODULE SDK · drishti.py module run</div><span class="mu">Developer machine · sample</span></div>
 <div class="pick"><button data-v="A" class="on">A · Terminal | browser, developer bar</button><button data-v="B">B · Browser + developer drawer</button><button data-v="C">C · Floating developer pill</button>
 <span class="sp"></span><button id="theme">Light / dark</button></div>
 
 <!-- ================= A ================= -->
 <div class="v on" id="A">
 <div class="side">
-<div class="win"><div class="wbar">terminal · ~/src/genomics</div>
+<div class="win"><div class="wbar">terminal · ~/src/sample</div>
 <pre class="term" style="border:0;border-radius:0">$ python3 tools/drishti.py module run
 Drishti Module SDK 1.0 · kernel 3.2.0 (kernel API 1.4) · Java 21.0.5
-module    genomics 0.3.0-SNAPSHOT · publisher acme-bio · dev key, taint D
+module    sample 0.3.0-SNAPSHOT · publisher acme-labs · dev key, taint D
 requires  kernel API [1.3,2.0) <span class="ok">✓ 1.4</span> · elements-core ^1.2 <span class="ok">✓ 1.2.3</span>
 data      target/run/data · demo lake from samples/ (3 tables, 8,960 rows)
-licence   development · feature genomics · expires with this run
+licence   development · feature sample · expires with this run
 
 Conformance (fast set at start; all: module verify --deep)
   C1  no kernel internals ............... <span class="ok">ok</span>
@@ -87,36 +87,36 @@ Conformance (fast set at start; all: module verify --deep)
   C15 class loader unloads .............. <span class="mu">skip  (deep)</span>
 
 Data bindings (resolved against samples/)
-  variant-call     contract variant-call@1  &lt;- samples/variants.jsonl  <span class="ok">✓ 8,000 rows</span>
+  record-feed      contract record-feed@1   &lt;- samples/records.jsonl  <span class="ok">✓ 8,000 rows</span>
   sample           contract sample@1        &lt;- samples/samples.jsonl   <span class="ok">✓ 480 rows</span>
-  gene-annotation  contract gene@2 (optional)  <span class="wa">not bound: pages say "no annotation source"</span>
+  annotation       contract annotation@2 (optional)  <span class="wa">not bound: pages say "no annotation source"</span>
 
 Pages and routes  (console http://192.168.1.24:28731)
-  Home              /m/genomics/                 http://192.168.1.24:28731/m/genomics/
-  Variant explorer  /m/genomics/variants         http://192.168.1.24:28731/m/genomics/variants
-  Sample            /m/genomics/samples/{id}     http://192.168.1.24:28731/m/genomics/samples/S-0001
-  API (api part)    GET /api/v1/m/genomics/variants   kernel http://192.168.1.24:28480
-  Functions         VARX, SAMP · help /help/genomics
+  Home              /m/sample/                 http://192.168.1.24:28731/m/sample/
+  Explorer          /m/sample/items              http://192.168.1.24:28731/m/sample/items
+  Item              /m/sample/items/{id}         http://192.168.1.24:28731/m/sample/items/S-0001
+  API (api part)    GET /api/v1/m/sample/items       kernel http://192.168.1.24:28480
+  Functions         EXPL, ITEM · help /help/sample
 
 <span class="ok">Ready in 6.8 s</span> · watching templates, plugin.yaml, static, i18n, sutras, contracts, help
 Ctrl-C stops and removes target/run
-10:41:07 <span class="ln">reload</span>  templates/variants.html (0.2 s)
+10:41:07 <span class="ln">reload</span>  templates/items.html (0.2 s)
 10:41:31 <span class="ln">reload</span>  i18n/en.yaml
-10:42:05 <span class="ln">rebuild</span> genomics-server (3.9 s) · part api restarted · kernel stayed up
-10:42:40 <span class="bad">C3</span>      static/drishti_genomics.css:41 colour #ff0000: use var(--bad)</pre></div>
+10:42:05 <span class="ln">rebuild</span> sample-server (3.9 s) · part api restarted · kernel stayed up
+10:42:40 <span class="bad">C3</span>      static/drishti_sample.css:41 colour #ff0000: use var(--bad)</pre></div>
 
-<div class="win"><div class="wbar"><span>●●●</span><span class="url">http://192.168.1.24:28731/m/genomics/variants</span></div>
-<div class="devbar"><b>DEV</b><span><span class="k">module</span> genomics 0.3.0-SNAPSHOT</span><span><span class="k">kernel API</span> 1.4</span><span class="pill">C1–C14: 11 ok · 1 warn · 3 skip</span><span class="pill e">1 error · C3</span><span class="sp"></span><span class="pill">↻ reloaded 10:42:05</span><span class="btn" style="padding:1px 7px">Reload</span></div>
-<div class="mtop"><b>DRISHTI</b><span class="mu">Genomics › Variant explorer</span><span class="sp"></span><span class="chip">dev user · analyst</span></div>
-<div class="app"><h2>Variant explorer</h2><div class="mu" style="font-size:12px">samples/ demo lake · 480 samples · 8,000 calls</div>
-<div class="kpis"><div class="kpi"><b>8,000</b><span>variant calls</span></div><div class="kpi"><b>1,212</b><span>pathogenic or likely</span></div><div class="kpi"><b>480</b><span>samples</span></div></div>
-<div class="card tw" style="margin-top:0"><table><tr><th>Gene</th><th>Variant</th><th>Class</th><th>Samples</th><th>Annotation</th></tr>
-<tr><td>BRCA2</td><td>c.5946delT</td><td class="bad">pathogenic</td><td>14</td><td class="mu">no annotation source</td></tr>
-<tr><td>TP53</td><td>c.743G&gt;A</td><td class="bad">pathogenic</td><td>9</td><td class="mu">no annotation source</td></tr>
+<div class="win"><div class="wbar"><span>●●●</span><span class="url">http://192.168.1.24:28731/m/sample/items</span></div>
+<div class="devbar"><b>DEV</b><span><span class="k">module</span> sample 0.3.0-SNAPSHOT</span><span><span class="k">kernel API</span> 1.4</span><span class="pill">C1–C14: 11 ok · 1 warn · 3 skip</span><span class="pill e">1 error · C3</span><span class="sp"></span><span class="pill">↻ reloaded 10:42:05</span><span class="btn" style="padding:1px 7px">Reload</span></div>
+<div class="mtop"><b>DRISHTI</b><span class="mu">Sample › Explorer</span><span class="sp"></span><span class="chip">dev user · analyst</span></div>
+<div class="app"><h2>Explorer</h2><div class="mu" style="font-size:12px">samples/ demo lake · 480 items · 8,000 records</div>
+<div class="kpis"><div class="kpi"><b>8,000</b><span>records</span></div><div class="kpi"><b>1,212</b><span>flagged</span></div><div class="kpi"><b>480</b><span>items</span></div></div>
+<div class="card tw" style="margin-top:0"><table><tr><th>Item</th><th>Record</th><th>Status</th><th>Count</th><th>Annotation</th></tr>
+<tr><td>item-a</td><td>rec-5946</td><td class="bad">flagged</td><td>14</td><td class="mu">no annotation source</td></tr>
+<tr><td>item-b</td><td>rec-743</td><td class="bad">flagged</td><td>9</td><td class="mu">no annotation source</td></tr>
 <tr><td>CFTR</td><td>c.1521_1523del</td><td class="wa">likely</td><td>22</td><td class="mu">no annotation source</td></tr>
 <tr><td>MLH1</td><td>c.350C&gt;T</td><td class="mu">uncertain</td><td>31</td><td class="mu">no annotation source</td></tr></table></div>
 <div class="card" style="border-color:var(--bad)"><h3 class="bad">Developer · 1 error (only in module run)</h3>
-<div style="font-size:12px"><b>C3 theme tokens</b> · static/drishti_genomics.css line 41: <code>color:#ff0000</code>. Use <code>var(--bad)</code>. Release builds refuse to sign until it is fixed.</div></div>
+<div style="font-size:12px"><b>C3 theme tokens</b> · static/drishti_sample.css line 41: <code>color:#ff0000</code>. Use <code>var(--bad)</code>. Release builds refuse to sign until it is fixed.</div></div>
 </div></div>
 </div>
 <div class="note"><b>A, terminal and browser side by side, developer bar on top (recommended).</b> The terminal is the source of truth (checks, kernel API range, bindings against <code>samples/</code>, every page and route with its URL, each hot reload); the page shows the module exactly as people will see it, plus one thin developer bar (module id and version, kernel API, the C1–C14 tally, errors, last reload, Reload). The bar exists only under <code>module run</code>: the kernel injects it from the dev key, never from the module, so the module's own page stays conformant. Weak spot: needs a wide screen or two windows.</div>
@@ -124,14 +124,14 @@ Ctrl-C stops and removes target/run
 
 <!-- ================= B ================= -->
 <div class="v" id="B">
-<div class="win"><div class="wbar"><span>●●●</span><span class="url">http://192.168.1.24:28731/m/genomics/variants</span></div>
-<div class="mtop"><b>DRISHTI</b><span class="mu">Genomics › Variant explorer</span><span class="sp"></span><span class="chip">dev user · analyst</span></div>
-<div class="app"><h2>Variant explorer</h2><div class="mu" style="font-size:12px">samples/ demo lake · 480 samples · 8,000 calls</div>
-<div class="kpis"><div class="kpi"><b>8,000</b><span>variant calls</span></div><div class="kpi"><b>1,212</b><span>pathogenic or likely</span></div><div class="kpi"><b>480</b><span>samples</span></div></div></div>
-<div class="drawer"><div class="devbar"><b>DEV</b><span>genomics 0.3.0-SNAPSHOT · kernel API 1.4</span><span class="pill">11 ok · 1 warn · 3 skip</span><span class="pill e">1 error</span><span class="sp"></span><span class="pill">↻ 10:42:05</span><span class="btn" style="padding:1px 7px">Reload</span><span class="btn" style="padding:1px 7px">▾</span></div>
+<div class="win"><div class="wbar"><span>●●●</span><span class="url">http://192.168.1.24:28731/m/sample/items</span></div>
+<div class="mtop"><b>DRISHTI</b><span class="mu">Sample › Explorer</span><span class="sp"></span><span class="chip">dev user · analyst</span></div>
+<div class="app"><h2>Explorer</h2><div class="mu" style="font-size:12px">samples/ demo lake · 480 items · 8,000 records</div>
+<div class="kpis"><div class="kpi"><b>8,000</b><span>records</span></div><div class="kpi"><b>1,212</b><span>flagged</span></div><div class="kpi"><b>480</b><span>items</span></div></div></div>
+<div class="drawer"><div class="devbar"><b>DEV</b><span>sample 0.3.0-SNAPSHOT · kernel API 1.4</span><span class="pill">11 ok · 1 warn · 3 skip</span><span class="pill e">1 error</span><span class="sp"></span><span class="pill">↻ 10:42:05</span><span class="btn" style="padding:1px 7px">Reload</span><span class="btn" style="padding:1px 7px">▾</span></div>
 <div class="tabs"><span class="on">Checks</span><span>Bindings</span><span>Routes</span><span>Log</span></div>
 <div style="padding:8px 12px" class="tw"><table><tr><th>#</th><th>Check</th><th>Result</th><th>Where</th></tr>
-<tr><td>C3</td><td>theme tokens only</td><td class="bad">error</td><td>static/drishti_genomics.css:41 · #ff0000 → var(--bad)</td></tr>
+<tr><td>C3</td><td>theme tokens only</td><td class="bad">error</td><td>static/drishti_sample.css:41 · #ff0000 → var(--bad)</td></tr>
 <tr><td>C7</td><td>help, guide, tutorial</td><td class="wa">warn</td><td>tutorial has no screenshots: run with --shots</td></tr>
 <tr><td>C12</td><td>two people at once</td><td class="mu">skip</td><td>run with --two-people</td></tr>
 <tr><td>C1, C2, C4–C6, C8–C11, C13</td><td>10 more</td><td class="ok">ok</td><td></td></tr></table></div></div>
@@ -141,18 +141,18 @@ Ctrl-C stops and removes target/run
 
 <!-- ================= C ================= -->
 <div class="v" id="C">
-<div class="win rel"><div class="wbar"><span>●●●</span><span class="url">http://192.168.1.24:28731/m/genomics/variants</span></div>
-<div class="mtop"><b>DRISHTI</b><span class="mu">Genomics › Variant explorer</span><span class="sp"></span><span class="chip">dev user · analyst</span></div>
-<div class="app"><h2>Variant explorer</h2><div class="mu" style="font-size:12px">samples/ demo lake · 480 samples · 8,000 calls</div>
-<div class="kpis"><div class="kpi"><b>8,000</b><span>variant calls</span></div><div class="kpi"><b>1,212</b><span>pathogenic or likely</span></div><div class="kpi"><b>480</b><span>samples</span></div></div>
-<div class="card tw" style="margin-top:0"><table><tr><th>Gene</th><th>Variant</th><th>Class</th><th>Samples</th></tr>
-<tr><td>BRCA2</td><td>c.5946delT</td><td class="bad">pathogenic</td><td>14</td></tr><tr><td>TP53</td><td>c.743G&gt;A</td><td class="bad">pathogenic</td><td>9</td></tr></table></div></div>
-<div class="fpanel"><div style="font-weight:700;margin-bottom:4px">genomics 0.3.0-SNAPSHOT · kernel API 1.4</div>
+<div class="win rel"><div class="wbar"><span>●●●</span><span class="url">http://192.168.1.24:28731/m/sample/items</span></div>
+<div class="mtop"><b>DRISHTI</b><span class="mu">Sample › Explorer</span><span class="sp"></span><span class="chip">dev user · analyst</span></div>
+<div class="app"><h2>Explorer</h2><div class="mu" style="font-size:12px">samples/ demo lake · 480 items · 8,000 records</div>
+<div class="kpis"><div class="kpi"><b>8,000</b><span>records</span></div><div class="kpi"><b>1,212</b><span>flagged</span></div><div class="kpi"><b>480</b><span>items</span></div></div>
+<div class="card tw" style="margin-top:0"><table><tr><th>Item</th><th>Record</th><th>Status</th><th>Count</th></tr>
+<tr><td>item-a</td><td>rec-5946</td><td class="bad">flagged</td><td>14</td></tr><tr><td>item-b</td><td>rec-743</td><td class="bad">flagged</td><td>9</td></tr></table></div></div>
+<div class="fpanel"><div style="font-weight:700;margin-bottom:4px">sample 0.3.0-SNAPSHOT · kernel API 1.4</div>
 <div class="mu">reloaded 10:42:05 · rebuild 3.9 s</div>
 <div style="margin-top:6px">Conformance <span class="ok">11 ok</span> · <span class="wa">1 warn</span> · <span class="mu">3 skip</span> · <span class="bad">1 error</span></div>
-<div style="margin-top:6px" class="bad">C3 · drishti_genomics.css:41 · #ff0000</div>
+<div style="margin-top:6px" class="bad">C3 · drishti_sample.css:41 · #ff0000</div>
 <div style="margin-top:8px"><span class="btn">Reload</span> <span class="btn">Open in terminal log</span></div></div>
-<div class="fpill">DEV · genomics · <b class="bad" style="color:#fff">1 error</b></div>
+<div class="fpill">DEV · sample · <b class="bad" style="color:#fff">1 error</b></div>
 </div>
 <div class="note"><b>C, floating developer pill.</b> The least intrusive: the page is untouched until the pill is clicked. Weak spot: an error is easy to miss in a corner, and the pill floats over content that the module itself places at the bottom right. Good for <code>--shots</code> runs, where the pill is hidden anyway.</div>
 </div>

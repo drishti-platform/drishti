@@ -936,7 +936,7 @@ connectors, starter workspaces, help guides and sample data.
   | `market-risk` | `market-data`, `trading` |
   | `counterparty-risk` | `trading` |
 
-  The retired example packs under `examples/packs/` (`finance`, `logistics`, `genomics`, `retail-banking`, `climate-risk`,
+  The retired example packs under `examples/packs/` (`finance`, `logistics`, `retail-banking`, `climate-risk`,
   `operational-risk`, `liquidity-risk`) keep their own `extends` and load with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs`.
 - **Per-user packs.** Installed packs are what the server runs; an admin **assigns** packs to users (default
   `drishti.packs.default-for-users`), and each user chooses which assigned ones are **active**. A kind owned by an

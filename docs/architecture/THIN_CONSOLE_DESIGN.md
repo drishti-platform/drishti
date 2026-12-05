@@ -244,7 +244,7 @@ lens: {current: risk, open: [risk, market]}
 packs:                               # assigned to the person; active says which are on now
   - {name: trading, title, version, active: true, kinds: [...], mnemonics: {TRD: trade}, forms: {trade: 14},
      examples: [...], monitors: {...}, alerts: [...], python: {enabled, snippets}, console: {digest: "…"}}
-modules-off: {genomics: "not licensed for you"}
+modules-off: {sample: "not licensed for you"}
 functions:                           # by word: absent = may use
   VAR:  {state: refused, say: "VaR opens to the roles risk and trader."}
   EXP:  {state: needs-data, say: "EXP needs data: exposure-path is not bound.", title: "Exposure"}
@@ -819,7 +819,7 @@ python3 drishti-console/web/static/vendor/drishti-elements/<version>/tools/eleme
   --root drishti-console/web/static --manifest drishti-console/web/static/elements/drishti_elements.json --header config/license-header.txt
 ```
 
-Their Node tests are `drishti-console/tests/elements/*.test.mjs` (`test_elements_node.py`); a domain module's library (drishti-genomics)
+Their Node tests are `drishti-console/tests/elements/*.test.mjs` (`test_elements_node.py`); a domain module's library (drishti-risk)
 is tested the same way.
 
 ### 9.5 The two tables the server reads

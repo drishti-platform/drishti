@@ -24,7 +24,7 @@
 #
 # Consoles are nodes with the role `console`: they hold console parts only (pages, templates, static,
 # the domain Elements library, Help), never server parts; compute nodes never hold a console part. Here: console-1 and console-2 (role
-# console, behind one load balancer) and console-research (role console, the research desk's console in front of finance and genomics).
+# console, behind one load balancer) and console-research (role console, the research desk's console in front of finance and sample).
 format: 1
 
 modules:
@@ -46,13 +46,13 @@ modules:
       feeds:    { roles: [data-serving] }                         # singleton: elected among the role's nodes, failover inside it
       console:  { roles: [console] }
 
-  genomics:
+  sample:
     version: 0.1.0
     parts:
       api:       { nodes: [drishti-main], roles: [gpu] }
-      alignment: { roles: [gpu], max-nodes: 1 }                   # heavy, gpu: true in the manifest: the one GPU-class node only
+      align:     { roles: [gpu], max-nodes: 1 }                   # heavy, gpu: true in the manifest: the one GPU-class node only
       jobs:      { roles: [gpu] }                                 # singleton
-      console:   { nodes: [console-research] }                    # only the research console shows genomics (placed by name)
+      console:   { nodes: [console-research] }                    # only the research console shows sample (placed by name)
 
   # A heavy part on every node needs both of these and a second approval:
   # economy:

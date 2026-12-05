@@ -47,7 +47,7 @@ with which Drishti is stated in one place, the index repository's
 | [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `~/.m2` |
 | [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `~/.m2` |
 | [drishti-engine](https://github.com/drishti-platform/drishti-engine) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `~/.m2` |
-| [drishti-engines](https://github.com/drishti-platform/drishti-engines) | the first-party platform engines (`capacity`, `indicators`, `genomics-workbench`, `query` and `python`), built on the engine API | Java 21, Python | five engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
+| [drishti-engines](https://github.com/drishti-platform/drishti-engines) | the first-party platform engines (`capacity`, `indicators`, `query` and `python`), built on the engine API | Java 21, Python | four engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
 | [drishti-risk](https://github.com/drishti-platform/drishti-risk) | Drishti Risk: the engines `market-risk` and `ccr` (VaR and ES, exposure, FRTB-SA, SIMM, with explanations and workbooks), built on the engine API | Java 21 | two engine JARs (`drishti-risk-market-<version>.jar`, `drishti-risk-ccr-<version>.jar`) |
 | [drishti-elements](https://github.com/drishti-platform/drishti-elements) | Drishti Elements, the JavaScript libraries every screen is made of | JavaScript | the release bundles (a WebJar) |
 | [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 21, Python | `lib/` and `modules/` |
@@ -218,7 +218,7 @@ pack (built for Python 3.13) into `%USERPROFILE%\drishti-wheels` (`~/drishti-whe
 | 3. The demo lake (about 15 minutes, 4.2 GB) | `py -3.13 tools\drishti.py lake demo --engine java` | `python3 tools/drishti.py lake demo --engine java` |
 | 4. Start the server and the console | `py -3.13 tools\drishti.py start all --demo` | `python3 tools/drishti.py start all --demo` |
 | ... see them, stop them | `py -3.13 tools\drishti.py status`, `py -3.13 tools\drishti.py stop all` | `python3 tools/drishti.py status`, `python3 tools/drishti.py stop all` |
-| 5. Use it | open `http://localhost:17480`, sign in as `drishti-dev-admin` / `drishti-dev-admin123` (the demo profile also made `drishti-dev-risk` / `drishti-dev-risk123`, `drishti-dev-genomics` / `drishti-dev-genomics123` and `drishti-dev-market` / `drishti-dev-market123`, each seeing only its packs), type `VAR BANK` and press Enter | the same |
+| 5. Use it | open `http://localhost:17480`, sign in as `drishti-dev-admin` / `drishti-dev-admin123` (the demo profile also made `drishti-dev-risk` / `drishti-dev-risk123` and `drishti-dev-market` / `drishti-dev-market123`, each seeing only its packs), type `VAR BANK` and press Enter | the same |
 | ... or prove it on the command line | `py -3.13 tools\drishti.py doctor --acceptance` | `python3 tools/drishti.py doctor --acceptance` |
 
 **You should see** in step 2 `[  ok] libraries`, `drishti.python=<this Python>`, "Drishti is ready." and, as the last next step,
@@ -245,7 +245,7 @@ On Windows (`cmd` or PowerShell; Java and Python only) the same commands run as 
 
 **You should see** `server: up on http://<this machine's address>:18480` and `console: up on http://<this machine's address>:17480`, with a
 warning that the demo's **development** secrets are in use (fine on your machine, never on a shared one). Open the console's address,
-sign in as `drishti-dev-admin` (password `drishti-dev-admin123`; the three demo users are in [the production standard, section 1.3](admin/PRODUCTION_STANDARD.md#13-the-demo-profile), and every one of these accounts shows a red warning in Admin until its password is changed, never in production), type `TRD 1000001` and press Enter: an ENDUR commodity swap with its
+sign in as `drishti-dev-admin` (password `drishti-dev-admin123`; the two demo users are in [the production standard, section 1.3](admin/PRODUCTION_STANDARD.md#13-the-demo-profile), and every one of these accounts shows a red warning in Admin until its password is changed, never in production), type `TRD 1000001` and press Enter: an ENDUR commodity swap with its
 legs and cash flows. `VAR BANK` answers the bank's value at risk.
 
 To watch a program's output, start each in the foreground in its own terminal instead (`Ctrl+C` stops it):
@@ -264,7 +264,7 @@ Everything the two write at run time is under `data/` (git-ignored except `data/
 
 ### Starting a white-labelled instance
 
-The same build starts as **Drishti Risk**, **Drishti Finance**, **Drishti Genomics**, **Drishti Public Sector** or **Drishti All** with one argument
+The same build starts as **Drishti Risk**, **Drishti Finance**, **Drishti Public Sector** or **Drishti All** with one argument
 (`config/distributions/drishti.<name>.yaml`; [DISTRIBUTIONS.md](architecture/KERNEL_AND_MODULES.md)). Without it you run Drishti All, every
 module: what the drill, the page walk and the tutorials use.
 
@@ -272,7 +272,6 @@ module: what the drill, the page walk and the tutorials use.
 |---|---|---|
 | Drishti Risk | `python tools/drishti.py start all --demo --distribution risk` | **Drishti Risk**, navy dark; Risk, Counterparties and Markets menus; `VAR BANK` works, `ECON CAN` answers *not in Drishti Risk*; Help titled *Drishti Risk Help* |
 | Drishti Finance | `python tools/drishti.py start all --demo --distribution finance` | **Drishti Finance**, light; Economies, Markets and Companies menus, no Risk menu; `CRV` works, `VAR BANK` answers *not in Drishti Finance*; Help titled *Drishti Finance Help* with no VaR guide |
-| Drishti Genomics | `python tools/drishti.py start all --demo --distribution genomics` | **Drishti Genomics**, green; the kernel's menus and the Research lens of the `genomics` module (Admin → Health: module `genomics` *loaded*); no finance |
 | Drishti Public Sector | `python tools/drishti.py start all --demo --distribution public-sector` | **Drishti Public Sector**, light; the `external-data` and `news-and-events` modules |
 | Drishti All | `python tools/drishti.py start all --demo` | **Drishti**, exactly as above |
 
@@ -285,7 +284,7 @@ setting behind the argument is `DRISHTI_DISTRIBUTION` (both programs read it).
 ## 4. The repository map
 
 Two programs: the **server** (Java 21, Spring Boot, a Maven reactor) computes every number and lays out every screen; the **console**
-(Python, FastAPI and Jinja2) renders what the server sends, and the browser draws it. Domains are **modules**: the kernel plus banking, external-data, genomics, market-data, news-and-events,
+(Python, FastAPI and Jinja2) renders what the server sends, and the browser draws it. Domains are **modules**: the kernel plus banking, external-data, market-data, news-and-events,
 reference-data and trading-systems (one pack per trading system: Endur, Calypso, Murex, ...). The modules sit in subject folders (`kernel/`, `compute/`, `lake/`, `net/`, `plugins/`, `modules/`, `packaging/`, `testing/`, `drishti-sdk/`); the full map, module by module: [DEVELOPER_GUIDE.md › The repository](guides/DEVELOPER_GUIDE.md#1-the-repository).
 
 | Where | What |

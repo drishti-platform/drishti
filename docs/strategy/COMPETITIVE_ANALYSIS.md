@@ -61,7 +61,7 @@ not built.
    figure in Excel; the official end-of-day record with its inputs' versions; a data contract for every kind. Few competitors show the
    arithmetic to the person who has to defend it.
 3. **One grammar for every domain.** Screens are paragraphs of YAML, not programs; packs bring an industry; the core knows none. The
-   same product serves a risk desk, a market-data team, public economic data and the example packs (logistics, genomics, retail
+   same product serves a risk desk, a market-data team, public economic data and the example packs (logistics and retail
    banking). Editions and lenses (Risk, Trading, Market, World built) turn one install into a focused product without a fork.
 4. **Open storage, light footprint.** Delta Lake and Apache Iceberg (local disk, S3, AWS S3 Tables) read and written by Drishti's own
    engines without Hadoop; JSON Lines in, open tables out; the bank's own Databricks or Iceberg tables readable in place. One Spring
@@ -399,7 +399,7 @@ These do not come from building features; each needs its own plan.
 
 Drishti's core knows no industry: packs bring one. The shipped packs cover trading, market data, market risk, counterparty risk, world
 economy, US equities (SEC EDGAR), GLEIF legal entities, US funds and ETFs, news and markets; the example packs show retail banking,
-logistics, genomics, climate risk, liquidity risk and operational risk. This section compares Drishti with general data tools.
+logistics, climate risk, liquidity risk and operational risk. This section compares Drishti with general data tools.
 
 ### 4.1 The categories
 
@@ -860,14 +860,14 @@ All four extend a **closed BI core** with front-end pieces; none loads server-si
 Each item is **built** unless it says otherwise; the design is [KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md), the tour
 [HOW_IT_FITS.md](../../HOW_IT_FITS.md).
 
-1. **A domain-free kernel for data and BI.** The kernel knows no trade or gene; banking, market data, capital markets and economy are
-   modules, and the genomics sample proves the kernel carries no finance. Risk vendors are finance platforms first; plug-in platforms
+1. **A domain-free kernel for data and BI.** The kernel knows no trade; banking, market data, capital markets and economy are
+   modules, and a domain application in its own repository proves the kernel carries no finance. Risk vendors are finance platforms first; plug-in platforms
    (Snowflake, Grafana) are domain-free but carry no risk engine.
 2. **The `.dmod` package, loaded at run time.** Server part (Java, Python compute, packs) and console part in one file; auto-deploy from
    a folder, a plan per node, four-eyes apply, two-phase activation with rollback, and **clean unload** (every surface withdrawn, saved work
    marked *needs module X*). Atoti's unit is a Maven project compiled in [A4][A6]; Elastic needs a restart of every node [E1].
-3. **Distributions (white label).** One kernel build and one console build make Drishti Risk, Finance, Genomics and All, each from one
-   file ([DISTRIBUTIONS.md](../architecture/KERNEL_AND_MODULES.md#20-drishti-distributions-drishti-risk-drishti-finance-drishti-genomics-drishti-all)). Atoti offers branding of one app [A1]; we found no risk vendor shipping
+3. **Distributions (white label).** One kernel build and one console build make Drishti Risk, Finance and All, each from one
+   file ([DISTRIBUTIONS.md](../architecture/KERNEL_AND_MODULES.md#20-drishti-distributions-drishti-risk-drishti-finance-drishti-all)). Atoti offers branding of one app [A1]; we found no risk vendor shipping
    several products from one file.
 4. **Modules declare data needs; the kernel binds them.** A module never brings connectors; the site binds its lakes and sources
    (`config/bindings.yaml`, Admin → Data bindings). Snowflake's consumer-granted privileges are the nearest idea [S1].
@@ -903,7 +903,7 @@ Each item is **built** unless it says otherwise; the design is [KERNEL_AND_MODUL
 | Namespaces and dependency rules fixed before third parties arrive | Salesforce [SF1][SF2] | reserve module id prefixes; refuse a dependency from a signed module to an unsigned one |
 | Avoid exact-version binding for third parties | Elastic, by contrast [E1] | keep the kernel API range (`kernel: ">=1.0 <2.0"`) for every module; the exact kernel build only for a first-party module with a kernel-internals allowance |
 | Packaged model content (a model, dashboards, explores) as a module kind of its own | Looker blocks [L1] | a content-only module (packs, Sutras, reports) with no Java, easiest to author |
-| Source-delivered accelerators a client can fork | Atoti solutions [A4][A6] | publish the genomics sample and a minimal risk module as starter projects for the SDK |
+| Source-delivered accelerators a client can fork | Atoti solutions [A4][A6] | publish a minimal risk module and a minimal non-finance module as starter projects for the SDK |
 | Continuous delivery with no scheduled upgrades | FIS on AWS [F2] | relevant only if a managed offering is ever decided |
 
 ### 7. Sources

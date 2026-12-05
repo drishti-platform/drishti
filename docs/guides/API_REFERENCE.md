@@ -3099,12 +3099,8 @@ may open and each kind's fields, learned from a sample of its documents (kept fi
 ## 38. Module APIs: `/api/v1/<module>`
 
 A module that carries a controller marked `@ModuleApi("<id>")` has its routes mounted by the kernel under `/api/v1/<id>/`, signed in and
-limited to the people who may use the module, and answers only while the module is on. The routes are the module's own; the two shipped as examples are:
+limited to the people who may use the module, and answers only while the module is on. The routes are the module's own; the one shipped as an example is:
 
-- The genomics sample module (`genomics`): `GET /api/v1/genomics/variants` (optional `gene` and `cohort`; `{rows, count}`, by position),
-  `GET /api/v1/genomics/variants/{id}`, `GET /api/v1/genomics/genes` (`{rows, count}`), `GET /api/v1/genomics/genes/{id}` (the gene with its
-  variants), `GET /api/v1/genomics/cohorts` (`{rows, count}`) and `GET /api/v1/genomics/cohorts/{id}` (the cohort with the variants its members carry).
-  An id that is none answers `404` with the reason.
 - The module archetype (`mvn archetype:generate` of `drishti-module-archetype`): `GET /api/v1/<artifactId>/greeting/{name}` answers `{name, greeting}`,
   the smallest module route a new module starts from.
 

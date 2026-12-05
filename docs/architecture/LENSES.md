@@ -50,7 +50,7 @@ needs, the mock-ups with their build checklists and the designs of lenses not bu
 | **CRO** | the Chief Risk Officer and their office: within risk appetite, what changed and why, the decisions waiting, the board pack | proposed (layouts decided) | [8](#8-cro-lens) |
 | **CIO** | the Chief Information Officer, the data office and security: is the risk data estate on time, trustworthy (BCBS 239), healthy, affordable, secure | proposed (layouts decided) | [9](#9-cio-lens) |
 
-The lenses of the modules that are on are offered by default (`drishti.lenses: default`: Risk, Trading, Market, World, and Research while genomics is on). The two risk cubes are two lenses on one shared
+The lenses of the modules that are on are offered by default (`drishti.lenses: default`: Risk, Trading, Market and World). The two risk cubes are two lenses on one shared
 cube core, because the data grain and the order of aggregation differ (position × scenario for market risk; trade × path × time step,
 netted and collateralised per netting set first, for counterparty risk) while the pivot, provenance, explain and scatter-gather machinery
 are the same ([section 6.5](../plans/LENSES_PROPOSALS.md#65-the-shared-cube-core-mr-and-ccr)). The CRO lens sits above them all: it owns no engine, only the risk

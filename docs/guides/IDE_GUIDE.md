@@ -736,7 +736,7 @@ side by side under one folder:
     drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-engines/  drishti-risk/
 ```
 
-`drishti-engine` is the engine API and its kit; `drishti-engines` holds the platform engines (`capacity`, `indicators`, `genomics-workbench`, `query`, `python`); `drishti-risk` is Drishti Risk, the engines `market-risk` and `ccr` ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
+`drishti-engine` is the engine API and its kit; `drishti-engines` holds the platform engines (`capacity`, `indicators`, `query`, `python`); `drishti-risk` is Drishti Risk, the engines `market-risk` and `ccr` ([ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md)).
 
 ### 9.1 One window per repository, the usual way
 

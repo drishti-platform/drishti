@@ -17,7 +17,7 @@ in the i9d design (section 2); "painter" is the Elements painter for level 1.4 (
 
 - **Recording.** The page walk, run with the capture hook on, recorded 88 pages: each page's context, the shell model and, new in D3, the page the console drew (the Jinja
   side). The hook now wraps `TemplateResponse` of the class every environment is made from, so the pages that module-parts draw in their own environments
-  (the Genomics module's two) are recorded too; the banking pages were already recorded. Three pages the walk cannot open are made two ways:
+  (a module's own) are recorded too; the banking pages were already recorded. Three pages the walk cannot open are made two ways:
   `test_page_capture_extra_browser.py` (not found, sign-in) and `page_capture_synth.py` (GenUI's pages and the embed sign-in, rendered offline by the console's
   own templates).
 - **Committed set.** 23 captures, 1.5 MB gzipped (budget 3 MB): one to three representative pages per family under `tests/fixtures/pages/*.json.gz`, built from the

@@ -72,7 +72,7 @@ artifact id (`./mvnw -pl :drishti-server -am ...`), which works wherever its fol
 | `lake/` | `drishti-lake-host` | Drishti's side of Drishti Lake: the shipped lake files, the catalog, the one runtime of the process, the loader and checker started with it, the connectors' read helper. Drishti Lake itself (the lake files, the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox, the read API) is a product with its own repository, used as jars |
 | `net/` | `drishti-net`, `drishti-flight` | between machines: Drishti\*net membership and routing, and Arrow Flight |
 | `plugins/` | `drishti-connectors` and the thirteen `drishti-plugin-*` | the connectors: the light ones built in, one module; each with a driver or a native library a plugin of its own ([§1.2](#12-source-plugins)) |
-| `modules/` | `banking`, `external-data`, `genomics`, `market-data`, `news-and-events`, `reference-data`, `trading-systems` | the domain modules, each packed into a `.dmod` |
+| `modules/` | `banking`, `external-data`, `market-data`, `news-and-events`, `reference-data`, `trading-systems` | the domain modules, each packed into a `.dmod` |
 | `drishti-sdk/` | `drishti-module-parent`, `drishti-module-archetype` | the Module SDK ([§1.6](#16-the-module-sdk)) |
 | `packaging/` | `drishti-app`, `dist` (`drishti-modules`) | what the build ships: the server jar (the kernel; no module in it), the first-party `.dmod` packages (`packaging/dist/target/dmod`, installed into `modules/` by the same Maven build) and the engine JARs of Drishti Risk and Drishti Engines (installed into `lib/engines`). Drishti Elements is its own repository, vendored as bundles |
 | `testing/` | `drishti-it`, `drishti-testkit`, `drishti-benchmarks` | repository-wide rules, the connector contract kit, the JMH benchmarks |
@@ -165,13 +165,13 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 |---|---|
 | `drishti-console/` | The web console: `run_drishti_web.py` (entry point), `core/` (app factory, backend client, auth, business date, packs, config loader, `ai/` for the console's LLM clients, and one module per feature such as `forms.py`, `bi.py`, `controls.py`, `calc.py`, `retry.py`), `routes/` (one router per area), `web/templates/` (Jinja2, with `_macros/panels.html` holding one macro per panel kind), `web/static/` (`js/`, `css/`, `img/`, and third-party code under `vendor/`), `web/guides/` (in-app guides), `config/` (`application.yaml`, `help.yaml`, `workspaces.yaml`), `tests/` (pytest, with a fake backend in `conftest.py`; 255 files, 89 of them Chromium tests named `*_browser.py`) |
 | `modules/<module>/packs/<name>/` | One domain pack: `pack.yaml`, `sutras/`, `samples/` (`catalog.jsonl` and one `<kind>.jsonl` per kind), `config/` (formats, semantics, help, workspaces), `guides/`, `python/` (Calc snippets) and `tests/`. 25 ship, in the seven modules (the module folders list them; the README has the count). The trading pack's Sutras are organised `sutras/common/` (shared blocks), `sutras/endur/`, `sutras/calypso/`, `sutras/murex/` (one per product type) and `sutras/pages/` (cross-system pages); the folders are organisation only: each Sutra's `match` (`SOURCE_SYSTEM` and `PRODUCT_TYPE`) decides ([BUILD_GUIDE.md](BUILD_GUIDE.md)) |
-| `examples/packs/` | The retired packs (`finance`, `genomics`, `logistics`, `retail-banking`, `climate-risk`, `operational-risk`, `liquidity-risk`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
+| `examples/packs/` | The retired packs (`finance`, `logistics`, `retail-banking`, `climate-risk`, `operational-risk`, `liquidity-risk`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
 | `config/connectors/`, `config/connectors.examples/` | The site's connector files (yours: only what differs from a template, or a whole site connector; the server never writes one; not committed) and ready-made examples per store ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
 | `config/bi/` | Shipped BI files: datasets, models, reports, boards |
 | `run-configs/`, `drishti-console/run-configs/` | The IDE launchers, each project's own (IntelliJ opens `drishti`, PyCharm `drishti-console`), in the folders **IntelliJ-drishti-build/-run/-test** and **PyCharm-console-setup/-data/-run/-check**; as ordinary `*.run.xml` files, no `.idea` in the source: [IDE_GUIDE.md](IDE_GUIDE.md) |
 | `data/testdata/` | The committed test data: sixty business days of every dataset the seven packs read (5,000 trades a day per source system), `.jsonl.gz`, with `testdata.yaml` and a README ([data/testdata/README.md](../../data/testdata/README.md)) |
 | `tools/drishti.py` | The one command line over the tools below and the server's REST: `sutra`, `pack ...` (`new`, `make`, `check`, `about-check`, `diff`, `i18n`, `publish`, `install`, `regenerate`, `catalogue`, `bundle`, `verify`, `deploy`, `rollback`, `keygen`), `data ingest|load|profile`, `server health|packs|smoke`, `connector ...`, `bi ...`, `view get|explain`, `design ...`, `lake build|publish|scan|status|demo|maintain`, `doctor`, `completion`, `docs shots`; the `test_cli_*.py` and `test_drishti_cli.py` suites cover it. See [CLI_REFERENCE.md](CLI_REFERENCE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md) |
-| `tools/loaders/` | the daily loaders, one parent folder: `mrloader/` (the bank's PVF and CSV files), `external/` (public reference, statistics and market feeds), `news/` (news and events feeds), `common/` (the one feed engine behind `drishti.py feed`), `genomics/` (planned); each folder has a README for the person doing the daily loads ([tools/loaders/README.md](../../tools/loaders/README.md)) |
+| `tools/loaders/` | the daily loaders, one parent folder: `mrloader/` (the bank's PVF and CSV files), `external/` (public reference, statistics and market feeds), `news/` (news and events feeds), `common/` (the one feed engine behind `drishti.py feed`); each folder has a README for the person doing the daily loads ([tools/loaders/README.md](../../tools/loaders/README.md)) |
 | `tools/lake/` | the lake commands (`lake build|publish|scan|status|demo|maintain|undo|delete`): thin front ends that configure and start Drishti Lake's loader and upkeep (the writer is chosen by `--engine`, [CLI_REFERENCE.md section 7.6](CLI_REFERENCE.md#76-the-lake-writers---engine)) and add Drishti's parts (the data-load signal, the BI-store stamp, the lake files); the loading rules, guards, archives and maintenance are Lake's ([LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md)) |
 | `tools/testdata/` | `make_testdata.py` (writes `data/testdata`, deterministic, `--check`), `universe.py` (the fictitious counterparties, books and legal entities), `test_testdata.py`, `test_deterministic.py` (the same bytes on every Python) |
 | `tools/packgen/` | Pack generators: `banking/` (the five banking packs from one taxonomy, `make_data.py` for their samples and `--lake`/`--jsonl`), `trades/` (the common trade schema every source system writes, `schema.py`, and the ENDUR, CALYPSO and MUREX generators), `common/` (`packbuild.py`, `packsamples.py`, `walks.py`, `upper.py`), `world/`, `economics/`, `politics/`, and the retired packs' generators |
@@ -198,8 +198,8 @@ It is a library; a host (the kernel, and the console) makes one `ModuleRuntime` 
 ```java
 ModuleRuntime rt = new ModuleRuntime(KernelFacts.ofKernel(), kernelContext, kernelClassLoader, host);
 List<ModuleHealth> rows = rt.start(List.of(modulesDir), ModuleDiscovery.readActive(activeYaml), id -> enabled(id));
-rt.routes().lookup("/m/genomics/variants/c1");          // 200 draw it, 308 moved, 404 off
-rt.unload("genomics", ModuleRuntime.Leave.REMOVE, hot);  // the design's steps 1-9; hot drops the class loader and checks it is collected
+rt.routes().lookup("/m/acme/items/c1");               // 200 draw it, 308 moved, 404 off
+rt.unload("acme", ModuleRuntime.Leave.REMOVE, hot);  // the design's steps 1-9; hot drops the class loader and checks it is collected
 ```
 
 | Step | Class | What it does |
@@ -267,12 +267,9 @@ the install's Maven wrapper; it runs `package`, never `install`, so nothing reac
 |---|---|
 | `repo/` | a Maven file repository: `drishti-kernel-api` and what it needs (`drishti-api`, `drishti-common`, and the Drishti Tools jars they use), the product's parent pom, `drishti-module-parent` and `drishti-module-archetype`, all at the product's version |
 | `settings.xml` | a Maven settings file naming `repo/` by its absolute path: `mvn -s <Drishti folder>/sdk/settings.xml ...` finds the parent and the kernel API in a project that names no path |
-| `drishti-module-parent/pom.xml` | the parent pom, for a project that names it by `relativePath` (the genomics sample does) |
+| `drishti-module-parent/pom.xml` | the parent pom, for a project that names it by `relativePath` (a sample project does) |
 
 The parent's own `<repositories>` entry reads `${drishti.home}/sdk/repo` (`-Ddrishti.home=<Drishti folder>` only: the parent never reads an environment variable, so a build never reads another install).
-The genomics sample is the proof: `tools/test_sdk_builds_genomics.py` copies it beside the SDK's parent into an empty folder and builds it there, once by
-`relativePath` and once as a partner's project does (the parent by version through `settings.xml`); the tests run, `module pack` makes the `.dmod` and the fourteen checks pass.
-
 **Quickstart with Maven: archetype → build → load.** Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```bash
@@ -310,8 +307,8 @@ the module's class path, its own first. give the packer every jar with `module p
 name (`commons-math3-3.6.1.jar`).
 
 ```yaml
-java: {jars: [genomics-service.jar, genomics-compute.jar], lib: [commons-math3-3.6.1.jar], entry: com.example.genomics.GenomicsModule,
-       spring: [com.example.genomics.ModuleConfig]}
+java: {jars: [acme-service.jar, acme-compute.jar], lib: [commons-math3-3.6.1.jar], entry: com.example.acme.AcmeModule,
+       spring: [com.example.acme.ModuleConfig]}
 ```
 
 A library every module and connector of the site shares (a JDBC driver, a company's own jar) goes into the shared lib folder instead
@@ -355,7 +352,7 @@ the kernel API (`com.ash.drishti.kernel.api`) and the entity types its signature
 | Type (kernel API) | What the kernel does with it |
 |---|---|
 | `data.KindProvider` | routes the kinds it computes like any source: views, Rachana, the pivot, BI |
-| `SourcePlugin` (the plugin API, `com.ash.drishti.api`): a **connector extension** | routed under its own name while the module is loaded, started with `module-dir` (the installed module) and `data-dir` (`<data>/modules/<id>`); the genomics module's VCF reader (section 1.9). A connector only one module's kinds use ships inside the module; a jar every part may use (a JDBC driver) goes in the lib folder |
+| `SourcePlugin` (the plugin API, `com.ash.drishti.api`): a **connector extension** | routed under its own name while the module is loaded, started with `module-dir` (the installed module) and `data-dir` (`<data>/modules/<id>`) (a module's own file reader, for example). A connector only one module's kinds use ships inside the module; a jar every part may use (a JDBC driver) goes in the lib folder |
 | `function.FunctionProvider` | adds its functions to Rachana (the archetype's `<id>_greet(name)` in any expression, Sutra or measure); a name already taken refuses the start |
 | `engines.ComputeEngine` | lists and starts it as the engine registry would at start (its switch and needs apply) |
 | `@ModuleApi` + `@RestController` | mounts its endpoints under `/api/v1/<prefix>/` (its manifest's `api.prefix`); off: 404 |
@@ -467,47 +464,25 @@ data table, export, zoom and the keyboard like every kind, and the conformance c
 tones `good`, `bad`, `warn`, `accent`, `muted` come from the theme).
 
 ```bash
-python3 tools/drishti.py module visual . --id genomics --name lollipop --title "Variant lollipop"     # in a module project made from the archetype
+python3 tools/drishti.py module visual . --id acme --name gauge --title "Acme gauge"     # in a module project made from the archetype
 ```
 
-writes the library (once) with a kind `<module>.lollipop` started on `buildSeriesChart`, and declares it in `console/plugin.yaml`:
+writes the library (once) with a kind `<module>.gauge` started on `buildSeriesChart`, and declares it in `console/plugin.yaml`:
 
 ```yaml
 visuals:
-  - kind: genomics.lollipop
-    library: drishti-genomics
-    file: drishti_genomics.js
-    title: Variant lollipop
-    summary: "A protein's variants: a stem and head at each amino acid position ..."
+  - kind: acme.gauge
+    library: drishti-acme
+    file: drishti_acme.js
+    title: Acme gauge
+    summary: "One measure against its limit: a needle on a dial ..."
 ```
 
 **Where it shows.** The module's pages load the library (`/m/<id>/elements/<library>/<module version>/<file>`) and draw the kind with
-`new Chart(el, {kind: 'genomics.lollipop', ...})`. The **Elements gallery** asks the console for the hosted modules' visuals
+`new Chart(el, {kind: 'acme.gauge', ...})`. The **Elements gallery** asks the console for the hosted modules' visuals
 (`GET /api/elements/visuals`), loads each library and gives each kind a page drawn from its `sample()`; a module that is off or removed
 is not listed, so its visual is gone from the gallery (and its library answers 404). The library registers the kind once
 (`kindOf` first) and exposes `Drishti.elements.visuals.<module>.ready`.
-
-### 1.9 The genomics sample, step by step
-
-`modules/genomics` is a third party's module (publisher Helix Lab, a sample) made from the archetype and finished by hand: it uses
-`drishti-kernel-api` and the plugin API only (C1) and carries no finance. Drishti Genomics (`--distribution genomics`) runs the thin
-kernel with it alone ([KERNEL_AND_MODULES.md section 20.4](../architecture/KERNEL_AND_MODULES.md#204-drishti-genomics-sample)).
-
-1. **Generated.** `mvn archetype:generate -DarchetypeArtifactId=drishti-module-archetype -DgroupId=org.helixlab -DartifactId=genomics
-   -Dpackage=org.helixlab.genomics -Ddomain=genomics` (the first commit of the module is the archetype's output, unchanged).
-2. **The data from the lake** (`GenomicsData`, one immutable snapshot): the kinds `variant`, `sample`, `gene` and `cohort` of the module's
-   `genomics` pack, read through the kernel's bindings (the pack's Delta connector `genomics-store` over the lake `genomicslake`); the module
-   opens no file. VCF files reach the lake through the genomics loader (`tools/loaders/genomics`), one variant row per alternate allele.
-3. **The cohorts**, computed by the module from the samples and the variants they carry (a loaded cohort row adds to or replaces one); the
-   contracts in `packs/genomics/contracts/`.
-4. **The API** (`GenomicsController`, `@ModuleApi("genomics")`): `/api/v1/genomics/variants`, `/genes/{id}`, `/cohorts/{id}`; the Rachana
-   function `genomics_af_class(af)`.
-5. **One page folder**, `console/pages/explorer.html`, for the six routes (`VARIANT`, `GENE`, `COHORT` and their lists), drawn with the
-   Elements macros and `drishti_genomics-pages.js`; the gene's page draws `genomics.lollipop` (section 1.8).
-6. **Synthetic data**: `tools/make_samples.py` (seeded) writes two cohorts of twelve samples and 120 variants over eight genes.
-7. **Built in the kernel's reactor**: `./mvnw -o package -pl modules/genomics/java/genomics -am` packs `java/genomics/target/dmod/genomics-0.1.0.dmod` and runs the
-   fourteen checks at `package`. `GenomicsDistributionServerTest` boots Drishti Genomics with the package dropped in;
-   `test_genomics_walk_browser.py` walks it in a browser on the thin jar.
 
 ## 2. Building and running from source
 
@@ -3245,7 +3220,7 @@ work that uses it is kept, marked *needs module freight*, and comes back with it
 |---|---|---|
 | to read a new kind of **store, protocol or file format** that any pack or module may use (a database, a broker, a vendor's files) | a **plugin**, in a jar | it knows no domain; the site makes as many connectors of it as it needs, each a file |
 | to bring a domain's **kinds, computations, functions, API, pages and Help** | a **module** (section 12.1) | it reads its data through bindings and connectors it never names |
-| a reader that **only one module's kinds** use (a format no one else reads) | a plugin **inside that module** | it arrives, starts and leaves with the module (a format that is not data in a lake; the files of a lake are loaded by a loader, as the genomics sample's VCF files are, [section 1.9](#19-the-genomics-sample-step-by-step)) |
+| a reader that **only one module's kinds** use (a format no one else reads) | a plugin **inside that module** | it arrives, starts and leaves with the module (a format that is not data in a lake; the files of a lake are loaded by a loader, as the daily loaders do) |
 | a library several connectors or modules share (a JDBC driver) | neither: put the jar in `lib/` | one class loader for everyone |
 
 **1. Start from the shipped pattern.** Each shipped plugin is `plugins/drishti-plugin-<name>/`: a `pom.xml` depending on `drishti-api`,
@@ -3342,15 +3317,15 @@ The keys are exactly `read`, `union`, `live`, `write`, `demo` and `note`; anythi
 **6. What an unbound need does.** A **required** kind that nothing serves switches off exactly the functions that use it, and they say
 why: the needs-data page (*… needs data: shipment is not bound*), the same words on the command line, `409 DRS-1035` from the API. The rest
 of the module keeps working; an optional kind only hides its features. Bind it and the functions come back without a restart. A `.dmod`'s
-needs join the gate when it loads and leave it when it unloads (the genomics sample: binding `variant` where nothing serves it shows
-VARIANT's needs-data page).
+needs join the gate when it loads and leave it when it unloads (binding a needed kind where nothing serves it shows
+the function's needs-data page).
 
 ### 12.4 How to create a distribution
 
 A distribution is one file that makes a product of the kernel: brand, theme, modules, lenses, menus, Home and Help
 ([HOW_IT_FITS.md section 7](../../HOW_IT_FITS.md#7-distributions-white-label), [ADMIN_GUIDE.md section 24](ADMIN_GUIDE.md#24-white-label-distributions)).
 
-**1. Copy a shipped file** in `config/distributions/` (`drishti.risk.yaml`, `drishti.finance.yaml`, `drishti.genomics.yaml`,
+**1. Copy a shipped file** in `config/distributions/` (`drishti.risk.yaml`, `drishti.finance.yaml`, `drishti.public-sector.yaml`,
 `drishti.all.yaml`) to `drishti.<name>.yaml` beside it, and change it. Every field, annotated:
 
 ```yaml
@@ -3550,7 +3525,7 @@ A small module `freight`: a kind it reads (`shipment`), a kind it computes (`lan
 visual; its data read through a plugin's connector, placed on two nodes, offered in its own distribution, deployed to a cluster. Each step
 says the file, then what you see in the console (UI), from a terminal (CLI) and in the file (YAML).
 
-**Step 1 · The project.** Generate it with the archetype (section 12.1, step 1) inside the repository's `modules/` folder, beside `genomics/`, so a
+**Step 1 · The project.** Generate it with the archetype (section 12.1, step 1) inside the repository's `modules/` folder, beside the shipped modules, so a
 distribution can read its manifest; write `module.yaml` as in section 12.1, step 2, with these two blocks added:
 
 ```yaml

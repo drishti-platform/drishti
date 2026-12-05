@@ -800,7 +800,7 @@ is masked and must be a `${ENV_VAR}` or `file:` reference. The server checks eve
 
 `DRISHTI_PACKS` is a comma-separated list of pack names (folders under `config/packs/<domain>/`). Unset, it is the seven:
 `core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets`. Enabling a pack enables the packs it `extends`.
-The retired example packs (`finance`, `genomics`, `logistics`, `retail-banking`, `climate-risk`, `operational-risk`, `liquidity-risk`) are
+The retired example packs (`finance`, `logistics`, `retail-banking`, `climate-risk`, `operational-risk`, `liquidity-risk`) are
 under `examples/packs/`: `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` lets you name one. Packs new users get until an administrator changes
 them: `DRISHTI_DEFAULT_PACKS` (empty: every installed pack).
 
@@ -812,7 +812,7 @@ mnemonics, Sutras, roles, the link graph, search columns and pivots, formats, se
 built first and swapped in together or not at all. A bad edit keeps the last good version running and shows on Admin → Packs and Health
 (DEGRADED); a refused pack is retried by itself ([13.8](#138-retries-what-failed-is-tried-again-by-itself)).
 
-**Sample packs.** `news-and-markets` is marked `sample: true` (so are the examples `genomics` and `logistics`). Once your own packs exist set
+**Sample packs.** `news-and-markets` is marked `sample: true` (so is the example `logistics`). Once your own packs exist set
 `DRISHTI_PACKS_SAMPLES=developers` (only authors and administrators see them) or `hidden` (unloaded, connectors stopped), or press **Hide
 samples from business users** in Admin → Packs (saved in `data/packs/samples-mode`, which overrides the variable).
 
@@ -843,10 +843,10 @@ and secrets and embedded applications declared in configuration; Python and Java
 - **Compute engines** (VaR, exposure, sensitivities, FRTB-SA, SIMM, the cubes, the in-memory lake, the data inbox, Flight, OpenBLAS) are
   switched on or off per server in **Admin → Engines** (an entry of the switch ledger); the engine's file holds its settings:
   [ADMIN_GUIDE.md](ADMIN_GUIDE.md), the ledger itself in [SWITCHES.md](../architecture/SWITCHES.md).
-- **Modules.** Drishti runs as a core plus modules, seven as shipped: **banking** (titled Risk: VaR and ES, exposure and CCR, FRTB-SA, SIMM,
+- **Modules.** Drishti runs as a core plus modules, six as shipped: **banking** (titled Risk: VaR and ES, exposure and CCR, FRTB-SA, SIMM,
   sensitivities, the MR cube, the official results and the market-risk and counterparty-risk packs), **market-data**, **reference-data**,
   **external-data** (the world-economy, public-sector, us-equities and funds packs: [WORLD_DATA_GUIDE.md](WORLD_DATA_GUIDE.md)),
-  **news-and-events**, **trading-systems** and **genomics**. A module is
+  **news-and-events** and **trading-systems**. A module is
   on when its jar is in the server, it is licensed (`config/access/licence.yaml`; none: the development licence, every module) and enabled
   (Admin → Modules or `POST /api/v1/admin/modules` record it in the switch ledger for the whole cluster, above the default in
   `config/modules/<module>.yaml`, which the server never writes; `drishti.modules.<module>.enabled` or `DRISHTI_MODULES_<MODULE>_ENABLED` given at launch
@@ -882,7 +882,7 @@ and secrets and embedded applications declared in configuration; Python and Java
 
 The release carries **seven engine JARs** in its engine lib folder, `releases/<version>/lib/engines`
 (`<home>/lib/engines` on a single machine; `drishti.engine-lib.path`): Drishti Risk's `market-risk` and `ccr` (a pair of one version: two JARs for one
-engine block it, `ENG-1006`) and the five platform engines of Drishti Engines: `capacity`, `genomics-workbench`, `indicators`, `query` and `python`. A release carries the
+engine block it, `ENG-1006`) and the four platform engines of Drishti Engines: `capacity`, `indicators`, `query` and `python`. A release carries the
 set it was tested with, so installing a release installs its engines. Each engine has its own `config/engines/<engine>.yaml` and switch (Admin → Engines);
 `query` is shipped switched off, and `python` follows `compute.enabled` (off as shipped). **Upgrade**: the release switch of [section 11](#11-upgrade-and-rollback) of the production guide moves the engine JARs with
 the release; an engine JAR is read at start only, so a node picks up a new one at its next start. **Rollback**: switch the release link back (the
@@ -4617,7 +4617,7 @@ Run them from the Drishti folder (the repository root, or the install folder of 
 ```bash
 python tools/drishti.py build all
 python tools/drishti.py start all --demo                  # the demo, with development secrets (not for production)
-python tools/drishti.py start all --demo --distribution finance   # risk, genomics, finance, all: docs/architecture/DISTRIBUTIONS.md
+python tools/drishti.py start all --demo --distribution finance   # risk, finance, all: docs/architecture/DISTRIBUTIONS.md
 python tools/drishti.py start server --env-file /etc/drishti/drishti.env --background
 python tools/drishti.py start console --server http://192.168.1.20:18480 --port 17481 --distribution finance --name finance --background
 python tools/drishti.py start server --node drishti-b --seed 192.168.1.20:18480 --env-file cluster.env --background

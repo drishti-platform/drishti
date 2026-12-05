@@ -29,8 +29,8 @@ built and does not repeat it: the access chain (licence → module → lens → 
 [ELEMENTS.md](https://github.com/drishti-platform/drishti-elements/blob/v3.6.0-dev/docs/DESIGN.md); the lakes and connectors are [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md); the lenses are [LENSES.md](LENSES.md).
 
 Worked examples (files, not product code) are in `docs/architecture/kernel-and-modules/examples/` (the banking manifest:
-[module.yaml](kernel-and-modules/examples/banking/module.yaml); the genomics sample module as a Maven project with its own pages:
-[genomics/](kernel-and-modules/examples/genomics/project-tree.txt)); the screens' mock-ups in `docs/architecture/kernel-and-modules/mockups/`
+[module.yaml](kernel-and-modules/examples/banking/module.yaml); the banking module's `.dmod` tree:
+[dmod-tree.txt](kernel-and-modules/examples/banking/dmod-tree.txt)); the screens' mock-ups in `docs/architecture/kernel-and-modules/mockups/`
 (`docs/architecture/kernel-and-modules/mockups/` holds them as static pages). The developer path is section 8, a module's own pages section 9,
 Elements section 11, and what happens when a module is removed section 12.
 
@@ -51,7 +51,7 @@ Elements section 11, and what happens when a module is removed section 12.
 - 13. [Security](#13-security)
 - 18. [Configuration resolution: packs, connectors, bindings and inbox rules](#18-configuration-resolution-packs-connectors-bindings-and-inbox-rules)
 - 19. [The access model: licence, module, lens, function, permission](#19-the-access-model-licence-module-lens-function-permission)
-- 20. [Drishti distributions: Drishti Risk, Drishti Finance, Drishti Genomics, Drishti All](#20-drishti-distributions-drishti-risk-drishti-finance-drishti-genomics-drishti-all)
+- 20. [Drishti distributions: Drishti Risk, Drishti Finance, Drishti All](#20-drishti-distributions-drishti-risk-drishti-finance-drishti-all)
 - 21. [Domain modules: the boundary between the core and banking](#21-domain-modules-the-boundary-between-the-core-and-banking)
 
 ## 1. The three building blocks, goals and principles
@@ -86,7 +86,7 @@ them or off the glue between them. The names below are used throughout; *the ker
 | G2 | **Modules built and shipped separately**, like Linux kernel modules: one signed file (`.dmod`) per module, compiled against the kernel API only, dropped into a configured folder | the banking module is built in its own build against the SDK jars and passes its suite against the kernel alone |
 | G3 | **A module carries everything its capability needs**: Java compute, services and API; Python compute; packs (kinds, contracts, Sutras, samples); console routes, templates, the domain Elements library, CSS on the theme tokens; lenses, functions, Home cards; feeds; Help, guides, tutorials, glossary; settings schema; licence feature | removing `banking.dmod` leaves no banking word, page, file, Help page, engine or API anywhere ([ACCESS_MODEL.md section 19.6](#196-guarantees-as-tests), extended to "not installed") |
 | G4 | **The kernel controls connectors.** A module declares the *data* it needs (kinds and contracts); the site binds its configured connectors and lake tables to them | no host or credential in any module file, and no connector outside its read-only templates, whose site values are `${...}` placeholders (a packager check, C9); Admin → Data bindings shows every need and what serves it |
-| G5 | **White label by configuration**: one distribution file picks modules, brand, theme, lenses, Home and docs | `drishti.finance` and a sample `drishti.genomics` boot from configuration only, from the same kernel build |
+| G5 | **White label by configuration**: one distribution file picks modules, brand, theme, lenses, Home and docs | `drishti.risk` and `drishti.finance` boot from configuration only, from the same kernel build |
 | G6 | **VaR exactly equal** through every phase | the VaR check, bit for bit, at the 509 and 250 windows |
 
 ### 1.3 Non-goals
@@ -137,7 +137,7 @@ them or off the glue between them. The names below are used throughout; *the ker
 | `insmod` / `rmmod` / `lsmod` | copy or remove the `.dmod` file and restart; `drishti.py module list`, Admin → Modules |
 | taint | Health marks a module loaded from a development folder |
 | device drivers talk to hardware via the kernel's bus | modules read data via kernel **bindings**; connectors are the kernel's drivers |
-| distribution (Debian, Fedora) | distribution file (`drishti.finance`, `drishti.genomics`) |
+| distribution (Debian, Fedora) | distribution file (`drishti.risk`, `drishti.finance`) |
 
 ## 2. The kernel
 
@@ -226,7 +226,7 @@ Still at their own homes, off this jar: `FunctionProvider` (its `EvalContext` ca
 | `KindProvider` | answers a kind the module **computes** (replaces modules' `SourcePlugin`s and the reactive-connector Java runners): fetch, search, subscribe; inputs read through `Kinds` | `position` (derived from trades), `var-result` (`VRES`), `exposure-result`, intraday scenario PVs |
 | `ModuleSettings` | binds the module's `settings/schema.json` to a typed record; validated at start and on change | VaR windows, confidence, root names, hierarchies |
 | `AiToolProvider` | tools the AI assistant may call, each tied to a function (off function = no tool) | "VaR of a scope", "why VaR moved" |
-| `HomeTable`, `MeasureSource` | a module's own role-Home tables (served to the Homes it names) and measure source (figures and followed measures) | genomics: `genomics_gwas_top`, engine `genomics` |
+| `HomeTable`, `MeasureSource` | a module's own role-Home tables (served to the Homes it names) and measure source (figures and followed measures) | market data: `market_moves`, engine `market-data` |
 | `RestModule` (annotation `@ModuleApi`) | marks the module's controllers; the kernel mounts them under the module's namespace (section 4.5) | `/api/v1/risk/**` |
 | `ExportProvider` | named exports (workbook, regulatory files) | regulatory VaR files |
 | `PlaygroundTemplates` | the generic workbook streamer's templates | VaR, FRTB-SA, SIMM, SA-CCR, FVA playgrounds |
@@ -313,9 +313,9 @@ the trading Homes reach the banking module's VaR and exposure engines through si
 | In the Drishti Console, never in a module: the shell, menus, Help centre, search, Drishti Elements and every vendored library | one look, one search, one Help, one controlled set of UI statics (section 11) |
 | The database schema files | no migrations, two complete schema files; modules keep state in files under their data folder or in kinds |
 
-A new connector type (say, a genomics VCF reader) is a **kernel extension**: a connector plugin jar shipped with the kernel or added to the
+A new connector type (say, a reader for a binary file format) is a **kernel extension**: a connector plugin jar shipped with the kernel or added to the
 kernel's `plugins/` folder by the site, signed by the kernel's publisher key; never part of a `.dmod`. A module that needs such a format
-says so in its data needs (`formats: [vcf]`), and Admin → Data bindings shows *no connector of type vcf is installed*.
+says so in its data needs (`formats: [xyz]`), and Admin → Data bindings shows *no connector of type xyz is installed*.
 
 ### 2.5 REST namespaces
 
@@ -409,7 +409,7 @@ the registry (other kernel parts ask the registry). Every field:
 | `id` | yes | lower-case id, unique (`banking`); also the folder, the class-loader name, the events prefix |
 | `version` | yes | semver of the module (`3.0.0`) |
 | `title`, `about` | yes | words for Admin, About, Help |
-| `domain` | yes | the domain it serves (`banking`, `market-data`, `external-data`, `genomics`) |
+| `domain` | yes | the domain it serves (`banking`, `market-data`, `external-data`) |
 | `publisher` | yes | `{name, id, contact}`; must match the signing certificate's subject |
 | `licence.feature` | yes | the licence feature that unlocks it (`banking`); `licence.limits` it understands (`positions`, `nodes`) |
 | `kernel` | yes | the kernel API range (`">=1.0 <2.0"`) |
@@ -491,7 +491,6 @@ no lake folder or table is renamed or moved by any of this: tables are known by 
 | `external-data` | `world-economy`, `world-development`, `national-statistics`, `oecd`, `central-banks`, `funds`, `us-equities` | kernel only |
 | `news-and-events` | `official-news`, `gdelt-events`, `news-and-markets` | kernel only |
 | `banking`, titled **Risk** (the id stays: settings, paths and packages are unchanged) | `market-risk`, `counterparty-risk` | `trading-systems`, `market-data`, `reference-data` |
-| `genomics` | `genomics`, `genomics-showcase`, `protein-engineering` | kernel only |
 
 A source pack owns no kind: it extends `trading` and brings what is the system's own, in its folder: `connectors/` (the templates, read from the
 pack's folder, so a `map:` is relative to the pack), `mappings/<system>-trade.yaml` (native fields to the canonical ones), `dataload.yaml` (its inbox
@@ -728,7 +727,7 @@ every module that requires it (*refused: requires banking, which is refused*).
                     │
         site lib loader  (lib/ext, drishti.lib.path)
            ┌────────┴─────────┐
-   module "banking" loader   module "genomics" loader     (parent-first: kernel → lib/ext → the module's own java/ and lib/)
+   module "banking" loader   module "sample" loader      (parent-first: kernel → lib/ext → the module's own java/ and lib/)
 ```
 
 **The rule: the kernel's libraries always win.** A module's class loader asks the kernel first for every class and every resource, then
@@ -761,7 +760,7 @@ per jar of `BOOT-INF/lib`, `group:artifact:version`, the jar's name and its pack
 repackaging. `KernelLibraries` compares each jar of a module's `java/` and `lib/` with it: by its Maven coordinates
 (`META-INF/maven/.../pom.properties`), else by its file name, else by the packages of its classes. Every overlap gives one sentence:
 
-> genomics 0.1.0 carries jackson-databind 2.17.1 (jackson-databind-2.17.1.jar); the kernel's jackson-databind 2.21.4 is used instead.
+> sample 0.1.0 carries jackson-databind 2.17.1 (jackson-databind-2.17.1.jar); the kernel's jackson-databind 2.21.4 is used instead.
 > Remove the jar from the module and compile against the kernel's (scope provided).
 
 It is a **warning, never a refusal**: logged (WARN) when the module loads, in the module's Health notes, and in `module verify`, which
@@ -871,7 +870,7 @@ is placed, heavy work never spreads by itself, every other node forwards, and th
 cluster's registry, and its API proxy calls go to the kernel. Consoles are nodes with the role `console` ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)). Drishti\*net itself (membership, gossip, the capability digest, routing, roles and tags) is
 [CLUSTER_GUIDE.md section 1](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet); this section adds only what modules need.
 
-![Modules in a cluster: banking's API on main and b, its VaR compute on b only, feeds on main as a singleton, nothing on c; genomics alignment on one GPU node; the console through the registry and the proxy](kernel-and-modules/diagrams/cluster-modules.svg)
+![Modules in a cluster: banking's API on main and b, its VaR compute on b only, feeds on main as a singleton, nothing on c; a sample module's compute on one GPU node; the console through the registry and the proxy](kernel-and-modules/diagrams/cluster-modules.svg)
 
 #### 4.11.1 Explicit placement, opt-in
 
@@ -909,7 +908,7 @@ class `light` (a request to a path no other part declares belongs to it); a modu
 | `feed`, `singleton` | feeds, schedulers, daily jobs, publishing official results | **exactly one runner**: leader election among the placed nodes (the lease mechanism the inbox and run leases already use); failover to another placed node only |
 
 **Banking** (a 3-node site): `api` on `drishti-main` and `drishti-b`; `compute` and `exposure` on `drishti-b` only; `feeds` and `jobs` on
-`drishti-main` (singleton); `console` on every console node (`role:console`); **nothing on `drishti-c`** (its `.dmod` is not even copied there). **Genomics**: `alignment` compute
+`drishti-main` (singleton); `console` on every console node (`role:console`); **nothing on `drishti-c`** (its `.dmod` is not even copied there). **A sample module**: its `align` compute
 (class heavy, `gpu: true`) on the one GPU-class node (`role:gpu`), its API on the same node and `drishti-main`.
 
 #### 4.11.3 Guards against heavy work spreading
@@ -1085,7 +1084,7 @@ bindings:
 | `live` | a connector that pushes changes (Kafka, RabbitMQ, ActiveMQ); subscribers get them through `Kinds.subscribe` |
 | `write` | where a produced kind is written: a lake and table (the kernel's writer; the module never names a path) |
 | `demo` | `true` binds the demo lake's samples explicitly |
-| `for:` (exception) | a per-module override, `for: {genomics-qc: [qc-store]}`; allowed only for kinds marked `shareable: per-module` in their contract (Q4) |
+| `for:` (exception) | a per-module override, `for: {sample-qc: [qc-store]}`; allowed only for kinds marked `shareable: per-module` in their contract (Q4) |
 
 **Status:** connector files keep `plugin`, settings and `lake:` and name no kinds; `config/bindings.yaml` is the one home (a `kinds:` line in a connector file is ignored). The Pack designer proposes its binding to Admin → Data bindings (the file connector saved through the connectors API, each kind proposed for a second administrator's approval); there is no `site/` folder side path.
 
@@ -1178,14 +1177,14 @@ administrator (four eyes), audited, applied **hot**: the kernel validates the ne
 
 ### 6.1 What it is
 
-![White label: drishti.finance and drishti.genomics drawn from one kernel build with different modules, brand, theme, lenses and Home](kernel-and-modules/diagrams/distributions.svg)
+![White label: drishti.risk and drishti.finance drawn from one kernel build with different modules, brand, theme, lenses and Home](kernel-and-modules/diagrams/distributions.svg)
 
 One YAML file, `config/distributions/drishti.<name>.yaml` (chosen by `--distribution <name|path>`, `DRISHTI_DISTRIBUTION` or
 `drishti.distribution`; none: Drishti All), that turns the kernel into a product: which modules, which
 brand and theme, which lenses and Home, which docs, which default bindings. It folds today's scattered product settings
 (`drishti.edition`, `ui.product`, `ui.copyright`, `drishti.branding.*`, the lens files' `title`, the old default pack list) into
 one place, **as the one way**: a deprecated key is read and named on Health as deprecated. Built:
-[section 20.10](#2010-how-it-works).
+[section 20.9](#209-how-it-works).
 
 **Kernel and console.** The same file format serves both blocks. On a kernel it decides **what is loaded** (modules, default bindings); on
 a Drishti Console it decides **the presentation** (brand, theme, lenses, Home, the modules shown, docs). A console in front of several
@@ -1214,14 +1213,11 @@ differently branded consoles over the same kernels. Brand and theme are always t
 
 ### 6.3 Examples
 
-The shipped distributions (Drishti Risk, Drishti Finance, Drishti Genomics, Drishti All), what each holds and how to start each:
-[the distributions part](#20-drishti-distributions-drishti-risk-drishti-finance-drishti-genomics-drishti-all).
+The shipped distributions (Drishti Risk, Drishti Finance, Drishti All), what each holds and how to start each:
+[the distributions part](#20-drishti-distributions-drishti-risk-drishti-finance-drishti-all).
 
 - [examples/distributions/drishti.finance.yaml](kernel-and-modules/examples/distributions/drishti.finance.yaml): banking + capital markets
   + economy; navy theme; Risk lens default; Help in the banking order; risklake defaults.
-- [examples/distributions/drishti.genomics.yaml](kernel-and-modules/examples/distributions/drishti.genomics.yaml): a hypothetical
-  `genomics` module + the kernel; teal theme; Cohorts lens; Help with the kernel's generic guides and the genomics module's; no banking
-  word anywhere.
 
 ### 6.4 How Help and docs follow
 
@@ -1310,9 +1306,9 @@ command at every step.
 | `drishti_kernel` Python | the compute SDK's types and a local sandbox runner for tests (Python runs only on the kernel's workers) |
 | schemas | `module.schema.json`, `needs.schema.json`, `contract.schema.json`, `plugin.schema.json` (format 2), `distribution.schema.json` (editors validate as you type) |
 | `drishti.py module …` | the command line of section 7.1 |
-| a sample | the `genomics` sample module (examples in `examples/genomics/`), used by the SDK's own tests and by `drishti.genomics` |
+| a sample | the `sample` module the archetype makes, used by the SDK's own tests |
 
-**As built: the SDK folder.** `python tools/drishti.py build sdk` writes `<home>/sdk/`: `repo/` (a Maven file repository with `drishti-kernel-api` and what it needs, the product's parent pom, `drishti-module-parent` and the archetype), `settings.xml` (that repository by absolute path, for `mvn -s`) and `drishti-module-parent/pom.xml` (for a `relativePath`). Maven runs `package`, never `install`. Nothing needs the kernel's sources: `tools/test_sdk_builds_genomics.py` builds the genomics sample from the SDK folder alone and packs and verifies it. The SDK folder also holds `drishti-testkit` in its repository (test scope in the parent's management), `kernel-libraries.txt` (read from `META-INF/drishti/kernel-libraries.txt` of the server jar in `<home>/lib`; the parent pom manages every library of it at the kernel's version, scope `provided`, so a module compiles against the copy the kernel runs with), `typings/` (the Elements and renderer `.d.ts` files of the newest vendored release) and `schemas/` (`contract.schema.json`; the other schemas of the table above are not written yet).
+**As built: the SDK folder.** `python tools/drishti.py build sdk` writes `<home>/sdk/`: `repo/` (a Maven file repository with `drishti-kernel-api` and what it needs, the product's parent pom, `drishti-module-parent` and the archetype), `settings.xml` (that repository by absolute path, for `mvn -s`) and `drishti-module-parent/pom.xml` (for a `relativePath`). Maven runs `package`, never `install`. Nothing needs the kernel's sources: `tools/test_sdk_builds_sample.py` builds the sample module from the SDK folder alone and packs and verifies it. The SDK folder also holds `drishti-testkit` in its repository (test scope in the parent's management), `kernel-libraries.txt` (read from `META-INF/drishti/kernel-libraries.txt` of the server jar in `<home>/lib`; the parent pom manages every library of it at the kernel's version, scope `provided`, so a module compiles against the copy the kernel runs with), `typings/` (the Elements and renderer `.d.ts` files of the newest vendored release) and `schemas/` (`contract.schema.json`; the other schemas of the table above are not written yet).
 
 ### 8.2 The module as a Maven project
 
@@ -1328,14 +1324,14 @@ whose parent is `drishti-module-parent`), aggregated by the `pom.xml` beside `ja
 | `console/`, `elements/` | `plugin.yaml` (format 2), the module's own templates, static files, i18n, context builders, the domain Elements library | the same folders |
 | `docs/` | README, Help, the guide, the tutorial, glossary, the docs register rows, images | `docs/` |
 
-The complete example: [genomics/pom.xml](kernel-and-modules/examples/genomics/pom.xml) and its
-[project tree](kernel-and-modules/examples/genomics/project-tree.txt).
+The complete example: banking's [dmod tree](kernel-and-modules/examples/banking/dmod-tree.txt) and
+[project mapping](kernel-and-modules/examples/banking/project-mapping.txt).
 
 ### 8.3 Creating a module: the archetype
 
 ```
 $ mvn -s <home>/sdk/settings.xml archetype:generate -DarchetypeGroupId=com.ash.drishti.sdk -DarchetypeArtifactId=drishti-module-archetype \
-      -DgroupId=com.example.genomics -DartifactId=genomics
+      -DgroupId=com.example.sample -DartifactId=sample
 ```
 
 The generated project has the one layout of section 8.10 with a sample kind, Sutra, page, guide and tests, and builds with `mvn verify`.
@@ -1343,7 +1339,7 @@ The generated project has the one layout of section 8.10 with a sample kind, Sut
 ### 8.4 The dev loop: `module run`
 
 ```
-$ python3 tools/drishti.py module run dist/genomics-0.1.0.dmod --port 18600 --dir target/run
+$ python3 tools/drishti.py module run dist/sample-0.1.0.dmod --port 18600 --dir target/run
 ```
 
 Starts the kernel with this module only, on a free port (never 18480), with a data folder of its own (a temporary one removed on exit,
@@ -1402,23 +1398,23 @@ Signing a package with a publisher key and a module repository are not built (se
 | 5 Compute | developer | Java in `java/<project>/`, Python in `python/` | engines, `KindProvider`s, APIs |
 | 6 Run | developer | `drishti.py module run <file>` | the kernel + this module |
 | 7 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C14), absence |
-| 8 Package | CI | `drishti.py module pack` | `genomics-0.1.0.dmod` and its `.sha256` |
+| 8 Package | CI | `drishti.py module pack` | `sample-0.1.0.dmod` and its `.sha256` |
 | 9 Install | customer administrators | copy the file into the modules folder, restart | the module boots (section 4) |
 | 10 Bind data | customer data administrator | Admin → Data bindings | needs `BOUND` (section 5) |
 | 11 Upgrade or remove | customer administrators | replace or take out the file, restart | section 7.4 and section 12 |
 
-### 8.9 Worked example: the genomics sample module
+### 8.9 Worked example: the banking module
 
-The files, all in `examples/genomics/` (laid out as inside the `.dmod`; the project tree shows the source sub-modules):
+The files, all in `examples/banking/` (laid out as inside the `.dmod`):
 
 | File | Shows |
 |---|---|
-| [project-tree.txt](kernel-and-modules/examples/genomics/project-tree.txt) | the module's folder as built (section 8.10) and where each folder lands in the `.dmod` |
-| [pom.xml](kernel-and-modules/examples/genomics/pom.xml) | the parent pom: `provided` kernel API, seven sub-modules, the plugin's goals, the release profile |
-| [module.yaml](kernel-and-modules/examples/genomics/module.yaml) | the manifest of a partner-published module with Java, Python, a computed kind and pages |
-| [console/plugin.yaml](kernel-and-modules/examples/genomics/console/plugin.yaml) | format 2: routes, API proxy, words, menus, Home cards, slots, settings, search |
-| [console/templates/variant_explorer.html](kernel-and-modules/examples/genomics/console/templates/variant_explorer.html) | a composed page (section 9.11) |
-| [packs/genomics/sutras/variant-call.v1.sutra.yaml](kernel-and-modules/examples/genomics/packs/genomics/sutras/variant-call.v1.sutra.yaml) | a Sutra (tier 1) |
+| [dmod-tree.txt](kernel-and-modules/examples/banking/dmod-tree.txt) | the module's folder as built (section 8.10) and where each folder lands in the `.dmod` |
+| [project-mapping.txt](kernel-and-modules/examples/banking/project-mapping.txt) | which Maven project of the module becomes which jar |
+| [module.yaml](kernel-and-modules/examples/banking/module.yaml) | the manifest of a module with Java, Python, computed kinds and pages |
+| [console/plugin.yaml](kernel-and-modules/examples/banking/console/plugin.yaml) | format 2: routes, API proxy, words, menus, Home cards, slots, settings, search |
+| [data/needs.yaml](kernel-and-modules/examples/banking/data/needs.yaml) | the data it needs, by kind (section 5) |
+| [settings/schema.json](kernel-and-modules/examples/banking/settings/schema.json) | its settings schema |
 
 ### 8.10 The one module layout
 
@@ -1441,7 +1437,7 @@ modules/<module>/
 | Module | Its code |
 |---|---|
 | `banking` | `java/banking-compute` (the maths: VaR, exposure, FRTB-SA, SIMM, sensitivities), `java/banking-service` (services, storage, Spring wiring, API); `java/kernel-internals.txt`, the kernel packages it still reaches (`BankingReachTest`) |
-| `genomics` | `java/genomics`, the SDK's sample project (its parent is `drishti-module-parent`; its parent's `module pack` execution packs the module folder, two up) |
+| `sample` (what the archetype makes) | `java/sample`, the SDK's sample project (its parent is `drishti-module-parent`; its parent's `module pack` execution packs the module folder, two up) |
 | the content and source-system modules | none: no `java/`, no `pom.xml` |
 
 The names a module's top may hold are ONE list, `module-layout.yaml` (`ModuleLayout` in the kernel's API; `tools/module_layout.py` reads
@@ -1474,14 +1470,14 @@ The how-to is DEVELOPER_GUIDE section 12.1 and 12.7 ([DEVELOPER_GUIDE.md](../gui
 |---|---|---|---|
 | **1 Sutras** | YAML pages in Rachana (`packs/<pack>/sutras/*.sutra.yaml`): strips, tables, charts, linked entities, Explain, keys | none | **first choice**: an entity's page, a list, a dashboard of a kind; the kernel draws them, search and Help find them, the designer edits them |
 | **2 Composed pages** | the module's **own templates** (Jinja syntax, rendered by Jinjava in the console), built only from Drishti Elements macros and components, rendered inside the console's shell; optional Java context builder | a template (+ a small handler) | a screen Sutras cannot express: a workflow, an explorer with linked filters, a playground |
-| **3 A domain Elements library** | `elements/<lib>/`: ES modules and custom elements (`<drishti-genomics-variant-track>`) on the Elements core API, CSS on tokens, `.d.ts`, a manifest | JavaScript | a visual the general library lacks (a genome track, a VaR limit bar); used by tiers 1 and 2, never alone |
+| **3 A domain Elements library** | `elements/<lib>/`: ES modules and custom elements (`<drishti-sample-track>`) on the Elements core API, CSS on tokens, `.d.ts`, a manifest | JavaScript | a visual the general library lacks (a timeline track, a VaR limit bar); used by tiers 1 and 2, never alone |
 
 A tier-3 component is offered to Sutras as a panel type and to composed pages as a tag; the no-bespoke-UI rule holds at every tier
 (conformance C2). Most modules need tier 1 only; banking uses all three.
 
 ### 9.2 Serving a module's own templates: the namespace and the loader
 
-- **One namespace per module**: a module's templates are addressed `<id>:<path>` (`genomics:variant_explorer.html`). The console builds
+- **One namespace per module**: a module's templates are addressed `<id>:<path>` (`banking:var_explorer.html`). The console builds
   **one Jinjava instance per module** (autoescape forced on, Jinjava's restricted methods and properties, the console's filters and
   functions only) whose resource locator has exactly two prefixes: `kernel` → the console's **public** platform templates
   (`kernel/page.html`, `kernel/elements.html`, `kernel/partials/*`; the prefix keeps its name because it is the platform's published
@@ -1533,7 +1529,7 @@ A tier-3 component is offered to Sutras as a panel type and to composed pages as
 | `product`, `business_date`, `now` | the brand (distribution), the business date | — |
 | the builder's map | whatever the module's optional context builder returns (plain values: strings, numbers, lists, maps, records) | objects with behaviour, callables |
 
-A **context builder** (`handler: VariantExplorerContext` → `com.example.genomics.console.VariantExplorerContext`, a class in the module's
+A **context builder** (`handler: ExplorerContext` → `com.example.sample.console.ExplorerContext`, a class in the module's
 `console/java/` jar implementing `PageContext.Builder` from `drishti-console-api`) is given a read-only page context (the person, the typed
 params, a `ModuleApi` client bound to the module's declared endpoints as that person) and returns a map of plain values. It cannot register
 routes, read the raw request, set cookies or keep state (no mutable fields: an architecture test): per-person data lives only in the call
@@ -1617,8 +1613,8 @@ routes, read the raw request, set cookies or keep state (no mutable fields: an a
   the **reserved names**: the kernel's paths (`/t`, `/pivot`, `/bi`, `/build`, `/admin`, `/help`, `/data`, `/static`, `/m`, `/api`,
   `/embed`, `/public`, `/healthz`, `/readyz`, …), the kernel's words (`PIVOT`, `BI`, `FUNC`, `FORM`, `HELP`, `WHAT`, `DATAMAP`, `EXPORT`,
   …), the site's own list (`config/reserved-names.yaml`), and every name already claimed by an installed module.
-- **Conflicts are refused at load with the reason**, never resolved by order: *genomics 0.1.0 refused: alias /variants is claimed by
-  biobank 2.1.0 (route biobank:variants)*. The first-installed keeps it; the newcomer is refused whole (refused means absent).
+- **Conflicts are refused at load with the reason**, never resolved by order: *sample 0.1.0 refused: alias /explore is claimed by
+  other 2.1.0 (route other:explore)*. The first-installed keeps it; the newcomer is refused whole (refused means absent).
 - Path aliases outside `/m/` are allowed for **Drishti-signed modules**; partner modules get them only when the site grants
   `drishti.modules.<id>.allow-aliases: true` (four eyes) (question Q15). Command words are allowed for all, checked the same way.
 
@@ -1629,24 +1625,7 @@ route, with its grammar), **Home cards and chips** per lens, **slots**, the **se
 **search** entries. The kernel builds every door from these declarations plus the module's Sutras, functions and Help; nothing is drawn
 from module code. That is what makes removal complete: withdrawing the declarations withdraws the doors (section 12.3).
 
-### 9.11 Examples: a genomics variant explorer, banking's VaR explorer
-
-**Genomics** ([plugin.yaml](kernel-and-modules/examples/genomics/console/plugin.yaml),
-[variant_explorer.html](kernel-and-modules/examples/genomics/console/templates/variant_explorer.html)): the route
-
-```yaml
-- id: variant-explorer
-  path: /variants/{cohort}
-  page: variant_explorer.html          # genomics:variant_explorer.html
-  function: VARX
-  permission: genomics:read
-  alias: /variants
-```
-
-draws a page that extends `kernel/page.html`, puts a KPI strip (a partial of its own), a filter bar, an **Elements grid** over
-`api("/variants", cohort=…)` and an **Elements chart** (allele-frequency histogram fed by the grid) side by side, and the module's
-tier-3 `<drishti-genomics-variant-track>` following the grid's selection. No script in the template; the JS is the kernel's Elements
-plus `drishti_genomics-explorer.js`.
+### 9.11 Example: banking's VaR explorer
 
 **Banking's VaR explorer** is one composed route, `{ id: var-explorer, path: "/var/{scope...}", page: var_explorer.html, function: VAR, alias: /var }`, with no handler of its own (declarative, section 14.2.1): the scope words go to the module's API as they are and are parsed on the kernel; the page is a KPI strip, an Elements grid of contributions, an Elements chart of the P&L distribution and `drishti-risk`'s limit bar and hierarchy; every number is computed on the server.
 
@@ -1684,7 +1663,7 @@ and may not ship, and how that is enforced.
 
 - A module declares the **Elements API range** it was built for in its manifest: `elements: ">=2.4 <3"` (section 3.3). The range is checked
   against the console's Elements train version.
-- **The console refuses a mismatch with a reason**, like the kernel's `vermagic` check: *genomics 0.1.0 refused on console-research: needs
+- **The console refuses a mismatch with a reason**, like the kernel's `vermagic` check: *sample 0.1.0 refused on console-research: needs
   Elements >=1.4 <2, this console serves 2.0.0*. A refused console part means the module's pages are absent on that console (section 4.9),
   while its server parts are unaffected.
 - Elements follows **semver** and the **deprecation over one release** rule. A deprecated component keeps working for one release and is
@@ -1692,7 +1671,7 @@ and may not ship, and how that is enforced.
 
 ### 11.4 Domain libraries
 
-- A module's domain library (drishti-risk for banking, drishti-genomics for the sample) is **built on Elements core through the SDK**. It
+- A module's domain library (drishti-risk for banking) is **built on Elements core through the SDK**. It
   imports only the **published Elements API** (`@drishti/elements-*` entry points and their `.d.ts`), never a file path inside a library.
 - It uses **theme tokens only** (no colours, fonts or spacing of its own), the **`drishti_` asset prefix** on every file (C4), and it is
   **versioned with its module**: it ships inside the `.dmod` (`elements/<lib>/`), is served by the console at
@@ -1704,7 +1683,7 @@ and may not ship, and how that is enforced.
 | Where | Check |
 |---|---|
 | **SDK conformance** (`drishti:conformance`, section 8.6) | a **hash scan** refuses known library files inside a `.dmod` (the SHA-256 of every vendored file of every supported Elements train, and of the popular libraries' published builds, in a list shipped with the SDK), plus a name-and-signature scan for minified bundles; no bespoke UI (C2); tokens only, no inline styles or colours (C3); `drishti_` prefix (C4); no CDN or remote origin, no `eval`, no inline scripts (C5); imports only of published Elements entry points |
-| **Console load-time verification** (V6 for the console part, section 4.3) | the same scans run again on the bundle the console receives, before anything is served. A failure refuses the console part with the reason (*elements/drishti-genomics/vendor/chart.min.js matches chart.js 4.4.1: modules may not ship libraries*). |
+| **Console load-time verification** (V6 for the console part, section 4.3) | the same scans run again on the bundle the console receives, before anything is served. A failure refuses the console part with the reason (*elements/drishti-sample/vendor/chart.min.js matches chart.js 4.4.1: modules may not ship libraries*). |
 | **Guard tests** | the existing guards (no-bespoke-UI, the static-asset prefix, vendor without CDN, the Elements loader's refusal of another module's library) **become part of the conformance suite**, so partners run the same tests as the kernel's own code |
 
 ### 11.6 Governance
@@ -1792,9 +1771,9 @@ written for saved work.)
 - The console's shell asks every 15 seconds whether the page's module is still hosted (`GET /api/modules/hosted`); the shell (the console's
   JavaScript, not the module's) handles the answer.
 - On a page **of** a module that is now off: the shell freezes the page's Elements (they stop polling and refuse input) and shows the
-  kernel's notice *Genomics is switched off* with *Go to Home*. The page's own JS is not called again.
+  kernel's notice *Banking is switched off* with *Go to Home*. The page's own JS is not called again.
 - On a kernel page **with** module parts (a slot, a menu entry, a card, a palette): the shell removes the slot containers
-  (`[data-module=genomics]`), refreshes menus and cards from the next answer, and shows a quiet notice.
+  (`[data-module=banking]`), refreshes menus and cards from the next answer, and shows a quiet notice.
 - A navigation to a page of a module that is off or unknown lands on the 404 notice page.
 
 ### 12.5 In-flight requests and running jobs
@@ -1809,11 +1788,11 @@ Saved views, workspaces, dashboards, bookmarks, BI reports, notebooks, scheduled
 module's pages, words, kinds, Sutras or functions are **kept, marked and restored, never silently deleted**:
 
 - **How the kernel knows**: the modules of this boot (their API prefix, console paths, words and kinds: `ModuleNode.needs`) are looked up
-  in the artefact's stored text when it is listed or opened; a reference to a module that is off is reported as *needs module genomics*.
+  in the artefact's stored text when it is listed or opened; a reference to a module that is off is reported as *needs module banking*.
   No artefact is rewritten and **no database change is needed** (no migration; artefacts keep their stored form).
-- **Shown**: in lists, the artefact keeps its place with a *needs genomics* chip and is not openable; a workspace or dashboard opens with
+- **Shown**: in lists, the artefact keeps its place with a *needs banking* chip and is not openable; a workspace or dashboard opens with
   the missing tiles replaced by a notice tile and everything else working; a BI report shows the visuals that depend on it as notices.
-- **Schedules and alerts** pause with status *paused: needs module genomics*; the owner is notified once.
+- **Schedules and alerts** pause with status *paused: needs module banking*; the owner is notified once.
 - **The module back**: references resolve again, chips disappear, paused items resume (same major version), or stay paused with the list of
   what is still missing (a new major that dropped something).
 - **Deletion** only by the owner (or an administrator acting for them), with the usual confirmation.
@@ -1847,9 +1826,9 @@ removal and asserts neither sees the other's data or a broken page.
 ### 12.10 What people see: the not-available page, 404
 
 - A module that is **switched off, refused or not installed**: **404**, with `Cache-Control: no-store`. Pages render the kernel's notice
-  page (in the kernel shell, so menus and the command line still work): *Not available: the genomics module is switched off; ask your
+  page (in the kernel shell, so menus and the command line still work): *Not available: the banking module is switched off; ask your
   administrator* (off), or *There is no page at …* (unknown, so nothing reveals what other sites install), with *Go to Home* and *Search*.
-  APIs answer an RFC 7807 problem: `DRS-1025`, *module off*, `module: genomics`.
+  APIs answer an RFC 7807 problem: `DRS-1025`, *module off*, `module: banking`.
 - There is no 410: a module is not removed while the server runs, so there is no "gone" to tell apart from "off".
 
 ### 12.11 The "absent everywhere" guarantee, and how it is tested
@@ -1857,7 +1836,7 @@ removal and asserts neither sees the other's data or a broken page.
 **Guarantee**: after a module is removed (or switched off), no person, page, API, search, Help, job, cache, AI tool or registry anywhere
 on any node can reach anything of it; what stays is the site's data, people's saved work (marked) and the audit.
 
-**The absence suite** (`AbsenceSuite` in the testkit; the kernel runs it on the genomics sample and banking; every module runs it as
+**The absence suite** (`AbsenceSuite` in the testkit; the kernel runs it on the sample module and banking; every module runs it as
 conformance C14):
 
 1. **Install** the module in the harness (kernel + module, demo lake, two people signed in, one composed page open in a headless
@@ -1879,7 +1858,7 @@ conformance C14):
    `mod-<id>-…`.
 9. **Switch it on again** and assert everything recorded is back and saved work resolves again.
 
-A failure names the surface and the leftover (*search still finds "Variant explorer" (index entry 41922, tag module:genomics)*).
+A failure names the surface and the leftover (*search still finds "VaR explorer" (index entry 41922, tag module:banking)*).
 
 ## 13. Security
 
@@ -2309,11 +2288,11 @@ What the server and the console do with the model (the console's part: [the doma
 | Part | As built |
 |---|---|
 | **drishti-registry** | A Maven module of its own, plain Java (Jackson only). `AccessRegistry` (the questions) with `EmbeddedAccessRegistry` (one immutable snapshot of decisions, recomputed when the model changes, listeners told); `AccessStore` (read, change, stamp, watch) with `YamlAccessStore`; `AccessRegistries.embedded(settings)` makes it from the server's settings. Nothing else reads the model: an architecture test fails a class outside the registry that names `YamlAccessStore` or `AccessModel`. |
-| **Module manifests** | Each module has a `module.yaml`: id, domain, title, feature, requires, and what it contributes (Java packages, engines, packs, connectors, API prefixes, functions, lenses). A module is installed exactly when its `.dmod` is in the modules folder. The seven first-party modules are `banking`, `external-data`, `genomics`, `market-data`, `news-and-events`, `reference-data` and `trading-systems`; the three content modules (`reference-data`, `external-data`, `news-and-events`) carry packs, lenses and functions and no code (section 21.9). The core is always on and is not a module file. |
+| **Module manifests** | Each module has a `module.yaml`: id, domain, title, feature, requires, and what it contributes (Java packages, engines, packs, connectors, API prefixes, functions, lenses). A module is installed exactly when its `.dmod` is in the modules folder. The six first-party modules are `banking`, `external-data`, `market-data`, `news-and-events`, `reference-data` and `trading-systems`; the three content modules (`reference-data`, `external-data`, `news-and-events`) carry packs, lenses and functions and no code (section 21.9). The core is always on and is not a module file. |
 | **The switch** | An entry of the switch ledger for the whole cluster (`POST /api/v1/admin/modules`, with a reason, audited; the core is always on). Switched off, a module's lenses, functions and packs go at once and its code unloads at the next start (Admin shows *restart needed*); switched on, the same in reverse. `drishti.modules.<module>.enabled` (`DRISHTI_MODULES_<MODULE>_ENABLED`) given at launch wins over the ledger. The site's file `config/modules/<module>.yaml` (`enabled:`) is read only: the server never writes it, and a hand edit under a ledger entry that says otherwise is not applied (audited as `module-file-edited`). A module is on when installed ∧ licensed ∧ enabled ∧ every module it requires is on. |
 | **Licence** | `config/access/licence.yaml` (customer, modules or `*`, limits, valid-from, valid-to) is read and decided, **unsigned**; without the file the installation runs the **development licence** (every module, no limits, no end), so nothing changes for an existing installation. Signature, grace and limits' enforcement are not built (section 19.7). |
 | **Loading** | A module is loaded into its own child Spring context (the kernel's is its parent; the one design, KERNEL_AND_MODULES.md section 4.4) only when it is on: off, none of its beans, engines, scheduled jobs or controllers exist. Its engines show *not installed: the module 'banking' is off* on Admin → Engines; its API answers `404 DRS-1025` in words; its packs (by the manifest's list, else by the pack's `domain:`) and its connectors do not load. |
-| **Lenses** | A module's lens files are `config/lenses/<module>/<lens>.yaml` (banking: risk, trading, market; external-data: world, markets; genomics: research), each with the modules it needs and the functions it bundles; `config/access/lenses.yaml` adds or replaces lenses. A lens whose modules are off is not offered. |
+| **Lenses** | A module's lens files are `config/lenses/<module>/<lens>.yaml` (banking: risk, trading, market; external-data: world, markets), each with the modules it needs and the functions it bundles; `config/access/lenses.yaml` adds or replaces lenses. A lens whose modules are off is not offered. |
 | **Functions** | Each manifest lists its functions (the engines' words with the APIs behind them, and every command of its packs); a word no module declares is the core's. The mnemonic switches (Admin → Functions, kept in the switches ledger and gossiped) fold in: the ledger is the store of the installation-level switch, the registry decides (`functionOn` = its module on ∧ not switched off), and `CommandSwitches` asks the registry. A function that is off answers `404 DRS-1026` on its APIs. |
 | **Per person** | `lensesFor(subject)`, `allowed(subject, lens, action)` and `functionAllowed(subject, word)` take the person already; with no `roles.yaml` every offered lens and every function that is on is open to everyone (`403 DRS-1027` is the refusal for a grant that is denied). |
 | **Module permissions** | A module's action permissions: a role carries `permissions`, a list of the names `RoleDefinition.PERMISSIONS` knows (today `var:system-baskets`: create, edit, retire and import the VaR engine's system baskets, [VAR_GUIDE.md section 5.7](../../modules/banking/guides/VAR_GUIDE.md#57-system-baskets)). Configured roles and packs' roles list it (`permissions: [var:system-baskets]`); a role defined in Admin → Roles ticks it in its *Permissions* group (`PUT /api/v1/admin/role-definitions/{name}` `permissions`, kept as a row of `drishti_role_power` by its own name in both schema files: no schema change); every administrator holds every permission. `Entitlements.holds(person, permission)` asks; `requirePermission` answers `403` naming the permission. |
@@ -2366,29 +2345,29 @@ VaR, BI totals and other computed measures are not filtered by row rules (BI's d
 **Tests.** `RowRulesTest` (two people on one canonical kind, a role without a rule, edit rights per `SOURCE_SYSTEM`, a rule that is not a
 predicate), `LiveIsolationTest` (a reader's row scope on shared sets), `SourceRoutingTest` (write-back to the record's own system).
 
-## 20. Drishti distributions: Drishti Risk, Drishti Finance, Drishti Genomics, Drishti All
+## 20. Drishti distributions: Drishti Risk, Drishti Finance, Drishti All
 
 The distribution file of
 [KERNEL_AND_MODULES.md section 6](#6-the-distribution-file-white-label). One kernel build, one console build; each
 distribution is a distribution file plus the modules it picks. The owner demos and tests **Drishti Risk** and **Drishti Finance**;
-**Drishti Genomics** is the sample that proves the kernel carries no finance.
+A distribution that lists no banking module proves the kernel carries no finance.
 
-A distribution loads only the modules it carries and requires: Drishti Genomics shows no trading menu, a page of a module the distribution lacks
+A distribution loads only the modules it carries and requires: Drishti Finance shows no trading menu, a page of a module the distribution lacks
 (`/live/<id>` of the trading module's blotter) answers a plain "Not part of this distribution" page, and the Elements gallery asks only for the libraries
 of modules that are on. The platform's own engines (FORM search, mnemonics, [live results](../guides/USER_GUIDE.md)) serve every distribution.
 
-### 20.1 The three at a glance
+### 20.1 The two at a glance
 
-| | **Drishti Risk** | **Drishti Finance** | **Drishti Genomics** (sample) |
-|---|---|---|---|
-| Id | `drishti.risk` | `drishti.finance` | `drishti.genomics` |
-| For | traders, risk analysts, risk managers, middle office, model validation | investment and research analysts, economists, portfolio and fund analysts | research scientists, bioinformaticians (a demonstration) |
-| Question it answers | "What is my risk, why did it move, am I within limits?" | "What are these companies, funds and economies doing, and what moves them?" | "What is in this cohort's data?" |
-| Modules | `banking`, `market-data`, `reference-data` | `external-data`, `news-and-events`, `market-data`, `reference-data` (no VaR or any risk number) | `genomics` (sample) |
-| Lenses | **Risk** (default), Trading, Market | **Markets** (default), World | Research |
-| Theme | navy, dark by default, terminal density | slate/teal, light by default, comfortable density | green, light |
-| Data | trades, positions, scenario PVs, market data, limits, agreements (bank feeds, `.ready` files) | public data packs: US equities, funds, central banks, national statistics, OECD, World Bank, news, GDELT | a VCF connector (kernel extension) and sample cohorts |
-| Engines on | VaR, sensitivities, FRTB-SA, SIMM, exposure, MR cube, OpenBLAS, pivot, data load | pivot, data load, memory lake (news), Flight | pivot, data load |
+| | **Drishti Risk** | **Drishti Finance** |
+|---|---|---|
+| Id | `drishti.risk` | `drishti.finance` |
+| For | traders, risk analysts, risk managers, middle office, model validation | investment and research analysts, economists, portfolio and fund analysts |
+| Question it answers | "What is my risk, why did it move, am I within limits?" | "What are these companies, funds and economies doing, and what moves them?" |
+| Modules | `banking`, `market-data`, `reference-data` | `external-data`, `news-and-events`, `market-data`, `reference-data` (no VaR or any risk number) |
+| Lenses | **Risk** (default), Trading, Market | **Markets** (default), World |
+| Theme | navy, dark by default, terminal density | slate/teal, light by default, comfortable density |
+| Data | trades, positions, scenario PVs, market data, limits, agreements (bank feeds, `.ready` files) | public data packs: US equities, funds, central banks, national statistics, OECD, World Bank, news, GDELT |
+| Engines on | VaR, sensitivities, FRTB-SA, SIMM, exposure, MR cube, OpenBLAS, pivot, data load | pivot, data load, memory lake (news), Flight |
 
 The kernel in every one: lakes and connectors, bindings, Rachana, Pivot and BI, Sutras, forms, data loads and the Inbox, Health,
 Admin, Help, AI, Drishti Elements, the cluster.
@@ -2438,31 +2417,17 @@ country pages; series charts; Pivot and BI over fundamentals and series; Admin �
 
 **Cautions:** IMF data and US equity prices stay internal-only (off by default in this distribution's `demo`).
 
-### 20.4 Drishti Genomics (sample)
-
-A module built from the Module SDK alone: kinds `variant`, `gene`, `sample`, `cohort` read from the genomics lake through its pack's connector (the loader puts VCF files there);
-commands VAR-free (`VARIANT`, `GENE`, `COHORT`); one page folder; synthetic data. Purpose: the release's proof that the kernel boots and
-is useful with no finance at all. Not for the owner's demos.
-
-`modules/genomics` (publisher Helix Lab, a sample third party) is made from the archetype and finished by hand
-([DEVELOPER_GUIDE.md section 1.9](../guides/DEVELOPER_GUIDE.md#19-the-genomics-sample-step-by-step)): the screens read the lake
-tables through the genomics pack's connector (the module opens no file; the genomics loader writes the lake); the cohorts are computed;
-`GENE TP53` draws the module's own visual, `genomics.lollipop`, a kind of drishti-chart's registry. Its `.dmod` passes C1 to C14. The file
-takes **none of the kernel's packs** (`kernel-packs: []`: no counterparty, book or desk) and offers one lens, **Research**
-(`modules/genomics/lenses/research.yaml`); the module's words are its commands. `GenomicsDistributionServerTest` boots it on the thin
-kernel with the package dropped into the modules folder; `test_genomics_walk_browser.py` walks it in a browser on the one server jar over a modules folder that holds the genomics package only.
-
-### 20.5 What is shared, and what is not
+### 20.4 What is shared, and what is not
 
 - **One kernel build and one console build.** A distribution never forks code: it is a file (brand, theme, lenses, Home, menus, docs,
   features, default bindings, demo) plus the modules it lists.
 - **Help per distribution:** each shows only its modules' guides and tutorials, titled "Drishti Risk Help" etc.; kernel guides in all.
 - **Commands not in a distribution's modules do not exist there** (not greyed out): they are not in the command bar, menus, Help or AI.
-- **Both on one estate (the owner's demo):** one kernel cluster with all three finance modules placed, and **two consoles**:
+- **Both on one estate (the owner's demo):** one kernel cluster with the modules of both placed, and **two consoles**:
   Drishti Risk on 17480 and Drishti Finance on 17481, each showing the intersection of its distribution and the kernels' modules
   ([the console plan](../plans/CONSOLE_ON_SPRING_BOOT.md)). Or two separate stacks; the file decides.
 
-### 20.6 Drishti All
+### 20.5 Drishti All
 
 `drishti.all`: **every module, every lens, every engine**, the neutral Drishti brand. It makes sense as:
 
@@ -2470,16 +2435,16 @@ kernel with the package dropped into the modules folder; `test_genomics_walk_bro
 - **the developer and QA distribution**: the drill, the page walk and the tutorials run on it, so one run covers every module;
 - **the demo switcher**: one stack where the lens picker moves between Risk, Markets and World.
 
-It is not a product to sell (too broad for any one user community), so customer installs pick Risk or Finance. Genomics is packed and installed with the others (its server part answers the showcase pages); the
-distribution files decide who sees it: Genomics shows it, Risk and Finance do not.
+It is not a product to sell (too broad for any one user community), so customer installs pick Risk or Finance. Every module is packed and installed; the
+distribution files decide who sees which.
 
-### 20.7 Starting a particular distribution
+### 20.6 Starting a particular distribution
 
 The distribution is chosen **at start, by one argument or one setting**; nothing else changes.
 
 | How | Command |
 |---|---|
-| One node, Linux and macOS | `python tools/drishti.py start all --distribution risk` (or `finance`, `genomics`, `all`) |
+| One node, Linux and macOS | `python tools/drishti.py start all --distribution risk` (or `finance`, `all`) |
 | One node, Windows | `py -3.13 tools\drishti.py start all --distribution risk` |
 | A cluster | `python tools/drishti.py start cluster --cluster deploy/stack/stack.yaml` with `distribution: risk` in the stack file (per console, so one cluster can serve a Risk console and a Finance console) |
 | Any start, by setting | `DRISHTI_DISTRIBUTION=risk` or `drishti.distribution: risk` in `config/drishti.yaml`; a path instead of a name loads a custom distribution file |
@@ -2488,7 +2453,7 @@ The distribution is chosen **at start, by one argument or one setting**; nothing
 `python tools/drishti.py status` and Admin → White label show the running distribution; Health says which modules it asked for and which loaded. A short
 name maps to `config/distributions/drishti.<name>.yaml`; a site may add its own file there (its own brand) without touching the shipped ones.
 
-### 20.9 Rules of the distributions
+### 20.8 Rules of the distributions
 
 1. **Drishti Finance shows no VaR** or any other risk number; every risk number stays in Drishti Risk.
 2. **Market data screens are in both** Drishti Risk and Drishti Finance (curves, FX, quotes, surfaces): they move out of `banking` into
@@ -2496,19 +2461,19 @@ name maps to `config/distributions/drishti.<name>.yaml`; a site may add its own 
 3. **Two consoles over one cluster** (Risk on 17480, Finance on 17481), from one stack file.
 4. **Drishti All is the default** when no distribution is named.
 
-### 20.10 How it works
+### 20.9 How it works
 
-**The files.** `config/distributions/drishti.all.yaml`, `drishti.risk.yaml`, `drishti.finance.yaml` and `drishti.genomics.yaml`, and
+**The files.** `config/distributions/drishti.all.yaml`, `drishti.risk.yaml`, `drishti.finance.yaml` and `drishti.public-sector.yaml`, and
 `config/distributions/kernel.yaml`, the kernel's own packs, words and menus. A site adds its own file beside them (or anywhere, named by
 path). What each module holds is read from **its own manifest**, never from a hand list: every module's `modules/<id>/module.yaml`
 (one layout for all, [KERNEL_AND_MODULES.md section 8.10](#810-the-one-module-layout)), the `.dmod` manifest (`packs.list`, `functions`,
 `compute.engines`, `console.menus`, `docs.domains`, `requires`). The modules are the ones the server booted from its modules folder
 (`drishti.modules.home`, `DRISHTI_MODULES_HOME`; default `./modules`). A listed module brings the modules it requires (banking brings
 market-data); a listed module with no manifest stops the start unless the file says `required: false`. A module with code (banking,
-genomics, trading, market-data) keeps its manifest at the same place, its Maven projects under `modules/<id>/java/`. The console reads
+trading, market-data) keeps its manifest at the same place, its Maven projects under `modules/<id>/java/`. The console reads
 none of these files: it draws the server's installation answer (`GET /api/v1/console/bootstrap`, the compiled distribution and every
 module with its menus), asked again when `/public/about`'s `stamps.installation` changes. A file may name the kernel's packs it takes
-(`kernel-packs:`; Genomics takes none, and a distribution of no packs loads none, not the default list).
+(`kernel-packs:`; a distribution of no packs loads none, not the default list).
 
 **The content modules.** Three `.dmod`s, each a folder in the `.dmod` layout (`module.yaml`, `console/plugin.yaml` with a Sutra page per
 function under `/m/<id>/`, `docs/` with a README, Help section, guides and tutorial, `data/needs.yaml`) plus `content.yaml`, the
@@ -2573,10 +2538,10 @@ decides). Health names each one a site still sets.
 lenses, menus, Home cards, Help title and how to start it, the running one first. It is read only: a distribution changes in its file
 and takes effect at the next start.
 
-**Starting** a distribution is section 20.7.
+**Starting** a distribution is section 20.6.
 
 **Banking as a module.** The server jar is the kernel and holds no module. The first-party packages (`modules/banking-1.0.0.dmod`,
-`market-data-`, `trading-`, `external-data-`, `news-and-events-`, `reference-data-`, `genomics-`, the source-system modules) and `first-party.yaml` sit beside it in the
+`market-data-`, `trading-`, `external-data-`, `news-and-events-`, `reference-data-`, the source-system modules) and `first-party.yaml` sit beside it in the
 modules folder, made by `python tools/drishti.py build modules` (Maven's `packaging/dist` packs those with Java; banking is put through the
 fourteen checks there, with market-data beside it). At start the server installs each one that is not installed or was rebuilt (`drishti.modules.shipped`, default true); one an administrator removed or switched
 off stays so. The default placement for first-party modules puts every part on every node unless `config/placement.yaml` names the
@@ -2585,13 +2550,13 @@ modules'. Banking's code is not on the kernel's class path.
 
 Packs load from `config/packs` and from the modules that are on (section 18.4); a distribution ships its own logos and favicons, and a brand without them draws none.
 
-### 20.11 Drishti Public Sector
+### 20.10 Drishti Public Sector
 
 `drishti.public-sector` (`--distribution public-sector`, `config/distributions/drishti.public-sector.yaml`) is the distribution for economies, governments
 and their statistics: product name *Drishti Public Sector*, the modules `external-data` and `news-and-events` both required, the lenses World and Public
 sector (World the default), and Home cards for `ECON CAN`, `WDI WDI-CAN`, `CBANK CBANK-BOC` and `NEWS rates`. It carries no banking module, so no
 trade, VaR or exposure command exists in it. Like every distribution it starts with `start all --distribution public-sector`, or `distribution: public-sector`
-for a console of a stack file ([20.7](#207-starting-a-particular-distribution)). The IMF-derived data stays internal-only in it as in the others
+for a console of a stack file ([20.6](#206-starting-a-particular-distribution)). The IMF-derived data stays internal-only in it as in the others
 (`features: { internal-only-data: off }`), so it is for internal demonstrations until the licence is settled. `drishti.finance` requires
 `external-data`, `news-and-events`, `market-data` and `reference-data` (lenses Markets and World, Markets the default), and `drishti.risk` requires
 `reference-data` and offers no external-data or news-and-events command.

@@ -24,7 +24,7 @@ almost everything here; it is all under **Admin** in the top bar. Every setting 
 ## Contents
 
 1. [Signing in and out](#1-signing-in-and-out)
-2. [Your first ten minutes: add a person](#2-your-first-ten-minutes-add-a-person), with [three demo users](#27-three-demo-users)
+2. [Your first ten minutes: add a person](#2-your-first-ten-minutes-add-a-person), with [two demo users](#27-two-demo-users)
 3. [Roles](#3-roles)
 4. [Packs per user](#4-packs-per-user)
 5. [Single sign-on (OpenID Connect)](#5-single-sign-on-openid-connect)
@@ -85,13 +85,12 @@ On a fresh installation the server creates one account the first time it starts:
 |---|---|---|
 | `drishti-dev-admin` | `drishti-dev-admin123` | `admin` |
 
-The demo profile (`drishti.profile=demo`, which `start all --demo` uses) also creates three demo users on that first start
-([section 2.7](#27-three-demo-users)):
+The demo profile (`drishti.profile=demo`, which `start all --demo` uses) also creates two demo users on that first start
+([section 2.7](#27-two-demo-users)):
 
 | User | Password | Role |
 |---|---|---|
 | `drishti-dev-risk` | `drishti-dev-risk123` | `risk-trading` |
-| `drishti-dev-genomics` | `drishti-dev-genomics123` | `genomics-reader` |
 | `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` |
 
 Open the console (for example `http://localhost:17480`), click **Sign in** and use those details. Until you change the password, every
@@ -151,17 +150,16 @@ Sign out and sign in as `priya`. Then:
 Back as the admin, open **Admin → Audit log**. You should see, newest first, `login` (priya), `user-created` (priya) and `role-created`
 (credit-analyst), each with who did it and when. Type `priya` in the filter to see only what concerns her.
 
-### 2.7 Three demo users
+### 2.7 Two demo users
 
-The demo profile creates these three users for you; on any other installation make them by hand with the steps below. Each sees one
-slice of the product: trades and risk, genomics, or market data. Access has two parts and a user needs both: a **role** says which kinds
+The demo profile creates these two users for you; on any other installation make them by hand with the steps below. Each sees one
+slice of the product: trades and risk, or market data. Access has two parts and a user needs both: a **role** says which kinds
 of data they may open, and **packs** say which domains appear for them at all. Opening a kind needs a role that allows it **and** the pack
 that holds it.
 
 | User | Sees | Role | Packs |
 |---|---|---|---|
 | `drishti-dev-risk` | trades, market data, VaR and ES, exposure, limits | `risk-trading` | `core`, `trading`, `market-data`, `market-risk`, `counterparty-risk` |
-| `drishti-dev-genomics` | genomics only | `genomics-reader` | `genomics`, `genomics-showcase`, `protein-engineering` |
 | `drishti-dev-market` | market data only | `market-data-reader` | `market-data` |
 
 **By hand.** Sign in as an administrator. **Admin → Roles → New role**, once per role: fill in the name and description, click the pack
@@ -173,18 +171,13 @@ packs; a user never given a list sees the default packs), an initial password of
 until a password is changed, Admin shows the red default-password warning, so never run the demo profile in production.
 
 **Homes of the demo users.** `drishti-dev-risk` has the role `risk-trading`, which opens the risk manager's Home first and the trader's
-second (a **Home** picker on the page switches). `drishti-dev-genomics` and `drishti-dev-market` hold roles that are tied to no Home, so
-they land on the landing page; to give the genomics user the genomicist Home, set the role's Home to `genomicist` in **Admin → Roles**
-([section 15.1](#151-configuring-role-homes)). The development administrator is offered every Home.
+second (a **Home** picker on the page switches). `drishti-dev-market` holds a role that is tied to a Home of its own (`market-data`; [section 15.1](#151-configuring-role-homes) shows how to change it in **Admin → Roles**). The development administrator is offered every Home.
 
 **Check each one.** Sign out and sign in as each user (a private window is quickest):
 
 | As | Try | Expect |
 |---|---|---|
 | `drishti-dev-risk` | `VAR BANK <GO>`, `TRD T-1 <GO>`, a curve | all open; the pack switcher lists its five packs; the risk manager's Home first |
-| `drishti-dev-risk` | `GENE HLXK7 <GO>` | refused: *may not open gene entities* |
-| `drishti-dev-genomics` | `/m/genomics/showcase`, `GENE HLXK7 <GO>` | open |
-| `drishti-dev-genomics` | `VAR BANK <GO>`, `TRD T-1 <GO>` | refused; risk menus absent |
 | `drishti-dev-market` | a curve or an FX rate | opens |
 | `drishti-dev-market` | `TRD T-1 <GO>`, `VAR BANK <GO>` | refused; links to trades show greyed out with the reason |
 
@@ -659,7 +652,7 @@ restore the database from a backup.
 | Forced password change | off; an admin can tick it per user. Until it is done the console answers only the account page, the change and sign-out (other pages lead back to *My account*; console API calls `403 DRS-6010`) | `force-password-change-on-create`, `force-password-change-on-reset` |
 | Sessions follow the user | each console sign-in is a session the server keeps; the console checks it, the user's roles and enabled flag per request (reusing an answer for the console's `auth.recheck_seconds`, 10). Disabling, deleting or resetting the password of a user signs them out everywhere (enabling them again does not bring a session back); a role change applies within those seconds, at once on every worker process of the console you used. Sign-out ends the session on the server | console `auth.recheck_seconds` |
 | Development admin | created when the database has no users; never under the production profile, which refuses the built-in name and password | `seed-admin` (off by default in production), `seed-username`, `seed-password`, `seed-roles` |
-| Demo users | `drishti-dev-risk`, `drishti-dev-genomics`, `drishti-dev-market`, created beside the development admin under the demo profile only | `seed-demo-users` |
+| Demo users | `drishti-dev-risk` and `drishti-dev-market`, created beside the development admin under the demo profile only | `seed-demo-users` |
 | Last admin | there is always one enabled admin: it cannot be disabled, demoted or deleted | — |
 | Self-protection | nobody can disable or delete their own account | — |
 | Database | SQLite file | `database-url` (`DRISHTI_IDENTITY_DB_URL`), `database-user`, `database-password`, `database-pool-size` (unset: `drishti.db.pool.size`, 20, on PostgreSQL; 8 on SQLite) |
@@ -839,7 +832,7 @@ Opening one arranges, on every page and every server of the cluster, their Home 
 (the lens's first, then the rest); every command, page and dataset stays where it was. **Leave Drishti Risk** comes back (to the
 distribution's starting workspace, which has no Leave link of its own). Inside one lens the menu shows
 **Leave …** first, then **Switch to …** each of the others: switching needs no leaving first. The default, `default`,
-offers every lens of the modules that are on: a module switched off takes its lenses with it (genomics off: no Research), and a lens
+offers every lens of the modules that are on: a module switched off takes its lenses with it, and a lens
 file may say `offered-by-default: false` (Drishti Finance's Markets lens, which its distribution names). A lens you name that cannot be
 offered (its module off, or no lens of that name) never stops the start: it is left out, the log has an ERROR naming it, why and the
 fix, and **Admin → Health** shows it in red. The 3-node stack uses the default too.
@@ -877,11 +870,11 @@ without a change to any file. A site replaces them in the console's `edition:` b
 
 **Your Home** (`/home`) is the one Home page: signing in lands on the page the person asked for or the landing page they chose in their settings (`landing`, default the terminal);
 they open their Home from the person menu, or choose `/home` as their landing page. A Home is built from the **Home template** over the **home tables** the server serves for
-the person ([ROLE_HOME_SUTRAS.md](../architecture/ROLE_HOME_SUTRAS.md) holds the template, the panels and the twelve Homes). What it holds is configured in files, none of it code:
+the person ([ROLE_HOME_SUTRAS.md](../architecture/ROLE_HOME_SUTRAS.md) holds the template, the panels and the eleven Homes). What it holds is configured in files, none of it code:
 
 | What | Where | Says |
 |---|---|---|
-| Which Home a role has | `drishti.homes.roles` (or the role's `home` field in Admin, Roles), preset by the distribution | the Home name (`risk-manager`, `trader`, `risk-officer`, `credit-officer`, `desk-head`, `risk-controller`, `operations`, `administrator`, `quant`, `economist`, `genomicist`, `market-data`); the Home files are `config/homes/<module>/` |
+| Which Home a role has | `drishti.homes.roles` (or the role's `home` field in Admin, Roles), preset by the distribution | the Home name (`risk-manager`, `trader`, `risk-officer`, `credit-officer`, `desk-head`, `risk-controller`, `operations`, `administrator`, `quant`, `economist`, `market-data`); the Home files are `config/homes/<module>/` |
 | A Home | `<home>.home.yaml` | `home`, `title`, `modules:` (every module it needs must exist and be on: a test fails on a name no module has), `template: home@1`, `arrange: allow` or `locked`, `measures:`, and its `layout` variants (`columns`, `areas`, `panels`) |
 | Its panels | `<module>.panels.yaml` panel libraries beside the Homes | the panels a Home's layout names |
 | What it follows | `<home>.measures.yaml` | the figures (`kpis:`), the measures compared with the cut-off (`follow:`), the event kinds of "Since you were here" (`events:`), the exceptions' rules and the quick mnemonics |
@@ -894,7 +887,7 @@ and the ones whose module is not yet serving them (`home_calendar`, `home_news`,
 The server computes every figure, the use of a limit and its tone included; the console only draws.
 
 **Needs you and Pinned (the person's own).** Every shipped Home binds `home_needs` (panel `needs`, the `core/exceptions-list` part) and `home_pinned` (panel `pinned`, a
-`core/data-table`; the genomicist Home's own pipeline panel is `modneeds`). `home_needs` is SEVERITY, MESSAGE, SUBJECT, COMMAND, KIND: the alerts raised for the person (not
+`core/data-table`). `home_needs` is SEVERITY, MESSAGE, SUBJECT, COMMAND, KIND: the alerts raised for the person (not
 resolved, not snoozed; the platform alerts too for an administrator) and the approvals in their inbox that they may decide (four eyes: never their own request), worst first,
 at most eight; the person's **Snooze for 4 hours** puts the panel to sleep. `home_pinned` is KIND, ID: the entities the person pinned (setting `pinned`, up to 20). Both are read
 as the person, so two people never see each other's rows; add either to a Home's panels to put it where it belongs.
@@ -916,20 +909,18 @@ is held in the console. The person's arrangement of the grid itself (width, plac
 with no `since` the Home's reference cut-off): the change events of the kinds the Home's measures file lists (`events:`), and each followed
 measure (`follow:`) that moved since the stored snapshot of that day, for the subjects the person may see.
 
-**A module's own Home (genomics, market data).** A module brings figures and tables to a Home with no kernel code: a `MeasureSource` bean (the genomics
-engine: `SAMPLES`, `VARIANTS`, `HITS`, which the Home's `follow:` compares with the cut-off snapshot) and `HomeTable` beans (a table names the Homes it
+**A module's own Home (market data).** A module brings figures and tables to a Home with no kernel code: a `MeasureSource` bean (whose measures the Home's `follow:` compares with the cut-off snapshot) and `HomeTable` beans (a table names the Homes it
 is served to by `homes()`, so a person who is not offered that Home never reads it). Its Home's panels name the tables and draw them with
 library parts, like every other panel.
 
 | Module | Home | Tables it serves to that Home |
 |---|---|---|
-| genomics | `genomicist` | `genomics_gwas_top`, `genomics_manhattan` (the association table of the genomics-showcase pack), `genomics_clinvar` (the ClinVar feed's table for the genes the cohorts carry), `genomics_loads` (the feeds and each VCF file read), `genomics_needs` (a VCF that failed validation, with its first problem) |
 | market-data | `market-data` (role `market-data-reader`, the demo user `drishti-dev-market`) | `market_tiles` (the desk tiles), `market_curve` (the USD OIS curve), `market_moves` (the biggest moves), `market_freshness` (the data checks: stale, gaps, broken) |
 | external-data | `economist` | `home_indicators` and the calendar and headline tables (the module that replaced `economy`) |
 
 The lake tables are read by their symbolic names, never by a path (the site's bindings say where they live); a table that is not loaded shows as
-*not loaded* and its panel says so. The genomics feed rows are read at most once a minute. A role opens a Home through `drishti.homes.roles`
-(`genomicist` and `geneticist` open `genomicist`; `market-data-reader` opens `market-data`; add your own roles there, or in Admin, Roles).
+*not loaded* and its panel says so. A role opens a Home through `drishti.homes.roles`
+(`market-data-reader` opens `market-data`; add your own roles there, or in Admin, Roles).
 
 ## 16. The shipped lenses
 
@@ -1430,7 +1421,7 @@ change, 409), `DRS-1022` (an engine blocked at start by a missing need, logged).
 Drishti runs as a core plus **modules**, as shipped: **banking** (titled Risk: VaR and ES, exposure, FRTB-SA, SIMM, sensitivities, the MR cube, the official results and the
 market-risk and counterparty-risk packs), **market-data**, **reference-data** (the counterparties, books, desks and traders every domain
 reads, and the GLEIF legal entities), **external-data** (the world-economy, world-development, national-statistics, oecd, central-banks, funds and us-equities
-packs, and the World and Markets lenses), **news-and-events** (the news-and-markets, official-news and gdelt-events packs), **trading-systems** (the one trade kind and a pack for each source system: Murex, Calypso, Endur, ICI, SwapOne, WSS) and **genomics**. A pack is the switch, a module the unit
+packs, and the World and Markets lenses), **news-and-events** (the news-and-markets, official-news and gdelt-events packs) and **trading-systems** (the one trade kind and a pack for each source system: Murex, Calypso, Endur, ICI, SwapOne, WSS). A pack is the switch, a module the unit
 you license and install ([KERNEL_AND_MODULES.md section 21.9](../architecture/KERNEL_AND_MODULES.md#219-the-content-modules-reference-data-external-data-and-news-and-events)).
 A switch file or a setting that names a module id no module has **stops the server from starting**, with one
 line naming the file or key; correct it and the start succeeds. Nothing is translated for you. A
@@ -1566,8 +1557,7 @@ A **distribution** makes the product: its name, tagline, copyright, logo and the
 It is one file, `config/distributions/drishti.<name>.yaml`, and the one way to brand Drishti
 ([DISTRIBUTIONS.md](../architecture/KERNEL_AND_MODULES.md), [KERNEL_AND_MODULES.md section 6](../architecture/KERNEL_AND_MODULES.md#6-the-distribution-file-white-label)).
 Shipped: **Drishti All** (every module, the default), **Drishti Risk** (banking and market data; Risk, Trading and Market lenses; navy
-dark), **Drishti Finance** (capital markets, economy and market data; no VaR or any risk number; light) and **Drishti Genomics** (the
-sample). What a distribution leaves out does not exist in it: its commands, words, menus, Home cards, Help pages and the catalogue the
+dark), **Drishti Finance** (capital markets, economy and market data; no VaR or any risk number; light) and **Drishti Public Sector** (external data and news and events). What a distribution leaves out does not exist in it: its commands, words, menus, Home cards, Help pages and the catalogue the
 AI reads; a command typed anyway answers *DRS-4023 VRES is not in Drishti Finance*.
 
 **Choose one** at start: `python tools/drishti.py start all --distribution finance` (Windows `py -3.13 tools\drishti.py start all --distribution finance`), or

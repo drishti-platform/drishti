@@ -11,9 +11,9 @@
 <text x="36" y="144" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">brand · theme · lenses · Home · Help</text>
 <text x="36" y="163" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">modules: banking, capitalmarkets, economy</text>
 <rect x="388" y="102" width="348" height="92" rx="8" fill="#dcf3f0" stroke="#2bb3a3" stroke-width="1.5"/>
-<text x="400" y="124" font-size="15" font-weight="700" fill="#2bb3a3" text-anchor="start">drishti.genomics</text>
+<text x="400" y="124" font-size="15" font-weight="700" fill="#2bb3a3" text-anchor="start">drishti.sample</text>
 <text x="400" y="144" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">brand · theme · lenses · Home · Help</text>
-<text x="400" y="163" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">modules: genomics</text>
+<text x="400" y="163" font-size="14" font-weight="400" fill="#1a2333" text-anchor="start">modules: sample</text>
 <path d="M198,194 L198,222" fill="none" stroke="#e8a33a" stroke-width="1.8" marker-end="url(#ae8a33a)"/>
 <path d="M562,194 L562,222" fill="none" stroke="#2bb3a3" stroke-width="1.8" marker-end="url(#a2bb3a3)"/>
 <text x="24" y="240" font-size="12" font-weight="700" fill="#5c6a80" text-anchor="start">MODULES · signed .dmod packages, loaded from drishti.modules.path</text>
@@ -30,9 +30,9 @@
 <text x="396" y="290" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Java · Python · packs</text>
 <text x="396" y="307" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">world · public sector</text>
 <rect x="564" y="250" width="168" height="86" rx="8" fill="#dcf3f0" stroke="#2bb3a3" stroke-width="1.5"/>
-<text x="576" y="272" font-size="13" font-weight="700" fill="#2bb3a3" text-anchor="start">genomics</text>
+<text x="576" y="272" font-size="13" font-weight="700" fill="#2bb3a3" text-anchor="start">sample</text>
 <text x="576" y="290" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Java · Python · packs</text>
-<text x="576" y="307" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">cohorts · variants (sample)</text>
+<text x="576" y="307" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">a third-party module</text>
 <rect x="24" y="352" width="712" height="40" rx="8" fill="#12324f"/>
 <text x="380" y="377" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">KERNEL API 1.x  ·  SPIs · Rachana 1 · contract format 1 · REST namespace · events</text>
 <rect x="24" y="404" width="712" height="196" rx="10" fill="#ffffff" stroke="#12324f" stroke-width="2"/>

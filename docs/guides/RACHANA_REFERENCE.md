@@ -7867,32 +7867,6 @@ kinds:
       scenarios: { about: "The markers are -VaR (${fmt($.var99, 'compact')}) and -ES; days left of them are tail losses." }
 ```
 
-#### `examples/packs/genomics-fixture/config/about.yaml`
-
-```yaml
-about: 1
-vocabulary:
-  significance:
-    term: Clinical significance
-    means: The ACMG/AMP classification of the variant's effect on disease, as asserted by the evidence below.
-    values: { Pathogenic: Causes disease, "Likely pathogenic": "> 90% certain to cause disease",
-              "Uncertain significance": Not enough evidence, "Risk factor": Raises the risk without causing disease alone }
-  af: { term: Allele frequency, means: Share of chromosomes in the population that carry the variant., unit: fraction (0–1) }
-kinds:
-  variant:
-    title: Sequence variant
-    about: >-
-      ${$.variantId} is a ${lower($.consequence)} change in ${$.geneSymbol} (${$.proteinChange}, ${$.hgvsC});
-      it is classified "${$.significance}" for ${$.condition}.
-    guide: genomics#variants
-    glossary:
-      hgvsC: { term: HGVS coding name, means: The change written against the coding DNA reference sequence (HGVS c. notation). }
-      proteinChange: { term: Protein change, means: The resulting amino-acid change in HGVS p. notation. }
-      rsid: { term: dbSNP id, means: The variant's reference SNP identifier in NCBI dbSNP. }
-      frequencies.af: { use: af }
-      evidence.stars: { term: Review stars, means: ClinVar review status, 0 (no assertion criteria) to 4 (practice guideline)., unit: stars }
-```
-
 #### Keys and rules
 
 | Key | Where | Type | Rule |
@@ -7945,7 +7919,7 @@ step 5. Recommendation: yes; no translation work until a customer asks.
 
 **Generated packs.** The shipped packs are generated (`tools/packgen/*/make*.py`, "edit the generator, not this
 file"). `about.yaml` is written by the same generators from a hand-maintained source in each generator folder
-(`tools/packgen/banking/about/*.yaml`, `tools/packgen/genomics/about.yaml`), copied through `packbuild.py`, so
+(`tools/packgen/banking/about/*.yaml`), copied through `packbuild.py`, so
 `--check` in the drill keeps them in step.
 
 ### Masking and security
@@ -8209,20 +8183,7 @@ generation, `drishti_about.js` asks again, passing the generation it shows; the 
 
 ![The drawer on a stress result page](img/about/01-var-drawer.jpg)
 
-**The same for the gene variant (example B).** `VRNT VRNT-BRAF-V600E` takes the same eleven steps with other inputs:
-the pack is `genomics` (no `extends`), the Sutra `variant v1` (no `where`, so there are no rejected candidates), the
-source `reference-genome`, and the pack's `kinds.variant.about` yields, under the title *Sequence variant*,
-"VRNT-BRAF-V600E is a missense change in BRAF (p.Val600Glu, c.1799T>A); it is classified "Pathogenic (somatic)" for
-Melanoma, colorectal and thyroid cancer." Nothing in the code names `variant` or `genomics`: the words are in
-`examples/packs/genomics-fixture/config/about.yaml`, which the generator `tools/packgen/genomics/make.py` writes from its own about
-source.
-
-| | Trade (A) | Variant (B) |
-|---|---|---|
-| About file | `modules/trading-systems/packs/trading/config/about.yaml`, `kinds.trade` | `examples/packs/genomics-fixture/config/about.yaml`, `kinds.variant` |
-| Candidates in the `MatchTrace` | 124 other Sutras of kind `trade` | none |
-| Source and health | `murex-rates`, `up` | `reference-genome`, `up` |
-| **Unchanged** | `ExplainController`, `ExplainService`, `PageContext`, the drawer and its keys | the same |
+**Unchanged for any other kind:** `ExplainController`, `ExplainService`, `PageContext`, the drawer and its keys. Nothing in the code names `trade`: the words are in the pack's `about.yaml`.
 
 Where each part is changed is section 7; the design, the open decisions and the build plan are in
 [About this page: the design of context help](#about-this-page-the-design-of-context-help); how to write the text is in the

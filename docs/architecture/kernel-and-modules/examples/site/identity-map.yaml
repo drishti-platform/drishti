@@ -43,10 +43,10 @@ map:
     roles: [credit-analyst]
     lenses: [credit]
     modules: [banking]
-  - group: genomics-lab
+  - group: sample-lab
     roles: [analyst]
-    lenses: [cohorts]
-    modules: [genomics]
+    lenses: [research]
+    modules: [sample]
   - group: sutra-authors
     roles: [author]
   - group: sutra-approvers
@@ -64,4 +64,4 @@ per-provider:
   google:                                     # no groups claim from Google: map by e-mail lists kept here
     groups-from: email-lists
     email-lists:
-      genomics-lab: [a.rao@lab.example, j.chen@lab.example]
+      sample-lab: [a.rao@lab.example, j.chen@lab.example]

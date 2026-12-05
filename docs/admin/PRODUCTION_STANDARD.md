@@ -37,7 +37,7 @@ One setting names the profile of a server and of its console: `drishti.profile` 
 | Profile | For | What it does |
 |---|---|---|
 | `production` | a bank's servers | safe defaults (below); **refuses to start** while any rule is broken |
-| `demo` | a demonstration or a developer's machine, never a shared server | today's open defaults, the development administrator and three demo users (below) |
+| `demo` | a demonstration or a developer's machine, never a shared server | today's open defaults, the development administrator and two demo users (below) |
 | none (blank) | development | the open defaults, no demo users |
 
 The names are one list, `config/profiles/profile-names.json` (`development` or blank, `demo`, `production` or `prod`), which the server,
@@ -86,19 +86,18 @@ Rules that need a place to look (a licence file, the cluster folder) read the fo
 ### 1.3 The demo profile
 
 `drishti.profile=demo` (the committed `config/profiles/demo.ini` sets it) keeps today's behaviour and, on the start that creates the
-first administrator (an empty user store), also creates three demo users with their roles and packs, each with a published password:
+first administrator (an empty user store), also creates two demo users with their roles and packs, each with a published password:
 
 | User | Password | Role (kinds of) | Packs | Home |
 |---|---|---|---|---|
 | `drishti-dev-admin` | `drishti-dev-admin123` | `admin` | all | every Home |
 | `drishti-dev-risk` | `drishti-dev-risk123` | `risk-trading` (trading, market-data, market-risk, counterparty-risk, core) | `core`, `trading`, `market-data`, `market-risk`, `counterparty-risk` | the risk manager's, then the trader's |
-| `drishti-dev-genomics` | `drishti-dev-genomics123` | `genomics-reader` (genomics, genomics-showcase, protein-engineering) | `genomics`, `genomics-showcase`, `protein-engineering` | none: the role is not tied to a Home (the genomicist Home opens for the `genomicist` and `geneticist` roles; [ADMIN_GUIDE.md, Configuring role Homes](../guides/ADMIN_GUIDE.md#151-configuring-role-homes)) |
 | `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` (market-data) | `market-data` | none |
 
 Admin shows the same red *default password* warning, naming every account that still signs in with a published password, until each is
 changed. A pack that is not installed is left out of its role and user; a user none of whose packs is installed is not created.
-`DRISHTI_SEED_DEMO_USERS=false` turns the three off under the demo profile; `true` turns them on without it. Never in production (P4).
-How to make the same three users by hand: [ADMIN_GUIDE.md, Three demo users](../guides/ADMIN_GUIDE.md#27-three-demo-users).
+`DRISHTI_SEED_DEMO_USERS=false` turns the two off under the demo profile; `true` turns them on without it. Never in production (P4).
+How to make the same two users by hand: [ADMIN_GUIDE.md, Two demo users](../guides/ADMIN_GUIDE.md#27-two-demo-users).
 
 ### 1.4 Not yet in this section
 

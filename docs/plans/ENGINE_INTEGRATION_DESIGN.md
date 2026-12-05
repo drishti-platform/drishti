@@ -24,7 +24,7 @@ For the refresh also read: SharedLib (kernel/drishti-common), `kernel/drishti-mo
 `ModuleVerifier`, `FirstParty`, `KernelLibraries`), `lib/README.md`. Read from git only: Drishti
 `main` at `9ce7c3170` (the api/compute and kernel/api/engines packages,
 `kernel/drishti-server/.../server/engines`, `compute/drishti-compute/.../compute/reactive`, `config/engines/*.yaml`, the banking
-and genomics module manifests, `META-INF/drishti/engines.yaml`); [DRISHTI_RISK_DESIGN](DRISHTI_RISK_DESIGN.md);
+and sample module manifests, `META-INF/drishti/engines.yaml`); [DRISHTI_RISK_DESIGN](DRISHTI_RISK_DESIGN.md);
 the Tools design (branch wip/i7b-products); `drishti-lake` `main` (its READ_API design, the L11 contracts commit);
 `drishti-rachana` `develop` (`spec/1/SPEC.md`, `spec/1/data-protocol/PROTOCOL.md`, the LIBRARIES and LIVE_TABLES designs,
 `conformance/1/`). The normative text an engine author implements is [spec/1/SPEC.md in drishti-engine](https://github.com/drishti-platform/drishti-engine/blob/develop/spec/1/SPEC.md); this
@@ -294,7 +294,7 @@ when it runs, where its outputs go, who may ask.
    the host can neither bound its memory nor evict it nor isolate users in it. So the loaded state is a first-class object the
    host owns: a **session** over a **snapshot** of the inputs. A batch engine is a session that answers once. One shape serves
    batch, on demand, reactive and streaming (section 3.3).
-2. **The session key is not a business date.** The genomics paper test (section 10.2) has no date at all: its snapshot is a
+2. **The session key is not a business date.** The sample paper test (section 10.2) has no date at all: its snapshot is a
    cohort at a data version. A snapshot is a set of named dimensions the descriptor declares; `date` is the commonest, not a law.
 3. **Drishti does not need a new engine mechanism: it has three, and the work is to fold them into one.** Today there are two
    interfaces both named `ComputeEngine` (the switch lifecycle in `kernel.api.engines`, the reactive compute SPI in
@@ -414,13 +414,12 @@ above, for the whole home named (not only its arithmetic).
 | 26 | Reactive compute | declared kinds, parameters, reads | computed kinds | triggers, coalescing, cache; Java or Python | `compute.reactive` (21); `VectorSumEngine`, Python `path-sum`; `market-data` reactive kinds | host | `engine-host` (section 12) |
 | 27 | People's Python | frames read as the person; approved code | a frame, a visual, a custom aggregate's state | three worker pools: `python` (items, tables, transforms, notebooks), `pivot-fn` (custom functions), reactive | `server/bi/python`, `bi/transform`, `pivot/functions`, `compute/worker` | R, Q; process | `python`: one engine, one pool (EN-54) |
 | 28 | Capacity sizing | counts typed by an administrator, coefficients | heap, memory, disk, CPU, settings, warnings | expressions of `capacity/planner.yaml` evaluated three times: in the browser, in `drishti.py admin capacity-workbook`, in the workbook | `server/capacity`, `drishti_capacity.js`, the Python tool | R, X; no inputs | `capacity`: one evaluator, workbook generated (EN-55) |
-| 29 | Genomics showcase | variant calls, samples, the protein scan | board figures, association plot, cohort matrix, scan tracks, design quantiles, leaderboard, their Explain | per call over a cached snapshot | `GenomicsBoard`, `ProteinBench`, `ShowcaseData` (2,472) | R, X | `cohort-stats` (E11) and a second descriptor for the workbench |
-| 30 | Economy and public sector | loaded series | groupings (row 23). **No derived series is computed today** | | `world-economy` | R | `indicators` when built: born as an engine |
-| 31 | AI what-if | | **none found**: the AI layers compute no figure | | `drishti-ai`, `server/bi/ai`, `server/explain` | | AI tools ask engine outputs (4.4) |
+| 29 | Economy and public sector | loaded series | groupings (row 23). **No derived series is computed today** | | `world-economy` | R | `indicators` when built: born as an engine |
+| 30 | AI what-if | | **none found**: the AI layers compute no figure | | `drishti-ai`, `server/bi/ai`, `server/explain` | | AI tools ask engine outputs (4.4) |
 
 What the inventory shows: (1) **two query stacks**, the pivot core and the BI query engine, each with its own in-process DuckDB
 (`DuckDbExecutor`, `DuckDbEngine`), its own cache and its own live path; (2) **three Python pools**; (3) **three evaluators of
-one capacity file**; (4) **four explain mechanisms** (`Explainer` beans, the pivot's, the genomics `Explained`, the playground
+one capacity file**; (4) **three explain mechanisms** (`Explainer` beans, the pivot's, the playground
 books); (5) per-engine copies of the same host work: hot dates, memory budgets, caches keyed by a security signature, shard
 gathering. The engine model is how each becomes one.
 
@@ -563,7 +562,7 @@ already decided is the old reactive form read for one release (section 12).
 | Step | Release | What moves | Why here | Its golden and parity proof |
 |---|---|---|---|---|
 | **M1 Risk** | combined i8 (R1, H2, R2; section 14) | the engine platform; `market-risk` and `ccr` from one JAR (rows 1 to 15: VaR, ES, parametric, stress, backtest, intraday, what-if, pre-deal, FRTB-SA, SIMM, exposure, limits, correlations, betas, playgrounds); `engine-sample`; `cohort-stats` (row 29) | decided. It exercises four of the five kinds (R, L, W, X) and shards on the engines whose numbers matter most | `VarGoldenMatrixTest`, `SystemBasketGoldenTest`, `HierarchyGolden`, `PackagedVarGoldenTest` with expected values unedited; raw bits against the recorder (RK-18); the what-if parity files (`var/whatif-parity.json`, `ccr/whatif-parity.json`); the drop-in test |
-| **M2 Calculators** | the same release if R2 is green with time left, else the next | `capacity` (row 28); the genomics workbench descriptor (row 29); `indicators` when the economy module asks for derived series (row 30) | small and pure. They prove a module's own engine is cheap to add, use the generated workbook, and delete three evaluators of one file | the planner's shared test vectors, unedited, become kit cases; the committed sizing workbook recalculates to the same figures; the genomics API tests' expected answers |
+| **M2 Calculators** | the same release if R2 is green with time left, else the next | `capacity` (row 28); `indicators` when the economy module asks for derived series (row 29) | small and pure. They prove a module's own engine is cheap to add, use the generated workbook, and delete three evaluators of one file | the planner's shared test vectors, unedited, become kit cases; the committed sizing workbook recalculates to the same figures |
 | **M3 Query** | its own release, with two drills (a performance release) | `query` (rows 16 to 23, 25): pivot and BI query as **one** engine; rollups; live answers; pivot what-if; pivot explain; tables' rows; derived kinds; the measure-provider port | the largest step (homes of about 94,000 lines, a good part of which is not arithmetic and stays) and every screen depends on it, so it waits until the host has run Risk in production. It needs the grouped scan, which M1 does not | a parity corpus recorded first: every pivot view and BI visual of the packs' Sutras and reports, the pivot and BI test suites' expected values, the reports' expected-value checks (`ExpectedValueRunner`), each under three visibilities; the `pushdown` law; the pivot figures of `BENCHMARK.md` |
 | **M4 Python** | the release after M3 | `python` (row 27): items, Python tables and models, transforms, notebooks, custom aggregate functions; the three pools become the one process binding | it needs the process binding proven by M1's sample twin, and custom functions are reached from `query` through a supplier port, so it follows M3 | recorded outputs of the compute demo and the BI Python tests; the `binding` law; the isolation tests of the pools, unedited |
 | **M5 New domains** | as each is scheduled | liquidity, climate, CVA, collateral, a funds engine | never in-tree: each is born as a descriptor with cases | its own kit cases; no parity (nothing to replace) |
@@ -867,20 +866,20 @@ engine offers fails the build (today's "server computes risk" check, made genera
 7. What leaves the pack and the banking module: the reactive connector blocks for `var-engine` and `exposure-engine`
    (kinds, params, result rules, triggers), `VarResultEngine`, `ExposureResultEngine`, the catalogue entries.
 
-### 4.7 Worked example 2: the genomics pack and a statistics engine
+### 4.7 Worked example 2: the sample pack and a statistics engine
 
-Hypothetical engine `cohort-stats` (publisher: the genomics module's; see the paper test in 10.2).
+Hypothetical engine `cohort-stats` (publisher: the `sample` module's; see the paper test in 10.2).
 
-1. Descriptor: snapshot `cohort` (text) with no date; inputs `calls` (`genomics/variant-call@1`: SAMPLE, VARIANT, GENOTYPE),
-   `samples` (`genomics/study-sample@1`: SAMPLE, STATUS, covariates), `variants` (`genomics/study-variant@1`, optional, for
-   gene names); parameters `test` (`allelic`, `burden`), `gene`, `min-maf`; outputs `association` (key VARIANT; measures
-   ODDS_RATIO, CHI2, P), `burden` (key GENE); capabilities explain, workbook, partition by chromosome.
-2. The `genomics-showcase` pack already provides `variant-call`, `study-sample`, `study-variant`; it adds `conforms` to each
+1. Descriptor: snapshot `cohort` (text) with no date; inputs `calls` (`sample/observation@1`: UNIT, ITEM, OUTCOME),
+   `units` (`sample/study-unit@1`: UNIT, STATUS, covariates), `items` (`sample/study-item@1`, optional, for
+   group names); parameters `test` (`association`, `burden`), `group`, `min-frequency`; outputs `association` (key ITEM; measures
+   ODDS_RATIO, CHI2, P), `burden` (key GROUP); capabilities explain, workbook, partition by group.
+2. The `sample` pack already provides `observation`, `study-unit`, `study-item`; it adds `conforms` to each
    and `uses.engines: [{ engine: cohort-stats, outputs: [association, burden], as: { association: { kind: association,
-   mnemonic: GWAS } } }]`. Its stored `association` kind becomes the virtual one; the Manhattan plot's Sutra does not change,
+   mnemonic: ASSOC } } }]`. Its stored `association` kind becomes the virtual one; the association plot's Sutra does not change,
    because the columns are the same contract.
 3. No date dimension, no currency, no hierarchy, no limit: nothing in the engine API had to be switched off or faked.
-4. The explanation of one variant's P value is four steps (the 2×2 table of allele counts by status, the expected counts, the
+4. The explanation of one item's P value is four steps (the 2×2 table of counts by status, the expected counts, the
    statistic, the tail probability); the workbook is generated from them (`CHISQ.DIST.RT`).
 5. Without the engine the pack still shows its data screens; the association screens say the engine is not installed.
 
@@ -1199,17 +1198,17 @@ Cash-flow ladder and survival horizon over supplied cash flows (from Risk K15's 
 | Scenario as a parameter, with the alternatives beside it | yes | parameters |
 | **Found:** time buckets are a parameter set, not a column of an input | changed the model | the specification allows a **list-of-records** parameter type (a small table as a parameter), which the forms generator renders as an edit grid |
 
-### 10.2 A non-risk engine: cohort statistics (genomics)
+### 10.2 A non-risk engine: cohort statistics (the sample module)
 
-Allelic association and gene burden over variant calls (4.7).
+Association and group burden over observations (4.7).
 
 | Aspect | Fits? | Note |
 |---|---|---|
 | **No business date** | changed the model | the snapshot is a set of declared dimensions; an engine may declare none (then the session is keyed by the inputs' stamps only) |
-| Inputs of 45,000 to 10^8 calls, read once, grouped by variant | yes | column batches with dictionary-like text arrays; `scope-columns: [SAMPLE]` |
-| Visibility by sample (consent, study membership), not by book | yes | visibility is a filter over scope columns; nothing in it is a hierarchy |
-| Partition by chromosome across nodes | yes | counts are additive; the test statistic is the last step |
-| Incremental: new samples arrive | yes | counts update; equivalence law applies |
+| Inputs of 45,000 to 10^8 observations, read once, grouped by item | yes | column batches with dictionary-like text arrays; `scope-columns: [UNIT]` |
+| Visibility by unit (consent, study membership), not by book | yes | visibility is a filter over scope columns; nothing in it is a hierarchy |
+| Partition by group across nodes | yes | counts are additive; the test statistic is the last step |
+| Incremental: new units arrive | yes | counts update; equivalence law applies |
 | Explain: the 2×2 table to the P value | yes | four EL steps; `CHISQ.DIST.RT` in the workbook |
 | **Found:** exact tests on tiny counts need arbitrary precision; the "bits" class must allow a decimal column | changed the model | measure columns may be `decimal` (compared as exact text) as well as `number` (raw bits) |
 | **Found:** an output of 12,000 rows per ask, read page by page | changed the model | outputs declare `paged: true`; the host keeps the answer for paging under its stamp instead of re-asking |
@@ -1219,7 +1218,7 @@ Allelic association and gene burden over variant calls (4.7).
 
 Session over a snapshot; inputs by contract as column batches; a visibility as a filter over declared scope columns; parameters
 typed in the descriptor; tables out with keyed, ordered, typed columns; measures with steps; partials that add. That is the
-API. Everything any one of them needed alone (scope grammar, time buckets, genotype encoding) stayed in that engine.
+API. Everything any one of them needed alone (scope grammar, time buckets, outcome encoding) stayed in that engine.
 
 ## 11. What stays in the kernel: the minimal host
 
@@ -1298,7 +1297,7 @@ Grades: F Fable, O Opus, S Sonnet, H Haiku.
 | E8 | Drishti host | `config/engines` schema and loader; binding by contract and its Admin view; generic endpoints; Data Protocol tables; live feed; stores; `EngineLifecycle` adapter; catalogue generated; pack `conforms` and `uses`; gating of words, menus, Help, tools; the reactive plugin reading the old form | O 6, S 6 | 12 | H2 |
 | E9 | Risk as engine #1 | `risk-engine-market`, `risk-engine-ccr`, descriptors, option aliases; Drishti's two engine files; delete the result engines | O 3, S 2 | 5 | R1 (adapters), R2 (Drishti) |
 | E10 | Workbook from explanations | EL-to-formula subset, used by the sample engine and offered to Risk's new measures only | O 2, S 1.5 | 3.5 | R2 (cut line) |
-| E11 | Non-risk engine built | `cohort-stats` in the genomics module, its cases, its generated screen | S | 3 | R2 |
+| E11 | Non-risk engine built | `cohort-stats` in the `sample` module, its cases, its generated screen | S | 3 | R2 |
 | E12 | Docs | the specification kept current, author's guide, Admin and configuration pages, deck | S 2, H 1 | 3 | R2 |
 | E13 | **The lib folder** | `EngineJarLoader`, discovery, the compatibility check and its sentences in `engine-host`; in Drishti: `lib/engines` read at start, the states `not configured` and `blocked`, the JAR list in Admin and Health, `engine template`, the two settings | O 1.5, S 1.5 | 3 | R1 (loader), H2 (Drishti) |
 | E14 | **The delivery proof** | the kit's delivery group and JUnit harness; the drop-in test and the two reactor guards in Drishti | O 1, S 1 | 2 | R1 (kit), H2 (test) |
@@ -1324,7 +1323,7 @@ nothing was measured.
 |---|---|---|
 | H1 ∥ R1 | E0 to E5 and the R1 parts of E13, E14 in `drishti-engine`, no Drishti change; Risk builds on `engine-api` 0.x; E9's adapters | the sample engine and both Risk engines pass the kit **from their JARs, with no Drishti artifact on the machine's class path** (A1, A2); three descriptors reviewed |
 | H2 | E6, E7, E8 and the Drishti parts of E13, E14 on the integration branch with the sample engine and the old reactive form still read | **the drop-in test** (A3 to A7 on the sample engine): a JAR copied into `lib/engines` and a config file give a working screen on a server jar built before it; the browser files of the compute demo unchanged |
-| R2 | E9 (Drishti side), E15, E10, E11, E12; `engine-api` 1.0 | **A8:** Risk from one dropped JAR, through configuration, with goldens bit-identical; Risk 1.0.0 replaced by a 1.0.1 build with the server jar's hash unchanged; no engine class in the reactor; genomics engine certified; reactive connector blocks gone |
+| R2 | E9 (Drishti side), E15, E10, E11, E12; `engine-api` 1.0 | **A8:** Risk from one dropped JAR, through configuration, with goldens bit-identical; Risk 1.0.0 replaced by a 1.0.1 build with the server jar's hash unchanged; no engine class in the reactor; non-risk engine certified; reactive connector blocks gone |
 
 Never more than three builders; E2 → E3 → E8 → E15 is the serial chain (about 34 bd). **Cut lines**, in order, if the release is tight:
 E10 (workbooks stay hand-written), E11 (the non-risk engine stays a paper test and `engine-api` stays 0.x), E7 (no generated
@@ -1428,7 +1427,7 @@ EN-35), EN-18 (the certificate is evidence, EN-39) and EN-19 (in process means t
 | EN-47 | Who enforces access | **The host decides and enforces, on inputs and on outputs.** `access.isolation`: `per-viewer` holds by construction and is always available; `shared` holds by the kit's laws and is allowed only with a certificate that lists them; open inputs are always `per-viewer` | `shared` for every engine on trust; or `per-viewer` only (a risk date per signature does not fit memory) |
 | EN-48 | The handover | **Column arrays by reference, the vector sink, the engine's own mapped file, push-down; Arrow only between processes** (EN-3 stands). The arrays, the sink and the mapped file reach the engine as EN-58's read-only `java.nio` views | Arrow types in the API now |
 | EN-49 | The migration gate | **Parity (recorded answers of the in-tree code as kit cases, raw bits) and speed (open and p50 within 5%, p99 and allocation within 10%, memory within 5%) before any in-tree code is deleted**; `engine tck bench`; results in `BENCHMARK.md` | goldens only; or a looser speed gate for the first release of each engine |
-| EN-50 | The order | **M1 Risk in combined i8; M2 calculators (capacity, genomics workbench, indicators); M3 the query engine in its own release with two drills; M4 Python; M5 new domains born as engines** (2.6). The release names of M2 to M4 are the owner's | query first (the largest duplicate, but before the host is proven) |
+| EN-50 | The order | **M1 Risk in combined i8; M2 calculators (capacity, indicators); M3 the query engine in its own release with two drills; M4 Python; M5 new domains born as engines** (2.6). The release names of M2 to M4 are the owner's | query first (the largest duplicate, but before the host is proven) |
 | EN-51 | One query engine | **Fold the pivot core and the BI query engine into one `query` engine at M3**, with one push-down executor in the host; derived kinds become its declarations | migrate the two stacks as two engines and fold later (two parity corpora, two caches kept) |
 | EN-52 | Home of first-party engines | **A repository `drishti-engines`, one module and one JAR per engine**; Risk stays its own product | inside `drishti-engine`; a repository each |
 | EN-53 | The API freeze | **EN-27 stands (1.0 at R2), on one more condition: the `query` descriptor and the grouped scan pass the E0 paper review** | hold 1.0 until M3 has shipped (Risk ships on a 0.x API) |
@@ -1448,7 +1447,7 @@ EN-35), EN-18 (the certificate is evidence, EN-39) and EN-19 (in process means t
 | EN-62 | Concurrency | **Snapshots are immutable and versioned by the store (the input stamp)**: a change is a new version or an overlay on an unchanged base; readers of a version never wait and never see it change; bytes are released when its last lease ends (17.7) | update in place under locks |
 | EN-63 | Access | **The host chooses the `RowSet`**: row rules and scope are resolved by the host to row ordinals over the one shared set of bytes; masked columns are absent from the view; `per-viewer` gives no whole-segment access. An engine cannot widen what it is given (17.8). Sharpens EN-47 | the engine applies the visibility filter itself; or a physical copy per visibility |
 | EN-64 | The kit | **A zero-copy group in `engine-tck`: an engine that copies bulk data fails** (allocation per ask independent of input size, backing identity, the poison law, the heap ceiling at 1,000,000 positions, scan additions) (17.9) | trust the benchmark gate alone (finds a slow engine, not a copying one) |
-| EN-65 | Scope and order | **Every engine: market risk, CCR, query, python, indicators, capacity, genomics and each later one** (17.10). The views enter `engine-api` 0.x and the host's `Inputs` before the market-risk intake is rewritten (R2 cut plan MC-12) and are part of the 1.0 freeze (EN-27, EN-53) | risk only, the others when they migrate (a second handover to retire later) |
+| EN-65 | Scope and order | **Every engine: market risk, CCR, query, python, indicators, capacity and each later one** (17.10). The views enter `engine-api` 0.x and the host's `Inputs` before the market-risk intake is rewritten (R2 cut plan MC-12) and are part of the 1.0 freeze (EN-27, EN-53) | risk only, the others when they migrate (a second handover to retire later) |
 
 ### EN-66: declared engine functions: ACCEPTED by the owner 2026-11-22
 
@@ -1602,7 +1601,6 @@ with the speed gate of 2.5, and its figures go to `BENCHMARK.md`.
 | `python` | approved code gets the mapped Arrow files as NumPy or Polars frames without a load step; its result is one Arrow file |
 | `indicators` | series as `DoubleBuffer` columns; a rolling window is a slice of the column, never a copied window |
 | `capacity` | no inputs and a small result: nothing bulk exists; the allocation check still applies |
-| `genomics` | sample-by-feature matrices as `FloatVectors` or `DoubleVectors`; a cohort is a `RowSet`; cohort statistics accumulate in place |
 | every later engine | the same types; an engine that needs another shape of bulk data asks for a view type in the API, never a private copy |
 
 ## 18. The engine computation contract (EN-66 to EN-74)

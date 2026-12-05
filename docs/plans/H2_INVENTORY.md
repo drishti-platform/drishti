@@ -20,9 +20,9 @@ Status: proposed, a write-only pass (nothing built or run on a server). Branch `
 
 ## What the inventory found
 
-1. The non-risk screens are already short Sutras of `use:` fragments. Of 1,538 panels in the 248 non-risk Sutras, 1,325 (86%) are
-   `use:` of a Drishti UI-kit fragment (`config/ui-kit/fragments`, 17) or a pack fragment (`sutras/common`). 213 panels remain written in place.
-2. Most of the Sutras are generated (trading deal screens 130, market-data 18, core 10, politics 6, example packs, genomics showcase 14).
+1. The non-risk screens are already short Sutras of `use:` fragments. Of 1,494 panels in the 226 non-risk Sutras, 1,303 (87%) are
+   `use:` of a Drishti UI-kit fragment (`config/ui-kit/fragments`, 17) or a pack fragment (`sutras/common`). 191 panels remain written in place.
+2. Most of the Sutras are generated (trading deal screens 130, market-data 18, core 10, politics 6, example packs).
    The generators (`tools/packgen/*`) already write fragment uses and a `doc:` block; converting a generated Sutra means changing its
    generator, so the conversions here are generator changes plus the regenerated files.
 3. The library fragments of Rachana (`core`, `finance`, i8 role-home) are typed, hermetic fragments (`arg.`, columns passed in `with:`,
@@ -45,13 +45,10 @@ Status: proposed, a write-only pass (nothing built or run on a server). Branch `
 | `capital-markets/funds` | 3 | 23 | 9 | 14 | metric 6, table 3, kv 2, hbar 2, tabs 1 |
 | `economy/world-economy` | 13 | 46 | 39 | 7 | table 6, map 1 |
 | `economy` (central-banks, gdelt, national-statistics, news-and-markets, oecd, official-news, world-development) | 14 | 59 | 39 | 20 | table 9, kv 7, hbar 2, line 1 |
-| `genomics/genomics-showcase` (generated) | 7 | 7 | 0 | 7 | kv 7 |
-| `genomics/protein-engineering` (generated) | 7 | 7 | 0 | 7 | kv 7 |
 | examples/packs/retail-banking (generated) | 8 | 31 | 24 | 7 | table 4, ladder 3 |
-| `examples/genomics` (generated) | 8 | 30 | 22 | 8 | table 8 |
 | the finance example (hand-written tutorials) | 5 | 29 | 0 | 29 | links, kv, table, provenance, line, hbar, tabs, ladder, area, status |
 | the logistics example (hand-written tutorial) | 1 | 6 | 0 | 6 | table, ladder, kv, provenance, line, links |
-| **Total** | **248** | **1538** | **1325** | **213** | table 75, kv 57, hbar 23, ladder 11, metric 10, line 7, links 6, provenance 5, surface 5 |
+| **Total** | **226** | **1494** | **1303** | **191** | table 67, kv 43, hbar 23, ladder 11, metric 10, line 7, links 6, provenance 5, surface 5 |
 
 Out of scope (move with R2): `market-risk` 10, `counterparty-risk` 10, and the risk example packs `climate-risk` 6, `liquidity-risk` 7,
 `operational-risk` 8 (41 Sutras).
@@ -60,7 +57,7 @@ Out of scope (move with R2): `market-risk` 10, `counterparty-risk` 10, and the r
 
 | Shape in place | Fragment that covers it | Where it resolves today | Count |
 |---|---|---|---|
-| kv with an explicit column list (label, bind, fmt, tone) | `core/record-card` (`facts`) | Rachana library; not here (C6) | 57 |
+| kv with an explicit column list (label, bind, fmt, tone) | `core/record-card` (`facts`) | Rachana library; not here (C6) | 43 |
 | table with an explicit column list | `core/data-table` (`columns`) or `core/drill-table` | Rachana library; not here (C6) | 75 |
 | hbar, line, ladder, candlestick, surface with extra options | `ranked-bars`, `series-line`, `cashflow-ladder` (UI kit, exact only); `finance/price-bars`, `finance/vol-surface` | UI kit only when exact; finance library not here | 23, 7, 11, 2, 5 |
 | metric (a figure) | `core/key-figure`, `core/kpi-strip` | Rachana library; UI kit `key-figure` | 10 |
@@ -73,7 +70,7 @@ Out of scope (move with R2): `market-risk` 10, `counterparty-risk` 10, and the r
 
 ## Gaps (a shape no fragment covers)
 
-- G1 `core/record-card` heads a record with name, subtitle and status. The 57 plain record views (genomics showcase, us-equities,
+- G1 `core/record-card` heads a record with name, subtitle and status. The 43 plain record views (us-equities,
   economy series pages) are a `kv` of columns with no head. Proposal: `core/record-list`, the same `facts` columns with no head.
   Not written: `record-card` with an empty head draws the same panel, so the gap is C6, not a missing fragment. Decide at the C6 review.
 - G2 tabs over `each` (a list of views, each with its panels). No fragment in `core` or `finance`; three screens use it. Proposal:
@@ -85,8 +82,8 @@ Out of scope (move with R2): `market-risk` 10, `counterparty-risk` 10, and the r
 
 | Change | Sutras | Panels before | after |
 |---|---|---|---|
-| `fragments=True` for `retail-banking` and `genomics` example packs (generators): hbar, line, provenance and links panels become `ranked-bars`, `series-line`, `data-provenance`, `linked-entities` uses | 16 | 297 lines | 192 lines |
-| Structured `doc:` fields on every non-risk Sutra (`tools/packgen/common/sutradoc.py`, called by the generators; the hand-written ones given it once) | 248 | | |
+| `fragments=True` for the `retail-banking` example pack (generator): hbar, line, provenance and links panels become `ranked-bars`, `series-line`, `data-provenance`, `linked-entities` uses | 8 | | |
+| Structured `doc:` fields on every non-risk Sutra (`tools/packgen/common/sutradoc.py`, called by the generators; the hand-written ones given it once) | 226 | | |
 | Full `doc:` block on the six hand-written example Sutras that had none (finance 5, logistics 1) | 6 | | |
 
 Intended differences: none in what a screen shows. The converted panels expand to the same panel (ids, titles, codes, keys, areas, rows,
@@ -100,11 +97,11 @@ and why, is in the Rachana reference (the one place for it).
 
 ## Needs building (nothing was run)
 
-1. Regenerate-check: `python tools/packgen/banking/make_sutras.py --check` (needs the kernel jar) and the genomics and retail generators.
+1. Regenerate-check: `python tools/packgen/banking/make_sutras.py --check` (needs the kernel jar) and the retail generator.
 2. `DocumentedSutrasTest`, `PackSutraNextEquivalence`, `SutraNextEquivalenceTest`, the Rachana parse of the new `doc:` keys (the
    parser must accept `category`, `tags`, `use-when`, `avoid-when`, `data`, `example`, `see-also`, `keywords`; the schema `doc` definition is on
    `genui/kit-lite`).
-3. `retail-banking` and `genomics` example packs loaded through `DRISHTI_PACKS_EXTRA_DIRS`: open one page of each.
+3. The `retail-banking` example pack loaded through `DRISHTI_PACKS_EXTRA_DIRS`: open one page of it.
 
 ## Status check on i8/develop (2026-11-28, increment 1)
 

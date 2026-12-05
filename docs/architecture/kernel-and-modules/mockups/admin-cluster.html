@@ -80,7 +80,7 @@
 <tr><td><b>feeds</b> <span class="mu">feed · singleton</span></td><td><span class="c g" data-d="feeds-main">★ leader</span></td><td><span class="c n" data-d="none">not placed</span></td><td><span class="c n" data-d="none">not placed</span></td><td><span class="c n" data-d="none">—</span></td></tr>
 <tr><td><b>jobs</b> <span class="mu">singleton</span></td><td><span class="c g" data-d="jobs-main">★ leader</span></td><td><span class="c n" data-d="none">not placed</span></td><td><span class="c n" data-d="none">not placed</span></td><td><span class="c n" data-d="none">—</span></td></tr>
 <tr><td><b>console</b> <span class="mu">light</span></td><td><span class="c n" data-d="none">—</span></td><td><span class="c n" data-d="none">—</span></td><td><span class="c n" data-d="none">—</span></td><td><span class="c g" data-d="console">● 2 of 2 · cached</span></td></tr>
-<tr class="grp"><td colspan="5">genomics 0.3.0 · acme-bio · <span class="mu" style="font-weight:400">installed, not placed: runs nowhere</span></td></tr>
+<tr class="grp"><td colspan="5">sample 0.3.0 · acme-labs · <span class="mu" style="font-weight:400">installed, not placed: runs nowhere</span></td></tr>
 <tr><td class="mu">all parts</td><td><span class="c n" data-d="none">not placed</span></td><td><span class="c n" data-d="none">not placed</span></td><td><span class="c n" data-d="none">not placed</span></td><td><span class="c n" data-d="none">not placed</span></td></tr>
 </table>
 <div class="legend"><span><span class="dot g"></span>placed and active</span><span><span class="dot r"></span>placed but missing, refused or another version</span><span><span class="dot a"></span>present but not placed</span><span>★ singleton leader, elected among placed nodes</span><span>dashed: not placed; the node forwards</span></div></div>
@@ -106,7 +106,7 @@
 <div class="card"><h3>console-1, console-2 · console</h3><div class="kv"><div>Health</div><div class="ok">healthy</div><div>Memory</div><div>3.8 · 3.6 GB free</div></div>
 <div style="margin-top:6px"><span class="c g">banking.console 3.0.1</span></div><div class="mu" style="margin-top:6px">bundle checked against DMOD.MF, cached</div></div>
 </div>
-<div class="card"><h3>Not placed anywhere</h3><span class="c n">genomics 0.3.0 · installed, runs nowhere</span> <span class="mu">place it in Deploy</span></div>
+<div class="card"><h3>Not placed anywhere</h3><span class="c n">sample 0.3.0 · installed, runs nowhere</span> <span class="mu">place it in Deploy</span></div>
 <div class="note"><b>B, node cards.</b> Reads well node by node (what does drishti-c do? nothing) and fits a phone. Weak spot: <i>where does banking's compute run</i> means reading every card, singletons and max-nodes limits are scattered, and a large cluster becomes a long scroll. Best as the <b>By node</b> tab of A and its phone layout.</div>
 </div>
 
@@ -129,7 +129,7 @@ banking.exposure  3.0.1   heavy max 1      fwd       <span class="ok">ACTIVE 3.1
 banking.feeds     3.0.1   feed singleton   <span class="ok">LEADER</span>    -              -          -
 banking.jobs      3.0.1   singleton        <span class="ok">LEADER</span>    -              -          -
 banking.console   3.0.1   light            -         -              -          <span class="ok">ACTIVE 2/2</span>
-genomics          0.3.0   not placed       -         -              -          -
+sample            0.3.0   not placed       -         -              -          -
 
 <span class="bad">DRIFT</span>     drishti-b banking.api runs 3.0.0, placement 3.0.1: out of routing for the API
           fix: drishti.py cluster modules resync drishti-b banking

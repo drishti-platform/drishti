@@ -13,8 +13,8 @@
 
   See the LICENSE file in the root of this repository for the full terms.
 
-  Mock-up (static, design only): the kernel switcher, one Drishti Console in front of two kernels (finance production and genomics),
-  two alternatives (docs/architecture/KERNEL_AND_MODULES.md sections 10.6 and 17). The genomics kernel is down in this picture.
+  Mock-up (static, design only): the kernel switcher, one Drishti Console in front of two kernels (finance production and sample),
+  two alternatives (docs/architecture/KERNEL_AND_MODULES.md sections 10.6 and 17). The sample kernel is down in this picture.
   ?v=A|B and ?theme=dark|light pick the view (for screenshots).
 -->
 <!doctype html>
@@ -67,7 +67,7 @@
   <div class="menu"><span>Home</span><span class="on">Analyse</span><span>Build</span><span>Data</span><span>Admin</span><span>Help</span></div>
   <div class="dd"><div class="h">Kernels on this console</div>
     <div class="it cur"><span class="dot"></span><span class="n"><b>Finance</b> · production</span><span class="m">current · 3 nodes</span></div>
-    <div class="it down"><span class="dot bad"></span><span class="n">Genomics</span><span class="m">not answering · 2 min</span></div>
+    <div class="it down"><span class="dot bad"></span><span class="n">Sample</span><span class="m">not answering · 2 min</span></div>
     <div class="it"><span class="n" style="color:var(--mu);font-size:12px">Kernel pages (Pivot, BI, Build, Data, Admin) open on the chosen kernel; module pages always open on their own.</span></div>
   </div>
 </div>
@@ -78,15 +78,15 @@
    <div class="cards">
     <div class="card"><div class="t">VaR of the bank <span class="tag">Finance</span></div><div class="k">99% · 1 day · 2026-11-06</div><div class="n">41.8 m</div></div>
     <div class="card"><div class="t">Rates desk <span class="tag">Finance</span></div><div class="k">limit use</div><div class="n">72%</div></div>
-    <div class="card down"><div class="t">Cohorts <span class="tag k2">Genomics</span></div><div class="k">BRCA-2026</div><div class="n">Genomics is not answering; other areas work.</div></div>
+    <div class="card down"><div class="t">Research <span class="tag k2">Sample</span></div><div class="k">A-2026</div><div class="n">Sample is not answering; other areas work.</div></div>
    </div></div>
   <div><div class="lbl">Analyse menu</div>
    <div class="mlist">
     <div class="row"><span class="dot"></span>VaR explorer <span class="tag">Finance</span></div>
     <div class="row"><span class="dot"></span>Exposure <span class="tag">Finance</span></div>
     <div class="row"><span class="dot"></span>Equities <span class="tag">Finance</span></div>
-    <div class="row down"><span class="dot bad"></span>Variant explorer <span class="tag k2">Genomics</span><span class="sp"></span><span style="font-size:11px">unavailable</span></div>
-    <div class="row down"><span class="dot bad"></span>Sample QC <span class="tag k2">Genomics</span><span class="sp"></span><span style="font-size:11px">unavailable</span></div>
+    <div class="row down"><span class="dot bad"></span>Explorer <span class="tag k2">Sample</span><span class="sp"></span><span style="font-size:11px">unavailable</span></div>
+    <div class="row down"><span class="dot bad"></span>Quality <span class="tag k2">Sample</span><span class="sp"></span><span style="font-size:11px">unavailable</span></div>
    </div></div>
  </div>
 </div>
@@ -95,11 +95,11 @@
 
 <!-- ================= B ================= -->
 <div class="v" id="B">
-<div class="rail"><div class="tab on"><span class="dot"></span>Finance</div><div class="tab down"><span class="dot bad"></span>Genomics · down</div></div>
+<div class="rail"><div class="tab on"><span class="dot"></span>Finance</div><div class="tab down"><span class="dot bad"></span>Sample · down</div></div>
 <div class="top" style="border-radius:0"><b class="brand">DRISHTI RESEARCH</b><div class="cmd">VAR DESK RATES &lt;GO&gt;</div>
   <div class="menu"><span>Home</span><span class="on">Analyse</span><span>Build</span><span>Data</span><span>Admin</span><span>Help</span></div></div>
 <div class="frame">
- <div class="banner"><span class="dot"></span>You are in <b>Finance</b>. Menus, Home and search below show Finance only; switch tabs for Genomics.</div>
+ <div class="banner"><span class="dot"></span>You are in <b>Finance</b>. Menus, Home and search below show Finance only; switch tabs for Sample.</div>
  <div class="cols">
   <div><div class="lbl">Home (Finance tab)</div>
    <div class="cards">

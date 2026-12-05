@@ -14,7 +14,7 @@
   See the LICENSE file in the root of this repository for the full terms.
 
   Mock-up (static, design only): "module removed" states, two alternatives (docs/architecture/KERNEL_AND_MODULES.md sections 12.4,
-  12.6 and 17): the notice on an open page of the removed module, and saved views marked "needs module genomics".
+  12.6 and 17): the notice on an open page of the removed module, and saved views marked "needs module sample".
   ?v=A|B and ?theme=dark|light pick the view (for screenshots); ?admin=0 shows what a person who is not an administrator sees.
 -->
 <!doctype html>
@@ -66,7 +66,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
 .no-admin .adm{display:none}
 @media (max-width:860px){.cols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.body{grid-template-columns:1fr}}
 </style></head><body>
-<div class="top"><b>DRISHTI GENOMICS</b><div class="cmd">VARX BRCA-2026 &lt;GO&gt;</div><div class="menu"><span>Home</span><span class="on">Analyse</span><span>Build</span><span>Data</span><span>Admin</span><span>Help</span></div></div>
+<div class="top"><b>DRISHTI SAMPLE</b><div class="cmd">EXPL A-2026 &lt;GO&gt;</div><div class="menu"><span>Home</span><span class="on">Analyse</span><span>Build</span><span>Data</span><span>Admin</span><span>Help</span></div></div>
 <div class="pick"><button data-v="A" class="on">A · In place (frozen page + chips)</button><button data-v="B">B · Replaced (notice card + Unavailable group)</button>
 <span class="sp"></span><button id="adm">Administrator / person</button><button id="theme">Light / dark</button></div>
 
@@ -74,22 +74,22 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
 <div class="v on" id="A">
 <div class="cols">
 <div>
-<div class="lbl">An open page of the removed module (the variant explorer, open when the removal was approved)</div>
+<div class="lbl">An open page of the removed module (the explorer, open when the removal was approved)</div>
 <div class="frame frozen">
   <div class="notice"><div class="ic">!</div><div>
-    <h3>Genomics is no longer installed on this system</h3>
-    <p>This page belonged to the Genomics module. It stopped updating; nothing you saved is lost. Saved views that use it are kept and marked.</p>
+    <h3>Sample is no longer installed on this system</h3>
+    <p>This page belonged to the Sample module. It stopped updating; nothing you saved is lost. Saved views that use it are kept and marked.</p>
     <div class="adm"><b>Administrator:</b> removed by alice, approved by bob, 2026-11-08 10:42 · change CHG-2026-1108-0057 · <u>Admin › Modules</u></div>
     <span class="btn p">Go to Home</span> <span class="btn">Search</span> <span class="btn">My saved views</span>
   </div></div>
-  <div class="ph"><span class="pill">Genomics · Variants</span><h2>BRCA-2026</h2><span class="sp"></span><span class="btn">Export</span></div>
-  <div class="kpis"><div class="kpi"><div class="t">Samples</div><div class="n">1,284</div></div><div class="kpi"><div class="t">Variants</div><div class="n">48,912</div></div><div class="kpi"><div class="t">Median AF</div><div class="n">0.41%</div></div><div class="kpi"><div class="t">QC pass</div><div class="n">97.3%</div></div></div>
+  <div class="ph"><span class="pill">Sample · Items</span><h2>A-2026</h2><span class="sp"></span><span class="btn">Export</span></div>
+  <div class="kpis"><div class="kpi"><div class="t">Items</div><div class="n">1,284</div></div><div class="kpi"><div class="t">Records</div><div class="n">48,912</div></div><div class="kpi"><div class="t">Median share</div><div class="n">0.41%</div></div><div class="kpi"><div class="t">QC pass</div><div class="n">97.3%</div></div></div>
   <div class="body">
-    <div class="card"><table><tr><th>Variant</th><th>Gene</th><th>Consequence</th><th>AF</th><th>Carriers</th></tr>
-      <tr><td>chr17:43044295 G&gt;A</td><td>BRCA1</td><td>missense</td><td>0.38%</td><td>9</td></tr>
-      <tr><td>chr13:32340300 T&gt;-</td><td>BRCA2</td><td>frameshift</td><td>0.08%</td><td>2</td></tr>
-      <tr><td>chr17:43091983 C&gt;T</td><td>BRCA1</td><td>nonsense</td><td>0.04%</td><td>1</td></tr>
-      <tr><td>chr13:32362523 A&gt;G</td><td>BRCA2</td><td>splice</td><td>0.16%</td><td>4</td></tr></table></div>
+    <div class="card"><table><tr><th>Record</th><th>Item</th><th>Kind</th><th>Share</th><th>Count</th></tr>
+      <tr><td>r-17-4304 a</td><td>item-a</td><td>type-1</td><td>0.38%</td><td>9</td></tr>
+      <tr><td>r-13-3234 b</td><td>item-b</td><td>type-2</td><td>0.08%</td><td>2</td></tr>
+      <tr><td>r-17-4309 c</td><td>item-a</td><td>type-3</td><td>0.04%</td><td>1</td></tr>
+      <tr><td>r-13-3236 d</td><td>item-b</td><td>type-4</td><td>0.16%</td><td>4</td></tr></table></div>
     <div class="card"><div class="t mu" style="color:var(--mu);font-size:11px">AF distribution</div><div class="bars"><i style="height:90%"></i><i style="height:70%"></i><i style="height:52%"></i><i style="height:38%"></i><i style="height:26%"></i><i style="height:18%"></i><i style="height:12%"></i><i style="height:8%"></i><i style="height:5%"></i><i style="height:3%"></i></div></div>
   </div>
 </div>
@@ -99,14 +99,14 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
 <div class="list">
   <div class="h"><b>My saved views</b><span class="sp"></span><span class="m mu" style="color:var(--mu);font-size:11px">7 views</span></div>
   <div class="row"><span class="n">Liquidity by region (Pivot)</span><span class="m">yesterday</span></div>
-  <div class="row need"><span class="n">BRCA-2026 rare missense</span><span class="chip">needs module genomics</span><span class="m">2 days ago</span></div>
+  <div class="row need"><span class="n">A-2026 rare type-1</span><span class="chip">needs module sample</span><span class="m">2 days ago</span></div>
   <div class="row"><span class="n">Lab throughput, weekly (BI)</span><span class="m">last week</span></div>
-  <div class="row need"><span class="n">Carriers, AF &lt; 0.5%</span><span class="chip">needs module genomics</span><span class="m">last week</span></div>
+  <div class="row need"><span class="n">Count, share &lt; 0.5%</span><span class="chip">needs module sample</span><span class="m">last week</span></div>
   <div class="row"><span class="n">Sample intake by site (Pivot)</span><span class="m">2 weeks ago</span></div>
-  <div class="row need"><span class="n">Nightly cohort export (schedule)</span><span class="chip">paused · needs genomics</span><span class="m">was 02:00</span></div>
+  <div class="row need"><span class="n">Nightly set export (schedule)</span><span class="chip">paused · needs sample</span><span class="m">was 02:00</span></div>
   <div class="row"><span class="n">GLEIF lookups (table)</span><span class="m">last month</span></div>
 </div>
-<div class="note" style="margin-top:8px"><b>Opening a marked view</b> shows: <i>This view needs the Genomics module, which is no longer installed. It is kept and comes back when the module is reinstalled.</i> Delete stays available to its owner.</div>
+<div class="note" style="margin-top:8px"><b>Opening a marked view</b> shows: <i>This view needs the Sample module, which is no longer installed. It is kept and comes back when the module is reinstalled.</i> Delete stays available to its owner.</div>
 </div>
 </div>
 <div class="note"><b>A, in place (recommended).</b> The page stays where the person was, frozen and greyed under the kernel's notice (no broken JavaScript: the kernel shell froze the Elements and detached them); menus and the command line still work. Saved views keep their place and order with a chip, so nothing seems to vanish. Administrators see who removed it and the change id; others see the plain notice. Weak spot: a greyed page can look like a loading glitch for a moment; the notice bar is first in the page and in the reading order.</div>
@@ -119,13 +119,13 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
 <div class="lbl">An open page of the removed module</div>
 <div class="frame">
   <div class="full"><div class="fcard">
-    <h3>Genomics is no longer installed</h3>
-    <p>The page you had open (Variant explorer · BRCA-2026) belonged to the Genomics module, which was removed from this system.</p>
+    <h3>Sample is no longer installed</h3>
+    <p>The page you had open (Explorer · A-2026) belonged to the Sample module, which was removed from this system.</p>
     <p>Your saved views that use it are kept under <b>Unavailable</b> and come back if the module is reinstalled.</p>
     <div class="adm"><b>Administrator:</b> removed by alice, approved by bob, 2026-11-08 10:42 · CHG-2026-1108-0057</div>
     <span class="btn p">Go to Home</span> <span class="btn">Search</span>
   </div></div>
-  <div class="toast"><b>Genomics was removed.</b> 2 open tabs updated.</div>
+  <div class="toast"><b>Sample was removed.</b> 2 open tabs updated.</div>
 </div>
 </div>
 <div>
@@ -136,10 +136,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1p
   <div class="row"><span class="n">Lab throughput, weekly (BI)</span><span class="m">last week</span></div>
   <div class="row"><span class="n">Sample intake by site (Pivot)</span><span class="m">2 weeks ago</span></div>
   <div class="row"><span class="n">GLEIF lookups (table)</span><span class="m">last month</span></div>
-  <div class="grp">Unavailable · needs module genomics</div>
-  <div class="row need"><span class="n">BRCA-2026 rare missense</span><span class="m">2 days ago</span></div>
-  <div class="row need"><span class="n">Carriers, AF &lt; 0.5%</span><span class="m">last week</span></div>
-  <div class="row need"><span class="n">Nightly cohort export (schedule, paused)</span><span class="m">was 02:00</span></div>
+  <div class="grp">Unavailable · needs module sample</div>
+  <div class="row need"><span class="n">A-2026 rare type-1</span><span class="m">2 days ago</span></div>
+  <div class="row need"><span class="n">Count, share &lt; 0.5%</span><span class="m">last week</span></div>
+  <div class="row need"><span class="n">Nightly set export (schedule, paused)</span><span class="m">was 02:00</span></div>
 </div>
 </div>
 </div>

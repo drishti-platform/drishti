@@ -94,11 +94,11 @@ def layers():
     b = []
     b.append(text(24, 92, "DISTRIBUTIONS · configuration only", 12, MUTED, 700))
     b.append(box(24, 102, 348, 92, AMBER, head="drishti.finance", lines=["brand · theme · lenses · Home · Help", "modules: banking, capitalmarkets, economy"]))
-    b.append(box(388, 102, 348, 92, TEAL, head="drishti.genomics", lines=["brand · theme · lenses · Home · Help", "modules: genomics"]))
+    b.append(box(388, 102, 348, 92, TEAL, head="drishti.sample", lines=["brand · theme · lenses · Home · Help", "modules: sample"]))
     b.append(arrow(198, 194, 198, 222, AMBER)); b.append(arrow(562, 194, 562, 222, TEAL))
     b.append(text(24, 240, "MODULES · signed .dmod packages, loaded from drishti.modules.path", 12, MUTED, 700))
     mods = [("banking", "VaR · exposure · SIMM", BLUE), ("capitalmarkets", "equities · funds · rates", BLUE),
-            ("economy", "world · public sector", BLUE), ("genomics", "cohorts · variants (sample)", TEAL)]
+            ("economy", "world · public sector", BLUE), ("sample", "a third-party module", TEAL)]
     for i, (m, d, c) in enumerate(mods):
         x = 24 + i * 180
         b.append(box(x, 250, 168, 86, c, head=m, lines=["Java · Python · packs", d], size=12))
@@ -243,20 +243,20 @@ def distributions():
     b.append(box(396, 84, 340, 214, TEAL, fill="#f3faf9", rx=10))
     b.append(f'<rect x="397" y="85" width="338" height="39" rx="10" fill="#ffffff"/>')
     b.append(f'<line x1="397" y1="124" x2="735" y2="124" stroke="{TEAL}" stroke-width="2"/>')
-    b.append(text(412, 110, "⬢ Drishti Genomics", 16, "#14302d", 700)); b.append(text(722, 110, "Cohorts lens", 12, TEAL, 700, "end"))
-    for i, (t, v) in enumerate([("Samples", "12,480"), ("Variants", "4.71m"), ("QC pass", "97.3%")]):
+    b.append(text(412, 110, "⬢ Drishti Sample", 16, "#14302d", 700)); b.append(text(722, 110, "Research lens", 12, TEAL, 700, "end"))
+    for i, (t, v) in enumerate([("Items", "12,480"), ("Records", "4.71m"), ("QC pass", "97.3%")]):
         x = 408 + i * 108
         b.append(f'<rect x="{x}" y="138" width="100" height="58" rx="6" fill="#ffffff" stroke="#cfe5e2"/>')
         b.append(text(x + 8, 158, t, 11, "#5a7a76")); b.append(text(x + 8, 184, v, 17, "#14302d", 700, mono=True))
-    for i, t in enumerate(["COHORT BRCA-2026", "VARIANT chr17:43044295", "SAMPLE S-00042"]):
+    for i, t in enumerate(["SET A-2026", "RECORD r-17-4304", "ITEM S-00042"]):
         b.append(f'<rect x="408" y="{208 + i * 28}" width="316" height="22" rx="4" fill="#ffffff" stroke="{TEAL}"/>')
         b.append(text(418, 224 + i * 28, t, 12, "#14302d", mono=True))
     b.append(box(24, 330, 340, 70, AMBER, head="drishti.finance.yaml", lines=["navy theme · Risk default · Finance Help"], size=13, mono=False))
-    b.append(box(396, 330, 340, 70, TEAL, head="drishti.genomics.yaml", lines=["teal theme · Cohorts default · Genomics Help"], size=13))
+    b.append(box(396, 330, 340, 70, TEAL, head="drishti.sample.yaml", lines=["teal theme · Research default · Sample Help"], size=13))
     b.append(arrow(194, 330, 194, 302, AMBER)); b.append(arrow(566, 330, 566, 302, TEAL))
-    mods = [(24, "banking", BLUE), (138, "capitalmarkets", BLUE), (252, "economy", BLUE), (566, "genomics", TEAL)]
+    mods = [(24, "banking", BLUE), (138, "capitalmarkets", BLUE), (252, "economy", BLUE), (566, "sample", TEAL)]
     for x, m, c in mods:
-        b.append(box(x, 432, 108 if m != "genomics" else 170, 40, c, lines=[m], size=13, center=True))
+        b.append(box(x, 432, 108 if m != "sample" else 170, 40, c, lines=[m], size=13, center=True))
     b.append(arrow(78, 432, 120, 404, AMBER)); b.append(arrow(192, 432, 194, 404, AMBER)); b.append(arrow(306, 432, 270, 404, AMBER))
     b.append(arrow(651, 432, 600, 404, TEAL))
     b.append(text(450, 456, "(not installed here: banking …)", 12, MUTED, italic=True, anchor="middle"))
@@ -275,8 +275,8 @@ def phases():
            [".dmod · declarative pages, route table · clean unload", "Elements control · SDK · deploy CLI + Admin"],
            "banking as .dmod · install, remove, reinstall clean"),
           ("P3", "Cluster and white label", TEAL, "2.9.11.i3",
-           ["placement per part · singletons · heavy guards", "cluster deploy · rolling · distributions · genomics"],
-           "banking on main + b only · genomics from config"),
+           ["placement per part · singletons · heavy guards", "cluster deploy · rolling · distributions · sample"],
+           "banking on main + b only · sample from config"),
           ("PC", "The Drishti Console on Spring Boot", VIOLET, "2.9.11.i4",
            ["Spring Boot console · Jinjava · runtime host · SSO", "strangler by route group · many kernels · Python console deleted"],
            "browser suite green on Java · latency measured"),
@@ -324,29 +324,29 @@ def analogy():
 def page_flow():
     """A module page's request: browser -> console dispatcher -> live route table -> module template + Elements -> API proxy -> server."""
     b = []
-    b.append(box(24, 84, 180, 92, NAVY, head="Browser", lines=["GET /m/genomics/", "variants/BRCA-2026"], size=13, mono=False))
+    b.append(box(24, 84, 180, 92, NAVY, head="Browser", lines=["GET /m/sample/", "items/A-2026"], size=13, mono=False))
     b.append(box(24, 196, 180, 74, NAVY, fill="#ffffff", head="the open page", lines=["Elements grid + chart"], size=12))
     b.append(box(236, 84, 248, 186, BLUE, head="Drishti Console (Spring Boot)", size=12, lines=[
         "1 identity · CSRF · lens", "2 look up the live route table", "3 module on for this person?",
         "   its function allowed?", "4 render in the console shell", "   (module's Jinjava namespace)"]))
     b.append(box(516, 84, 220, 124, VIOLET, head="Live route table", size=12, lines=[
-        "/m/genomics/variants/{cohort}", "  → genomics:variant_explorer.html", "/m/banking/var  (alias /var)",
+        "/m/sample/items/{set}", "  → sample:explorer.html", "/m/banking/var  (alias /var)",
         "/m/oldmod/…  → TOMBSTONE (410)"]))
     b.append(box(516, 220, 220, 50, MUTED, fill="#ffffff", lines=["rebuilt on module.* events", "no console restart"], size=12, dash=True))
     b.append(arrow(204, 120, 234, 120, NAVY))
     b.append(arrow(484, 130, 514, 130, BLUE)); b.append(arrow(514, 160, 486, 160, VIOLET))
     b.append(box(236, 302, 248, 130, AMBER, head="Module template", size=12, lines=[
-        "genomics:variant_explorer.html", "{% extends 'kernel/page.html' %}", "Elements macros only", "kernel context: user, lens, theme,",
+        "sample:explorer.html", "{% extends 'kernel/page.html' %}", "Elements macros only", "kernel context: user, lens, theme,",
         "i18n, csrf, + Java context builder"]))
     b.append(box(516, 302, 220, 130, TEAL, head="Elements (static)", size=12, lines=[
-        "/static/elements/… (console)", "/m/genomics/static/0.1.0/", "  drishti_genomics.js", "CSP 'self' + SRI hashes"]))
+        "/static/elements/… (console)", "/m/sample/static/0.1.0/", "  drishti_sample.js", "CSP 'self' + SRI hashes"]))
     b.append(arrow(360, 270, 360, 300, BLUE)); b.append(arrow(484, 366, 514, 366, AMBER))
     b.append(arrow(236, 380, 120, 272, AMBER, curve=(160, 380, 120, 330))); b.append(label(150, 300, "HTML"))
     b.append(box(24, 464, 330, 104, GREEN, head="API proxy (console → kernel)", size=12, lines=[
-        "fetch('/m/genomics/api/variants?…')", "same origin · session cookie · CSRF on writes", "→ owning kernel, its token, as the person"]))
+        "fetch('/m/sample/api/items?…')", "same origin · session cookie · CSRF on writes", "→ owning kernel, its token, as the person"]))
     b.append(arrow(80, 270, 80, 462, GREEN, dash=True)); b.append(label(116, 420, "data calls"))
     b.append(box(406, 464, 330, 104, NAVY, head="Drishti Kernel: the module's child context", size=12, lines=[
-        "gates: module → function → permission → audit", "@ModuleApi controllers under /api/v1/genomics", "Kinds read as the person (row rules)"]))
+        "gates: module → function → permission → audit", "@ModuleApi controllers under /api/v1/sample", "Kinds read as the person (row rules)"]))
     b.append(arrow(354, 516, 404, 516, GREEN))
     b.append(box(24, 590, 712, 50, RED, fill="#ffffff", size=12, lines=[
         "Never: a module template reaching another module's templates, the server directly, other origins, or inline script."]))
@@ -380,7 +380,7 @@ def unload_sequence():
 
 
 def dev_path():
-    st = [("new", "drishti.py module new genomics", "the archetype: a parent pom and compute, service, python, packs, console, docs, test", BLUE),
+    st = [("new", "drishti.py module new sample", "the archetype: a parent pom and compute, service, python, packs, console, docs, test", BLUE),
           ("run", "drishti.py module run", "the kernel + this module only, sample data; templates, Sutras, packs, static reload live", TEAL),
           ("test", "mvn verify", "unit tests, the kernel harness, the conformance suite (the absence test too)", GREEN),
           ("package", "mvn package", "drishti:validate → compile → test → conformance → assemble the .dmod", AMBER),
@@ -409,10 +409,10 @@ def dev_path():
 
 
 def cluster_modules():
-    """Placement, not everything everywhere: banking api on main+b, compute on b, feeds/jobs on main, nothing on c; genomics on the GPU node."""
+    """Placement, not everything everywhere: banking api on main+b, compute on b, feeds/jobs on main, nothing on c; sample on the GPU node."""
     b = []
-    cons = [("console-1", "role: console", "banking ✓ · capitalmarkets ✓ · genomics ✓"),
-            ("console-research", "role: console (+ by name)", "genomics ✓ (placed by name)")]
+    cons = [("console-1", "role: console", "banking ✓ · capitalmarkets ✓ · sample ✓"),
+            ("console-research", "role: console (+ by name)", "sample ✓ (placed by name)")]
     for i, (h, role, ln) in enumerate(cons):
         x = 24 + i * 362
         b.append(box(x, 84, 350, 74, VIOLET, head=h + "  ·  console parts only", size=13, lines=[role + " · " + ln]))
@@ -420,10 +420,10 @@ def cluster_modules():
     b.append(arrow(560, 158, 560, 190, GREEN)); b.append(label(636, 178, "API proxy calls"))
     b.append(box(24, 194, 712, 44, NAVY, fill=TINT[NAVY], size=13, lines=[
         "Drishti*net routes each part only to nodes where it is placed and active; failover inside the placement"]))
-    nodes = [("drishti-main", "role: data-serving", [("banking  api", GREEN), ("banking  feeds, jobs ★", AMBER), ("genomics  api", GREEN)], NAVY),
+    nodes = [("drishti-main", "role: data-serving", [("banking  api", GREEN), ("banking  feeds, jobs ★", AMBER), ("sample  api", GREEN)], NAVY),
              ("drishti-b", "role: risk-compute", [("banking  api", GREEN), ("banking  COMPUTE (heavy)", BLUE), ("  VaR, FRTB, exposure", BLUE)], BLUE),
              ("drishti-c", "no role", [("banking  not placed", MUTED), ("  no .dmod here;", MUTED), ("  forwards, never computes", MUTED)], MUTED),
-             ("drishti-gpu", "role: gpu", [("genomics  api", GREEN), ("genomics  ALIGNMENT", TEAL), ("  heavy, max-nodes 1", TEAL)], TEAL)]
+             ("drishti-gpu", "role: gpu", [("sample  api", GREEN), ("sample  ALIGN", TEAL), ("  heavy, max-nodes 1", TEAL)], TEAL)]
     for i, (h, role, ls, c) in enumerate(nodes):
         x = 24 + i * 182
         b.append(box(x, 270, 170, 140, c, head=h, size=13, dash=(c == MUTED)))
@@ -439,7 +439,7 @@ def cluster_modules():
     for x, h in cols:
         b.append(text(x, 574, h, 13, MUTED, 700))
     rows = [("banking", [("api,feeds ✓", GREEN), ("api,comp ✓", GREEN), ("—", MUTED), ("—", MUTED), ("console ✓", GREEN), ("—", MUTED)]),
-            ("genomics", [("api ✓", GREEN), ("—", MUTED), ("present !", AMBER), ("missing ✗", RED), ("console ✓", GREEN), ("console ✓", GREEN)])]
+            ("sample", [("api ✓", GREEN), ("—", MUTED), ("present !", AMBER), ("missing ✗", RED), ("console ✓", GREEN), ("console ✓", GREEN)])]
     for j, (m, cells) in enumerate(rows):
         y = 598 + j * 22
         b.append(text(32, y, m, 13, INK, 700, mono=True))
@@ -503,8 +503,8 @@ def console_tiers():
     b.append(box(24, 418, 340, 130, NAVY, head="Drishti Kernel · finance cluster", size=12, lines=[
         "drishti-main · drishti-b · drishti-c", "REST /api/v1 · registry · placement", "banking, capitalmarkets, economy",
         "server parts"]))
-    b.append(box(396, 418, 340, 130, TEAL, head="Drishti Kernel · genomics cluster", size=12, lines=[
-        "drishti-gpu · drishti-g2", "REST /api/v1 · registry · placement", "genomics", "server parts"]))
+    b.append(box(396, 418, 340, 130, TEAL, head="Drishti Kernel · sample cluster", size=12, lines=[
+        "drishti-gpu · drishti-g2", "REST /api/v1 · registry · placement", "sample", "server parts"]))
     b.append(arrow(194, 548, 194, 572, AMBER)); b.append(arrow(566, 548, 566, 572, AMBER))
     b.append(box(24, 576, 712, 64, AMBER, head="Kernel-managed Python workers on compute nodes (sandboxed)", size=12, lines=[
         "notebook cells · Python compute packs and BI items · transform parse · feeds   —   never in the console"]))
@@ -521,21 +521,21 @@ def console_multi_kernel():
     b.append(text(206, 109, "● Finance  ▾", 13, GREEN, 700))
     b.append(text(344, 109, "Home   Analyse   Build   Data   Admin   Help", 13, "#ffffff", 400))
     b.append(text(722, 109, "kernel switcher", 11, "#cdd6e3", 400, "end"))
-    b.append(box(24, 140, 712, 150, VIOLET, head="One Drishti Console  ·  kernels: [finance, genomics]", size=12))
+    b.append(box(24, 140, 712, 150, VIOLET, head="One Drishti Console  ·  kernels: [finance, sample]", size=12))
     b.append(box(40, 176, 330, 100, GREEN, fill="#ffffff", head="connection: finance", size=12, lines=[
         "route table: banking, capitalmarkets, economy", "pool · limit · circuit breaker: closed", "token minted for finance only"]))
-    b.append(box(390, 176, 330, 100, RED, fill="#ffffff", head="connection: genomics", size=12, lines=[
-        "route table: genomics", "pool · limit · circuit breaker: OPEN", "token minted for genomics only"]))
+    b.append(box(390, 176, 330, 100, RED, fill="#ffffff", head="connection: sample", size=12, lines=[
+        "route table: sample", "pool · limit · circuit breaker: OPEN", "token minted for sample only"]))
     b.append(arrow(205, 290, 205, 320, GREEN)); b.append(label(270, 310, "token A only"))
     b.append(arrow(555, 290, 555, 320, RED, dash=True)); b.append(label(620, 310, "token B only"))
     b.append(box(24, 324, 350, 70, GREEN, head="Finance production cluster", size=12, lines=["healthy · roles per kernel (/api/v1/me)"]))
-    b.append(box(386, 324, 350, 70, RED, head="Genomics cluster", size=12, lines=["not answering · only its pages grey"]))
+    b.append(box(386, 324, 350, 70, RED, head="Sample cluster", size=12, lines=["not answering · only its pages grey"]))
     b.append(box(24, 410, 712, 176, MUTED, fill="#ffffff", head="What a person sees (the union, labelled per kernel)", size=12, lines=[
-        "Analyse menu:  VaR (Finance) | Exposure (Finance) | Variant explorer (Genomics, unavailable)",
-        "Home:  VaR card (Finance) live | Cohorts card (Genomics) → notice 'Genomics is not answering'",
-        "Search:  fan-out to both kernels, hits labelled; genomics hits omitted with a note",
-        "Kernel pages:  /k/finance/pivot, /k/genomics/pivot (a link always opens on its kernel)",
-        "Module pages:  /m/banking/…, /m/genomics/… (each module belongs to exactly one kernel)",
+        "Analyse menu:  VaR (Finance) | Exposure (Finance) | Explorer (Sample, unavailable)",
+        "Home:  VaR card (Finance) live | Research card (Sample) → notice 'Sample is not answering'",
+        "Search:  fan-out to both kernels, hits labelled; sample hits omitted with a note",
+        "Kernel pages:  /k/finance/pivot, /k/sample/pivot (a link always opens on its kernel)",
+        "Module pages:  /m/banking/…, /m/sample/… (each module belongs to exactly one kernel)",
         "Never:  one kernel's token or data sent to another kernel"]))
     svg("console-multi-kernel", "One console, many kernels", "Per-kernel route tables, tokens and breakers; one kernel down greys only its own pages.", 606, b)
 

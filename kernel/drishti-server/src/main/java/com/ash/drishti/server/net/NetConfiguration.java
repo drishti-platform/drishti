@@ -250,13 +250,7 @@ public class NetConfiguration {
     @Bean
     public FilterRegistrationBean<ViewForwardFilter> viewForwardFilter(NetRouting routing, com.ash.drishti.server.security.Entitlements entitlements,
             ForwardLog log, ObjectProvider<com.ash.drishti.identity.AccessLog> access, ObjectProvider<com.ash.drishti.engine.command.Mnemonics> mnemonics,
-            SearchScatter scatter, ObjectProvider<com.ash.drishti.server.bi.report.BiReportService> reports,
-            ObjectProvider<com.ash.drishti.server.bi.BiFolder> biFolder, DigestService digests) {
-        // the BI reports this node ships, gossiped in its digest: a report's query goes to a node that has it and holds its data
-        digests.reports(() -> {
-            var folder = biFolder.getIfAvailable();
-            return folder == null ? java.util.List.of() : folder.items().stream().filter(i -> "report".equals(i.kind())).map(i -> i.id()).toList();
-        });
+            SearchScatter scatter, ObjectProvider<ReportKinds> reports) {
         FilterRegistrationBean<ViewForwardFilter> r = new FilterRegistrationBean<>(new ViewForwardFilter(routing, entitlements, log, access, mnemonics, scatter)
                 .withReports(reports));
         r.addUrlPatterns("/api/*");

@@ -69,7 +69,7 @@ public final class ViewForwardFilter extends OncePerRequestFilter {
     private final ObjectProvider<AccessLog> access;
     private final ObjectProvider<com.ash.drishti.engine.command.Mnemonics> mnemonics;
     private final SearchScatter scatter;
-    private volatile ObjectProvider<com.ash.drishti.server.bi.report.BiReportService> reports;
+    private volatile ObjectProvider<ReportKinds> reports;
 
     public ViewForwardFilter(NetRouting routing, Entitlements entitlements, ForwardLog log, ObjectProvider<AccessLog> access,
             ObjectProvider<com.ash.drishti.engine.command.Mnemonics> mnemonics, SearchScatter scatter) {
@@ -82,7 +82,7 @@ public final class ViewForwardFilter extends OncePerRequestFilter {
     }
 
     /** The BI reports, to know the kinds a report reads (set by the configuration; without it a report is answered where asked). */
-    public ViewForwardFilter withReports(ObjectProvider<com.ash.drishti.server.bi.report.BiReportService> r) {
+    public ViewForwardFilter withReports(ObjectProvider<ReportKinds> r) {
         this.reports = r;
         return this;
     }
@@ -146,8 +146,8 @@ public final class ViewForwardFilter extends OncePerRequestFilter {
             return;
         }
         if ("bi".equals(t.get().area())) {
-            var service = reports == null ? null : reports.getIfAvailable();
-            java.util.Set<String> kinds = service == null ? java.util.Set.of() : service.kinds(p, t.get().id());
+            ReportKinds known = reports == null ? null : reports.getIfAvailable();
+            java.util.Set<String> kinds = known == null ? java.util.Set.of() : known.kinds(p, t.get().id());
             NetRouting.Plan bi = routing.report(t.get().id(), kinds, p);
             if (bi.route() == NetRouting.Route.VIEW) {
                 forward(req, res, new Target("bi", kinds.isEmpty() ? "bi" : String.join(",", kinds), t.get().id(), false), bi, p);

@@ -51,7 +51,7 @@ import org.junit.jupiter.api.Test;
 class CapabilityDependencyGuardTest {
 
     /** The count of upward references today; the baseline file's total must equal it and only goes down. */
-    static final int CEILING = 16;
+    static final int CEILING = 12;
 
     private static final Pattern REF = Pattern.compile("com\\.ash\\.drishti\\.server((?:\\.[a-z]\\w*)*)\\.([A-Z]\\w*|\\*)");
     private static final Pattern MODULE_LINE = Pattern.compile("^\\s{2}([a-z-]+): \\{ packages: \\[([^\\]]*)], depends: \\[([^\\]]*)] }\\s*$");

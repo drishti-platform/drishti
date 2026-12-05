@@ -23,7 +23,6 @@ import com.ash.drishti.engine.time.BusinessDates;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.identity.PreferenceStore;
 import com.ash.drishti.identity.UserService;
-import com.ash.drishti.server.api.SearchController;
 import com.ash.drishti.kernel.api.security.Principal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -64,7 +63,7 @@ public final class ReportService implements AutoCloseable {
     static final String NS = "reports";
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("HHmm");
     private final PreferenceStore store;
-    private final SearchController search;
+    private final SearchExport search;
     private final BusinessDates dates;
     private final UserService users;
     private final AuditLog audit;
@@ -75,7 +74,7 @@ public final class ReportService implements AutoCloseable {
     private final Set<String> running = ConcurrentHashMap.newKeySet();
     private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("drishti-reports").factory());
 
-    public ReportService(PreferenceStore store, SearchController search, BusinessDates dates, UserService users, AuditLog audit,
+    public ReportService(PreferenceStore store, SearchExport search, BusinessDates dates, UserService users, AuditLog audit,
             ReportProperties props, boolean security) {
         this.store = store;
         this.search = search;
@@ -118,7 +117,7 @@ public final class ReportService implements AutoCloseable {
             throw bad("the query does not parse: " + e.getMessage());
         }
         // a scheduled report delivers rows: never of data held in memory only (docs/architecture/DATA_ARCHITECTURE.md section 8; only downloads leave)
-        com.ash.drishti.server.memlake.RetentionHolder.current().require(com.ash.lake.memory.Retention.Sink.REPORT,
+        com.ash.drishti.server.security.RetentionHolder.current().require(com.ash.lake.memory.Retention.Sink.REPORT,
                 java.util.List.of(picked.head()), "This report");
         String schedule = body.path("schedule").asText("");
         try {
@@ -173,7 +172,7 @@ public final class ReportService implements AutoCloseable {
         }
         ObjectNode run = json.createObjectNode().put("at", Instant.now().toString()).put("trigger", trigger);
         try {
-            com.ash.drishti.server.memlake.RetentionHolder.current().require(com.ash.lake.memory.Retention.Sink.REPORT,
+            com.ash.drishti.server.security.RetentionHolder.current().require(com.ash.lake.memory.Retention.Sink.REPORT,
                     java.util.List.of(SearchQuery.pick(r.path("query").asText()).head()), "This report");
             Principal who = principal(owner);
             LocalDate day = r.path("date").asText().equals("previous") ? dates.calendar().previous(dates.current()) : dates.current();

@@ -53,7 +53,7 @@ import org.springframework.beans.factory.ObjectProvider;
  * {@code report}, ...), never on free text such as titles and notes. A document that names a kind or an item only in prose is not
  * counted; a document that names it in a reference is, even if it is not currently working.
  */
-public final class ArtifactImpact {
+public final class ArtifactImpact implements com.ash.drishti.server.switches.ImpactLookup {
 
     /** How many names of each kind the answer carries; the count is always complete. */
     public static final int NAMED = 25;
@@ -85,36 +85,6 @@ public final class ArtifactImpact {
         LABELS.put("workspaces", "Workspaces");
         LABELS.put("saved-views", "Saved pivots, layouts and reports");
         LABELS.put("embed-hosts", "Embed hosts");
-    }
-
-    /** One named dependant. */
-    public record Item(String name, String owner, String detail) {}
-
-    /** All dependants of one category (the API shows the first {@link #NAMED}; actions use all). */
-    public record Group(String category, String label, int count, List<Item> items) {}
-
-    /**
-     * @param kind pack, connector or bi
-     * @param subtype for bi: dataset, report, board, notebook or python
-     * @param templated true when a loaded pack's connector template would write the connector back (connectors only)
-     * @param templatePack the pack whose template it is
-     * @param notes what the administrator should read before choosing
-     */
-    public record Impact(String kind, String subtype, String name, List<Group> groups, int total, boolean templated, String templatePack, List<String> notes) {
-
-        public boolean blocked() {
-            return total > 0;
-        }
-
-        /** One line for the audit trail and the archive record. */
-        public String summary() {
-            if (groups.isEmpty()) {
-                return "nothing depends on it";
-            }
-            List<String> parts = new ArrayList<>();
-            groups.forEach(g -> parts.add(g.label() + " (" + g.count() + ")"));
-            return String.join(", ", parts);
-        }
     }
 
     private final PackRegistry packs;
@@ -189,6 +159,7 @@ public final class ArtifactImpact {
      * them, saved searches, monitors, alerts, subscriptions, workspaces, shares and embed hosts. Nothing is blocked: a command is turned
      * back on at any time.
      */
+    @Override
     public Impact ofKind(String command, String kind) {
         Map<String, List<Item>> found = new LinkedHashMap<>();
         Set<String> kinds = Set.of(kind.toLowerCase(Locale.ROOT));

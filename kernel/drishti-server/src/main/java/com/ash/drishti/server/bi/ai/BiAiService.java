@@ -24,7 +24,7 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.identity.bi.BiStore;
-import com.ash.drishti.server.api.AiController;
+import com.ash.drishti.server.ai.AiErrors;
 import com.ash.drishti.server.bi.BiAccess;
 import com.ash.drishti.server.bi.BiService;
 import com.ash.drishti.server.bi.DatasetService;
@@ -355,7 +355,7 @@ public final class BiAiService {
             return gateway.model(props.model(), "chat", new CallContext(p.user(), Set.copyOf(p.roles()), feature)).chatCompletionsCreate(req).text();
         } catch (LlmException e) {
             audit.record(p.user(), feature.startsWith("bi-") ? "bi-ai-" + feature.substring(3) : "ai-" + feature, "-", e.kind().name().toLowerCase(java.util.Locale.ROOT));
-            throw AiController.map(e);
+            throw AiErrors.map(e);
         }
     }
 

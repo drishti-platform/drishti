@@ -23,6 +23,7 @@ import com.ash.drishti.engine.source.SourceRegistry;
 import com.ash.drishti.engine.source.SourceRouter;
 import com.ash.drishti.packs.Pack;
 import com.ash.drishti.packs.PackRegistry;
+import com.ash.drishti.server.connectors.PoolReport;
 import com.ash.rachana.SutraProblem;
 import com.ash.drishti.rachana.SutraRegistry;
 import com.ash.drishti.server.security.Entitlements;
@@ -132,7 +133,7 @@ public class HealthController {
         this.board = b;
     }
     private final com.ash.drishti.server.bi.BiFolder biFolder;
-    private final com.ash.drishti.server.RetryService retry;
+    private final com.ash.drishti.server.lifecycle.RetryService retry;
     private final com.ash.drishti.server.design.HistoryDefinitions history;
     private final ObjectProvider<com.zaxxer.hikari.HikariDataSource> identityDataSource;
     private final com.ash.drishti.identity.IdentityProperties identity;
@@ -163,7 +164,7 @@ public class HealthController {
     public HealthController(SourceRegistry registry, SourceRouter router, PackRegistry packs, SutraRegistry sutras, LiveMetrics live,
             TopicHub hub, LiveStreamSlots slots, Entitlements entitlements, ObjectProvider<BuildProperties> build,
             org.springframework.core.env.Environment env, com.ash.drishti.server.loads.ExpectationService expectations, com.ash.drishti.server.connectors.ConnectorManager connectors,
-            com.ash.drishti.server.bi.BiFolder biFolder, com.ash.drishti.server.RetryService retry,
+            com.ash.drishti.server.bi.BiFolder biFolder, com.ash.drishti.server.lifecycle.RetryService retry,
             ObjectProvider<com.zaxxer.hikari.HikariDataSource> identityDataSource, com.ash.drishti.identity.IdentityProperties identity,
             com.ash.drishti.server.security.MaskCoverage masks, com.ash.drishti.server.design.HistoryDefinitions history) {
         this.history = history;

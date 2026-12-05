@@ -80,8 +80,8 @@ public interface Signals extends AutoCloseable {
     static Signals live(AtomicInteger inFlight, Path dataDir) {
         HeapAfterGc heap = new HeapAfterGc();
         heap.listen();
-        long max = com.ash.drishti.server.caches.MemoryBudget.heapBytes();
-        LongSupplier disk = () -> com.ash.drishti.server.disk.DiskBudget.usable(dataDir);
+        long max = com.ash.drishti.api.KernelMemory.heapBytes();
+        LongSupplier disk = () -> com.ash.drishti.server.admission.DiskSpace.usable(dataDir);
         return new Signals() {
             @Override
             public void close() {
@@ -109,7 +109,7 @@ public interface Signals extends AutoCloseable {
             }
 
             public long totalDiskBytes() {
-                return com.ash.drishti.server.disk.DiskBudget.total(dataDir);
+                return com.ash.drishti.server.admission.DiskSpace.total(dataDir);
             }
         };
     }

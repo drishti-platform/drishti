@@ -17,6 +17,7 @@ package com.ash.drishti.server.memlake;
 
 import com.ash.drishti.engine.command.Mnemonics;
 import com.ash.drishti.engine.source.SourceRegistry;
+import com.ash.drishti.server.security.RetentionHolder;
 import com.ash.lake.memory.MemoryLake;
 import com.ash.lake.memory.MemoryLakeSettings;
 import com.ash.lake.memory.ReplenishSource;

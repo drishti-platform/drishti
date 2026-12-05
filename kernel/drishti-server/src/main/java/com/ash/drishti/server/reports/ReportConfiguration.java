@@ -19,7 +19,6 @@ import com.ash.drishti.engine.time.BusinessDates;
 import com.ash.drishti.identity.JpaAuditLog;
 import com.ash.drishti.identity.PreferenceStore;
 import com.ash.drishti.identity.UserService;
-import com.ash.drishti.server.api.SearchController;
 import com.ash.drishti.server.security.SecurityProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -31,7 +30,7 @@ import org.springframework.context.annotation.Configuration;
 public class ReportConfiguration {
 
     @Bean(destroyMethod = "close")
-    public ReportService reportService(PreferenceStore store, SearchController search, BusinessDates dates, UserService users, JpaAuditLog audit,
+    public ReportService reportService(PreferenceStore store, SearchExport search, BusinessDates dates, UserService users, JpaAuditLog audit,
             ReportProperties props, SecurityProperties security) {
         return new ReportService(store, search, dates, users, audit, props, security.enabled());
     }

@@ -19,7 +19,7 @@ import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.identity.bi.BiStore;
 import com.ash.drishti.packs.Pack;
 import com.ash.drishti.packs.PackRegistry;
-import com.ash.drishti.server.PackOverlay;
+import com.ash.drishti.server.lifecycle.PackOverlay;
 import com.ash.drishti.server.bi.BiFolder;
 import com.ash.drishti.server.connectors.ConnectorManager;
 import com.ash.drishti.server.security.PackAccess;

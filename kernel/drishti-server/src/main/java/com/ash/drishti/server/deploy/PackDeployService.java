@@ -101,6 +101,7 @@ public final class PackDeployService {
     private final DeployHistory history;
     private final Map<String, Staged> staged = new ConcurrentHashMap<>();
     private final com.ash.drishti.packs.ConnectorFiles connectorFiles;
+    private final ObjectProvider<PackPart> parts;
     private final ReentrantLock lock = new ReentrantLock();
 
     private final com.ash.drishti.packs.edition.Edition edition;
@@ -109,8 +110,9 @@ public final class PackDeployService {
 
     public PackDeployService(Environment env, DeployProperties props, RegistryProperties registryProps, PackRegistry running,
             ObjectProvider<BuildProperties> build, SutraRegistry sutras, ViewPipeline pipeline, ShapeService shapes, AutoDesigner designer,
-            JsonCodec codec, com.ash.drishti.packs.ConnectorFiles connectorFiles) {
+            JsonCodec codec, com.ash.drishti.packs.ConnectorFiles connectorFiles, ObjectProvider<PackPart> parts) {
         this.connectorFiles = connectorFiles;
+        this.parts = parts;
         this.env = env;
         this.edition = com.ash.drishti.packs.edition.Editions.of(env);
         this.installed = Path.of(com.ash.drishti.packs.PackPaths.installedDir(env)).toAbsolutePath().normalize();
@@ -195,7 +197,9 @@ public final class PackDeployService {
             out.put("kinds", meta.get("kinds") instanceof List<?> l ? l : List.of());
             checks.add(Check.ok("pack.yaml", name + " " + version));
             out.put("connectors", connectorsOf(meta, name, version, ex.root()));
-            out.put("bi", com.ash.drishti.server.bi.PackBi.summary(ex.root(), name));
+            for (PackPart part : parts.orderedStream().toList()) {          // the parts other modules know (BI items)
+                out.put(part.key(), part.summary(ex.root(), name));
+            }
             manifestCheck(ex, name, version, checks);
             if (checks.stream().anyMatch(c -> !c.ok())) {
                 return finish(out, checks, null, null);

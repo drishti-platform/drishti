@@ -20,7 +20,6 @@ import com.ash.drishti.engine.ViewPipeline;
 import com.ash.drishti.engine.design.AutoDesigner;
 import com.ash.drishti.engine.shape.ShapeService;
 import com.ash.drishti.rachana.SutraRegistry;
-import com.ash.drishti.server.DrishtiApplication;
 import java.io.PrintStream;
 import java.util.List;
 import org.springframework.boot.Banner;
@@ -45,8 +44,8 @@ public final class CliLauncher {
         return args.length > 0 && "sutra".equals(args[0]);
     }
 
-    /** Runs {@code args} (starting with {@code sutra}) and returns the exit code. */
-    public static int launch(String[] args, PrintStream out, PrintStream err) {
+    /** Runs {@code args} (starting with {@code sutra}) as the {@code application} (the server's main class) and returns the exit code. */
+    public static int launch(Class<?> application, String[] args, PrintStream out, PrintStream err) {
         List<String> rest = List.of(args).subList(1, args.length);
         try {
             CliArgs.parse(rest);                              // fail fast on a bad command line, without starting the engine
@@ -68,7 +67,7 @@ public final class CliLauncher {
         props.forEach((k, v) -> { was.put(k, System.getProperty(k)); System.setProperty(k, v); });
         // run in-process (a test's JVM), the command's context configures the process-wide Rachana settings with its scratch folder: put back
         Runnable rachana = com.ash.drishti.rachana.DrishtiRachana.keep();
-        try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(DrishtiApplication.class)
+        try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(application)
                 .web(WebApplicationType.NONE).bannerMode(Banner.Mode.OFF).logStartupInfo(false)
                 .run()) {
             String noPacks = draftWithoutPacks(rest, ctx.getBean(com.ash.drishti.packs.PackRegistry.class).packs().stream().map(com.ash.drishti.packs.Pack::name).toList(),

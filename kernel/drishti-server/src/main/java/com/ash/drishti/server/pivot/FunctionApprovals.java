@@ -120,7 +120,7 @@ public class FunctionApprovals implements ApprovalSource {
         facts.put("language", d.language().word());
         facts.put("harness", d.harness());
         facts.put("approvals", d.approvals());
-        return new Detail(item(d, v, f, p), com.ash.drishti.server.bi.gov.LineDiff.approvalDiff(before, d.code()), effect, rules, facts);
+        return new Detail(item(d, v, f, p), com.ash.drishti.server.governance.LineDiff.approvalDiff(before, d.code()), effect, rules, facts);
     }
 
     @Override

@@ -50,15 +50,7 @@ public class CachesConfiguration {
     public void joinEngines(org.springframework.boot.context.event.ApplicationReadyEvent e) {
         var ctx = e.getApplicationContext();
         MemoryBudget b = ctx.getBean(MemoryBudget.class);
-        ctx.getBeanProvider(CacheGroup.class).orderedStream().forEach(g -> g.join(b));     // the modules' engines' caches (KERNEL_AND_MODULES.md J2)
-        ctx.getBeanProvider(com.ash.drishti.server.pivot.PivotConfiguration.States.class).ifAvailable(s -> b.join("engine.answers",
-                MemoryBudget.of(com.ash.drishti.server.pivot.PivotConfiguration.CACHE, s.caffeine(),
-                        (long) ctx.getBean(com.ash.drishti.server.pivot.PivotProperties.class).cacheMb() << 20)));
-        ctx.getBeanProvider(com.ash.drishti.server.bi.engine.QueryService.class).ifAvailable(q -> {
-            if (q.resultCache() != null) {
-                b.join("engine.answers", MemoryBudget.of("bi.results", q.resultCache(), q.props().cacheMaxBytes()));
-            }
-        });
+        ctx.getBeanProvider(CacheGroup.class).orderedStream().forEach(g -> g.join(b));     // the engines' caches: each module's, pivot's and BI's (KERNEL_AND_MODULES.md J2)
         b.startupCheck();
         java.lang.ref.WeakReference<MemoryBudget> ref = new java.lang.ref.WeakReference<>(b);
         Thread.ofVirtual().name("drishti-memory-rebalance").start(() -> {      // an idle member that fills is given more (i9b M1)
@@ -103,9 +95,8 @@ public class CachesConfiguration {
     }
 
     @Bean
-    public ServerCaches serverCaches(ObjectProvider<com.ash.drishti.server.bi.engine.QueryService> bi,
-            ObjectProvider<com.ash.drishti.server.security.PackAccess> packs) {
-        return new ServerCaches(bi, packs);
+    public ServerCaches serverCaches(ObjectProvider<com.ash.drishti.server.security.PackAccess> packs) {
+        return new ServerCaches(packs);
     }
 
     @Bean

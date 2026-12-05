@@ -22,8 +22,8 @@ import com.ash.drishti.identity.bi.BiStore;
 import com.ash.drishti.identity.collab.ShareStore;
 import com.ash.drishti.packs.PackPaths;
 import com.ash.drishti.packs.PackRegistry;
-import com.ash.drishti.server.PackOverlay;
-import com.ash.drishti.server.PackReloader;
+import com.ash.drishti.server.lifecycle.PackOverlay;
+import com.ash.drishti.server.lifecycle.PackReloader;
 import com.ash.drishti.server.bi.BiFolder;
 import com.ash.drishti.server.bi.BiProperties;
 import com.ash.drishti.server.connectors.ConnectorManager;
@@ -64,7 +64,7 @@ public class ArtifactConfiguration {
 
     /** Drishti's own folder of BI files uploaded in Admin ({@code drishti.admin.bi-uploads-dir}, default {@code <data>/admin/bi-uploads}); never the operator's folder. */
     public static String uploadsDir(org.springframework.core.env.Environment env) {
-        return env.getProperty("drishti.admin.bi-uploads-dir", PackPaths.dataDir(env) + "/admin/bi-uploads");
+        return com.ash.drishti.server.data.UploadFolders.dir(env);
     }
 
     @Bean

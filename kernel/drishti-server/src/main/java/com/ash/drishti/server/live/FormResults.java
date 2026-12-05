@@ -24,8 +24,7 @@ import com.ash.drishti.engine.search.SearchQuery;
 import com.ash.drishti.engine.search.StructuredSearch;
 import com.ash.drishti.engine.source.SourceRouter;
 import com.ash.drishti.kernel.api.security.Principal;
-import com.ash.drishti.server.api.HistoryController;
-import com.ash.drishti.server.api.SearchAnswers;
+import com.ash.drishti.server.data.FieldLabels;
 import com.ash.drishti.server.net.PeerSources;
 import com.ash.drishti.server.net.SearchScatter;
 import com.ash.drishti.server.security.Entitlements;
@@ -60,14 +59,14 @@ public class FormResults {
     private final StructuredSearch search;
     private final Entitlements entitlements;
     private final SourceRouter router;
-    private final SearchAnswers answers;
+    private final SearchSummary answers;
     private final com.ash.drishti.engine.command.Mnemonics mnemonics;
     private com.ash.drishti.server.edition.EditionCommands edition = com.ash.drishti.server.edition.EditionCommands.NONE;
     private ObjectProvider<SearchScatter> scatter;
     private ObjectProvider<PeerSources> peers;
 
     public FormResults(LiveTables tables, LiveSources sources, StructuredSearch search, Entitlements entitlements, SourceRouter router,
-            SearchAnswers answers, com.ash.drishti.engine.command.Mnemonics mnemonics) {
+            SearchSummary answers, com.ash.drishti.engine.command.Mnemonics mnemonics) {
         this.tables = tables;
         this.sources = sources;
         this.search = search;
@@ -176,7 +175,7 @@ public class FormResults {
      */
     List<Map<String, Object>> asOfNotices(String kind, java.time.LocalDate date) {
         try {
-            return com.ash.drishti.server.pivot.KindSources.asOfNotices(router.carried(kind, date));
+            return com.ash.drishti.server.data.AsOfNotices.of(router.carried(kind, date));
         } catch (RuntimeException e) {
             return List.of();                                          // a source that cannot say never fails the page
         }
@@ -245,7 +244,7 @@ public class FormResults {
     private LiveTableSpec spec(String name, SearchFilter f, boolean live, boolean kept) {
         List<Map<String, Object>> columns = new ArrayList<>();
         for (String c : f.columns()) {
-            columns.add(Map.of("name", c, "label", SearchFilter.KEY.equals(c) ? "Id" : HistoryController.label(c)));
+            columns.add(Map.of("name", c, "label", SearchFilter.KEY.equals(c) ? "Id" : FieldLabels.label(c)));
             if (SearchFilter.KEY.equals(c)) {                         // the search's title of each row, after its id (LS1)
                 columns.add(Map.of("name", KindSnapshot.TITLE, "label", "Title"));
             }

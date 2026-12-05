@@ -22,6 +22,7 @@ import com.ash.drishti.kernel.api.services.Operation;
 import com.ash.drishti.kernel.api.services.Person;
 import com.ash.drishti.module.runtime.placement.ModuleParts;
 import com.ash.drishti.module.runtime.placement.PartClass;
+import com.ash.drishti.server.modules.host.OperationRegistry;
 import com.ash.drishti.server.net.NetNodes;
 import com.ash.drishti.server.net.NetService;
 import com.ash.drishti.server.placement.PlacementService;

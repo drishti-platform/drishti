@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/search")
-public class SearchController {
+public class SearchController implements com.ash.drishti.server.reports.SearchExport {
 
     private final Searches searches;
 
@@ -57,6 +57,7 @@ public class SearchController {
      * (kind, id, title, then the columns' labels) and one row per entity, values unformatted.
      */
     @GetMapping(path = "/csv", produces = "text/csv")
+    @Override
     public String csv(@RequestParam String q, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
         Map<String, Object> r = search(q, asOf, principal);
         @SuppressWarnings("unchecked")
@@ -81,6 +82,7 @@ public class SearchController {
      * header (kind, id, title, then the columns' labels), values typed (numbers stay numbers).
      */
     @GetMapping(path = "/jsonl", produces = com.ash.drishti.server.dist.JsonlWriter.MEDIA_TYPE)
+    @Override
     public String jsonl(@RequestParam String q, AsOf asOf, @RequestAttribute(Principal.ATTRIBUTE) Principal principal) {
         Map<String, Object> r = search(q, asOf, principal);
         @SuppressWarnings("unchecked")

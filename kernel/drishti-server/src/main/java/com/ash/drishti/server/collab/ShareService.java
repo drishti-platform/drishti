@@ -198,7 +198,7 @@ public final class ShareService {
         }
         // data held in memory only (docs/architecture/DATA_ARCHITECTURE.md section 8): a share is a link, never its rows: no picture, no e-mail, no copied values
         List<String> kinds = gate == null ? List.of(kind) : List.of(kind, gate);
-        com.ash.lake.memory.Retention retention = com.ash.drishti.server.memlake.RetentionHolder.current();
+        com.ash.lake.memory.Retention retention = com.ash.drishti.server.security.RetentionHolder.current();
         if (picture) {
             retention.require(com.ash.lake.memory.Retention.Sink.INBOX, kinds, "This picture");
         }

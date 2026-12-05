@@ -108,7 +108,6 @@ final class ModuleBridge {
         live(com.ash.drishti.server.node.Drainable.class, Contributions.Surface.SPI);
         live(com.ash.drishti.server.caches.CacheReport.Owner.class, Contributions.Surface.SPI);
         live(com.ash.lake.inbox.ReadyRule.class, Contributions.Surface.SPI);
-        live(com.ash.drishti.server.flight.FlightForm.class, Contributions.Surface.SPI);
         live(ApprovalSource.class, Contributions.Surface.SPI);
         live(HealthFigures.class, Contributions.Surface.SPI);           // objects of the module: withdrawn before its loader is checked (step 4, not 9)
         live(CapacityFigures.class, Contributions.Surface.SPI);
@@ -148,6 +147,21 @@ final class ModuleBridge {
         ports.add(new Port<>(type, surface, attach));
     }
 
+    private volatile Supplier<List<ModuleSpi>> spiBeans = List::of;
+    private boolean spisAdded;
+
+    /** The extension types other packages give as {@link ModuleSpi} beans: asked once, at the first connect (or the first list of types). */
+    void spis(Supplier<List<ModuleSpi>> beans) {
+        this.spiBeans = beans == null ? List::of : beans;
+    }
+
+    private synchronized void addSpis() {
+        if (!spisAdded) {
+            spisAdded = true;
+            spiBeans.get().forEach(x -> live(x.type(), x.surface()));
+        }
+    }
+
     /** A type whose collection point reads {@link Extensions}. */
     private <T> void live(Class<T> type, Contributions.Surface surface) {
         port(type, surface, (m, o) -> Extensions.add(type, m, guard.guard(m, surface, type, o)));
@@ -163,11 +177,13 @@ final class ModuleBridge {
 
     /** The extension types the bridge knows, by simple name (Health and the developer guide list them). */
     List<String> types() {
+        addSpis();
         return ports.stream().map(p -> p.type().getSimpleName()).toList();
     }
 
     /** Connects every contribution of the module; returns how many. A failure withdraws what this call added and is thrown. */
     int connect(LoadedModule m, Contributions contributions) {
+        addSpis();
         List<Runnable> added = new ArrayList<>();
         if (m.loader() != null) {
             try (java.io.InputStream in = m.loader().getResourceAsStream(com.ash.drishti.server.engines.EngineCatalogue.MODULE_RESOURCE)) {

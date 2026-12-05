@@ -94,6 +94,7 @@ public final class ConnectorManager {
     private volatile com.ash.drishti.server.switches.Switchboard switchboard;
     private final List<String> bootstrapMessages;
     private volatile ConnectorFileDrift fileDrift;
+    private volatile WriteCheck writeCheck;
     private final ReentrantLock scanLock = new ReentrantLock();   // file reads and writes: a ReentrantLock, not synchronized (Java 21 pins virtual threads)
     /** Connectors that must not run: the ones only unloaded packs, or hidden sample packs, used. Their files stay on disk. */
     private volatile Set<String> suppressed;
@@ -760,7 +761,7 @@ public final class ConnectorManager {
         }
         m.put("health", health == null ? null : com.ash.drishti.api.lifecycle.HealthView.line(health));
         // the connector's database pool (open, in use, idle, waiting, longest borrow); null when it has none
-        m.put("pool", plugin1.map(com.ash.drishti.server.api.PoolReport::of).orElse(null));
+        m.put("pool", plugin1.map(com.ash.drishti.server.connectors.PoolReport::of).orElse(null));
         m.put("lastUpdate", last);
         m.put("updated", updated.get(name));
         m.put("etag", d == null ? null : d.etag());
@@ -1164,7 +1165,8 @@ public final class ConnectorManager {
         }
         // writes: (ADMIN_GUIDE.md section 28.4): a command without its guard or idempotency clause, or naming an unknown :param, is refused
         // and the connector stays read-only for it; said as a warning, so the connector itself still loads and reads
-        com.ash.drishti.server.edit.ConnectorWrites.problems(d, registry.plugin(d.name())).forEach((cmd, ps) ->
+        WriteCheck check = writeCheck;
+        (check == null ? Map.<String, List<String>>of() : check.problems(d, registry.plugin(d.name()))).forEach((cmd, ps) ->
                 ps.forEach(m -> out.add(new Problem("warning", "writes." + cmd, m + " (this command is refused: the connector stays read-only for it)"))));
         return out;
     }
@@ -1495,6 +1497,11 @@ public final class ConnectorManager {
      */
     public static String removeYourself(String name, String where, String what, String of) {
         return name + " is switched off and hidden; " + where + " still defines it: remove that " + what + " to remove the " + of + " for good";
+    }
+
+    /** The check of a definition's {@code writes:} (given by the edit module); without it there are no write problems. */
+    public void writeCheck(WriteCheck c) {
+        this.writeCheck = c;
     }
 
     /** Admin, Health's comparison of this node's connector files with the other nodes'. */

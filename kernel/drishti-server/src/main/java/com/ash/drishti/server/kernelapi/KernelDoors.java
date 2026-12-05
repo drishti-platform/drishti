@@ -17,6 +17,7 @@ package com.ash.drishti.server.kernelapi;
 
 import com.ash.drishti.kernel.api.services.Kernel;
 import com.ash.drishti.server.api.ApiExceptionHandler;
+import com.ash.drishti.server.modules.host.RequestPerson;
 import com.ash.drishti.server.security.TokenScopes;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;

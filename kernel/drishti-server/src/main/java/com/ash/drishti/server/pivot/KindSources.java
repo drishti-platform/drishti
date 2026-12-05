@@ -147,16 +147,7 @@ public final class KindSources implements TabularSource.Resolver {
 
     /** The router's carried sources as the APIs answer them: connector, asked, answered, text. */
     public static List<Map<String, Object>> asOfNotices(List<SourceRouter.Carried> carried) {
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (SourceRouter.Carried c : carried) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("connector", c.connector());
-            m.put("asked", c.asked().toString());
-            m.put("answered", c.answered() == null ? null : c.answered().toString());
-            m.put("text", c.text());
-            out.add(m);
-        }
-        return out;
+        return com.ash.drishti.server.data.AsOfNotices.of(carried);
     }
 
     /** A value as staged: a number or text as it is, a list of simple values as its JSON text (a list member reads it back), else text. */
@@ -234,7 +225,7 @@ public final class KindSources implements TabularSource.Resolver {
         String fullVersion = version + "|" + (day == null ? "current" : day) + "|" + masks;
         String table = "pv_" + Integer.toHexString((source + "|" + fullVersion).hashCode()).replace('-', 'n');
         List<String> dates = d.dated() ? data.dates(source).stream().map(LocalDate::toString).toList() : List.of();
-        boolean memoryOnly = com.ash.drishti.server.memlake.RetentionHolder.current().memoryOnly(source);
+        boolean memoryOnly = com.ash.drishti.server.security.RetentionHolder.current().memoryOnly(source);
         com.ash.drishti.api.LakeFiles lake = memoryOnly ? null : lake(d, day, fields, p);
         long estimate = -1;
         if (lake == null) {

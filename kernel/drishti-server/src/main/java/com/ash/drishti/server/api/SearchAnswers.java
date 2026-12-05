@@ -36,7 +36,7 @@ import org.springframework.stereotype.Component;
  * (and the newest that has), and what the kind offers to pivot. The rows themselves are the caller's.
  */
 @Component
-public class SearchAnswers {
+public class SearchAnswers implements com.ash.drishti.server.live.SearchSummary {
 
     private final Mnemonics mnemonics;
     private final SearchProperties searchProps;
@@ -53,6 +53,7 @@ public class SearchAnswers {
     }
 
     /** The summary of a search's result (everything but its rows). */
+    @Override
     public Map<String, Object> summary(String q, SearchQuery query, StructuredSearch.Result r, AsOf asOf) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("query", q);

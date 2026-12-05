@@ -73,10 +73,10 @@ public class AiController {
     private final Entitlements entitlements;
     private final AuditLog audit;
 
-    private final com.ash.drishti.server.RetryService retry;
+    private final com.ash.drishti.server.lifecycle.RetryService retry;
 
     public AiController(AiProperties ai, McpProperties mcp, LlmGateway gateway, McpGateway mcpGateway, Entitlements entitlements, AuditLog audit,
-            com.ash.drishti.server.RetryService retry) {
+            com.ash.drishti.server.lifecycle.RetryService retry) {
         this.retry = retry;
         this.ai = ai;
         this.mcp = mcp;
@@ -226,14 +226,6 @@ public class AiController {
     }
 
     public static DrishtiException map(LlmException e) {
-        ErrorCode code = switch (e.kind()) {
-            case TIMEOUT -> ErrorCode.AI_TIMEOUT;
-            case RATE_LIMITED -> ErrorCode.AI_RATE_LIMITED;
-            case POLICY -> ErrorCode.AI_POLICY;
-            case NOT_FOUND -> ErrorCode.AI_NOT_FOUND;
-            case UNSUPPORTED, CONFIG -> ErrorCode.BAD_REQUEST;
-            default -> ErrorCode.AI_FAILED;
-        };
-        return new DrishtiException(code, e.getMessage());
+        return com.ash.drishti.server.ai.AiErrors.map(e);
     }
 }

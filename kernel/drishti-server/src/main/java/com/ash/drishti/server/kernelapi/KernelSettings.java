@@ -18,6 +18,7 @@ package com.ash.drishti.server.kernelapi;
 import com.ash.drishti.kernel.api.services.Person;
 import com.ash.drishti.kernel.api.services.PersonSettings;
 import com.ash.drishti.server.api.MySettings;
+import com.ash.drishti.server.modules.host.RequestPerson;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;

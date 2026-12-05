@@ -633,11 +633,11 @@ public class DrishtiLiveTables {
         List<Map<String, Object>> columns = new ArrayList<>();
         columns.add(Map.of("name", keyColumn, "label", "Id"));
         fields.stream().filter(f -> !f.equals(keyColumn)).limit(12).forEach(f -> columns.add(Map.of("name", f, "label",
-                com.ash.drishti.server.api.HistoryController.label(f))));
+                com.ash.drishti.server.data.FieldLabels.label(f))));
         List<String> narrowed = narrow == null ? List.of() : narrow.stream().map(n -> n.startsWith("$.") ? n.substring(2) : n).toList();
         for (String f : narrowed) {                       // a narrowing field is a column (Rachana refuses a 'narrow' that names none): shown even past the first twelve
             if (columns.stream().noneMatch(c -> c.get("name").equals(f))) {
-                columns.add(Map.of("name", f, "label", com.ash.drishti.server.api.HistoryController.label(f)));
+                columns.add(Map.of("name", f, "label", com.ash.drishti.server.data.FieldLabels.label(f)));
             }
         }
         Map<String, Object> doc = new LinkedHashMap<>();

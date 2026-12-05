@@ -46,7 +46,7 @@ import org.yaml.snakeyaml.Yaml;
  * Admin → Packs: every pack on disk, whether the server loaded it, and whether it is switched on. A loaded pack is
  * switched off or on for everyone at once (its kinds, mnemonics and views disappear or return at the next request).
  * A pack on disk that is not loaded can be <b>loaded</b>: it is checked together with the loaded packs, recorded in the
- * pack overlay ({@code drishti.packs.added}), and put to use at once, with no restart ({@link com.ash.drishti.server.PackReloader}).
+ * pack overlay ({@code drishti.packs.added}), and put to use at once, with no restart ({@link com.ash.drishti.server.lifecycle.PackReloader}).
  * A pack loaded that way can be <b>unloaded</b> the same way, unless another loaded pack extends it. Sample packs are marked, and
  * "Hide samples from business users" saves who sees them. Every change is audited.
  */
@@ -63,20 +63,20 @@ public class PackAdminController {
     private final Entitlements entitlements;
     private final Path dir;
     private final Environment env;
-    private final com.ash.drishti.server.PackOverlay overlay;
+    private final com.ash.drishti.server.lifecycle.PackOverlay overlay;
     private final com.ash.drishti.identity.AuditLog audit;
-    private final com.ash.drishti.server.PackReloader reloader;
+    private final com.ash.drishti.server.lifecycle.PackReloader reloader;
     private final com.ash.drishti.packs.SamplePolicy policy;
 
-    private final com.ash.drishti.server.RetryService retry;
+    private final com.ash.drishti.server.lifecycle.RetryService retry;
     private final com.ash.drishti.rachana.SutraRegistry sutras;
     private final com.ash.drishti.server.design.HistoryDefinitions history;
     /** Each pack's lifecycle here (docs/architecture/LIFECYCLE.md): its state shown, Suspend and Resume offered. */
     private final org.springframework.beans.factory.ObjectProvider<com.ash.drishti.packs.PackLifecycles> lifecycles;
 
     public PackAdminController(PackRegistry registry, PackAccess access, PackStateStore states, Entitlements entitlements, Environment env,
-            com.ash.drishti.identity.AuditLog audit, com.ash.drishti.server.PackReloader reloader, com.ash.drishti.packs.SamplePolicy policy,
-            com.ash.drishti.server.RetryService retry, com.ash.drishti.rachana.SutraRegistry sutras, com.ash.drishti.server.design.HistoryDefinitions history,
+            com.ash.drishti.identity.AuditLog audit, com.ash.drishti.server.lifecycle.PackReloader reloader, com.ash.drishti.packs.SamplePolicy policy,
+            com.ash.drishti.server.lifecycle.RetryService retry, com.ash.drishti.rachana.SutraRegistry sutras, com.ash.drishti.server.design.HistoryDefinitions history,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.packs.PackLifecycles> lifecycles) {
         this.lifecycles = lifecycles;
         this.history = history;
@@ -91,10 +91,10 @@ public class PackAdminController {
         this.env = env;
         this.audit = audit;
         this.dir = Path.of(com.ash.drishti.packs.PackPaths.packsDir(env));
-        this.overlay = new com.ash.drishti.server.PackOverlay(Path.of(com.ash.drishti.packs.PackPaths.overlay(env)));
+        this.overlay = new com.ash.drishti.server.lifecycle.PackOverlay(Path.of(com.ash.drishti.packs.PackPaths.overlay(env)));
     }
 
-    private Map<String, Object> outcome(String name, com.ash.drishti.server.PackReloader.Result r) {
+    private Map<String, Object> outcome(String name, com.ash.drishti.server.lifecycle.PackReloader.Result r) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("name", name);
         out.put("added", overlay.added());
@@ -172,7 +172,7 @@ public class PackAdminController {
                     "mode is one of " + com.ash.drishti.packs.SamplePolicy.MODES + " or default, not '" + s.mode() + "'");
         }
         audit.record(p.user(), "pack-samples", policy.mode(), "sample packs: " + was + " -> " + policy.mode() + (policy.overridden() ? " (saved)" : " (from configuration)"));
-        com.ash.drishti.server.PackReloader.Result r = reloader.reconcile(p.user(), "sample packs now " + policy.mode(), Set.of());
+        com.ash.drishti.server.lifecycle.PackReloader.Result r = reloader.reconcile(p.user(), "sample packs now " + policy.mode(), Set.of());
         Map<String, Object> out = samplesState();
         out.put("loaded", r.loaded());
         out.put("unloaded", r.unloaded());

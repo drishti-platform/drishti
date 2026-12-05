@@ -17,6 +17,7 @@ package com.ash.drishti.server.kernelapi;
 
 import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.kernel.api.services.Kernel;
+import com.ash.drishti.server.modules.host.RequestPerson;
 import com.ash.drishti.server.net.NetCallFilter;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;

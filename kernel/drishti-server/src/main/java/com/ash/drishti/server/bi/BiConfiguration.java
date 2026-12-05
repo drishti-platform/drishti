@@ -36,6 +36,22 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties({BiProperties.class, BiGovProperties.class, com.ash.drishti.server.bi.ai.BiAiProperties.class})
 public class BiConfiguration {
 
+    /** The BI items a pack carries, in the upload check of Admin -> Packs. */
+    @Bean
+    public com.ash.drishti.server.deploy.PackPart biPackPart() {
+        return new com.ash.drishti.server.deploy.PackPart() {
+            @Override
+            public String key() {
+                return "bi";
+            }
+
+            @Override
+            public Object summary(java.nio.file.Path root, String pack) {
+                return PackBi.summary(root, pack);
+            }
+        };
+    }
+
     @Bean
     public BiAccess biAccess(SecurityProperties security, RoleCatalog roles) {
         return new BiAccess(security, roles);
@@ -50,8 +66,8 @@ public class BiConfiguration {
                 .withDefaults(bi.kernel(), tables.kernel())                    // the release's folders, apart from the site's (the files themselves come from the resolution)
                 .withModuleDirs(kind -> com.ash.drishti.packs.PackPaths.moduleDirs(env, kind))                 // the modules' own bi and tables folders are watched too
                 .withResolution(kind -> com.ash.drishti.packs.PackPaths.scan(env, kind), dirs)                                              // the shipped BI and table files: module, site, kernel (a name is unique across them)
-                .withUploads(java.nio.file.Path.of(com.ash.drishti.server.admin.ArtifactConfiguration.uploadsDir(env), "bi"),
-                        java.nio.file.Path.of(com.ash.drishti.server.admin.ArtifactConfiguration.uploadsDir(env), "tables"))       // Drishti's own: BI files uploaded in Admin
+                .withUploads(java.nio.file.Path.of(com.ash.drishti.server.data.UploadFolders.dir(env), "bi"),
+                        java.nio.file.Path.of(com.ash.drishti.server.data.UploadFolders.dir(env), "tables"))       // Drishti's own: BI files uploaded in Admin
                 .withDomains(com.ash.drishti.server.modules.DomainFolders.on(env));
     }
 

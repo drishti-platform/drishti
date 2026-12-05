@@ -208,6 +208,14 @@ public class EngineAdminController {
         this.engineHost = h;
     }
 
+    /** The hosted engines' cards (given by the engine host); absent in a test that makes the controller itself. */
+    private HostedCard hostedCard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void hostedCard(HostedCard c) {
+        this.hostedCard = c;
+    }
+
     /**
      * The engine lib folder as the switch page shows it beside the switches: what this server provides, the folder and trust, the licence,
      * every JAR, and the engines that have no switch yet (installed but not configured, with a template; named by a file but not installed).
@@ -254,7 +262,7 @@ public class EngineAdminController {
         m.put("running", registry.running().size());
         m.put("installed", rows.stream().filter(r -> Boolean.TRUE.equals(r.get("installed"))).count());
         m.put("memoryBytes", total);
-        m.put("heapMaxBytes", com.ash.drishti.server.caches.MemoryBudget.heapBytes());
+        m.put("heapMaxBytes", com.ash.drishti.api.KernelMemory.heapBytes());
         Map<String, Object> c = new LinkedHashMap<>();
         c.put("on", cluster.on());
         c.put("self", cluster.self());
@@ -325,10 +333,9 @@ public class EngineAdminController {
         r.put("ledger", registry.ledgerEntry(id).<Object>map(x -> Map.of("on", x.on(), "by", x.actor(), "at", String.valueOf(x.at()),
                 "reason", x.reason(), "node", x.grantee())).orElse(null));
         r.put("hides", e.hides());
-        com.ash.drishti.enginehost.EngineHost h = engineHost;
-        if (h != null) {
-            h.engine(id).filter(x -> x.descriptor() != null).ifPresent(x -> r.put("hosted",
-                    com.ash.drishti.server.enginehost.EngineHostController.card(h, x)));
+        HostedCard hosted = hostedCard;
+        if (hosted != null) {
+            hosted.card(id).ifPresent(card -> r.put("hosted", card));
         }
         return r;
     }

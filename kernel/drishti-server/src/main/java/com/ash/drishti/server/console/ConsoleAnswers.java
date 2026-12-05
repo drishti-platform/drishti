@@ -542,7 +542,7 @@ public class ConsoleAnswers {
             return List.of();
         }
         try {
-            Map<String, Object> meta = com.ash.drishti.server.api.Readme.parse(Files.readString(readme, StandardCharsets.UTF_8)).meta();
+            Map<String, Object> meta = com.ash.drishti.server.connectors.Readme.parse(Files.readString(readme, StandardCharsets.UTF_8)).meta();
             if (meta != null && meta.get("sources") instanceof List<?> l) {
                 return l.stream().filter(s -> s instanceof Map<?, ?> m && m.get("name") != null)
                         .map(s -> String.valueOf(((Map<?, ?>) s).get("name"))).toList();

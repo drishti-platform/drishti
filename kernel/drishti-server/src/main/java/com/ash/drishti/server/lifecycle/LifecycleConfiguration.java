@@ -21,7 +21,7 @@ import com.ash.drishti.identity.AuditLog;
 import com.ash.drishti.packs.Pack;
 import com.ash.drishti.packs.PackLifecycles;
 import com.ash.drishti.packs.PackRegistry;
-import com.ash.drishti.server.PackReloader;
+import com.ash.drishti.server.lifecycle.PackReloader;
 import com.ash.drishti.server.connectors.ConnectorManager;
 import com.ash.drishti.server.engines.EngineRegistry;
 import com.ash.drishti.server.modules.ModuleNode;

@@ -18,7 +18,7 @@ package com.ash.drishti.server.design;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
-import com.ash.drishti.server.PackReloader;
+import com.ash.drishti.server.lifecycle.PackReloader;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;

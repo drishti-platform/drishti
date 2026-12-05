@@ -18,6 +18,7 @@ package com.ash.drishti.server.modules;
 import com.ash.drishti.module.runtime.KernelFacts;
 import com.ash.drishti.kernel.api.health.HealthFigures;
 import com.ash.drishti.server.modules.host.ApiMounts;
+import com.ash.drishti.server.modules.host.ModuleSpi;
 import com.ash.drishti.server.placement.PlacementService;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -84,8 +85,9 @@ public class ModuleHostConfiguration {
                 env instanceof org.springframework.core.env.ConfigurableEnvironment c ? c : null,
                 () -> ctx.getBeanProvider(com.ash.drishti.server.caches.MemoryBudget.class).getIfAvailable())
                 .bindings(() -> ctx.getBeanProvider(com.ash.drishti.server.bindings.BindingService.class).getIfAvailable())
+                .spis(() -> ctx.getBeanProvider(ModuleSpi.class).orderedStream().toList())
                 .kernel(() -> ctx.getBeanProvider(com.ash.drishti.kernel.api.services.Kernel.class).getIfAvailable())
-                .packs(() -> ctx.getBeanProvider(com.ash.drishti.server.PackReloader.class).getIfAvailable())
+                .packs(() -> ctx.getBeanProvider(com.ash.drishti.server.lifecycle.PackReloader.class).getIfAvailable())
                 .sutras(() -> ctx.getBeanProvider(com.ash.drishti.rachana.SutraRegistry.class).getIfAvailable())
                 .python(() -> ctx.getBeanProvider(com.ash.drishti.compute.ComputeService.class).getIfAvailable(),
                         m -> placement.computePartHere(m.id()));
@@ -125,7 +127,7 @@ public class ModuleHostConfiguration {
             e.getApplicationContext().getBeanProvider(com.ash.drishti.engine.source.SourceRegistry.class).ifAvailable(
                     com.ash.drishti.engine.source.SourceRegistry::modulesLoaded);
             // the packs' watch starts from what the folders hold now that the modules' packs are in place (no reload of unchanged packs)
-            e.getApplicationContext().getBeanProvider(com.ash.drishti.server.PackReloader.class).ifAvailable(com.ash.drishti.server.PackReloader::modulesLoaded);
+            e.getApplicationContext().getBeanProvider(com.ash.drishti.server.lifecycle.PackReloader.class).ifAvailable(com.ash.drishti.server.lifecycle.PackReloader::modulesLoaded);
             // the one health board's modules: each module loaded now gets its RUNNING machine. The lifecycle's own ready step syncs too, but
             // two ready listeners run in no promised order and the modules load here, after the web layer: without this the board listed no
             // module whenever that step ran first (BrokenPartsStartTest, H-T6)
@@ -146,6 +148,57 @@ public class ModuleHostConfiguration {
             @Override
             public Object value() {
                 return node.runtime() == null ? List.of() : node.status().get("modules");
+            }
+        };
+    }
+
+    /**
+     * Health's distribution card (docs/architecture/KERNEL_AND_MODULES.md): the running distribution, the modules it asked for and which of them
+     * loaded (each module's domain module, today).
+     */
+    @Bean
+    public com.ash.drishti.kernel.api.health.HealthFigures distributionHealth(Environment env,
+            org.springframework.beans.factory.ObjectProvider<ModuleConfiguration.Started> started,
+            org.springframework.beans.factory.ObjectProvider<ModuleNode> node,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.server.edition.EditionContext> editionContext) {
+        String info = com.ash.drishti.packs.edition.EditionEnvironmentPostProcessor.INFO;
+        return new com.ash.drishti.kernel.api.health.HealthFigures() {
+            @Override
+            public String key() {
+                return "distribution";
+            }
+
+            @Override
+            public Object value() {
+                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                m.put("id", env.getProperty(info + ".id", "drishti.all"));
+                m.put("title", env.getProperty(info + ".title", env.getProperty("drishti.branding.product", "")));
+                m.put("file", env.getProperty(info + ".file", ""));
+                boolean all = Boolean.parseBoolean(env.getProperty(info + ".all", "true"));
+                ModuleConfiguration.Started s = started.getIfAvailable();
+                java.util.Map<String, Boolean> loaded = new java.util.LinkedHashMap<>(s == null ? java.util.Map.of() : s.loaded());
+                ModuleNode n = node.getIfAvailable();   // and the .dmod modules this node holds
+                if (n != null && n.runtime() != null) {
+                    n.runtime().health().forEach(h -> loaded.putIfAbsent(h.id(), h.state() == com.ash.drishti.module.runtime.ModuleHealth.State.LOADED));
+                }
+                java.util.List<String> asked = java.util.Arrays.stream(env.getProperty(info + ".modules", "").split(",")).filter(x -> !x.isBlank()).toList();
+                java.util.List<String> domains = java.util.Arrays.stream(env.getProperty(info + ".domains", "").split(",")).filter(x -> !x.isBlank()).toList();
+                java.util.Map<String, Object> modules = new java.util.LinkedHashMap<>();
+                if (all) {
+                    loaded.forEach((k, v) -> modules.put(k, Boolean.TRUE.equals(v) ? "loaded" : "off"));
+                } else {
+                    for (String pair : domains) {                       // market-data=banking: the module and the domain module carrying it
+                        String d = pair.substring(pair.indexOf('=') + 1);
+                        modules.put(pair.substring(0, pair.indexOf('=') < 0 ? pair.length() : pair.indexOf('=')),
+                                Boolean.TRUE.equals(loaded.get(d)) ? "loaded" : loaded.containsKey(d) ? "off" : "not installed");
+                    }
+                }
+                m.put("all", all);
+                m.put("asked", all ? java.util.List.of("all") : asked);
+                m.put("modules", modules);
+                com.ash.drishti.server.edition.EditionContext ec = editionContext.getIfAvailable();   // a lens named that is not offered: red on Health (LensOffer)
+                m.put("lensProblems", ec == null ? java.util.List.of() : ec.lensProblems());
+                return m;
             }
         };
     }

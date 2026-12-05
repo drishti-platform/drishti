@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.kernelapi;
+package com.ash.drishti.server.modules.host;
 
 import com.ash.drishti.api.AsOf;
 import com.ash.drishti.engine.time.BusinessDates;
@@ -38,7 +38,7 @@ public final class RequestPerson implements Person {
     private final List<String> scopes;
     private final BusinessDates dates;
 
-    RequestPerson(Principal principal, String display, boolean admin, String lens, AsOf asOf, List<String> scopes, BusinessDates dates) {
+    public RequestPerson(Principal principal, String display, boolean admin, String lens, AsOf asOf, List<String> scopes, BusinessDates dates) {
         this.principal = Objects.requireNonNull(principal, "principal");
         this.display = display == null ? "" : display;
         this.admin = admin;

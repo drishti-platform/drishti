@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.memlake;
+package com.ash.drishti.server.security;
 
 import com.ash.lake.memory.Retention;
 import com.ash.lake.spi.RowSource;
@@ -34,7 +34,7 @@ public final class RetentionHolder {
     }
 
     /** Installs {@code r}; gives back the undo (the default again, unless a later context installed its own). */
-    static synchronized Runnable install(Retention r) {
+    public static synchronized Runnable install(Retention r) {
         current = r;
         return () -> {
             synchronized (RetentionHolder.class) {

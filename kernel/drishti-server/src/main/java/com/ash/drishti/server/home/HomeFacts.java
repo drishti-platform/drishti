@@ -25,7 +25,7 @@ import com.ash.drishti.packs.PackRegistry;
 import com.ash.drishti.server.api.RecordReads;
 import com.ash.drishti.server.api.Searches;
 import com.ash.drishti.server.facts.FactService;
-import com.ash.drishti.server.facts.HomeFactFetcher;
+import com.ash.drishti.server.home.HomeFactFetcher;
 import com.ash.drishti.server.security.PackAccess;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;

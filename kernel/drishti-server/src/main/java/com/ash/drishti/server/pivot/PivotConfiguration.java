@@ -147,6 +147,13 @@ public class PivotConfiguration {
         return new States((long) props.cacheMb() << 20);
     }
 
+    /** The pivot's states join the budget's {@code engine.answers} pool (each keeps its own limit when smaller). */
+    @Bean
+    @org.springframework.core.annotation.Order(org.springframework.core.Ordered.LOWEST_PRECEDENCE - 1)
+    public com.ash.drishti.server.caches.CacheGroup pivotCacheGroup(States states, PivotProperties props) {
+        return b -> b.join("engine.answers", com.ash.drishti.server.caches.MemoryBudget.of(CACHE, states.caffeine(), (long) props.cacheMb() << 20));
+    }
+
     @Bean
     public PivotCore pivotCore(PivotProperties props, DuckDbExecutor exec, KindSources kinds, PanelSources panels, ObjectProvider<TableSources> tables,
             States states, ObjectProvider<PivotSourceProvider> contributed, ObjectProvider<AdmissionGate> gate) {

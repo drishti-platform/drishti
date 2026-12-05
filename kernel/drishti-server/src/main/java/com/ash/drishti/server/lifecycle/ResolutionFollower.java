@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server;
+package com.ash.drishti.server.lifecycle;
 
 import com.ash.drishti.server.bindings.BindingService;
 import com.ash.drishti.server.connectors.ConnectorManager;

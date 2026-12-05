@@ -84,7 +84,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/builder/designs")
-public class DesignController {
+public class DesignController implements com.ash.drishti.server.design.DesignCheck {
 
     private static final Logger LOG = LoggerFactory.getLogger(DesignController.class);
     private static final int STRING_MAX_MB = 20;
@@ -509,6 +509,7 @@ public class DesignController {
      * read again with your rights and masks.
      */
     @PostMapping("/{id}/check")
+    @Override
     public JsonNode check(@PathVariable String id, @RequestAttribute(Principal.ATTRIBUTE) Principal who) throws IOException {
         StoredDesign d = designs.get(who.user(), id);
         if (d.sutra == null || d.sutra.isBlank()) {

@@ -18,6 +18,7 @@ package com.ash.drishti.server.modules;
 import com.ash.drishti.module.runtime.KernelFacts;
 import com.ash.drishti.kernel.api.health.HealthFigures;
 import com.ash.drishti.server.modules.host.ApiMounts;
+import com.ash.drishti.server.modules.host.ModuleSpi;
 import com.ash.drishti.server.placement.PlacementService;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -84,6 +85,7 @@ public class ModuleHostConfiguration {
                 env instanceof org.springframework.core.env.ConfigurableEnvironment c ? c : null,
                 () -> ctx.getBeanProvider(com.ash.drishti.server.caches.MemoryBudget.class).getIfAvailable())
                 .bindings(() -> ctx.getBeanProvider(com.ash.drishti.server.bindings.BindingService.class).getIfAvailable())
+                .spis(() -> ctx.getBeanProvider(ModuleSpi.class).orderedStream().toList())
                 .kernel(() -> ctx.getBeanProvider(com.ash.drishti.kernel.api.services.Kernel.class).getIfAvailable())
                 .packs(() -> ctx.getBeanProvider(com.ash.drishti.server.lifecycle.PackReloader.class).getIfAvailable())
                 .sutras(() -> ctx.getBeanProvider(com.ash.drishti.rachana.SutraRegistry.class).getIfAvailable())

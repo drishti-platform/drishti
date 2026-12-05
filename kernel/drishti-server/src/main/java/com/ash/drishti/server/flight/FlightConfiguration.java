@@ -62,6 +62,12 @@ public class FlightConfiguration {
     private static final Logger log = LoggerFactory.getLogger(FlightConfiguration.class);
     private static final String P = "drishti.engines.flight.";
 
+    /** The flight forms a module contributes ({@link FlightForm}) are collected live by the module host. */
+    @Bean
+    public com.ash.drishti.server.modules.host.ModuleSpi flightFormSpi() {
+        return new com.ash.drishti.server.modules.host.ModuleSpi(FlightForm.class, com.ash.drishti.module.runtime.Contributions.Surface.SPI);
+    }
+
     /** The settings, from the engine file (every key in CONFIGURATION.md). */
     @Bean
     public FlightSettings flightSettings(Environment env, ObjectProvider<EngineSwitches> switches) {

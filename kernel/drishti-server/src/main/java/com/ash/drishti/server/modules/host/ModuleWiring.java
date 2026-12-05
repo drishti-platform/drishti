@@ -108,6 +108,12 @@ public final class ModuleWiring {
         return this;
     }
 
+    /** The extension types other packages give as {@link ModuleSpi} beans. */
+    public ModuleWiring spis(Supplier<java.util.List<ModuleSpi>> beans) {
+        bridge.spis(beans);
+        return this;
+    }
+
     private volatile Supplier<com.ash.drishti.server.lifecycle.PackReloader> packs = () -> null;
 
     /** The pack loader a site's content module's packs load through when it starts (its manifest's {@code packs: {list}}). */

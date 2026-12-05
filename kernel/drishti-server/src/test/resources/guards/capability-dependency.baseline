@@ -3,7 +3,6 @@ cli/CliLauncher.java rachana-host>assembly 1
 deploy/PackDeployService.java rachana-host>bi 1
 design/DesignShip.java rachana-host>shell 1
 live/FormResults.java live-tables>shell 1
-modules/host/ModuleBridge.java module-host>pivot 1
 net/DigestService.java cluster>lake-access 1
 net/DigestService.java cluster>shell 1
 net/NetConfiguration.java cluster>bi 7

@@ -27,6 +27,7 @@ import com.ash.drishti.kernel.api.pivot.Viewer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * in-memory provider's states are made by the built-ins' own {@code add}, the tabular provider's in SQL; every cell, subtotal, Others and
  * the grand total agree, for every built-in, with dates grouped by month.
  */
+@Tag("kernel")
 class RowsProviderTest {
 
     @Test

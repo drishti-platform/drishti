@@ -58,3 +58,10 @@ def test_an_unreachable_server_is_still_a_502_page():
     with pytest.raises(BackendError) as e:
         asyncio.run(c._get("/entities/trade/X/raw"))
     assert e.value.status == 503 and e.value.page_status == 502
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

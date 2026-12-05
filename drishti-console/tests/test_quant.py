@@ -385,3 +385,10 @@ def test_the_risk_functions_are_gone_and_snippets_ask_the_server():
         for f in (ROOT / folder).rglob("*.py"):
             text = f.read_text(encoding="utf-8")
             assert not re.search(r"\bq\.(max_drawdown|sharpe|hhi|frtb_\w+)\(", text), f
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

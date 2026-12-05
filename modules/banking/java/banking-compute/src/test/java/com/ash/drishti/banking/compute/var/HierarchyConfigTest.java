@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,8 @@ import org.junit.jupiter.api.Test;
  * {@code drishti.var.hierarchies} setting; the levels written {@code "A > B"} or as a list; the defaults; and what is refused (a
  * duplicate id or word, a reserved word, a column hierarchy without levels, an unknown source or ids mode).
  */
+@Tag("module")
+@Tag("module-banking")
 class HierarchyConfigTest {
 
     private static Map<String, Object> m(Object... kv) {

@@ -25,10 +25,12 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** MK-3: the governor's acts over the fault engines: level 2 closes idle sessions, level 3 refuses an open and serves an open session. */
+@Tag("kernel")
 class GovernorActsTest {
 
     static final long MB = 1L << 20;

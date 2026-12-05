@@ -80,3 +80,10 @@ def test_other_distributions_are_untouched():
     items = [Item("/t/test_a.py", "s1", [pytest.mark.spread.mark]), Item("/t/test_b.py", "b1")]
     group_and_order(_config("loadfile"), items)
     assert [i.name for i in items] == ["s1", "b1"] and not items[1].get_closest_marker("xdist_group")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

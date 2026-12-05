@@ -22,10 +22,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The BI folder is live: a file added appears, a file changed is the next version, a bad edit keeps the last good version and shows the problem, a file deleted is gone. */
+@Tag("kernel")
 class BiFolderWatchTest {
 
     @TempDir Path dir;

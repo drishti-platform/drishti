@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.Test;
  * fixture's rows), value for value. A formula the saved-formula migration rewrites is asked in its new text ({@code rachana}). Recording:
  * {@code -Ddrishti.record.formulas=<folder>} writes answers.json there (done once, on the old parser).
  */
+@Tag("kernel")
 class PivotFormulaParityTest {
 
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);

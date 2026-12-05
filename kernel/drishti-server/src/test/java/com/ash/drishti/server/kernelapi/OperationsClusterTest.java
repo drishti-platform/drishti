@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -46,6 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
  * through a answers; on b it runs in place. With b down, the typed call is refused with the REST path's {@code 503 DRS-1032}, in the
  * same words, and never runs on a.
  */
+@Tag("kernel")
 class OperationsClusterTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

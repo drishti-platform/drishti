@@ -186,3 +186,10 @@ def test_the_command_line_reads_a_json_array_element_by_element(tmp_path):
                                          ("RATE", "Rate"), ("isin", "ISIN"), ("dv01", "DV01")])
 def test_humanize(name, expect):
     assert P.humanize(name) == expect
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

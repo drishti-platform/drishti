@@ -19,10 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The start-up WARNING when the settings name a drishti.home other than the folder the server jar is installed in. */
+@Tag("kernel")
 class LaunchRootsOtherHomeTest {
 
     @TempDir

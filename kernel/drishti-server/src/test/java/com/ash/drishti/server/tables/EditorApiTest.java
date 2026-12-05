@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +48,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * engine), a model's measures with the engine's "adds up?", the Access matrix, saving and proposing with four eyes, the per-person view, and
  * the Python table's text work. Users: ann writes (bi-author), bob writes and approves, cat reads (bi), dan has no BI.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.rachana.hot-reload=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/editors-${random.uuid}/identity.db",

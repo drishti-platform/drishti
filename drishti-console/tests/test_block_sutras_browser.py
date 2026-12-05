@@ -66,3 +66,10 @@ def test_block_sutras_draw_in_the_designer_from_the_deal_page_and_from_the_pack(
     note = page.locator("[data-pack-sample]").first
     assert note.text_content().startswith("Sample picked from the pack: MX-"), note.text_content()
     ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

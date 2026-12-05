@@ -24,9 +24,12 @@ import com.ash.drishti.net.member.Member;
 import com.ash.drishti.net.member.MemberState;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The capability digest and table (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, sections 6 and 10): renderers, the newest pack, replicas and shards, warnings. */
+@Tag("module")
+@Tag("module-trading-systems")
 class CapabilityTableTest {
 
     static Digest.SourceEntry src(String connector, String table) {

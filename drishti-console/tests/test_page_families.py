@@ -62,3 +62,10 @@ def test_the_table_adds_up():
     assert total["files"] == len(F.discover()) == sum(r["files"] for r in t.values())
     assert total["pages"] == total["skeleton"] + total["real"]
     assert total["files"] == total["pages"] + total["partial"] + total["macro"] + total["layout"] + total["mail"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

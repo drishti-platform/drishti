@@ -28,12 +28,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The under-construction registry (docs/admin/UNDER_CONSTRUCTION.md): every location it names exists in the packs' Sutras, and a matched
  * Sutra honours each item's treatment: the value replaced by "Under construction" (tone uc), or left out.
  */
+@Tag("module")
+@Tag("module-banking")
 class UnderConstructionTest {
 
     static final Path FILE = Path.of(TestRoots.repo(), "config", "under-construction.yaml");

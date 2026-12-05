@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.ash.drishti.registry.AccessRegistry;
 import com.ash.drishti.server.security.TokenVerifier;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,6 +34,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * {@code Deprecation} and a {@code Link} to the new path; a function switched off (the mnemonic switch, decided by the registry) answers
  * {@code 404 DRS-1026} on its APIs, and comes back when switched on.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance", "drishti.sources.plugins.demo.enabled=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.identity.database-url=jdbc:sqlite:target/identity-${random.uuid}/identity.db"})

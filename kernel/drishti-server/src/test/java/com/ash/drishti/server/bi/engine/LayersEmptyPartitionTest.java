@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
  * An empty dated partition is valid only while the source can vouch for it: a source that cannot name its data version gives no
  * proof that the empty date stayed empty, so it is built again, not filed as valid for ever (i9c item 11 f).
  */
+@Tag("kernel")
 class LayersEmptyPartitionTest {
 
     @TempDir

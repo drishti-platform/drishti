@@ -304,3 +304,10 @@ def test_administrators_give_a_role_calc_in_admin_roles(client, backend):
     assert '"name":"calc"' in page and "Use Calc" in page and '"calc":false' in page
     client.post("/admin/api/roles/quant", json={"kinds": ["*"], "calc": True})
     assert ("admin", "PUT", "/role-definitions/quant", {"kinds": ["*"], "calc": True}) in backend.calls
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

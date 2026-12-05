@@ -233,3 +233,10 @@ def test_a_stamp_is_one_small_file_per_user_with_a_visible_name(tmp_path):
     assert len(files) == 1 and files[0].endswith(".stamp") and not files[0].startswith(".")
     assert 0 < s.changed_at("default\x1ftrader1") <= time.time()
     assert s.changed_at("default\x1fnobody") == 0.0
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

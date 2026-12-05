@@ -81,3 +81,10 @@ def test_every_jvm_a_python_test_starts_has_a_modest_heap():
     assert _gb(javacmd.DEFAULT_HEAP) <= CAP_GB
     default = lane_profile.HEAP if not (os.environ.get("DRILL_TEST_SERVER_HEAP") or os.environ.get("DRISHTI_LANE_HEAP")) else "8g"
     assert _gb(default) <= 8, "the common server's heap only shrinks"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

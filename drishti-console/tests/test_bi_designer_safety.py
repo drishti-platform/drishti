@@ -75,3 +75,10 @@ def test_a_force_and_a_base_state_pass_through_the_proxy_unchanged(client):
     sent = {(c[0], c[1]): c[2] for c in client.app.state.backend.calls}
     assert sent[("POST", "/items/bi-1/propose")] == {"force": True, "note": "go"}
     assert sent[("PUT", "/items/bi-1")] == {"body": "x", "baseEtag": "2026-10-12T10:00:00Z"}
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

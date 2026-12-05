@@ -76,3 +76,10 @@ def test_the_line_uses_the_themes_warning_colour_in_every_theme():
     assert re.search(r'\[data-asof-note\]\[data-asof-aligned="false"\]\s*\{[^}]*var\(--d-warn', css)
     tokens = elements_pin.static_path("css/drishti_tokens.css").read_text(encoding="utf-8")
     assert len(re.findall(r"--d-warn:\s*#[0-9a-fA-F]{6}", tokens)) >= 3, "terminal, light and contrast each define the warning colour"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

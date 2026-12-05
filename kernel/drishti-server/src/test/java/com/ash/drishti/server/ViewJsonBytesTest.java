@@ -33,6 +33,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,6 +43,8 @@ import org.springframework.boot.test.context.SpringBootTest;
  * must be the ones the server's Jackson wrote (with Rachana's {@code @Include} read as {@code @JsonInclude}): the reference entities, the
  * showcase of every panel kind, and a view with timings removed (they differ by run). Compared as text, byte for byte.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false"})
 class ViewJsonBytesTest {
 

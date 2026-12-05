@@ -170,3 +170,10 @@ def test_why_it_moved_layout_a_with_the_compare_date(stack, browser):
     assert pg.evaluate("document.querySelectorAll('[data-dx-compare] b')[1].textContent") == before
     assert pg.evaluate("document.querySelector('[data-dx-compare=\"pick\"]').classList.contains('on')")
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

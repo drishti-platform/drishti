@@ -24,11 +24,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
 /** Banking's settings are described by its manifest and read as {@code drishti.module.banking.*}; the old keys are retired: a site that sets one stops the start, naming the new key. */
+@Tag("module")
+@Tag("module-banking")
 class ModuleSettingsTest {
 
     private static final Path BANKING = Path.of(TestRoots.repo(), "modules", "banking", "module.yaml");

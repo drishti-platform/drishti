@@ -134,3 +134,10 @@ def test_a_fresh_context_is_made_only_in_the_listed_places():
                         and isinstance(n.func.value, ast.Name) and n.func.value.id == "contextvars" and rel not in FRESH_CONTEXTS:
                     found.append(f"{rel}:{n.lineno}")
     assert not found, "a contextvars.Context() outside the snapshot helper: " + ", ".join(found)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -427,3 +427,10 @@ def test_a_control_that_remembers_restores_the_last_choice_in_this_browser(brows
     assert len(rows(fresh)) == 6                                                                  # another browser starts from the defaults
     other.close()
     ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

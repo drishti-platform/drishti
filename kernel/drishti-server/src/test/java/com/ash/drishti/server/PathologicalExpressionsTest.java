@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -47,6 +48,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * a Sutra whose bind nests 3000 parentheses ({@code qa-deep}) and one whose bind is a 5000-term {@code +} chain
  * ({@code qa-chain}) sit in the site Sutra directory at start-up.
  */
+@Tag("kernel")
 class PathologicalExpressionsTest {
 
     static String deep(int depth) {

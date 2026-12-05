@@ -60,3 +60,10 @@ def test_the_page_draws_its_chart_and_tables_across_the_page(stack, browser):
     choose(pg, "[data-sw-length]", other)
     wait(pg, "document.querySelector('[data-sw-meta]').textContent.indexOf('which %s-day period') === 0" % other, 120)
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

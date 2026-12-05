@@ -28,9 +28,11 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A group gathered from two nodes' shares (Drishti*net, CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 8): exact when both list every member, combined otherwise. */
+@Tag("kernel")
 class GroupSharesTest {
 
     /** One node's trades. */

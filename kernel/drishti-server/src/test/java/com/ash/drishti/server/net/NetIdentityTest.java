@@ -29,6 +29,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
  * bring them back on B); a node that joins later is given the users, the role and the deletions, and keeps the cluster's administrator
  * over its own freshly seeded one.
  */
+@Tag("kernel")
 class NetIdentityTest {
 
     static final String TOKEN_SECRET = "a-test-token-secret-of-at-least-32-bytes";

@@ -19,10 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** 2.9.4: seals are JSON Lines ({@code seals.jsonl}); the tab-separated {@code seals.log} of earlier releases is still read, never rewritten. */
+@Tag("kernel")
 class FileSealStoreTest {
 
     @TempDir

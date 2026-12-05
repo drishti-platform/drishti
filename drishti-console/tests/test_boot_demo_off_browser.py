@@ -106,3 +106,10 @@ def test_a_demo_off_stack_boots_with_var_positions_trades_and_every_form(stack, 
     assert "is not found (looked in the connector's module folder" not in log, "a connector's map file was not found"
     assert not re.search(r" ERROR .*failed to start", log), "a connector failed to start:\n" + "\n".join(
         line[:300] for line in log.splitlines() if re.search(r" ERROR .*failed to start", line))[:2000]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

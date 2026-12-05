@@ -85,3 +85,10 @@ def test_the_host_hooks_route_post_bind_and_refuse_as_one_place_says(tmp_path):
     post, bind = out["calls"]
     assert post == ["/v/trade/T1/form/ticket?args.book=B1", "POST", {"trigger": "submit", "values": {"qty": 2}}]
     assert bind[0] == "/api/view/trade/T1?args.book=B1&state.p=x&overlay=about" and bind[1] == "GET"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

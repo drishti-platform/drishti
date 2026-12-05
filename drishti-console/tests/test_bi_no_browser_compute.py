@@ -78,3 +78,10 @@ def test_every_bi_page_has_the_strict_policy(client, path):
     csp = r.headers["content-security-policy"]
     assert csp == CSP and "wasm-unsafe-eval" not in csp and "unsafe-eval" not in csp, path
     assert "data-py-runtime" not in r.text and "data-duckdb" not in r.text and "data-perspective" not in r.text, path
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

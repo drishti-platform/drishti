@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -31,6 +32,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * with the packs it extends (the loader's one rule: a pack comes with its parents, as a source-system pack comes with trading, whose
  * deal-ticket fragments it uses): grammar, expressions and unique name@version.
  */
+@Tag("kernel")
 class PackSutrasTest {
 
     static final Path KIT = Path.of(TestRoots.repo(), "config", "ui-kit");

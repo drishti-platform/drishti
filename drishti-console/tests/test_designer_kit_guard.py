@@ -187,3 +187,10 @@ def test_the_kit_is_where_the_designers_live():
     assert not (kit / "drishti_outline.js").exists()                                                       # never a second one beside it
     for page in ("build/design.html", "build/tables.html", "bi/design.html"):
         assert '{% include "_designer_kit.html" %}' in (WEB / "templates" / page).read_text(encoding="utf-8"), page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

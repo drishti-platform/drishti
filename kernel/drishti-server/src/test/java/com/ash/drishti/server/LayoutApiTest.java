@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ash.drishti.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -40,6 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Sutra's panels, each user's own, the Sutra's own sizes on the view, and promoting a layout to the next version of the
  * Sutra through review.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.rachana.studio-save=true", "drishti.rachana.dirs=${java.io.tmpdir}/drishti-layout-${random.uuid}",
         "drishti.governance.dir=${java.io.tmpdir}/drishti-layout-props-${random.uuid}",

@@ -30,6 +30,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -38,6 +39,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * The connector starts while its database is down, serves as soon as the database comes up, and recovers by itself
  * after the database is killed and started again: no restart of Drishti. Skipped where Docker is not reachable.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresReconnectTest {
 

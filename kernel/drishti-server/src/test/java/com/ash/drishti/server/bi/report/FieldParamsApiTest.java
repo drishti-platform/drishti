@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +50,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * (MTM or NOTIONAL) in its values. The reader's parameter values switch what it draws, each answer equal to an independent sum of the lake's rows, and a
  * masked measure stays masked when it is the one chosen; the report schema refuses what cannot work ({@code DRS-9037}).
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/field-params-api", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/fp-api-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/fp-api-overlay/added.yaml",

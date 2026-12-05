@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.assertj.core.data.Offset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,6 +45,8 @@ import org.springframework.context.annotation.Import;
  * components add up to the total, and the same cells on the date read whole (not sharded) give the same figures. The remote side (one call
  * per owner for all the sets, each set's vector the single set's to the bit) is {@code ShardReadAheadTest} in drishti-compute.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance",
         "drishti.sources.plugins.demo.enabled=false", "drishti.sources.connectors-dir=target/var-mr-cube-shard/connectors",
         "drishti.sources.routes.pnl-vector=risk-lake", "drishti.sources.routes.position=var-positions",

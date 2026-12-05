@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * caller, their access or masks: those are applied after, per ask. Every {@code .shaped(} call in main code is read here and its shape
  * argument checked for the caller's words.
  */
+@Tag("kernel")
 class ShapedAnswersGuardTest {
 
     private static final Pattern SHAPED = Pattern.compile("\\.shaped\\(");

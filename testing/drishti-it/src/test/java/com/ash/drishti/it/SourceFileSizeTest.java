@@ -23,12 +23,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * No non-UX source file may exceed the one code line cap ({@code tools/code_cap.py} CODE_LINE_CAP, which the Python guards import too).
  * UX templates, styles and scripts are exempt here (the console's guards count them), and so is the generated test data.
  */
+@Tag("kernel")
 class SourceFileSizeTest {
 
     static final int MAX_LINES = cap();

@@ -259,3 +259,10 @@ def test_many_live_tabs_and_a_live_workspace_leave_the_browser_free_and_all_keep
         desk.evaluate("() => fetch('/w/api/live-tabs-test/delete', {method: 'POST'})")
     finally:
         ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -133,3 +133,10 @@ def test_a_sum_hidden_in_a_string_is_not_a_sum_but_one_in_code_is():
     lines = _py_code_only('x = {"measure": "sum(MTM)"}\n"""a docstring: sum(x)"""\ny = sum(v)  # sum(z)\n')
     assert [bool(PY_AGG.search(x)) for x in lines] == [False, False, True]
     assert not JS_AGG.search(JS_STRING.sub("''", "var m = 'a.reduce(b)';")) and JS_AGG.search("var t = xs.reduce(add, 0);")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

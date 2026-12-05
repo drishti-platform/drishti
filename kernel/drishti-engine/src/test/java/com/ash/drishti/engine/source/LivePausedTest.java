@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * served, the live updates wait), and every roll-up skips a part whose only reason it is. A connector whose check throws is DEGRADED
  * "health check failed" and is still served.
  */
+@Tag("kernel")
 class LivePausedTest {
 
     /** A bound no answer misses on a loaded machine: the late path is HealthCallsTest's, on latches. */

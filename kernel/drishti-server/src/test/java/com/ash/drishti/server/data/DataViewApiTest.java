@@ -30,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -42,6 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * SQL-like line, and the download: the same rows as JSON Lines, gzip-compressed, only the chosen columns, audited. A masked column is left
  * out and may not be filtered on; an unknown column or an unreadable line is a 400.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.rachana.hot-reload=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.security.roles.trades-only.kinds[0]=trade", "drishti.security.redact[0]=dv01",

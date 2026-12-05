@@ -18,6 +18,7 @@ package com.ash.drishti.server;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * {@code restricted:}), and still serves every other sample by its id (the packer ships the samples' catalogue without the restricted kinds).
  * No internal fixture here: this is the package alone.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=world-economy"})
 @AutoConfigureMockMvc
 class PackagedEconomyServesNonImfTest {

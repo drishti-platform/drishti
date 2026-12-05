@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,6 +44,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * kept missing (NaN, never 0), a row without a vector given as length -1, text columns as the Delta connector gives them (QUANTITY, a
  * double, as "1500"); a list that is not numbers is a reject; a relayout keeps the vectors.
  */
+@Tag("kernel")
 class IcebergVectorsTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 10, 23);

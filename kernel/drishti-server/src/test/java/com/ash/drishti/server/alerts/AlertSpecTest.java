@@ -26,9 +26,11 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** What an alert's JSON must say, how it is written back, and how a board tile is turned into a level number. */
+@Tag("kernel")
 class AlertSpecTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

@@ -144,3 +144,10 @@ def test_the_word_switches_the_view_off(client):
     assert hidden(client.app, off, "/data") and hidden(client.app, off, "/api/data/trade/count")
     assert off.word_on("EXPORT") is False and off.word_on("DATA") is False          # one switch for the word and its alias
     assert hidden(client.app, off, "/datamap") is None                              # DATAMAP is its own word
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

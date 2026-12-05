@@ -77,3 +77,10 @@ def test_baseline_written_keeps_comments(tmp_path: Path) -> None:
 def test_ratchet_on_this_tree() -> None:
     today, _ = d.measure()
     assert d.compare(today, d.read_baseline()) == [], "copy-paste grew: python3 tools/duplicates.py --report names the groups; fold the copy"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -100,3 +100,10 @@ def test_a_past_date_type_ahead_answers_at_once_and_health_shows_the_days(browse
     assert not any("T-30" in s for s in shown), shown                       # no other day's ids
     assert took < 2.0, took                                                  # typing plus the answer, not a load
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

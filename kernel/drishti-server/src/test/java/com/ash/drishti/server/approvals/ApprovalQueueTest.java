@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
  * maker's own item is never in their inbox, a decision goes to the kind and is audited, a question is a thread on the item that only those who
  * may see the item may read or write, and the maker is told of it without its text.
  */
+@Tag("kernel")
 class ApprovalQueueTest {
 
     static final Instant NOW = Instant.parse("2026-11-07T10:00:00Z");

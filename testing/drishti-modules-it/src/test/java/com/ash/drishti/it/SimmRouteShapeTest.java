@@ -30,6 +30,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
@@ -38,6 +39,8 @@ import org.junit.jupiter.api.TestFactory;
  * default version, concentration off, hvr off) as recorded on {@code path=in-tree} and asked on {@code path=engine}; and the carry-in: with
  * {@code simm.route=engine} and no engine JAR the route names the missing engine, not "a missing input" (DRS-1002).
  */
+@Tag("module")
+@Tag("module-banking")
 class SimmRouteShapeTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("route-shapes-simm");

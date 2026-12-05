@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
  * at plan time, the basis of each estimate, and the rule that <b>an estimate reads no data</b> (counted connector reads and builds are 0). Thresholds
  * are scaled to the lake (40 trades a day) so every tier is reached without heavy data.
  */
+@Tag("kernel")
 class RunPlannerTest {
 
     /** interactive: at most 50 rows read and 1 date to build; ask first above 60 rows; the local engine reads at most 1,000. */

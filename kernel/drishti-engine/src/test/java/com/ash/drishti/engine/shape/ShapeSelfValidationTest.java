@@ -22,10 +22,12 @@ import static com.ash.drishti.engine.shape.ShapeTestSupport.infer;
 import static com.ash.drishti.engine.shape.ShapeTestSupport.json;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Deterministic regressions found by {@link ShapePropertyTest}: a sample must validate against its own inferred schema. */
+@Tag("kernel")
 class ShapeSelfValidationTest {
 
     @ParameterizedTest

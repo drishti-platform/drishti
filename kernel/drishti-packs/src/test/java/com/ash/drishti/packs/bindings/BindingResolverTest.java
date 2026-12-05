@@ -26,9 +26,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The resolution order (site → distribution default → convention → demo → unbound), the states, and the functions an unserved need switches off. */
+@Tag("module")
+@Tag("module-banking")
 class BindingResolverTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 10);

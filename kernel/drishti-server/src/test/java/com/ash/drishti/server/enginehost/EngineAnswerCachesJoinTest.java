@@ -23,11 +23,13 @@ import com.ash.drishti.server.caches.MemoryBudget;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 /** i9b M1: the host's answer caches join the memory budget before the engines are made (the start order of the two ready listeners is free). */
+@Tag("kernel")
 class EngineAnswerCachesJoinTest {
 
     @Test

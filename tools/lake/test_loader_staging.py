@@ -42,3 +42,10 @@ def test_every_mkdtemp_of_the_lake_tools_names_its_folder():
             continue
         for m in re.finditer(r"mkdtemp\((.*)\)", f.read_text()):
             assert "dir=" in m.group(1), f"{f.name}: mkdtemp without dir=: {m.group(0)}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

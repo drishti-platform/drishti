@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
  * values (the answer says totals may count a row twice); joined ({@code TAGS:join}), one label. The same in memory and in DuckDB's SQL
  * (a native list or its JSON text).
  */
+@Tag("kernel")
 class ListFieldPivotTest {
 
     private static final List<PivotProvider.Field> FIELDS = List.of(new PivotProvider.Field("DESK", "string", "", ""),

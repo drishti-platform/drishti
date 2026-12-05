@@ -21,6 +21,7 @@ import com.ash.drishti.server.TestRun;
 import com.ash.drishti.testkit.ClosedContextCollectable;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -29,6 +30,8 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
  * A closed context with the banking module on is collectable, with no VaR data in its lake (the date-before thread then waits for a date:
  * it must go with the context, as must the module's static registrations: the VaR, exposure and positions views, the PV sink).
  */
+@Tag("module")
+@Tag("module-banking")
 class BankingClosedContextCollectableTest {
 
     @Test

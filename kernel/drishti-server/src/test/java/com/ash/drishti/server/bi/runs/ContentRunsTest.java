@@ -29,6 +29,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
  * filesystem store root. A run submitted on one node has its status and result read on the other; a dead node's unfinished run is adopted by
  * one node through the compare-and-set lease; a share made on one node is seen on the other; schedules fire on one node only; the import.
  */
+@Tag("kernel")
 class ContentRunsTest {
 
     @TempDir

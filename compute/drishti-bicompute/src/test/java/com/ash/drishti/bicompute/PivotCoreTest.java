@@ -31,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
  * children; Others is its own members (not total minus the top N); a masked field cannot be used and row rules apply before aggregation; the
  * cell budget refuses with the count; a cell reference names coordinates; compare differences add up.
  */
+@Tag("kernel")
 class PivotCoreTest {
 
     final PivotFixture fx = new PivotFixture(2_000, StateCache.lru(64L << 20), PivotCore.Settings.defaults());

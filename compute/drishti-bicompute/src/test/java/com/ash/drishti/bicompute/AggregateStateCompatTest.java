@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * Core's kernel writes the very same bytes for the same rows. Every built-in name of the catalogue, with its parameters.
  * The record is written again only with {@code -Ddrishti.aggstate.write=true}, and only ever from the pre-move classes.
  */
+@Tag("kernel")
 class AggregateStateCompatTest {
 
     static final Path RECORD = Path.of(com.ash.lake.tck.TestRoots.repo(), "compute", "drishti-bicompute", "src", "test", "resources",

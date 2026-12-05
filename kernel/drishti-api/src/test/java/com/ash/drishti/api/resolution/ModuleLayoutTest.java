@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The one module layout's list (module-layout.yaml): it reads, and what an older checkout leaves at a module's top (an old build folder)
  * is named in words, never taken for the module's content.
  */
+@Tag("kernel")
 class ModuleLayoutTest {
 
     @TempDir

@@ -143,3 +143,10 @@ def test_the_switches_live_pivots_and_cell_comments_are_passed_through_as_the_pe
     assert c.post("/api/pivot/views/asha/desk-risk/comments/c-1/shred", json={}).status_code == 404
     assert c.delete("/api/pivot/views/asha/desk-risk/comments/c-1").status_code == 200
     assert sent[-1][:2] == ("DELETE", "/views/asha/desk-risk/comments/c-1")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

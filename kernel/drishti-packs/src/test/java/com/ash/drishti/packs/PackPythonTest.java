@@ -21,10 +21,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A pack's Calc offering: {@code python:} in pack.yaml, snippet files under python/, and the {@code calc} power of its roles. */
+@Tag("kernel")
 class PackPythonTest {
 
     @Test

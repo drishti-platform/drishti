@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -26,6 +27,8 @@ import org.junit.jupiter.api.Test;
  * the k worst, component VaR adds up to VaR and component ES to ES, ties break by scenario index, and two offsetting parts (a long and
  * a short) net in the sum.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarMathTest {
 
     /** 100 scenarios: -1, -2, ... -100 shuffled by a fixed permutation; VaR 99% is the 1st worst (k = 1), 95% the 5th worst. */

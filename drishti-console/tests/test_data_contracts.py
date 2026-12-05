@@ -52,3 +52,10 @@ def test_the_contract_pages_are_current():
 def test_the_pages_are_indexed():
     assert "contracts/packs/README.md" in (ROOT / "docs" / "README.md").read_text(encoding="utf-8")
     assert "packs/README.md" in (ROOT / "docs" / "contracts" / "README.md").read_text(encoding="utf-8")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

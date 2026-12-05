@@ -206,4 +206,8 @@ def test_a_text_field_dropped_on_a_table_joins_its_columns_and_says_where_when_i
     clean(page)
 
 
-
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

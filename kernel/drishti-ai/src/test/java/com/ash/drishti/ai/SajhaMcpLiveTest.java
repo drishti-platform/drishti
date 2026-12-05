@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
  * SAJHA MCP server: lists its tools and calls one harmless calculator. Skipped otherwise, so the build never needs it
  * (docs/guides/ADMIN_GUIDE.md, "Connecting to SAJHA").
  */
+@Tag("kernel")
 class SajhaMcpLiveTest {
 
     @TempDir Path dir;

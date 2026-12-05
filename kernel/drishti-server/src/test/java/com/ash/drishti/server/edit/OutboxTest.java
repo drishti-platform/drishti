@@ -41,6 +41,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -51,6 +52,7 @@ import org.junit.jupiter.api.io.TempDir;
  * is refused at load (the connector read-only for it); a plugin that cannot write is refused; writes stay off until switched on; the
  * auto rule picks the edit log's store.
  */
+@Tag("kernel")
 class OutboxTest {
 
     @TempDir

@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -40,6 +41,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * (memory bandwidth) and from the cached aggregate, an ad-hoc basket of 50,000 scattered positions (resolve, sum, measures), and the
  * component VaR of a desk over its positions.
  */
+@Tag("module")
+@Tag("module-banking")
 @EnabledIfSystemProperty(named = "drishti.var.scale.positions", matches = "\\d+")
 class VarScaleBenchmark {
 

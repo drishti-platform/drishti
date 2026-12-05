@@ -23,10 +23,12 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The state store of a message source stays within its budget: the entities written longest ago go first. */
+@Tag("kernel")
 class StateStoreBudgetTest {
 
     /** A message source without a broker: the test hands it messages. */

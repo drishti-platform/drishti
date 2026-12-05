@@ -38,6 +38,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,6 +47,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * Live pack reload against real folders: a pack folder added, edited (well and badly), extended by another and deleted, a
  * burst of callers, and the sample-pack mode. The watcher polls every 200 ms here; every change is picked up without a restart.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-reloader/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-reloader/installed",
         "drishti.packs.overlay=${drishti.test.dir}/pack-reloader/added.yaml",

@@ -27,10 +27,12 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Pre-gate S2 (rule P17): a store made under demo or development keeps published passwords; production refuses while any still signs in. */
+@Tag("kernel")
 class ProductionAccountsCheckTest {
 
     @TempDir Path dir;

@@ -192,3 +192,10 @@ def test_rows56_67_a_dead_proxy_and_no_network_change_nothing(person):
     r = person("status", "--data-dir", str(person.data))
     assert r.returncode == 0 and "Traceback" not in r.text
     assert not mo.net(person.tmp) and not mo.calls(person.tmp), "no connect to another machine, no python/pip/git by name"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

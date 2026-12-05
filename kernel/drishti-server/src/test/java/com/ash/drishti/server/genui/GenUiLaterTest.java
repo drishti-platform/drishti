@@ -23,9 +23,11 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The i9d hardening items of the GenUI gate: L1 (per-user bounded attempts), L2 (a use: anywhere), L3 (plain parser answers), L4 (no event route), L5 (unique violations only). */
+@Tag("kernel")
 class GenUiLaterTest {
 
     private static final GenUiCatalogue CATALOGUE = new GenUiCatalogue(GenUiSource.live(p -> null));

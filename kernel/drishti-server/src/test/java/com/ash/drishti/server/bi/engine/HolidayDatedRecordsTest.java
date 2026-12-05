@@ -46,6 +46,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -56,6 +57,7 @@ import org.junit.jupiter.api.io.TempDir;
  * it with its rows; a Friday to Monday range reads Saturday and Sunday at their own dates, empty, never Friday again (the dated read used to be rolled
  * to the business day before: the holiday read the 25th, where nothing is held, and the weekend read Friday twice).
  */
+@Tag("kernel")
 class HolidayDatedRecordsTest {
 
     @TempDir Path store;

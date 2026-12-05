@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,6 +42,8 @@ import org.junit.jupiter.api.Test;
  * ({@code drishti-console/tests/answers/landings/market-data.json}, kept by {@link RecordedAnswers}: {@code -Ddrishti.record=true} writes it
  * again, otherwise a recording that differs from what this code answers fails here).
  */
+@Tag("module")
+@Tag("module-market-data")
 class MarketLandingRecordTest {
 
     static final Path REPO = Path.of(TestRoots.repo());

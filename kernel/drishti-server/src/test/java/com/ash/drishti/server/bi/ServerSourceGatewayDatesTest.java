@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.Test;
  * is dated on a holiday (2026-11-26, Thanksgiving on USNY), five days back across a month end and inside any lookback, gives its rows for that
  * date (the World economics report drew nothing on 2026-12-01: the date the source said it held was rolled to 2026-11-25, where it holds none).
  */
+@Tag("kernel")
 class ServerSourceGatewayDatesTest {
 
     private static final LocalDate THANKSGIVING = LocalDate.of(2026, 11, 26);

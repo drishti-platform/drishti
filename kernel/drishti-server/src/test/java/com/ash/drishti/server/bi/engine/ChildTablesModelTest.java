@@ -33,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
  * deal, many-to-one and both ways. Sums over the legs by a leg's or a deal's field, and the deals having any leg where ..., each against a
  * worked example over the rows below; the sources are inline tables, so the SQL the compiler writes is what runs.
  */
+@Tag("kernel")
 class ChildTablesModelTest {
 
     /** Three deals; T1 has a USD and a EUR leg, T2 two EUR legs, T3 one GBP leg. */

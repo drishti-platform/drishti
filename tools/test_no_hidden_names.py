@@ -142,3 +142,10 @@ class NoIdeaInTheSource(unittest.TestCase):
         self.assertEqual([f for f in files if "/.idea/" in "/" + f], [])
         self.assertTrue(any(f.startswith("run-configs/") and f.endswith(".run.xml") for f in files))
         self.assertTrue(any(f.startswith("drishti-console/run-configs/") and f.endswith(".run.xml") for f in files))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

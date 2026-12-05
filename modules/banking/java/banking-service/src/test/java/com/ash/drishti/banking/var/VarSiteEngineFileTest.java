@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -49,6 +50,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * over a date of 420 scenarios the bank's VaR is the 20th worst of the newest 400 (ceil(400 x 0.05)), not the 3rd worst of the newest 250
  * that the shipped defaults (250, 0.99) give: a value that changes. (An old key in the same file stops the start: ModuleSettingsTest.)
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/var-mr-cube-cap", "drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance",
         "DRISHTI_ENGINES_DIR=${drishti.test.dir}/site-engines/var-site",
         "drishti.sources.plugins.demo.enabled=false", "drishti.sources.routes.pnl-vector=risk-lake", "drishti.sources.routes.position=var-positions",

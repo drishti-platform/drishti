@@ -34,6 +34,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code percent_rank}) over a book of one trade per weekday: every figure is checked against a brute-force computation over the same trades, and the
  * row rules and masks are shown to be applied before the window.
  */
+@Tag("kernel")
 class WindowFunctionsTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 7, 7);

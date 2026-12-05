@@ -26,6 +26,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The server's start, in a JVM of its own: without {@code -Djava.io.tmpdir=} it warns and says how to pass it; with it, it does not. Either way it
  * removes the stale native-library copies a killed JVM left in its temp base. The child loads no native library, so it unpacks nothing.
  */
+@Tag("kernel")
 class TmpdirWarningTest {
 
     @TempDir Path dir;

@@ -98,3 +98,10 @@ def test_the_entity_page_gaps_are_exactly_the_listed_ones(browsers, render_site,
     new, closed = sorted(set(gaps) - set(listed)), sorted(set(listed) - set(gaps))
     assert not new and not closed, (f"{name}: new gaps {new}; closed gaps (remove them from shadow/gaps/{FAMILY}/{page}.json) {closed}. "
                                     f"A gap the owner accepts goes to shadow/accepted.json with its date and reason")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

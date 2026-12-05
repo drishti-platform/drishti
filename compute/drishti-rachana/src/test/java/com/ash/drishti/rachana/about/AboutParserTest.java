@@ -24,10 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The about file's strict parser: each problem has its code, its place, and costs only its own entry. */
+@Tag("kernel")
 class AboutParserTest {
 
     @TempDir Path dir;

@@ -82,3 +82,10 @@ def test_live_is_a_green_red_toggle(browser, console_url, width, mobile, scheme)
         _eventually(lambda: _ticks(page) > 0, page, "live updates after resuming")
     finally:
         ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

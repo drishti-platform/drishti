@@ -65,3 +65,10 @@ def test_the_relay_of_the_worker_is_shown(client, backend, monkeypatch):
     assert "relay 10.0.4.11:17490 (across hosts) ·" in flat and "passed on" in flat and "refused" in flat
     monkeypatch.setattr(relay, "port", 0)
     assert "data-console-relay" not in _health(client, backend, monkeypatch, None)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

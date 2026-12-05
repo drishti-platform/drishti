@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,6 +32,8 @@ import org.junit.jupiter.api.io.TempDir;
  * The intraday PV stream's windows on an Iceberg risk lake (2.9.5): {@link LakeAppends} knows an Iceberg table from a Delta one, and
  * appends a window (a P&amp;L vector as {@code list<double>}) as one commit beside what the table holds, nothing replaced.
  */
+@Tag("module")
+@Tag("module-banking")
 class LakeAppendsTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 9, 30);

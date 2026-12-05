@@ -28,6 +28,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -39,6 +40,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * company's summary; the price kind ships no data and its connector is off unless a site switches it on. Citigroup (C) and Ford (F)
  * open, the type-ahead finds them by ticker and by name, and the search form finds Citigroup by its ticker.
  */
+@Tag("kernel")
 class UsEquitiesPackTest extends PublicPacksOnLakes {
 
     static final Path PACK = Path.of(TestRoots.repo(), "modules", "external-data", "packs", "us-equities");

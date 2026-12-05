@@ -27,9 +27,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Every field type and operator compiles to a command the existing search grammar reads; refusals are clear. */
+@Tag("kernel")
 class FormCompilerTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 9);          // a Friday

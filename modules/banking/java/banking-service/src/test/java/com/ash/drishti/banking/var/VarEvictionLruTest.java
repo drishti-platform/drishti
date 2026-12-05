@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.Test;
  * counted; over the byte safety net a currency book of the least recently used date leaves before any date. The retirements' order is
  * asserted.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarEvictionLruTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 9, 28);

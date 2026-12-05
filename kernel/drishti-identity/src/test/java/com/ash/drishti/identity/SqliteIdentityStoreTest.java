@@ -25,10 +25,12 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ConfigurableApplicationContext;
 
 /** The identity database on SQLite (the default). */
+@Tag("kernel")
 class SqliteIdentityStoreTest extends IdentityStoreContract {
 
     @Override

@@ -20,12 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The result key (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 8.2, test 19.1 RunStoreTest's key cases): the same five parts give the same key in any order
  * of reading; each part changes it; a restated date makes a new key; a source without a data version is never reusable.
  */
+@Tag("kernel")
 class ResultKeyTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 9, 29);

@@ -28,9 +28,11 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Every complete Sutra shown in the documentation and tutorials parses and compiles, so readers can paste it. */
+@Tag("kernel")
 class DocumentedSutrasTest {
 
     /** A complete Sutra in a document: a {@code ```yaml} block whose first line (after comments) is {@code rachana: 1}. */

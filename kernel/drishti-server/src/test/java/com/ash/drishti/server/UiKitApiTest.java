@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,6 +42,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * the assets with versioned URLs and the brand, where the site's {@code brand.yaml} wins key by key; an asset has a strong ETag, a
  * 304 for it, a year's {@code immutable} cache on a content-hash URL, and a path out of the folder is refused.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.packs.enabled=", "drishti.security.roles.reader.kinds[0]=*"})

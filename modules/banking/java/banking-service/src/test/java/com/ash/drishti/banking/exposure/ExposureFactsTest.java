@@ -26,9 +26,12 @@ import com.ash.drishti.kernel.api.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The exposure engine's source for the Home facts (F12) asks the API's own methods as the person on the date, and refuses what facts do not use. */
+@Tag("module")
+@Tag("module-banking")
 class ExposureFactsTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 9, 30);

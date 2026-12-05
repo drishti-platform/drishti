@@ -25,9 +25,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** What the person's state does to a Home's ViewModel, and how a Home's Sutra is read for its tables (no Spring, no files). */
+@Tag("kernel")
 class HomeComposerTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

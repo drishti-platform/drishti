@@ -36,10 +36,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** E-D: the output gate over tables read in place: masked columns through arrays and through {@code columns()}, the row rule cell by cell. */
+@Tag("kernel")
 class OutputGateTest {
 
     private static final TableSchema SCHEMA = new TableSchema("t", List.of(ColumnSchema.of("TXT", "string", true), ColumnSchema.of("INT", "integer", true),

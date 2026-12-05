@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The name the documents of a connector carry as their provenance defaults to the connector's name: also when the setting is there but blank (a form sends it so). */
+@Tag("kernel")
 class SourceNameDefaultTest {
 
     private static SourcesProperties.ConnectorSettings with(Map<String, String> settings) {

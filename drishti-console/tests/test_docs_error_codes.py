@@ -114,3 +114,10 @@ def test_the_tables_list_no_code_that_nothing_raises():
         listed = _first_column_codes(_section(_read(rel), heading))
         dead = listed - _raised_anywhere() - _server_codes() - {"DRS-3001"} - {c for c in listed if _in_rachana(c)}
         assert not dead, f"{rel} lists codes nothing raises: {sorted(dead)}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

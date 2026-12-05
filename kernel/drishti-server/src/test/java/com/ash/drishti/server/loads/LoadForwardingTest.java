@@ -27,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -35,6 +36,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
  * load is passed on once to each live member as whoever made it (a person, or this node for the data inbox); a failed load, a load that
  * came from a peer and a server outside a cluster pass nothing on; the receiving side knows a member's own signal from a person's.
  */
+@Tag("kernel")
 class LoadForwardingTest {
 
     /** One call the stand-in members received. */

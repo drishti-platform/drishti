@@ -17,9 +17,11 @@ package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The behaviour diff of the exposure family ({@link BehaviourDiff}): every exposure route on the release default. */
+@Tag("kernel")
 class BehaviourDiffExposureTest {
 
     @Test

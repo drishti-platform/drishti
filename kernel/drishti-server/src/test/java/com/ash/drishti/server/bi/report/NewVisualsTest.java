@@ -26,9 +26,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The map, funnel, histogram, box plot and bubble: they validate, ask the engine for the right thing, and the distributions are worked out right. */
+@Tag("kernel")
 class NewVisualsTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

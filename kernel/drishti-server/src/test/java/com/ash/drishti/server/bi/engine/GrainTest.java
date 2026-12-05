@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A measure of the "one" side of a join next to a measure of the "many" side (trades and the desks they belong to): each is aggregated at its own table's
  * grain and the results joined, so a desk is counted once however many trades it has. Checked against brute-force counts.
  */
+@Tag("kernel")
 class GrainTest {
 
     @TempDir Path store;

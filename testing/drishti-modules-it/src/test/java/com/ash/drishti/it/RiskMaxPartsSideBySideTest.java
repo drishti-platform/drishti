@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * {@code total} and {@code shown}. One packaged server over {@link RiskSideBySideTest}'s lake with {@code max-parts} 3 (every leaf of the
  * sample holds more), both paths asked; every field equal. Both tiers ({@code -Dsbs.tier=heap}).
  */
+@Tag("kernel")
 class RiskMaxPartsSideBySideTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("side-by-side-max-parts");

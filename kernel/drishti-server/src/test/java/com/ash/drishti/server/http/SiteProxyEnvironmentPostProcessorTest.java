@@ -24,11 +24,13 @@ import com.ash.tools.net.SiteProxy;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.mock.env.MockEnvironment;
 
 /** {@code drishti.http.proxy.*} in application.yaml becomes the site default; off by default; a literal password is refused at start. */
+@Tag("kernel")
 class SiteProxyEnvironmentPostProcessorTest {
 
     private static final String FILE = "Config resource 'class path resource [application.yaml]' via location 'optional:classpath:/'";

@@ -23,9 +23,11 @@ import com.ash.drishti.common.JsonCodec;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The coherent walk: one step moves a group, derive recomputes dependents, append grows a series. */
+@Tag("kernel")
 class DemoCoherentWalkTest {
 
     private final JsonCodec json = new JsonCodec();

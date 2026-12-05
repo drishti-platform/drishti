@@ -24,9 +24,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A rebuild never shows searchers an empty or half-built index, and concurrent additions are all kept. */
+@Tag("kernel")
 class HitIndexConcurrencyTest {
 
     private static List<EntityHit> hits(int n) {

@@ -33,12 +33,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The TLS part of the connector settings catalogue is generated from {@link TlsSettings}, so the Admin form cannot name a key
  * the code does not read or miss one it does. These tests fail when the two differ.
  */
+@Tag("kernel")
 class SettingCatalogueTlsTest {
 
     private static final class Named implements SourcePlugin {

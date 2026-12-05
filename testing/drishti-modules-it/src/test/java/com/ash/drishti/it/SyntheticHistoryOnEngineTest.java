@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.Test;
  * and the official table {@code var-official} holds no synthetic row. Red until lane H drops the engine path's refusal of synthetic
  * records (I9A_STEP10_MAP.md section F, item 1) and the engine reads the second kind (E1).
  */
+@Tag("module")
+@Tag("module-banking")
 class SyntheticHistoryOnEngineTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("synthetic-on-engine");

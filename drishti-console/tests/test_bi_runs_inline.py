@@ -159,3 +159,10 @@ def test_the_run_card_says_every_state_in_words_never_a_code_alone():
 def test_the_proxy_keeps_what_a_run_refusal_carries():
     for key in ("estimate", "confirmToken", "runId", "run"):
         assert key in bi_routes._KEPT
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -35,10 +35,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The host's parts on their own: the inputs over the read API, the grouped scan, the licence file, version ranges, pack uses. */
+@Tag("module")
+@Tag("module-banking")
 class HostPartsTest {
 
     private static final String DESCRIPTOR = """

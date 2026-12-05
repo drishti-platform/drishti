@@ -29,6 +29,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.TestMethodOrder;
  * a file deleted (version checked, repeated), a console failover recorded in the audit, a leave and rejoin that the others see, a dead
  * member removed (an alive one refused); and the node-only endpoints, refused with 401 DRS-5051 without the cluster credential.
  */
+@Tag("kernel")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class NetAdminWritesClusterTest {
 

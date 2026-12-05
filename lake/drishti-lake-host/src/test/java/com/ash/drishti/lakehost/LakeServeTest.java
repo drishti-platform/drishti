@@ -23,9 +23,11 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The load worker ({@code DrishtiLakeCli serve}): one JVM, many loads, one answer line a load, whatever a load prints. */
+@Tag("kernel")
 class LakeServeTest {
 
     @Test

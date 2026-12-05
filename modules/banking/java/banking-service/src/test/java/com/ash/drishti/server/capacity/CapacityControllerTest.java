@@ -46,6 +46,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -54,6 +55,8 @@ import org.junit.jupiter.api.io.TempDir;
  * the inputs given in its Inputs cells while Results, Coefficients and the defined names are the template's, untouched (every figure a live
  * formula); each download audited; the live figures and the resident memory read from {@code /proc/self/status}.
  */
+@Tag("module")
+@Tag("module-banking")
 class CapacityControllerTest {
 
     private static final Principal ROOT = new Principal("root", List.of("admin"));

@@ -118,3 +118,9 @@ def test_the_connector_the_computed_kind_and_the_pools_for_the_tutorial(stack, b
     pg.screenshot(path=str(IMG / "pools.jpg"), type="jpeg", quality=84, clip={"x": 0, "y": 0, "width": 1500, "height": 760})
     pg.close()
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

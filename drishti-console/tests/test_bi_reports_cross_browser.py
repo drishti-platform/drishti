@@ -212,3 +212,10 @@ def test_a_phone_reads_the_counterparty_page_in_one_column(stack, browser):
         if el.is_visible():
             assert el.bounding_box()["height"] >= 43, (el.evaluate("e => e.outerHTML.slice(0, 160)"), el.bounding_box())
     clean(page)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

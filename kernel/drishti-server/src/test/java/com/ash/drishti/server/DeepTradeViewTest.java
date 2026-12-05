@@ -30,6 +30,7 @@ import com.ash.rachana.model.Sutra;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,6 +40,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * with the leg's terms and its cashflows as a tree table that opens to the fixings; a live change of a fixing repaints the panel;
  * and inference, without a Sutra, lays the same document out as tabs holding a table.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=finance"})
 class DeepTradeViewTest {
 

@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.Test;
  * The figures go to {@code prepared-<tier>.json}; under {@code -Dspeed.gate=true} the gate's bounds are asserted.
  */
 @org.junit.jupiter.api.Tag("timing")   // runs alone, after the other lanes (the parent pom's timing-budget-tests; drishti.timing.skip=false in this module)
+@Tag("module")
+@Tag("module-banking")
 class PreparedDateTest {
 
     static final String DATE = RiskSpeedCheckTest.DATE;

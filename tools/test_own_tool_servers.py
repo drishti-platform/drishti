@@ -138,3 +138,10 @@ def test_the_scan_finds_each_way_to_start(tmp_path):
         (tmp_path / name).write_text(text)
     assert all(findings(tmp_path / n) for n in cases), {n: findings(tmp_path / n) for n in cases}
     assert not any(findings(tmp_path / n) for n in fine), {n: findings(tmp_path / n) for n in fine}
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

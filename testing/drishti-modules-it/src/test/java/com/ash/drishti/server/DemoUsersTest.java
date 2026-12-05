@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ash.drishti.server.security.TokenVerifier;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -35,6 +36,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * The demo profile (docs/guides/ADMIN_GUIDE.md, "Three demo users"): the development administrator and three demo users are made on the
  * first start with their roles and packs, each user opens only its packs' kinds, and the default-password warning names them all.
  */
+@Tag("module")
+@Tag("module-genomics")
 @SpringBootTest(properties = {"drishti.profile=demo", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
         "drishti.packs.enabled=default",

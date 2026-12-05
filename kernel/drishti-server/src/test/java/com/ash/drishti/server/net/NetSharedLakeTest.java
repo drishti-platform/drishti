@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
  * kind's files), so A and B are replicas: a search asks one of them, and the answer counts every trade once in its rows, {@code matched}
  * and {@code scanned}, from any node.
  */
+@Tag("kernel")
 class NetSharedLakeTest {
 
     static NetNodes cluster;

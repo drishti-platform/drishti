@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  * after the SQL measures, in its place in the answer; refused when it is sorted on), the plan's {@code PyAggregate} node on the python tier, and explain
  * annotated with tiers, layers and times (acceptance (6)).
  */
+@Tag("kernel")
 class TiersAndPythonTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The worker bridge: the sample Python engine computes what the Java twin computes, one worker or fanned out over all of a pool's workers
  * (gathered and added up), with progress on the request's events, and a failure in the engine is a failed answer in words.
  */
+@Tag("kernel")
 class PythonBridgeTest {
 
     static final String PATHS = "drishti_compute.samples.paths:PathSumEngine";

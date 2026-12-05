@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * folders' settings, {@code application.local}) is refused. {@link #BASELINE} only shrinks: an entry that no longer breaks the rule fails
  * the test until it is removed. The command-line tools ({@code server/cli/}) are the operator's own act and are not server classes.
  */
+@Tag("kernel")
 class OperatorFilesGuardTest {
 
     /** Classes that still write an operator's file, with what has to change; an empty list is the goal. */

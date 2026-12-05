@@ -20,9 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The one join of a table's location: a lake's root, domain and folder, as the plugins and the loaders have always met them. */
+@Tag("module")
+@Tag("module-banking")
 class TableCatalogueTest {
 
     @Test

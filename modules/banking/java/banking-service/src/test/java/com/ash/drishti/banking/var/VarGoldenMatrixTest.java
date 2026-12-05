@@ -41,6 +41,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -53,6 +54,8 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>The server-against-server comparison over the API runs for releases only. To record the file again after a change that means to move the
  * numbers: {@code DRISHTI_GOLDEN_RECORD=<file> ./mvnw -o -pl drishti-banking -am test -Dtest=VarGoldenMatrixTest -Dsurefire.failIfNoSpecifiedTests=false}.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarGoldenMatrixTest {
 
     static final String GOLDEN = "/var/golden-matrix.json.gz";

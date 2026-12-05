@@ -95,3 +95,10 @@ def test_every_module_range_follows_the_one_version():
         if not m or m.group(1) != want:
             bad.append(f"{f.relative_to(ROOT)}: {m.group(1) if m else 'no elements range'}")
     assert not bad, f"module.yaml elements range must be {want!r}:\n" + "\n".join(bad)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

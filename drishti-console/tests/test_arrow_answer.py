@@ -137,3 +137,10 @@ def test_a_visual_is_negotiated_on_both_bi_paths(client, backend, monkeypatch):
     assert r.json() == {"run": {"id": "R-1", "title": "Zürich"}, "answer": a}
     r = client.post("/bi/api/reports/file:report:x/query", json=body, headers={"Accept": "application/json"})
     assert r.json() == a and calls[-1][0] == "json"                                                    # an old client: JSON, as before
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

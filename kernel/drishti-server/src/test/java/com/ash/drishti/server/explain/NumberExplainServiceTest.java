@@ -27,6 +27,7 @@ import com.ash.drishti.server.engines.EngineRegistry;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
@@ -35,6 +36,7 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
  * The one Explain's service without a server: explainers found by kind, the measure checked, the parts asked and nothing more, a part
  * not built carrying its under-construction entry, two explainers of one kind refused, a stored figure saying so.
  */
+@Tag("kernel")
 class NumberExplainServiceTest {
 
     /** A core kind of number: a stored figure with a formula, an input, a part not built. */

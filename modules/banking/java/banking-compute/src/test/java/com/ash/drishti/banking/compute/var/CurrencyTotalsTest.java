@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +39,8 @@ import org.junit.jupiter.api.io.TempDir;
  * scenario, and so its VaR and ES; it equals the book converted trade by trade ({@link CurrencyBook}) too. The native sums are the received
  * PVs' sums; the totals survive the hot file; any other scope's totals ({@link CurrencyTotals#of}) agree with a node's stored ones.
  */
+@Tag("module")
+@Tag("module-banking")
 class CurrencyTotalsTest {
 
     static final List<String> CCYS = List.of("USD", "EUR", "CAD", "JPY");

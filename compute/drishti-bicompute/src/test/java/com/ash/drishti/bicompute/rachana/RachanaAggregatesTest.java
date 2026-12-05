@@ -31,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,6 +39,8 @@ import org.junit.jupiter.api.Test;
  * cell runs, with the results Rachana's own list forms gave (the assertions moved here from drishti-rachana's ElTest, MaskTest,
  * ControlsTest and MathFunctionsTest), the new aggregates, group's two ways of writing, and measure/cell through the server's figures.
  */
+@Tag("module")
+@Tag("module-banking")
 class RachanaAggregatesTest {
 
     static final ElCompiler EL = com.ash.drishti.rachana.DrishtiRachana.compiler();

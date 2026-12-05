@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.kernel.api.function.FunctionProvider;
 import com.ash.drishti.kernel.api.health.HealthFigures;
 import com.ash.drishti.module.runtime.LoadedModule;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
@@ -28,6 +29,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
  * kernel's collection points only through the bridge, once each. The bridge reads the module's own child context (never the kernel's,
  * its parent), and an object that is a bean under two names counts once.
  */
+@Tag("kernel")
 class ModuleBridgeTest {
 
     /** A stand-in extension type: the bridge works on any type. */

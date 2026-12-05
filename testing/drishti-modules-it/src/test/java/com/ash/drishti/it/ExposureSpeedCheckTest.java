@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -48,6 +49,8 @@ import org.junit.jupiter.api.Test;
  * --data-dir <folder>/data --connectors-dir <folder>/connectors --as-of data --no-signal}, then a {@code BUILT} file). Gated on {@code -Dspeed.exposure=true}; the tier as the side by side ({@code -Dsbs.tier=heap}; default mapped).
  */
 @org.junit.jupiter.api.Tag("timing")   // runs alone, after the other lanes (the parent pom's timing-budget-tests; drishti.timing.skip=false in this module)
+@Tag("module")
+@Tag("module-banking")
 class ExposureSpeedCheckTest {
 
     static final String DATE = SimmSideBySideTest.DATE;

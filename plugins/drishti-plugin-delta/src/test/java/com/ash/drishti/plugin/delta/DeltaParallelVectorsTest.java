@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,8 @@ import org.junit.jupiter.api.io.TempDir;
  * exactly what one thread reading them gives: the same rows in the same order, every value to the bit, the same texts, the rows without
  * a vector; and a damaged file fails the read as it does on one thread.
  */
+@Tag("module")
+@Tag("module-banking")
 class DeltaParallelVectorsTest {
 
     static final int N = 509;

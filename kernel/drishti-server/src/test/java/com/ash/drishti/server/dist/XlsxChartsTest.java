@@ -30,9 +30,11 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import javax.xml.parsers.DocumentBuilderFactory;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Native Excel charts in the .xlsx: the parts exist and are well-formed XML, point at the data sheet, and never plot a masked column. */
+@Tag("kernel")
 class XlsxChartsTest {
 
     private static ExportDoc.Section section(String kind, List<String> cols, List<List<Object>> rows, List<String> masked) {

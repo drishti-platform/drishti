@@ -32,10 +32,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The DuckDB connector keeps five business days of ids; closed days can sit in memory-mapped files. */
+@Tag("kernel")
 class DuckDbMultiDayTypeAheadTest {
 
     @TempDir

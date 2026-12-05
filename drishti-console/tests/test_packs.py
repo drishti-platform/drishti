@@ -202,3 +202,10 @@ def test_a_shipped_pack_has_no_guide_of_its_own_its_story_is_a_feature_guides_se
     assert kept == [], "a shipped pack sends no guide"
     page = client.get("/help/world-data-guide")
     assert page.status_code == 200 and 'id="the-gleif-pack"' in page.text, "the pack's story is the guide's section"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

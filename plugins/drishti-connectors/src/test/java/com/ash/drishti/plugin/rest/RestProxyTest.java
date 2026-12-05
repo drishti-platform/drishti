@@ -40,12 +40,14 @@ import java.util.concurrent.ScheduledExecutorService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The REST connector through an outbound proxy, against a fake forward proxy on a local port (HTTP forwarding and CONNECT) that
  * counts what it serves and checks {@code Proxy-Authorization}. No real network.
  */
+@Tag("kernel")
 class RestProxyTest {
 
     private static HttpServer http;

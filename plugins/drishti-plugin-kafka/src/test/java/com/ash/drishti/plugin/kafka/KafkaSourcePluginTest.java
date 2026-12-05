@@ -31,10 +31,13 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 
 /** The Kafka live source against an in-process KRaft broker: state from the log, live pushes, tombstones, both shapes. */
+@Tag("module")
+@Tag("module-banking")
 class KafkaSourcePluginTest {
 
     static EmbeddedKafkaKraftBroker broker;

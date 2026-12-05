@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.engine.command.Suggestion;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The type-ahead merged across Drishti*net (QA1-05): one entity's ranges stay four rows, first, and an entity stays one row. */
+@Tag("kernel")
 class SuggestMergeTest {
 
     private static Suggestion range(String r) {

@@ -19,9 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.util.Arrays;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Exceptions against the previous day's VaR, the Basel traffic light, and Kupiec's and Christoffersen's statistics. */
+@Tag("module")
+@Tag("module-banking")
 class BacktestTest {
 
     @Test

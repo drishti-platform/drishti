@@ -18,9 +18,11 @@ package com.ash.drishti.server.modules.host;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.rachana.DrishtiRachana;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The kernel's tool surfaces are host kinds a Sutra of ours may place: they join the drishti profile with the server and leave with it. */
+@Tag("kernel")
 class KernelHostKindsTest {
 
     @Test

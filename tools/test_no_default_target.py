@@ -132,3 +132,10 @@ def test_r14_the_lake_files_are_read_only_under_production(capsys):
     for profile in ("", "demo"):
         under(profile)
         assert lakeconfig.lake_files_read_only() is None
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

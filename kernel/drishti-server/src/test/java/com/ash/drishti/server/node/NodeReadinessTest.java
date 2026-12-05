@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.actuate.health.Status;
 
@@ -31,6 +32,7 @@ import org.springframework.boot.actuate.health.Status;
  * Readiness that means ready (CD1) and the drain before a stop (CD2) on their own: the gates and their switches, OUT_OF_SERVICE before DOWN,
  * the newest date opened by the check and not waited for when it cannot open, and a node safe to stop only when every part is.
  */
+@Tag("kernel")
 class NodeReadinessTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 9, 30);

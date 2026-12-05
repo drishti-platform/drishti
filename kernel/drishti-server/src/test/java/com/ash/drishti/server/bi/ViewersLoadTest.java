@@ -36,6 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * retried. The model and its visuals are {@code drishti.load.model} and {@code drishti.load.queries} (a file of model queries, one JSON per line).
  * The tiny in-process smoke of the same grouping is {@code mq.LiveStandingQueriesTest} and {@code mq.TwoNodesTest}.
  */
+@Tag("kernel")
 class ViewersLoadTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

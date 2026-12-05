@@ -23,11 +23,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Normalising before hashing (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 8.3a): pairs that read the same rows hash alike; near pairs that do not, do not.
  */
+@Tag("kernel")
 class QuestionNormaliserTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

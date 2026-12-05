@@ -137,3 +137,10 @@ def test_phone_pages_show_content_have_finger_sized_targets_and_clip_nothing(bro
     assert not broken, "pages that show a problem instead of content:\n" + "\n".join(broken)
     assert not small, "tap targets under 44 px:\n" + "\n".join(small)
     assert not clipped, "text clipped horizontally:\n" + "\n".join(clipped)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -159,3 +159,10 @@ def test_tabs_that_hold_panels_export_every_cell_with_its_tab_and_panel():
     assert head == ["Tab", "Panel", "Row", "Field", "Value"]
     assert rows == [["Leg 2", "Leg terms", "", "Index", "WTI"], ["Leg 2", "Cashflows", 1, "Date", "2026-10-01"], ["Leg 2", "Cashflows", 1, "Rate", 72.5],
                     ["Leg 2", "Cashflows", 2, "Date", "2026-10-01"], ["Leg 2", "Cashflows", 2, "Rate", 72.0]]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

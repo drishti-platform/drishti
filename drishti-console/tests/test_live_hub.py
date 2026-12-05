@@ -443,3 +443,10 @@ def test_the_subscription_limit_is_configured(client):
     assert api_routes.max_subscriptions(req("64")) == 64
     assert api_routes.max_subscriptions(req("lots")) == api_routes.MAX_CHANNEL_SUBSCRIPTIONS
     assert api_routes.max_subscriptions(req(0)) == 1
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

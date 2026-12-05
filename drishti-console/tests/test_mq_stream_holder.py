@@ -123,3 +123,10 @@ def test_the_browser_subscribes_again_once_on_drs_9180_and_says_why_in_words():
     assert "reconnecting: 'Reconnecting'" in consume and "C.reason = function" in consume
     css = (CONSOLE / "web/static/css/drishti_bi-board.css").read_text(encoding="utf-8")
     assert "old:" not in css
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

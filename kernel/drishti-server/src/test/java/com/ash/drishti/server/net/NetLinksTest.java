@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * itself (resolved, with its badge), exactly as on A, not as pending: the peers' answers wait routing.yaml's link-budget, not the 40 ms
  * of this node's own sources. A user still cannot tell which server answered.
  */
+@Tag("kernel")
 class NetLinksTest {
 
     static final String TOKEN_SECRET = "a-test-token-secret-at-least-32-bytes!!";

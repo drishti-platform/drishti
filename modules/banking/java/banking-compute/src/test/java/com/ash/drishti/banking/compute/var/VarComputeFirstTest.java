@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -45,6 +46,8 @@ import org.junit.jupiter.api.Test;
  * </ul>
  * The stress scenario set (section 18.8) is computed the same way: the bank's stressed VaR and ES on the demo's synthetic stress set.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarComputeFirstTest {
 
     static ParallelSums sums;

@@ -21,12 +21,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The two rankers must not drift: every case of {@code genui/ranking_cases.json} (one file, from the Rachana kit's catalogue tests) runs
  * through {@link GenUiCatalogue} over the bundled libraries and must give the first result, coverage and ready {@code use} the kit gives.
  */
+@Tag("kernel")
 class GenUiRankingCasesTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

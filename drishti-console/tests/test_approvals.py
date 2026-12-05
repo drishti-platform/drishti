@@ -76,3 +76,10 @@ def test_the_menu_and_the_top_bar_point_here(client):
     assert 'href="/build/reviews"' not in page and 'href="/review/changes"' not in page
     js = client.get("/static/js/drishti_app.js").text
     assert "/approvals/api/count" in js and "/build/review-count" not in js
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

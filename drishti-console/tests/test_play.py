@@ -158,3 +158,10 @@ def test_the_var_page_link_carries_the_pages_date_and_settings():
     js = (CONSOLE / "plugins" / "banking" / "static" / "js" / "drishti_play-link.js").read_text(encoding="utf-8")
     for k in ("asOf", "ccy", "h", "m", "q", "esq", "set"):
         assert f'"{k}"' in js, k
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

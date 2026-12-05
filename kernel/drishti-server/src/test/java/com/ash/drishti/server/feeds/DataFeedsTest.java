@@ -24,10 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The server's view of the data feeds: the feed files, the ledger's summary per feed, the failure gauge, Run now's refusals. */
+@Tag("kernel")
 class DataFeedsTest {
 
     @TempDir

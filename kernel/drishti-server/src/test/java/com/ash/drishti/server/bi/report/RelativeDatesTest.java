@@ -24,12 +24,14 @@ import com.ash.drishti.server.bi.engine.QueryRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The relative-date slicer: every name worked out against a plain weekend calendar and against USNY (whose Independence Day, Saturday 4 July 2026, is observed on
  * Friday 3 July), the slicer's default, an explicit choice, and the filter the visual's query gets.
  */
+@Tag("kernel")
 class RelativeDatesTest {
 
     static final BusinessCalendar WEEKENDS = BusinessCalendar.of("WEEKENDS");

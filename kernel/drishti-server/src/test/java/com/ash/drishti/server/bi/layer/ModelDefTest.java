@@ -22,12 +22,14 @@ import com.ash.drishti.server.bi.dataset.DatasetParser;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The data model of the table layer ({@code rachana: 3}, bi/TABLES_AND_MODELS.md): parsing and Check, one case per row of the problem table (section
  * 2.11), the security safeguard, flattening and contracts, over tables and a model written as the layer writes them.
  */
+@Tag("kernel")
 class ModelDefTest {
 
     /** The trades with their own row rules and a masked column. */

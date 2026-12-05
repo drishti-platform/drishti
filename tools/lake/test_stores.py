@@ -131,3 +131,10 @@ def test_a_column_null_on_every_row_is_still_copied(tmp_path):
                                       "POSITION_ID": pa.array([None], pa.string()), "BASE_PV": [1000.0]}))
     lines = [js.loads(x) for x in stores.rows(t, "scenario-pv", [], "risk")]
     assert lines[0]["columns"] == {"TRADE_ID": "P1", "POSITION_ID": None, "BASE_PV": 1000.0}
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -31,3 +31,10 @@ def test_fresh_build_folder_passes_its_own_check(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     sutra = (tmp_path / "packs" / "external-data" / "world-economy" / "sutras" / "politics-and-society" / "party.v1.sutra.yaml").read_text(encoding="utf-8")
     assert "sample-row:" in sutra
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

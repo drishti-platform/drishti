@@ -362,3 +362,10 @@ def test_a_demo_stack_started_elsewhere_passes_without_the_demo_profile_when_the
     other = stand()
     res = other.check(settings="/home/x/dev.ini")
     assert doctor.exit_code(res) == 1 and "demo profile" in lines(res)[0] and not [x for x in other.seen if x[0] == "POST"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

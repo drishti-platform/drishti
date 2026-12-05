@@ -22,9 +22,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Arrow's version is a host fact (engine 0.1.3 design section 4): the pin of this build, the library on the class path and the engine BOM name one version. */
+@Tag("kernel")
 class ArrowVersionGuardTest {
 
     @Test

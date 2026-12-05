@@ -137,3 +137,10 @@ def test_a_phone_tap_pins_the_tooltip_and_the_popover_fits_the_screen(live_conso
         assert pg.evaluate("document.documentElement.scrollWidth") <= 392
     finally:
         ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

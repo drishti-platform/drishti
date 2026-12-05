@@ -28,9 +28,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** QA round 2 (2026-10-03) findings L-2 to L-6 and L-14: what auto-design drafts for months, tenors, single roots, codes, fractions. */
+@Tag("kernel")
 class AutoDesignerQaRound2Test {
 
     private static final ObjectMapper JSON = new ObjectMapper();

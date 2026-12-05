@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * The trading pack's Sutra coverage: every source system x product type (x sub type) in its data is laid out by exactly one Sutra
  * (no inferred trade, no two Sutras for one), and each Endur sub type shows its own panels inside its product's one Sutra.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading"})
 @AutoConfigureMockMvc
 class SutraCoverageTest {

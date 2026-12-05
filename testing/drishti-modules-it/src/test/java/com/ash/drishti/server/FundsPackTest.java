@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -36,6 +37,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * else holds the largest company) and the ETF against the Nasdaq-100; HELD AAPL lists the funds holding Apple, and USEQ AAPL shows
  * them in its Held by funds tab; IDX SP500 lists the ETFs tracking it; the type-ahead finds a fund by any share class ticker.
  */
+@Tag("kernel")
 class FundsPackTest extends PublicPacksOnLakes {
 
     static final Path PACK = Path.of(TestRoots.repo(), "modules", "external-data", "packs", "funds");

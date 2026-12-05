@@ -38,3 +38,10 @@ def test_the_search_indexes_stay_under_the_ceiling(live):
     total = sum(held.values())
     top = sorted(held.items(), key=lambda kv: -kv[1])[:5]
     assert total <= lane_profile.SEARCH_INDEX_CEILING_MB * 1024 * 1024, f"search indexes hold {total / 1048576:.1f} MB: {top}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

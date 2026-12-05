@@ -185,3 +185,10 @@ def test_a_crash_in_fork_mode_kills_only_the_request(tmp_path):
         assert [m for m in w.run("who") if m["type"] == "result"]          # the worker carries on
     finally:
         w.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

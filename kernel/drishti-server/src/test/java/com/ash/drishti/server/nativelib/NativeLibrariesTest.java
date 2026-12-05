@@ -22,6 +22,7 @@ import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.core.env.MapPropertySource;
@@ -31,6 +32,7 @@ import org.springframework.core.env.StandardEnvironment;
  * The server's BLAS binding as Admin, Health, the meters and the digest show it: whichever path this JVM bound (Java or the bundled
  * OpenBLAS), the gauges say it, health is OK or DEGRADED (never down) and a fallback carries its banner; the digest's word names the path.
  */
+@Tag("kernel")
 class NativeLibrariesTest {
 
     @Test

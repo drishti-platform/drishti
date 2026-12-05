@@ -514,3 +514,10 @@ def test_the_dev_ini_gets_a_live_java_home_line_only_when_setup_found_a_jdk(tmp_
     assert f"\ndrishti.java.home={(tmp_path / 'jdk-21').as_posix()}\n" in with_jdk
     without = envsetup.dev_ini_text(home, home / "data", home / "modules")
     assert "\n# drishti.java.home=C:/jdk-21" in without and "\ndrishti.java.home=" not in without
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

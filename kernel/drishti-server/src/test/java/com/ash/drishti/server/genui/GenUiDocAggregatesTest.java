@@ -21,6 +21,7 @@ import com.ash.drishti.kernel.api.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
  * that sums, averages or chooses a sum over a figure no contract calls additive is refused (RGK-114) as an expression's {@code sum(...)} is; counts, minima and
  * maxima pass.
  */
+@Tag("kernel")
 class GenUiDocAggregatesTest {
 
     private static final Principal WHO = new Principal("ann", List.of());

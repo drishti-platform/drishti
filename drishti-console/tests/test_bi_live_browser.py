@@ -385,3 +385,10 @@ def test_a_phone_shows_the_live_report_and_the_board_with_finger_sized_controls(
     wait_state(page, "paused")
     assert page.locator('[data-visual], [data-tile]').count() >= 6
     page.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

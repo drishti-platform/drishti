@@ -37,3 +37,10 @@ def test_the_parametric_tab_asks_for_the_parametric_measure(backend, monkeypatch
     assert sent[-1][3].get("measure") == "parametric"
     c.get("/api/play/export.xlsx", params={"scope": "DESK:RATES", "measure": "parametric"})
     assert sent[-1][0] == "STREAM" and "measure=parametric" in sent[-1][1]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

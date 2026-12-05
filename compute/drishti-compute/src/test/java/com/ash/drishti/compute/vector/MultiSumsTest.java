@@ -29,6 +29,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@link MultiSums}: on Java every set's vector equals {@link ParallelSums#sum} to the bit (heap rows, mapped float32 rows, grouped rows,
  * one thread and four); on OpenBLAS every figure is within a relative 1e-12 of it (skipped where OpenBLAS does not load).
  */
+@Tag("kernel")
 class MultiSumsTest {
 
     static final int W = 37;

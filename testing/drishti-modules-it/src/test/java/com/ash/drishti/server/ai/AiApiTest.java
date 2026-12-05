@@ -28,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -36,6 +37,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The AI layer end to end through the server with the mock provider and the mock MCP server: no network. */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=market-risk", "drishti.sources.connectors-dir=${drishti.test.dir}/ai-api-connectors",
         "drishti.ai.enabled=true", "drishti.ai.dir=${drishti.test.dir}/ai-api/ai", "drishti.ai.default-model=mock/m", "drishti.ai.watch=off",

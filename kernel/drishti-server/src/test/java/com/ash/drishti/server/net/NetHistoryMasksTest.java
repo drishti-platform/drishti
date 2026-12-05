@@ -27,6 +27,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * each caller gets their own view: the trader masked, risk the real MTM with its changes flagged, again and again within the cache's
  * life, on both reading nodes.
  */
+@Tag("kernel")
 class NetHistoryMasksTest {
 
     static NetNodes cluster;

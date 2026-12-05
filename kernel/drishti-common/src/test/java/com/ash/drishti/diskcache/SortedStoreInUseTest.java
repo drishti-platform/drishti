@@ -18,10 +18,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** {@link SortedStore#inUse}: a store another process has open is in use (a server's start-up clean-up must leave it), a closed one is not. */
+@Tag("kernel")
 class SortedStoreInUseTest {
 
     @Test

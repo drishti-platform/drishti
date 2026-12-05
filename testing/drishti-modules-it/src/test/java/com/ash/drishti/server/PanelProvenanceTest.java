@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.Instant;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,6 +42,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * panel that reads the page's record carries none (the page's provenance stands for it). The quotes come from a synthetic file
  * whose connector has a stale-after of one minute and whose file is a year old, so their panels are stale while the page is not.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/panel-provenance", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=news-and-markets"})
 @AutoConfigureMockMvc

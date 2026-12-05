@@ -40,6 +40,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.io.TempDir;
  * reserves 65,536 x 20 x 64 = 80 MB, more than any heap floor of the engines pool; the buffers come from the allocators the host passes
  * (in the server: children of {@code ArrowMemory}), and a call the budget cannot hold is {@code ENG-5002} in words.
  */
+@Tag("kernel")
 class TableFilesHostedTest {
 
     static final long MB = 1L << 20;

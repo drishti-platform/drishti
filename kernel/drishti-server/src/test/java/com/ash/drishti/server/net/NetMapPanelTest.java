@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * and said no entity matched. Now the listing asks the peers as other listings do, for the caller: the links and the shade come back
  * on B, the shade masked for a role without raw and shown for one with it, whoever asks first, again within the cache's life.
  */
+@Tag("kernel")
 class NetMapPanelTest {
 
     static NetNodes cluster;

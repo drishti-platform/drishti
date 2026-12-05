@@ -30,6 +30,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,6 +42,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * one of its packs and their connectors is gone and its functions are off, while the external-data module (the world, development, central
  * bank, statistics and OECD packs and both lenses), the banking module (its beans, engines and API) and the reference data are unaffected.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.modules.news-and-events.enabled=false", "drishti.rachana.hot-reload=false",
         "drishti.packs.enabled=core,market-data,gleif,us-equities,world-economy,news-and-markets,world-development,central-banks,"
                 + "national-statistics,oecd,official-news,gdelt-events",

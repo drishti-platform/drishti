@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,6 +36,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * expressions and measures written in Rachana, over a table of edges (nulls, empty and mixed-case text, zeros, negatives, dates
  * across a year end, a masked column).
  */
+@Tag("module")
+@Tag("module-banking")
 class DifferentialTest {
 
     static Differential d;

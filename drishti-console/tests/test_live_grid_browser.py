@@ -308,3 +308,10 @@ def test_a_new_trade_outside_a_paged_blotters_page_moves_the_count_and_n_new_ope
     pg.wait_for_function(first_is("T-050"))
     assert pg.locator(".dg-live-new").is_hidden()
     assert not pg.errors, pg.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

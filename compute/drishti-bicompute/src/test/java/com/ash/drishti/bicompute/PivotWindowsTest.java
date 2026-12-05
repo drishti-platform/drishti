@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * {@code pct_of_total}, {@code pct_of_row}, {@code pct_of_column}, {@code pct_of_parent}, {@code ntile}, {@code diff},
  * {@code pct_change}, each against the raw figures it is made from, and each wrong form refused in words.
  */
+@Tag("kernel")
 class PivotWindowsTest {
 
     final PivotFixture fx = new PivotFixture(2_000, StateCache.lru(16L << 20), PivotCore.Settings.defaults());

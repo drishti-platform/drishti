@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * DEGRADED "health check failed" and never stops the start: proven per part at the kernel (HealthCallsTest, LivePausedTest) and on the
  * engine host (FaultEnginesTest); the packaged form with fixture JARs follows lane A's fault engine after the i9a merge.
  */
+@Tag("kernel")
 class BrokenPartsStartTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("broken-parts");

@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (section 16) would only show at scale. A JUnit test: it runs in the drill's Java lanes, never in the gate's static checks. Writes
  * {@code target/bi-scale-gate.txt}.
  */
+@Tag("kernel")
 class BiScaleGateTest {
 
     /** The budgets (BENCHMARK.md 19.2): the figure measured on the reference workstation, times the headroom given there. */

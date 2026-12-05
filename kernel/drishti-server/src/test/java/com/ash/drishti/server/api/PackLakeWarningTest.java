@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Health's warning when a pack's connectors read more than one lake (docs/guides/DATA_LAKE_GUIDE.md section 6): demo and real never mix. */
+@Tag("kernel")
 class PackLakeWarningTest {
 
     @Test

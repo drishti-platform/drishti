@@ -42,11 +42,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.MailSendException;
 
+@Tag("kernel")
 class SubscriptionServiceTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,8 @@ import org.junit.jupiter.api.io.TempDir;
  * format and contract; a connector names the lake and the table, and the Delta and Iceberg plugins read exactly those folders (the same
  * rows from both). Nothing is read from or written under the lake's own root, and a table with no uri is a fallback, said so.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExternalLakeTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 10, 21);

@@ -44,3 +44,10 @@ def test_every_page_script_builds_problem_text_with_the_shared_helper():
     js = "".join(p.read_text() for p in (CONSOLE / "web" / "static" / "js").glob("*.js"))
     assert "window.Drishti.drsMessage" in js
     assert "(res.b.code || 'Error') + ': '" not in js and "(res.body.code || 'Error') + ': '" not in js
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

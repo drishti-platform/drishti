@@ -187,3 +187,10 @@ def test_a_test_session_over_a_built_checkout_refuses_a_stale_package_and_over_a
 def test_this_checkouts_packages_are_current():
     """The test conftest refuses a session otherwise; here the words, so a failing run names the module."""
     assert modulesbuild.session_refusal(ROOT) is None
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

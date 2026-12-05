@@ -27,6 +27,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * served before background work that waited longer; one model holds at most its share of the slots; standing work does not use a person's share; a query
  * whose estimated rows are over its budget is refused before it runs, with the estimate.
  */
+@Tag("kernel")
 class AdmissionTest {
 
     @TempDir Path store;

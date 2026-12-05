@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -35,6 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * only at the first history request; fixing it on disk and reloading clears it. The pack itself keeps running (its kinds keep the default
  * history).
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/history-block/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/history-block/installed",
         "drishti.packs.overlay=${drishti.test.dir}/history-block/added.yaml",

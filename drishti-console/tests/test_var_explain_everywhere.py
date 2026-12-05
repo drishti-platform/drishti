@@ -70,3 +70,10 @@ def test_the_limits_screen_vlim_carries_explain_of_its_nodes_var(client):
     assert html.count("data-explain-link") == 1 and "&#34;scope&#34;: &#34;NODE:LL~LL-0003&#34;" in html
     vm["ref"]["id"] = "VL-PF-RATES"
     assert "&#34;scope&#34;: &#34;PORT:PF-RATES&#34;" in t.render(vm=vm)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

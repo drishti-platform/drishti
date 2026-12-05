@@ -40,3 +40,10 @@ def test_table_headers_with_an_entry_get_hints(live_console, page):
     tip.wait_for()
     text = tip.inner_text()          # the wording is the genomics pack's (about.yaml); the test checks the entry, not its prose
     assert "Review stars" in text and "review status" in text and "Unit: stars" in text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

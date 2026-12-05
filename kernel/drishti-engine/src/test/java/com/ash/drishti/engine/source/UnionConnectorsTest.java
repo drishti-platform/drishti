@@ -44,6 +44,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -51,6 +52,7 @@ import org.junit.jupiter.api.Test;
  * read finds an entity in whichever holds it, a search and a type-ahead list every system, columns are put together, and a store
  * behind the union (which holds the date) is still not asked (DATA-12).
  */
+@Tag("kernel")
 class UnionConnectorsTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 10, 16);

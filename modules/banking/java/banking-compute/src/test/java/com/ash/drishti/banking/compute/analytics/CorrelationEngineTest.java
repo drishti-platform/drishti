@@ -29,9 +29,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** CORR computed from price history: the estimators, the window, the alignment of dates and the refusals. */
+@Tag("module")
+@Tag("module-banking")
 class CorrelationEngineTest {
 
     private static TreeMap<String, Double> series(double... closes) {

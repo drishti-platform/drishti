@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
  * filters on random fields, top-N, one or several facts), no rule removes, changes or adds a scan's security, and every condition of the query survives
  * (pushed into a scan, or left above). Also: the plan hash ignores security, and a plan's canonical text is the same whatever the order of a meet's parts.
  */
+@Tag("kernel")
 class OptimiserPropertyTest {
 
     static final List<String> ALIASES = List.of("trades", "desks");

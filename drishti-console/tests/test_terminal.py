@@ -619,3 +619,10 @@ def test_words_that_are_not_a_command_go_to_the_phrase_box(client):
     r = client.get("/go", params={"q": "live trades over 5m <GO>"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/s?words=live%20trades%20over%205m"
     assert client.get("/go", params={"q": "NOPE <GO>"}, follow_redirects=False).headers["location"].startswith("/t?error=")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

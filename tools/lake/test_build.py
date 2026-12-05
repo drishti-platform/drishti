@@ -507,3 +507,10 @@ class IdsAreTextTest(unittest.TestCase):
         self.assertEqual(writers._cell("1000008", "double"), 1000008.0)        # the table keeps its type; the row is not lost
         self.assertEqual(stage.id_text(1000008.0), "1000008")
         self.assertEqual(stage.id_text("007123"), "007123")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -19,10 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The UI kit is found beside the packs folder when the working folder holds none (a server started elsewhere: the drill's browser tests). */
+@Tag("kernel")
 class UiKitDirTest {
 
     @TempDir Path tmp;

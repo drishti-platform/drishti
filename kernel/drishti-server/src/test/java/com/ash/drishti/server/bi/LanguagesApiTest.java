@@ -34,6 +34,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -52,6 +53,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * and for an item's YAML; Drishti SQL over the same model. A small lake read through a real file connector; readers rita (every desk, raw), hana (a
  * desk-head: DESK-A only) and ann (no raw: {@code mtm} masked).
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/languages-api", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/lang-api-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/lang-api-overlay/added.yaml",

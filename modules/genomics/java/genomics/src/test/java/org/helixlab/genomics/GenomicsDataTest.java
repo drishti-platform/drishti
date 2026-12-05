@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.Test;
  * the kernel's bindings give, here the demo lake's own rows (data/testdata/genomics: what {@code lake demo} builds into genomicslake), and the
  * module reads no file of any kind: nothing in its main code opens a path or a VCF.
  */
+@Tag("module")
+@Tag("module-genomics")
 class GenomicsDataTest {
 
     /** The base folder of the Maven project (surefire sets basedir). */

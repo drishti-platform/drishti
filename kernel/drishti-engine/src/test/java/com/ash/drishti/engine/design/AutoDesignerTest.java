@@ -38,9 +38,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Auto-design: the examples' data draws the kinds their data calls for, every panel has reasons and alternatives, and pruning and suggest work. */
+@Tag("module")
+@Tag("module-banking")
 class AutoDesignerTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

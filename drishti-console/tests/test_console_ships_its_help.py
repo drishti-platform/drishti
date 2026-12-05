@@ -54,3 +54,10 @@ def test_every_console_image_ships_the_documents_help_renders(image):
     for name in detached_console.SHIPPED:
         assert name in got, f"{image} does not copy {name}: Help would answer 404 for it on a console without the repository"
         assert got[name].rstrip("/") in (f"{home}/{name}", home), f"{image} copies {name} to {got[name]}, not beside the console ({home})"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

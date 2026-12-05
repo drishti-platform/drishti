@@ -49,6 +49,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -58,6 +59,8 @@ import org.junit.jupiter.api.io.TempDir;
  * connectors, a system switched off and on, and the refusals ({@code DRS-5034}). The shape is applied where every connector meets the router,
  * whatever its plugin; {@code SourceShapeParityTest} (drishti-it) reads the same rows from Delta, Iceberg and files.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class SourceShapeTest {
 
     /** The tables of the stand-in store, by name: rows by id. */

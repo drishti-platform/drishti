@@ -26,10 +26,13 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** 2.9.4 (docs/guides/DATA_GUIDE.md): official exposure as JSON Lines beside its Delta tables; the trade contributions as JSONL. */
+@Tag("module")
+@Tag("module-banking")
 class ExposureOfficialJsonlTest {
 
     @TempDir

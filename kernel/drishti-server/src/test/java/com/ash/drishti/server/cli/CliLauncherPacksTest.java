@@ -20,10 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The CLI loads the packs its command line names, so a pack is checked with its own About text (pack check on market-risk). */
+@Tag("kernel")
 class CliLauncherPacksTest {
 
     @Test

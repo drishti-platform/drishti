@@ -37,6 +37,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,6 +47,8 @@ import org.springframework.boot.test.context.SpringBootTest;
  * kind of the QUICKSTART packs (and the trading kinds) has a sentence and a glossary, every sentence renders over every shipped
  * sample with no failed expression, and every guide it points to exists.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=market-risk,counterparty-risk,world-economy",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/aboutpacks-${random.uuid}/identity.db",

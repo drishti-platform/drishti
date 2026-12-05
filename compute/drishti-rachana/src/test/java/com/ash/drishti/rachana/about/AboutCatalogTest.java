@@ -26,10 +26,12 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The catalogue: pack about files merged through {@code extends}, templates over the caller's document, problems per file. */
+@Tag("kernel")
 class AboutCatalogTest {
 
     @TempDir Path dir;

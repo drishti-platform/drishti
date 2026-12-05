@@ -107,3 +107,10 @@ def test_the_dataset_page_offers_a_new_report_on_it_and_the_designer_start_prese
     assert client.get("/bi/d/file:dataset:x", follow_redirects=False).headers["location"] == "/bi/ds/file:dataset:x"   # a table's page starts a report
     assert "data-no-datasets" in client.get("/bi/designer").text
     assert "URLSearchParams(window.location.search).get('dataset')" in read(JS / "drishti_bi-design.js")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

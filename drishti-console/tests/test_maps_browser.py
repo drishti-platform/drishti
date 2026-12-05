@@ -245,3 +245,10 @@ def test_on_a_phone_nothing_scrolls_sideways_and_the_way_in_is_a_list_of_big_lin
     assert up["height"] >= 44 and up["width"] >= 44, up
     assert page.evaluate("document.documentElement.scrollWidth") <= 391
     assert not page.problems, page.problems
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

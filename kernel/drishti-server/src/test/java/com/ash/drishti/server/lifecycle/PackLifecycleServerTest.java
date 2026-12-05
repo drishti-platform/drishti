@@ -33,6 +33,7 @@ import com.ash.drishti.server.security.Entitlements;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.actuate.health.HealthIndicator;
@@ -44,6 +45,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * same registrations serve again; shut down, nothing of it is registered (registry, kinds, mnemonics, Sutras); started, it is back. Every
  * transition is in the audit log, the health entry names a suspended pack, and the REST shapes answer.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-lifecycle/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-lifecycle/installed",
         "drishti.packs.overlay=${drishti.test.dir}/pack-lifecycle/added.yaml",

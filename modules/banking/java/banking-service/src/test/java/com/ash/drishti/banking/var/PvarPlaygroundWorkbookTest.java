@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,6 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
  * says PARAMETRIC CHECKS PASS; at 1 and 50 positions and at 500 with Rest of scope, equal weights and EWMA, USD and EUR; every formula in the
  * common set (NORM.S.INV and PI included). Skipped where LibreOffice is not installed.
  */
+@Tag("module")
+@Tag("module-banking")
 class PvarPlaygroundWorkbookTest {
 
     static final int N = VarPlaygroundWorkbookTest.N;

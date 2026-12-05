@@ -129,3 +129,10 @@ def test_no_core_script_or_style_names_a_module_file():
             if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text):
                 bad.append(f"{rel} names {n}")
     assert not bad, "a core script or style loads a module's file:\n" + "\n".join(bad)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

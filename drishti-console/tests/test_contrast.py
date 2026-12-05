@@ -194,3 +194,10 @@ def test_the_button_guard_catches_an_accent_gradient(tmp_path):
     css.write_text(".btn-accent, .btn-pill.btn-accent {\n  background: linear-gradient(135deg, var(--d-accent), "
                    "color-mix(in srgb, var(--d-accent) 72%, var(--d-grad-to)));\n  border: 0;\n}\n")
     assert button_fill_problems([css])
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

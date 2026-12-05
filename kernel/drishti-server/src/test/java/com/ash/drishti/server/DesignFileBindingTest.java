@@ -27,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -36,6 +37,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Build workbench step 8, development file binding: saving writes the file, an edit made outside comes back, a clash is a 409. */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.rachana.studio-save=true", "drishti.builder.file-binding=true",
         "drishti.rachana.dirs=${java.io.tmpdir}/drishti-bind-sutras", "drishti.builder.dev-dir=${java.io.tmpdir}/drishti-bind-dev", "drishti.governance.dir=${java.io.tmpdir}/drishti-bind-props-${random.uuid}",

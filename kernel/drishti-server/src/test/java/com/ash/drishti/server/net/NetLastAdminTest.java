@@ -29,6 +29,7 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * same moment (their copying is held while they do): when the changes cross, every node keeps the same one enabled (the most recently
  * enabled), audits it and shows it on Admin → Health. Two deletions at the same moment keep both administrators, as new users.
  */
+@Tag("kernel")
 class NetLastAdminTest {
 
     static final String[] SECURITY = {"--drishti.security.enabled=true", "--drishti.security.secret=a-test-token-secret-of-at-least-32-bytes"};

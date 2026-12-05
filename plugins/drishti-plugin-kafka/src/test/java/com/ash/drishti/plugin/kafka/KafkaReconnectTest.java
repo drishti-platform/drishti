@@ -27,10 +27,12 @@ import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 
 /** The Kafka source starts before its broker exists, keeps retrying, serves the stream once the broker is up, and reports the broker going away. */
+@Tag("kernel")
 class KafkaReconnectTest {
 
     @Test

@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The equivalence tool's canonical form, diff, grouping and accepted-difference matching (no server). */
+@Tag("kernel")
 class ViewEquivalenceDiffTest {
 
     private final ObjectMapper json = new ObjectMapper();

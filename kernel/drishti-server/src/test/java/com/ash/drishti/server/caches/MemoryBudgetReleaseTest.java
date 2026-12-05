@@ -25,10 +25,12 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A squeezed or closed memory budget lets go (no thread per squeeze, no listener left on the JVM's collectors, nothing on the Notification Thread). */
+@Tag("kernel")
 class MemoryBudgetReleaseTest {
 
     private static final long MB = 1L << 20;

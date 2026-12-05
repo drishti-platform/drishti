@@ -135,3 +135,10 @@ def test_the_examples_readme_has_no_dead_links_in_help(client):
     assert page.status_code == 200
     guide = next(iter(lib.values())).guides["examples"]
     assert "data-unavailable" not in next(iter(lib.values())).render(guide.slug)["html"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

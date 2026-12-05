@@ -66,3 +66,10 @@ def test_the_switches_and_compare_are_selects_that_ask_again(browser, console, w
         assert asked[-1].get("side") == ["post"]
     assert errors == [], errors
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

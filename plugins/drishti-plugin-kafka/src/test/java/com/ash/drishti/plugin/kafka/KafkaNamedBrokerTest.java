@@ -30,6 +30,7 @@ import java.util.Properties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,6 +43,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * SCRAM-SHA-256/512, OAUTHBEARER, GSSAPI with a keytab or the ticket cache, Confluent's API key, {@code client.*} pass-through, and the
  * passwords from a second file (secrets.ini), its {@code -file} twin, every one masked.
  */
+@Tag("kernel")
 class KafkaNamedBrokerTest {
 
     static TestPki.Identity ca;

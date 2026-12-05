@@ -60,3 +60,10 @@ def test_how_this_view_was_built_links_its_sutra_to_the_designer_and_its_source_
     fields[0]["text"] = "inferred from the shape of the document"
     h = t.render(p={"id": "built", "kind": "provenance", "title": "How this view was built", "data": {"fields": fields}})
     assert "data-prov-sutra" not in h and "inferred from the shape of the document" in h
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

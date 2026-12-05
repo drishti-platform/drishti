@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** What a message says and never says: escaping, subjects on one line, closed template variables, link-only, template overrides. */
+@Tag("kernel")
 class MailRenderTest {
 
     private final MailRenderer renderer = new MailRenderer(new MailTemplates(""), "Drishti", "bank.example");

@@ -18,9 +18,11 @@ package com.ash.drishti.rachana;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.rachana.model.Sutra;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A host's copy of a Sutra it changed in part keeps everything the compile kept: the level, page arguments, page and overlays of a level 1.4 Sutra. */
+@Tag("kernel")
 class SutraCopiesTest {
 
     private static final String TEXT = """

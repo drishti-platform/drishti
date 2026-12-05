@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
  * ({@code implements AggFunction}, {@code new AggFunction<}), no class outside it writes {@code GROUPING SETS}, and nothing in the server's
  * pivot code or the console's pivot screen writes a {@code GROUP BY} or adds up figures itself (the console only draws).
  */
+@Tag("kernel")
 class AggregationOwnerTest {
 
     private static final Pattern SPI = Pattern.compile("implements\\s+(?:[\\w.]+\\.)?AggFunction\\b|new\\s+(?:[\\w.]+\\.)?AggFunction\\s*<");

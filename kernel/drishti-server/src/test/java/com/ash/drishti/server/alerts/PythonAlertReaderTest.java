@@ -41,10 +41,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /** An alert on a Python measure: what is handed to the runner, what a masked column does, and how the runner's groups become the one number. */
+@Tag("kernel")
 class PythonAlertReaderTest {
 
     static final String MODEL = """

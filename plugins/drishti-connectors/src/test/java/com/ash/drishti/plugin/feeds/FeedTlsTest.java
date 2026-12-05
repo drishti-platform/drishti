@@ -31,9 +31,11 @@ import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A feed read from an internal HTTPS mirror signed by a private CA (the {@code url} override with {@code tls.*}); no network. */
+@Tag("kernel")
 class FeedTlsTest {
 
     private static TlsFixture pki;

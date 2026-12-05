@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.Test;
  * column filter's average (test_colfilter_browser.py), and the pivot chart's
  * diversification at every column (the gap the engine sends, never added up in the browser).
  */
+@Tag("kernel")
 class ConsoleFiguresTest {
 
     private static PivotProvider.Field f(String name, String type) {

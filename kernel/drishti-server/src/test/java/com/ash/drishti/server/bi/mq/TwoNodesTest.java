@@ -37,6 +37,7 @@ import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
  * and its answers reach the viewer through the node it asked; when the owner is lost the subscription is held again on the surviving node under the same id
  * and keeps equalling the asked answer after more changes.
  */
+@Tag("kernel")
 class TwoNodesTest {
 
     @TempDir Path store;

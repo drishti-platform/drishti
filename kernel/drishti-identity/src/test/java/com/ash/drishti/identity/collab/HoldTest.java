@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** What a legal hold covers: each scope, and the date range that narrows it. */
+@Tag("kernel")
 class HoldTest {
 
     private static final Instant D1 = Instant.parse("2026-09-01T00:00:00Z");

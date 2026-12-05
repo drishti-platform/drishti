@@ -25,10 +25,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The documents tier on disk (doc-disk-cache): a document read once is answered from disk, also after a restart; a purge empties it. */
+@Tag("kernel")
 class DeltaDocDiskCacheTest {
 
     @TempDir

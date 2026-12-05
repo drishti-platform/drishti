@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * {@code Branding.name(..)}, or the injected value). Allowed: comments and Javadoc (the licence header is one), log lines (the operator's,
  * not the user's), header names ({@code X-Drishti-User}, {@code Drishti-Run}) and identifiers ({@code DrishtiException}, {@code drishti.*}).
  */
+@Tag("kernel")
 class BrandingLiteralTest {
 
     private static final Pattern STRING = Pattern.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"");

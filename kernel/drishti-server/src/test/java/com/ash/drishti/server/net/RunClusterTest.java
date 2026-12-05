@@ -36,6 +36,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.TestMethodOrder;
  * the node that does not own the model runs on the owner (forwarded for the caller, so their masks hold there); its status, result and the person's list
  * answer from either node; and when the owner dies while a run of its is unfinished, the other node adopts it once its lease lapsed and runs it again.
  */
+@Tag("kernel")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class RunClusterTest {
 

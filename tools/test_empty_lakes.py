@@ -102,3 +102,10 @@ def test_nothing_else_shipped_points_at_them():
             if WORD.search(code) and re.search(r"lake\s*[:=]|DATALOAD_LAKE", code):
                 hits.append(f"{f.relative_to(ROOT)}:{n}: {line.strip()}")
     assert not hits, "a shipped file points at a named lake that only the public-sector packs may read:\n" + "\n".join(hits)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

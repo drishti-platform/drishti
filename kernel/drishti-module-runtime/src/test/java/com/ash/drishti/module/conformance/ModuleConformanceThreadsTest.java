@@ -23,9 +23,11 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Finding C15 (MK-6): a class of a module that makes a thread itself is named with the reference; a clean one passes. */
+@Tag("kernel")
 class ModuleConformanceThreadsTest {
 
     static final class NewThread {

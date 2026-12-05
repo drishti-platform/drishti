@@ -23,6 +23,7 @@ import com.ash.drishti.api.lifecycle.DependencyGraph.Edge;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * {@code scenario-lake}; {@code market-risk} uses {@code scenario-lake} and engine {@code var}; {@code core} uses {@code ref-lake};
  * {@code desk-views} (outside the module) extends {@code market-risk}.
  */
+@Tag("kernel")
 class DependencyGraphTest {
 
     static DependencyGraph bank() {

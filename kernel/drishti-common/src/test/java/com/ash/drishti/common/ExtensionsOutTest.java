@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A live object that the module host's rule says is out is skipped by {@code of} and {@code with}, and is back when the rule says so. */
+@Tag("kernel")
 class ExtensionsOutTest {
 
     interface Figure {

@@ -106,3 +106,10 @@ def test_the_edit_button_goes_when_the_window_closes_and_the_phone_box_fits():  
     assert "editWindow" in js and "setTimeout" in js
     css = (CONSOLE / "web" / "static" / "css" / "drishti_collab.css").read_text()
     assert "box-sizing: border-box" in css.split(".disc-box textarea")[1].split("}")[0] and "minmax(0, 1fr)" in css
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

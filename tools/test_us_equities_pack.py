@@ -110,3 +110,10 @@ def test_the_index_members_are_what_the_tracking_etfs_hold(tmp_path):
     assert T._norm("LyondellBasell Industries NV") == T._norm("LyondellBasell Industries N.V.")
     assert T._norm("Travelers Cos Inc/The") == T._norm("TRAVELERS COS INC")
     assert T.extract(tmp_path / "no-funds", tmp_path, log=lambda *_: None) == {}, "no funds cache: keep what there is"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

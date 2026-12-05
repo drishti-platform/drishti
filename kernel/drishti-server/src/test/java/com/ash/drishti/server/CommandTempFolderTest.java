@@ -21,9 +21,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.drishti.common.TempFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A command (sutra, module, resolve, tables) removes its own process temp folder {@code drishti-<pid>} when it ends, returning or throwing. */
+@Tag("kernel")
 class CommandTempFolderTest {
 
     @Test

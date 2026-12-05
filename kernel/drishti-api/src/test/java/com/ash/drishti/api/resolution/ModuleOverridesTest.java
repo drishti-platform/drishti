@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,6 +29,8 @@ import org.junit.jupiter.api.io.TempDir;
  * folder replaces the module's in the view, the right-most folder wins, module.yaml, connector templates and java/ are refused, the module
  * folder is never written, and removing the override restores the module's file (no override: no view).
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class ModuleOverridesTest {
 
     @TempDir

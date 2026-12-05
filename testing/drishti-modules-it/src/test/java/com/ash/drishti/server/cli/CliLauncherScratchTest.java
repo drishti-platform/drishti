@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The {@code sutra} command line writes nothing to the site it runs in: started in a working folder that looks like a site
  * (data/, config/), it leaves both as it found them, and its scratch folder is gone when it ends.
  */
+@Tag("kernel")
 class CliLauncherScratchTest {
 
     private static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,6 +48,8 @@ import org.junit.jupiter.api.io.TempDir;
  * to the bit; every scope's vector and VaR equal; one partial per shard asked; a damaged skeleton refused; a book under two desks that
  * fall in two shards refused (never answered differently).
  */
+@Tag("module")
+@Tag("module-banking")
 class ShardAssemblyTest {
 
     static final SyntheticBank BANK = new SyntheticBank(2, 3, 4, 600, 3);

@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * retry with the same change id is not appended twice, a lane deeper than its limit refuses, ownership is taken by a conditional update
  * and every append and apply is fenced by the epoch (a zombie owner's writes roll back whole), and a new owner replays from the applied seq.
  */
+@Tag("kernel")
 class EditLogTest {
 
     @TempDir

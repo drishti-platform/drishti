@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -41,6 +42,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * lookups, vectors with two loads and partition texts, row estimates) answers exactly what it answers on the plain table, with both
  * engines.
  */
+@Tag("module")
+@Tag("module-banking")
 class DeltaColumnMappingTest {
 
     static Path copy(String fixture) throws Exception {

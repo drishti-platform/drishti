@@ -41,6 +41,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -53,6 +54,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * ({@code LoadGuard}): a future-dated row is not loaded and cannot move the retention cut-off, and retention refuses to
  * drop most of a domain without {@code --force-drop}. Skipped where Docker is not reachable.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresLoaderReplaceTest {
 

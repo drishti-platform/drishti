@@ -35,6 +35,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * pivot function, in one grouping-sets statement over the model's rows as the reader sees them, checked here against a brute-force computation over the
  * same trades. The shown figures could not give them: the average of averages is not the average.
  */
+@Tag("kernel")
 class TrueTotalsTest {
 
     @TempDir Path store;

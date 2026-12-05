@@ -20,9 +20,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The scope grammar (precedence, ids with hyphens, canonical text) and the rule language over a position's columns. */
+@Tag("module")
+@Tag("module-banking")
 class ScopeAndRuleTest {
 
     @Test

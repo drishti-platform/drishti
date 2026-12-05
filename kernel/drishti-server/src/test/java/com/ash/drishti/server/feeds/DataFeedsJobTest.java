@@ -22,6 +22,7 @@ import com.ash.engine.host.process.Supervisor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
  * folder and the feed files named as arguments), a second Run now of the same feed while it runs is refused with today's words, a refusal
  * of the supervisor (no interpreter) lands in the run's log, and the feeds end what they started when they stop.
  */
+@Tag("kernel")
 class DataFeedsJobTest {
 
     @TempDir

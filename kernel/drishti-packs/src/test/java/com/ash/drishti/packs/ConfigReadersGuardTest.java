@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * {@code connectors/} folder joined by hand). Every reader asks {@code com.ash.drishti.api.resolution}; the Python twin's guard is
  * {@code tools/test_config_readers_guard.py}.
  */
+@Tag("kernel")
 class ConfigReadersGuardTest {
 
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

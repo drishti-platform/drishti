@@ -32,9 +32,12 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The maturity check of the trades that live supplied positions name: a flag only, and never a zero when it could not be made. */
+@Tag("module")
+@Tag("module-banking")
 class VarMaturedTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 11, 9);

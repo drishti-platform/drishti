@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * A book far larger than the scan limit (here 750 trades against a limit of 3, as 500,000 against 20,000): a pick
  * list still finds what it names, because the sources' indexes narrow by it before the limit applies.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/pick-list-scale", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading",
         "drishti.search.max-scan=3"})
 @AutoConfigureMockMvc

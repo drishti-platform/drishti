@@ -50,6 +50,7 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,6 +64,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * shares and skips what an active hold covers; the export's manifest carries the checksum of every file and each thread's chain proof;
  * verification finds a tampered revision. Run against both stores ({@link ComplianceApiJpaTest}, {@link ComplianceApiFileTest}).
  */
+@Tag("kernel")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class ComplianceApiContract {
 

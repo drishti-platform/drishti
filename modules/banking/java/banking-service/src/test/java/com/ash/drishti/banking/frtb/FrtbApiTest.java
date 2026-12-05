@@ -26,6 +26,7 @@ import com.ash.drishti.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -38,6 +39,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * The FRTB-SA API through the server on the hand-built cases (the EXAMPLE scope, no data needed): the capital and its stack, the steps, the
  * contributions, the playground with a comparison in words, the workbook, a recipe saved and replayed to the cent, and the refusals.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/finance-lake-off", "drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance", "drishti.sources.plugins.demo.enabled=false",
         "drishti.var.official.on-start=false", "drishti.var.official.publish=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",

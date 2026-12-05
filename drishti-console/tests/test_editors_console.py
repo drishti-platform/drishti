@@ -103,3 +103,10 @@ def test_a_draft_is_offered_only_the_workspaces_the_person_may_add_to():
     backend.bi = bi
     r = client.get("/build/tables/workspaces")
     assert r.status_code == 200 and [w["id"] for w in r.json()] == ["u-ash-0000", "ws-rates"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -323,3 +323,10 @@ def test_a_settings_file_fills_what_the_environment_does_not(tmp_path, monkeypat
                     "AWS credentials, AWS_REGION and DRISHTI_S3TABLES_BUCKET")
 def test_live_check_against_aws():
     assert T.main(["check", "--namespace", __import__("os").environ.get("DRISHTI_S3TABLES_NAMESPACE", "risk"), "--skip-policy"]) == 0
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

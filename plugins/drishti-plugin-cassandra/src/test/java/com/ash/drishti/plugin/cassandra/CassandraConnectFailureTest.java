@@ -30,6 +30,7 @@ import javax.net.ssl.SSLServerSocket;
 import javax.net.ssl.SSLSocket;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
  * "connecting to Cassandra at …" alike for a closed port and a TLS refusal; now it names a TLS, handshake or certificate failure with the
  * {@code tls.*} settings to look at.
  */
+@Tag("kernel")
 class CassandraConnectFailureTest {
 
     private static TlsFixture pki;

@@ -20,12 +20,14 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Microkernel guards MK-G4, MK-G7 and MK-G12 (docs/architecture/MICROKERNEL.md, section "Guards"): one launcher, one mapper and one budget,
  * one discovery. Each has a shrinking baseline ({@code guards/<id>.baseline}, see {@link GuardBaseline}).
  */
+@Tag("kernel")
 class MicrokernelLauncherAndMemoryGuardsTest {
 
     /**

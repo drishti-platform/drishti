@@ -24,9 +24,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** MK-6: a module's executors are named, bounded, the same by name, shown on its card and ended when it stops. */
+@Tag("kernel")
 class ModuleExecutorsTest {
 
     @Test

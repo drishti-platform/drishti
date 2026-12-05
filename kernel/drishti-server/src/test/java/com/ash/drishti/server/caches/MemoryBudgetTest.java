@@ -22,6 +22,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
  * a 2 GB heap; a pool's members split its share (each held to its own limit when smaller, what it leaves shared among the others); a squeeze halves the connectors' and small pools
  * for a minute and the answers' pool keeps its share.
  */
+@Tag("kernel")
 class MemoryBudgetTest {
 
     static final long HEAP = 2L << 30;

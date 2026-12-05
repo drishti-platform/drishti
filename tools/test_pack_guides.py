@@ -152,3 +152,10 @@ def test_the_pack_guide_rows_of_help_yaml_are_the_generated_ones():
     sys.path.insert(0, str(ROOT / "tools" / "docs"))
     import pack_guide_moves
     assert pack_guide_moves.main(["--check"]) == 0
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

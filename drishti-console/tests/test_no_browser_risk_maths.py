@@ -48,3 +48,10 @@ def test_calc_asks_the_server_for_its_statistics():
     assert "def stats(" in py and "async def stats_async(" in py
     assert "/api/calc/stats/" in js
     assert "kupiec" not in py.lower().split("def stats(")[1].split("async def stats_async")[0]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

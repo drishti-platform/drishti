@@ -23,10 +23,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The file stores pass the same contract as the database stores ({@link CollabStoreChecks}), and survive a restart. */
+@Tag("kernel")
 class FileCollabStoreTest {
 
     @TempDir

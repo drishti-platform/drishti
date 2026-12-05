@@ -24,10 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Admin, Health's process figures: direct memory against its limit, open files, descriptors held on deleted files. */
+@Tag("kernel")
 class ProcessResourcesTest {
 
     @TempDir

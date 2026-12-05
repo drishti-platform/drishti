@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
  * value), past {@code suggest.min-runs} in {@code suggest.window} and {@code suggest.min-seconds}; accepted (the rollup drafted into the model's draft,
  * the decision kept across a restart) or dismissed; {@code built} once the model has a rollup at that grain.
  */
+@Tag("kernel")
 class RunSuggestionsTest {
 
     @TempDir Path dir;

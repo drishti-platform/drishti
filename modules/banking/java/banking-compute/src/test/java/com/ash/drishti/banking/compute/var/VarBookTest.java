@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Random;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,8 @@ import org.junit.jupiter.api.Test;
  * an overlap twice; trade, position and desk VaR are consistent (a position is the sum of its trades, a desk of its positions); and
  * components add up to the VaR of every node.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarBookTest {
 
     static ParallelSums sums;

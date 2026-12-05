@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  *       {@code java.io.tmpdir} there, or goes through {@link ChildJvm}, which adds both.
  * </ul>
  */
+@Tag("kernel")
 class JvmStartsBoundedTest {
 
     /** Poms allowed a heap above 4 GB, each with its reason (may only shrink). */

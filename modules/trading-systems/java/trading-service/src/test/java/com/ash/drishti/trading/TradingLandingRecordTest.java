@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
@@ -42,6 +43,8 @@ import org.springframework.mock.env.MockEnvironment;
  * ({@code drishti-console/tests/answers/landings/trading.json}, kept by {@link RecordedAnswers}: {@code -Ddrishti.record=true} writes it
  * again, otherwise a recording that differs from what this code answers fails here).
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class TradingLandingRecordTest {
 
     static final Path REPO = Path.of(TestRoots.repo());

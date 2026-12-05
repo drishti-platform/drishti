@@ -95,3 +95,10 @@ def test_no_imf_documents_carry_no_imf():
     assert "IMF" not in blob and "Monetary Fund" not in blob and "imf" not in blob.lower().replace("imfree", "")
     assert BD.economics(BD.Data(no_imf=False))["economic-forecast"]                         # the default build still has them
     assert json.dumps(BD.politics(d)) == json.dumps(BD.politics(BD.Data(no_imf=False)))     # world-economy is the same either way
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

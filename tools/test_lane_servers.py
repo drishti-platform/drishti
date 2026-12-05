@@ -383,3 +383,10 @@ def test_evidence_logs_are_named_by_work_folder(tmp_path, monkeypatch):
         lane_servers._save_evidence(d, {"log": str(w / "server.log")})
     assert (tmp_path / "evidence" / "key" / "work-0.server.log").read_text() == "log 0"
     assert (tmp_path / "evidence" / "key" / "work-1.server.log").read_text() == "log 1"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

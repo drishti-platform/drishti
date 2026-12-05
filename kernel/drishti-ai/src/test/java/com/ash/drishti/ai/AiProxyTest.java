@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code proxy:} block as a connector, the site default, {@code proxy: none}, the no-proxy list, and a literal password refused.
  * A fake proxy and stub servers on local ports; no network.
  */
+@Tag("kernel")
 class AiProxyTest {
 
     private static final String OPENAI = "{\"id\":\"1\",\"object\":\"chat.completion\",\"model\":\"gpt-x\",\"choices\":[{\"index\":0,\"finish_reason\":\"stop\","

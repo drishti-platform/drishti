@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
  * DRS-5052} "still joining" (or holds the answer until the digests are in), never 404. Before the fix C answered 404 DRS-1001 in the half
  * second between opening its port and taking in A's digest.
  */
+@Tag("kernel")
 class NetRejoinMissTest {
 
     static NetNodes cluster;

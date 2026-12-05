@@ -17,9 +17,12 @@ package com.ash.drishti.banking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The banking module's one limit rule (drishti.risk.limit-near): within, near from the share, breach over 100%. */
+@Tag("module")
+@Tag("module-banking")
 class RiskLimitsTest {
 
     @Test

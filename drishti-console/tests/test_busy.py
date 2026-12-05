@@ -139,3 +139,10 @@ def test_health_before_the_first_clean_up_says_the_memory_is_not_measured_yet(cl
     monkeypatch.setattr(backend, "admin", admin)
     r = client.get("/admin/health")
     assert r.status_code == 200 and 'data-busy-gauge="memory"' in r.text and "not measured yet" in r.text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

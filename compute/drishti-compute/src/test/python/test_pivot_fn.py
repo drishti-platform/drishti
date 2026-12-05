@@ -186,3 +186,10 @@ def test_the_worker_serves_the_channels_calls_loading_the_code_each_call_carries
     assert pivot_fn.Worker().serve(ch2) == 0
     assert ch2.events[0] == "ready" and sorted(ch2.results) == [1, 3]
     assert ch2.errors[2][0] == "ENG-9000" and "failed" in ch2.errors[2][1]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

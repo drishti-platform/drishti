@@ -133,3 +133,10 @@ def test_the_engines_page_stages_reviews_and_applies(browser, stack):
     pg.click("[data-eng-tab='cluster']")
     assert pg.is_visible("[data-eng-matrix]") and "Available to people" in pg.inner_text("[data-eng-matrix]")
     assert pg.errors == [], pg.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

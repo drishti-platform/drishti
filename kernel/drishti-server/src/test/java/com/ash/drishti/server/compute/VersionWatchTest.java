@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * the old figures and the warning; no double reload under 32 concurrent requests; a failed reload keeps the old date with a warning; an
  * unreadable version gives no warning.
  */
+@Tag("kernel")
 class VersionWatchTest {
 
     static final LocalDate D = LocalDate.of(2026, 9, 30);

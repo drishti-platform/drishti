@@ -24,6 +24,7 @@ import java.sql.Statement;
 import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -34,6 +35,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * Rule R9 on PostgreSQL 18 (Docker; skipped where Docker is not reachable): a database of the previous release differs as the two files do,
  * the statements upgrade it, a changed type or NOT NULL is named with its ALTER, and verify-only changes nothing.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresSchemaDiffTest {
 

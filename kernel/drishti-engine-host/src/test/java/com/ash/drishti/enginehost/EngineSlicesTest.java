@@ -24,6 +24,7 @@ import com.ash.engine.host.BudgetPool;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.io.TempDir;
  * pool are scaled, explicit {@code memory-mb} over it is off in words ({@code ENG-1016}, T-S2-4). The fault engines hold bytes on
  * {@code hold:<bytes>}.
  */
+@Tag("module")
+@Tag("module-genomics")
 class EngineSlicesTest {
 
     static final long MB = 1L << 20;

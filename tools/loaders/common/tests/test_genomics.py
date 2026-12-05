@@ -293,3 +293,10 @@ def test_the_screens_read_the_lake_through_the_packs_connector_and_no_module_fol
     for f in list((root / "modules" / "genomics" / "java").rglob("main/**/*.java")) + [p for p in (root / "tools" / "loaders" / "genomics").glob("*.py") if p.name == "genomics_run.py"]:
         text = f.read_text(encoding="utf-8")
         assert "modules/genomics/vcf" not in text and '/ "vcf"' not in text, f   # no vcf folder; "vcf" as a file type is the loader's
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

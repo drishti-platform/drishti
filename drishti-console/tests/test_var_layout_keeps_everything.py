@@ -474,3 +474,10 @@ def test_on_a_phone_the_drop_downs_are_full_width_and_explain_a_bottom_sheet(ser
         _shot(pg, f"var-layout-phone-drawer-{theme}")
     finally:
         ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

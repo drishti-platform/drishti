@@ -42,3 +42,10 @@ def test_scratch_run_probes_no_port(monkeypatch, tmp_path):
 def test_default_run_probes_the_default_ports(monkeypatch, tmp_path):
     _, probed = _run(monkeypatch, tmp_path, False)
     assert sorted(probed) == sorted(p for p, _ in doctor.PORTS)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

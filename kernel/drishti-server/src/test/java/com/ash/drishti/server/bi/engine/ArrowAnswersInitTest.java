@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code META-INF/services} file for Jackson must not leave the class dead (the i9b drill's shared server answered
  * {@code NoClassDefFoundError: Could not initialize class ArrowAnswers} for good after a failed first touch).
  */
+@Tag("kernel")
 class ArrowAnswersInitTest {
 
     private static final String SERVICE = "META-INF/services/com.fasterxml.jackson.databind.Module";

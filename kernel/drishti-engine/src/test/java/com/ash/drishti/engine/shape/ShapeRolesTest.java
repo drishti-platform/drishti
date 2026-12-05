@@ -19,9 +19,11 @@ import static com.ash.drishti.engine.shape.ShapeTestSupport.infer;
 import static com.ash.drishti.engine.shape.ShapeTestSupport.role;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** One test per role of the design's table; each also checks that a reason is given. */
+@Tag("kernel")
 class ShapeRolesTest {
 
     private static void has(Shape s, String path, String role) {

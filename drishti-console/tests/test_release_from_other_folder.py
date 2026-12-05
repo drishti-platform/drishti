@@ -347,3 +347,10 @@ def test_a_relative_home_is_refused(install, other, lake, tmp_path_factory):
         assert "relative path" in text and "install folder" in text, f"no clear message about the relative home:\n{text[-1500:]}"
     finally:
         s.stop()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

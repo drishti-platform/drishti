@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  * and resume keep its answers; a licence that does not grant its product and a JAR built for a newer API are refused in words; a removed
  * JAR is "not installed" at the next start, and nothing else is affected by any of it.
  */
+@Tag("kernel")
 class EngineHostTest {
 
     private static final HostedEngine.Ask TOTALS = new HostedEngine.Ask(List.of("totals"), Map.of(), Map.of(), null, false);

@@ -24,10 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The filesystem backend: the contract, plus its own rules (visible names only, two stores on one root, stale locks). */
+@Tag("kernel")
 class FileContentStoreTest extends ContentStoreContract {
 
     @TempDir

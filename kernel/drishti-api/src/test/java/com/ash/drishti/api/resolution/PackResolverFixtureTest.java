@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * drishti-console/tests/test_resolution.py): every case gives the packs, origins, folders and problems the fixture says, and nothing is
  * written.
  */
+@Tag("kernel")
 class PackResolverFixtureTest {
 
     static final Path CASES = Path.of(TestRoots.module(), "src", "test", "resources", "pack-resolution", "cases.yaml");

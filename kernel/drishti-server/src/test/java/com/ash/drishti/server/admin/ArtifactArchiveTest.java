@@ -32,9 +32,11 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The archive of uninstalled artifacts on temporary folders: move in, move back, clash, retention, permanent delete, hostile ids. */
+@Tag("kernel")
 class ArtifactArchiveTest {
 
     private Path root;

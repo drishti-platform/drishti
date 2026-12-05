@@ -115,3 +115,10 @@ def test_a_bound_design_saves_to_the_file_and_an_edit_on_disk_comes_back(live_sh
     target.write_text(SUTRA.replace("ship-e2e", "bound-e2e") + "# edited in the IDE\n")
     wait(page, "window.Drishti.workbench.store.state.yaml.indexOf('# edited in the IDE') >= 0", seconds=20)
     wait(page, "document.querySelector('[data-say]').textContent.indexOf('changed on disk') >= 0")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

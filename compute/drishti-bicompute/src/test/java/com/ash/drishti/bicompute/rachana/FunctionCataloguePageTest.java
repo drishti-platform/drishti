@@ -27,6 +27,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * functions: every registered function is in the catalogue, and every function the catalogue says Rachana or the engine has built
  * (sections 1 to 4 and 6 to 9) is registered. Regenerate the page with {@code -Ddrishti.functions.write=true}.
  */
+@Tag("kernel")
 class FunctionCataloguePageTest {
 
     static final Path ROOT = Path.of(TestRoots.repo());

@@ -31,10 +31,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The platform alert rules (OPERATIONS_GUIDE.md section 13.6): read from their file, evaluated against the registry, opened and closed, told once. */
+@Tag("kernel")
 class PlatformAlertsTest {
 
     @TempDir Path dir;

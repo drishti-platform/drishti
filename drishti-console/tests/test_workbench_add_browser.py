@@ -110,3 +110,10 @@ def test_an_empty_design_offers_to_add_the_first_panel(live_console, page):
     assert settled_selection(page, "kv")
     assert page.locator("[data-first-panel]").count() == 0
     assert "refs" not in page.evaluate("window.Drishti.workbench.canvas.ids()")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

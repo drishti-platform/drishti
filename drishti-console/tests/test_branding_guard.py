@@ -119,3 +119,10 @@ def test_a_rebranded_console_has_no_drishti_in_its_manifest_title_or_menus(backe
     page = c.get("/t").text
     nav = page[page.index('class="tbar-menus"'):page.index('class="tbar-tools"')]
     assert "Acme Insight*net" in nav and not NAME.search(re.sub(r"<[^>]+>", " ", nav))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

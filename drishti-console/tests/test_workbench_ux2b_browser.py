@@ -96,3 +96,10 @@ def test_a_pending_inspector_edit_is_sent_before_f1_takes_the_page(live_console,
     page.wait_for_url("**/help/**")
     got = page.request.get(f"{live_console}/build/designs/{id_}").json()["sutra"]
     assert "Typed just before F1" in got
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

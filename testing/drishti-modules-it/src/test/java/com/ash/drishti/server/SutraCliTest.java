@@ -34,6 +34,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,8 @@ import org.springframework.boot.test.context.SpringBootTest;
  * The headless {@code sutra} command: exit codes, JUnit XML, HTML snapshots, the {@code packs/<p>/tests/<sutra>/} convention,
  * and `sutra test` over every shipped pack's tests and the documented examples (so a pack's tests run in the build).
  */
+@Tag("module")
+@Tag("module-trading-systems")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=market-risk,counterparty-risk",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/sutra-cli-${random.uuid}/identity.db",

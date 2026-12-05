@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.Test;
  * ({@code -Djdk.virtualThreadScheduler.parallelism=1}) starts eight connectors whose start initialises one holder, and the holder's
  * initialisation waits for a virtual thread: the registry must be up within the bound.
  */
+@Tag("kernel")
 class StartOnFewCoresTest {
 
     /** The virtual thread's task, outside the holder (a lambda of the holder would wait for the holder's own initialisation). */

@@ -22,9 +22,11 @@ import com.ash.drishti.api.error.ErrorCode;
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A refusal for room is remembered with its stamp and time; another stamp, the time up, or room freed forget it. */
+@Tag("kernel")
 class RefusalsTest {
 
     static final LocalDate D = LocalDate.of(2026, 9, 30);

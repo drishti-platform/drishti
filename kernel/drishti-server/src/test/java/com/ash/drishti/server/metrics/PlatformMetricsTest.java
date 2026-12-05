@@ -25,10 +25,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The platform gauges sampled from the disk budget, the memory budget and the process's mappings. */
+@Tag("kernel")
 class PlatformMetricsTest {
 
     @TempDir Path dir;

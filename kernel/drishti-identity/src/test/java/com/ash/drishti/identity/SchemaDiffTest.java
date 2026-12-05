@@ -28,6 +28,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ByteArrayResource;
@@ -40,6 +41,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
  * {@link #PREVIOUS_TAG}; at each release the files of the tag just made replace them and the constant names it. The PostgreSQL twin is
  * {@link PostgresSchemaDiffTest}.
  */
+@Tag("kernel")
 class SchemaDiffTest {
 
     /** The release whose schema files are kept as the previous release's. */

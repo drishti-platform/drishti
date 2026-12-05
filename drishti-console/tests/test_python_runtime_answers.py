@@ -93,3 +93,10 @@ def test_every_tile_of_the_python_board_draws_on_the_pool(stack):
         assert s == 200, (tile["id"], r)
         assert r["target"] == "server" and r["inputRows"] > 0, (tile["id"], r)
         assert r.get("kind") in ("echarts", "vega-lite", "measure"), (tile["id"], r)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

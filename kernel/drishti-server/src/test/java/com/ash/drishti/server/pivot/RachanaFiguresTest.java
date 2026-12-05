@@ -25,6 +25,7 @@ import com.ash.drishti.kernel.api.security.Principal;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -35,6 +36,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * refused in words with no person, with the pivot engine off, for a measure no compute engine offers (a source's plain fields are not
  * measures), and for a scope not written LEVEL:MEMBER. The figures themselves are the engine's (PivotApiTest, the VaR provider's tests).
  */
+@Tag("module")
+@Tag("module-banking")
 class RachanaFiguresTest {
 
     private static PivotCore core() {

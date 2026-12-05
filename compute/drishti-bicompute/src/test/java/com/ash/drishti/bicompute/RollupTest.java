@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -50,6 +51,7 @@ import org.junit.jupiter.api.io.TempDir;
  * material; an incremental refresh (new parts merged, a restated partition rebuilt) equals a rebuild; a rollup read back from disk answers
  * the same.
  */
+@Tag("kernel")
 class RollupTest {
 
     final PivotFixture fx = new PivotFixture(3_000, StateCache.none(), PivotCore.Settings.defaults());

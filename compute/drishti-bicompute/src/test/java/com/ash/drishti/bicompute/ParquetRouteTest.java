@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
  * named in the relation, the filters repeated on the raw column so the scan can skip row groups by their statistics; the figures equal the
  * same pivot over the staged table.
  */
+@Tag("kernel")
 class ParquetRouteTest {
 
     @TempDir

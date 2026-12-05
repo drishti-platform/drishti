@@ -116,3 +116,10 @@ def test_the_page_carries_the_tabs_and_a_refusal_is_passed_back(bi):
     backend.refuse = ("DRS-9001", 403, "no")
     r = client.get("/bi/api/catalogue-tabs", params={"kind": "all"})
     assert r.status_code == 403 and r.json()["code"] == "DRS-9001"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

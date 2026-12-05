@@ -33,6 +33,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -43,6 +44,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * a table partitioned by month with {@code mtm} and {@code nettingSet} promoted to columns. The same tests as every dated
  * source, plus columns, reverse lookups from columns, health and retention. Skipped where Docker is not reachable.
  */
+@Tag("module")
+@Tag("module-banking")
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresLayoutTest extends DatedSourceContract {
 

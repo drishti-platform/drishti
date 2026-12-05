@@ -55,3 +55,10 @@ def test_the_pages_are_shells_and_the_api_is_the_modules(backend, monkeypatch):
     assert 'data-mode="play"' in page and "data-fr-choices" in page and "Save recipe" in page and "Export to Excel" in page
     js = c.get("/static/js/drishti_frtb-sa.js").text                           # the switches are sent by the server's own parameter names
     assert '"curvature-source": "curvatureSource"' in js and "/m/banking/api/frtb/playground.xlsx" in js
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

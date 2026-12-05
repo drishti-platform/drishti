@@ -183,3 +183,10 @@ def test_every_lens_menu_exists_and_every_subject_item_runs_a_command():
             for it in col["items"]:
                 words = [str(r).split(":", 1)[1] for r in it.get("requires") or [] if str(r).startswith(("cmd:", "word:"))]
                 assert words and (it.get("cmd") or it.get("fill")), (mid, it["id"])
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

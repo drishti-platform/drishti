@@ -113,3 +113,10 @@ def test_customize_layout_handles(client, on, backend, monkeypatch):
     assert client.post(f"/designer/op/{draft}", json={**body, "op": "area", "index": 1, "value": "right"}).json() == {"ok": True}
     st = client.get(f"/designer/state/{draft}?kind=trade&id=IRS-47102").json()
     assert (st["parts"][1]["span"], st["parts"][1]["area"]) == (5, "right")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

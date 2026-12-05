@@ -21,6 +21,7 @@ import com.ash.drishti.api.EntityRef;
 import com.ash.drishti.testkit.DatedSourceContract;
 import java.net.ServerSocket;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
  * fails (DRS-1003) rather than saying "not held" and letting another store answer with other data. No database needed:
  * the port is closed.
  */
+@Tag("kernel")
 class MongoNotReachedTest {
 
     @Test

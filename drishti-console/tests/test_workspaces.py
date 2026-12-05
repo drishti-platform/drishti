@@ -73,3 +73,10 @@ def test_embedded_views_have_no_chrome_and_frames_are_same_origin_only(client):
 def test_resolve_for_pane_pickers(client):
     assert client.post("/api/resolve", json={"text": "TRD IRS-48213"}).json()["ref"]["id"] == "IRS-48213"
     assert client.post("/api/resolve", json={"text": "nonsense"}).status_code == 400
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -22,9 +22,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The {@code vega-lite} visual: its specification lives in {@code format.spec}, loads nothing from a URL, names fields the wells supply, and survives the YAML writer. */
+@Tag("kernel")
 class VegaLiteVisualTest {
 
     static final String HEAD = """

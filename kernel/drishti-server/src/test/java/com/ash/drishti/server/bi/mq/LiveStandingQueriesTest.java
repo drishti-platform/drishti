@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Random;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
  * difference (a report) and one value (an alert), for readers of different security; random streams of updates and deletions; after each burst every
  * subscription's state equals the same query asked now. One evaluation serves every subscriber of a (plan, signature) group.
  */
+@Tag("kernel")
 class LiveStandingQueriesTest {
 
     static final String TRADES = MqEngineTest.TRADES.replace("materialize: on-load", "materialize: { live: {} }")

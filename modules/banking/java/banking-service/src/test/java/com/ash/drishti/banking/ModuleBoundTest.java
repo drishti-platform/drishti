@@ -23,10 +23,13 @@ import com.ash.drishti.banking.simm.SimmProperties;
 import com.ash.drishti.banking.var.MrCubeProperties;
 import com.ash.drishti.banking.var.VarConfiguration;
 import com.ash.drishti.banking.var.VarProperties;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
 /** Every setting the banking module owns takes effect from its one name {@code drishti.module.banking.<key>}, and the engine's other settings still bind from its prefix. */
+@Tag("module")
+@Tag("module-banking")
 class ModuleBoundTest {
 
     private static MockEnvironment env(String... kv) {

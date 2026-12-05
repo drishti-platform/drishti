@@ -22,6 +22,7 @@ import com.ash.rachana.el.EvalContext;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
  * {@code first} for {@code find}, {@code flatten} and {@code map} for {@code flat} and {@code pluck}, {@code ??} for the forgiving {@code or},
  * a missing key and a division by zero give nothing, and a condition on nothing does not hold.
  */
+@Tag("kernel")
 class ElFactFunctionsTest {
 
     @AfterEach

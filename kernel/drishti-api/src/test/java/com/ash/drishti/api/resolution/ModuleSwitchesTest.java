@@ -21,10 +21,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The one module-switch decision: one parse for a setting and a file, one rule for a required module that is off, both callers. */
+@Tag("kernel")
 class ModuleSwitchesTest {
 
     @TempDir

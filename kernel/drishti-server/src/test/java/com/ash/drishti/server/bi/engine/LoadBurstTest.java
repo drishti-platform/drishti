@@ -33,6 +33,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * nothing, a waiting rebuild runs only when the data changed, a partition is built by one build at a time, and an invalidation never
  * deletes a build's files.
  */
+@Tag("kernel")
 class LoadBurstTest {
 
     @TempDir Path store;

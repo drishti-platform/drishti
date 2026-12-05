@@ -44,6 +44,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,6 +74,7 @@ import org.springframework.test.web.servlet.MvcResult;
         "drishti.lake.memory.stores.news.contract=NEWS-TEST-1",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db"})
+@Tag("kernel")
 @AutoConfigureMockMvc
 @Import(PinnedBusinessDate.class)
 @ExtendWith(OutputCaptureExtension.class)

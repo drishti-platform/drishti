@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * descriptors: a connector that fails five times opens its breaker and is refused at once with {@code DRS-9026} naming it, one fragment tries again after
  * the open time, its success closes the breaker; a connector runs at most its {@code max-fragments} at once.
  */
+@Tag("kernel")
 class FragmentPoolsTest {
 
     static final class MovingClock extends Clock {

@@ -35,6 +35,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * under one key only, masks never crossing signatures in either order, cancel, restart recovery. The time is set by a work that sleeps, so the
  * threshold is tested exactly without data.
  */
+@Tag("kernel")
 class RunServiceTest {
 
     @TempDir

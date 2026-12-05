@@ -147,3 +147,10 @@ def test_the_lakes_page_says_in_words_when_the_server_has_lake_maintenance_off(c
     monkeypatch.setattr(backend, "admin", admin)
     t = client.get("/admin/lakes").text
     assert "Lake maintenance is off on the server" in t and "no tools/lake/maintapi.py" in t and "drishti_admin-lake-maintain.js" not in t
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -51,6 +51,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -72,6 +73,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * the same text but their name; a desk head sees only their desk's trades with MTM, an analyst every trade with MTM masked. Also the Excel file's print
  * setup, the Studio's preview of draft YAML, and the report schema's checks of a statement ({@code DRS-9038}).
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/statement-api", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/stmt-api-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/stmt-api-overlay/added.yaml",

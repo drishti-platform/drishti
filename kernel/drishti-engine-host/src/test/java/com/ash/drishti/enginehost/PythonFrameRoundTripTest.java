@@ -26,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
  * the budget and the allocator are empty after. Needs the built drishti-engines ({@code engines.python.jar}) and an interpreter with pyarrow and
  * pandas ({@code DRISHTI_PYTHON}); without either the test fails in words (a lane that proved nothing is never green).
  */
+@Tag("kernel")
 class PythonFrameRoundTripTest {
 
     static final int ROWS = 5_000;

@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.Test;
  * the page to form); the tree cell; the path's curve and markers; a component row's lines and the totals adding up; the square-root-of-time
  * rule; the settings refusing bad values in words.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarParametricTest {
 
     static double[] vector(long seed, int n) {

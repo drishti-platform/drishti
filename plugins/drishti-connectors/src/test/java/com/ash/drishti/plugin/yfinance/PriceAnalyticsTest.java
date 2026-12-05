@@ -22,9 +22,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** PXH analytics: returns, volatility, drawdown and beta from a price history, never stored. */
+@Tag("kernel")
 class PriceAnalyticsTest {
 
     private static List<Map<String, Object>> history(double... closes) {

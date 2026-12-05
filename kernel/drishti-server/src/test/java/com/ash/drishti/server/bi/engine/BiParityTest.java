@@ -25,6 +25,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * beyond 1e-9 relative (exact for counts) fails naming the case, level, group, measure and both values. The engine's totals are made in one
  * grouping-sets statement per fact; the fixture's by one grouped query per level.
  */
+@Tag("kernel")
 class BiParityTest {
 
     @TempDir Path store;

@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * with its own identity database (the gossip carries the override, as it carries the switches). Green since CONN-OVERRIDE (B5): the edit is a row
  * of the override store, and the gossip carries it to b.
  */
+@Tag("kernel")
 class NetConnectorOverrideTest {
 
     static NetNodes cluster;

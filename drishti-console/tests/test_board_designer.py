@@ -89,3 +89,10 @@ def test_the_new_scripts_have_no_cdn_inline_code_or_markup_string():
         assert "<script>" not in html and " style=" not in html and not re.search(r"\sonclick=", html), tmpl
     css = (STATIC / "css" / "drishti_bi-studio.css").read_text(encoding="utf-8")
     assert "min-height: 44px" in css and "@media" in css and "http" not in css and ".bi-studio-rail" not in css and ".bi-studio-dock" not in css
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

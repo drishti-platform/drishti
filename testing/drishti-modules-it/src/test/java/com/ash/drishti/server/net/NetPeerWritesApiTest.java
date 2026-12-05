@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -46,6 +47,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * is adopted only at a higher version; a scattered view's share ({@code /net/pivot/partials}) is computed for the person named by the
  * on-behalf-of token and refused without one. Each endpoint refuses a caller that is not a node with a DRS code, and a bad body with a 4xx.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=trading,counterparty-risk", "drishti.edit.file=../../config/edit/edit.yaml", "DRISHTI_EDIT_ENABLED=true",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/peerwrites-${random.uuid}.db",

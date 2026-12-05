@@ -20,10 +20,12 @@ import com.ash.drishti.api.error.ErrorCode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 /** The search's regular-expression engine: right answers on the safe subset, quick answers on catastrophic patterns, refusals with a code. */
+@Tag("kernel")
 class SafeRegexTest {
 
     private static boolean find(String re, String text) {

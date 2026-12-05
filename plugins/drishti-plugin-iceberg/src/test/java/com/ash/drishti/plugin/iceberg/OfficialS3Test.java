@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,6 +47,8 @@ import org.junit.jupiter.api.io.TempDir;
  * table (each commit file an exclusive create) and into an Iceberg table, each appending a
  * date twice as two separate writers (two servers), the rows read back through the connector of the format and the same in both.
  */
+@Tag("module")
+@Tag("module-banking")
 class OfficialS3Test {
 
     static final LocalDate DAY = LocalDate.of(2026, 9, 30);

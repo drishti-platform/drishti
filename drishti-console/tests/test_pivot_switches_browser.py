@@ -140,3 +140,10 @@ def test_the_rows_behind_a_cell_are_the_records_grid_in_its_static_mode(browser,
     assert pg.locator("[data-pv-pop] table").count() == 0
     assert pg.locator("[data-pv-pop] .dg-live-chip").inner_text().startswith("STATIC")
     assert not pg.errors, pg.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

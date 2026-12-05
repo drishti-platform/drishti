@@ -111,3 +111,10 @@ def test_home_draws_the_quick_cards_of_the_packs_on(client, with_packs):
     html = client.get("/?home=none").text
     assert 'data-home-card="VAR BANK"' in html and 'data-home-card="FUND SPY"' in html and 'data-home-card="DATAMAP"' in html
     assert 'data-home-card="EXP BANK"' not in html                        # counterparty-risk is off
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

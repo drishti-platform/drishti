@@ -478,3 +478,10 @@ def test_a_range_slicer_two_rows_high_shows_both_from_and_to_and_hints_at_an_inv
     page.press('[data-range="to"]', "Tab")
     expect(page.locator("[data-range-hint]")).to_contain_text("From is after To")
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

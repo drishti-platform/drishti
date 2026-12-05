@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test;
  * again with it on the engine (the lane's {@code in-tree} and {@code engine} servers over the one shared lake, which open these Homes to any
  * caller: PackagedServer.HOMES); the rows must be equal. Skipped when no folder of Risk JARs is given (-Ddrishti.risk.jars).
  */
+@Tag("kernel")
 class HomesSideBySideTest {
 
     static final List<String> HOMES = List.of("risk-manager", "risk-officer", "quant", "trader");

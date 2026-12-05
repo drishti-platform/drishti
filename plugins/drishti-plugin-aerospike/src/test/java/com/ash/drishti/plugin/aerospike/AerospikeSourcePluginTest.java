@@ -20,6 +20,7 @@ import com.ash.drishti.api.SourcePlugin;
 import com.ash.drishti.testkit.DatedSourceContract;
 import java.time.Duration;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
@@ -29,6 +30,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * The Aerospike connector against Aerospike Community Edition in Docker, loaded with the contract's rows: the same
  * tests as the Delta Lake and PostgreSQL connectors. Skipped where Docker is not reachable.
  */
+@Tag("module")
+@Tag("module-banking")
 @Testcontainers(disabledWithoutDocker = true)
 class AerospikeSourcePluginTest extends DatedSourceContract {
 

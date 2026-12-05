@@ -23,10 +23,13 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The connector folder: names, the file format, flattening, atomic writes with history. */
+@Tag("module")
+@Tag("module-banking")
 class ConnectorFilesTest {
 
     @Test

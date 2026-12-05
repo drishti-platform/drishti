@@ -24,9 +24,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The small pieces of collaboration that need no server: rate windows, masked-value spans, ids. */
+@Tag("kernel")
 class CollabUnitTest {
 
     @Test

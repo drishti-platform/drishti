@@ -86,3 +86,10 @@ def test_every_drishti_link_to_a_bundled_product_document_resolves_locally(clien
             continue
         left = [html.unescape(u) for u in GITHUB.findall(r.text) if lib.product_link(html.unescape(u))]
         assert not left, f"{slug}: {left[:3]}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

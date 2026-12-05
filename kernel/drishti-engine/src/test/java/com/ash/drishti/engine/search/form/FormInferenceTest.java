@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The form model (declared fields, problems) and the form inferred when a pack declares none. */
+@Tag("kernel")
 class FormInferenceTest {
 
     @Test

@@ -96,3 +96,10 @@ def test_the_screen_shows_the_same_figures(stack, browser, name, path, by):
         if before["cells"] and len(shared) < 20:
             problems.append(f"only {len(shared)} playground cells drawn on both sides")
         assert not problems, name + ":\n" + "\n".join(problems)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

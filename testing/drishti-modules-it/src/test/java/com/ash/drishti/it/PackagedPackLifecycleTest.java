@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -40,6 +41,8 @@ import org.junit.jupiter.api.Test;
  * JVM fatal error); switched on again, the same ask answers the same VaR as before. The class's own server is the reason it may switch
  * an engine off: the lane's shared servers serve other classes at the same time.
  */
+@Tag("module")
+@Tag("module-banking")
 class PackagedPackLifecycleTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath();

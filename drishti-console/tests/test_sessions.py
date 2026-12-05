@@ -179,3 +179,10 @@ def test_a_cookie_without_a_server_session_is_refused():
     c = TestClient(app)
     c.cookies.set(COOKIE, app.state.auth.session_for(fake.users["qa-trader"]))
     assert c.get("/t", follow_redirects=False).status_code == 303
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

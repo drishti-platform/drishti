@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
  * partials combine in shard order whatever order the answers arrive in, one shard failing fails the whole answer; VaR's partials add, and a
  * measure with another unit (a map of netting set to exposure, as exposure might bring) combines its own way.
  */
+@Tag("kernel")
 class ShardGatherTest {
 
     static final ExecutorService ASK = Executors.newVirtualThreadPerTaskExecutor();

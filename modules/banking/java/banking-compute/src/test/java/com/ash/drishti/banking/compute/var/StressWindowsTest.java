@@ -22,9 +22,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The stress window selection's arithmetic (VAR_GUIDE.md section 18.9). */
+@Tag("module")
+@Tag("module-banking")
 class StressWindowsTest {
 
     static final VarMath.RankRule K = VarMath.RankRule.KTH_WORST;

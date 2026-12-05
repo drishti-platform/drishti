@@ -18,9 +18,11 @@ package com.ash.drishti.server.bi.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** RUPAKA PHASE 0 PROOF OF CONCEPT: the Arrow IPC stream round-trips text, integers, doubles and nulls, and is framed as the format says. */
+@Tag("kernel")
 class ArrowIpcWriterTest {
 
     @Test

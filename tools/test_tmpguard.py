@@ -137,3 +137,10 @@ def test_the_hook_resolves_like_the_cli_and_keeps_a_chosen_folder(tmp_path, monk
     assert javacmd.use_drishti_tmp() == (tmp_path / "t2").resolve() and tempfile.tempdir == str((tmp_path / "t2").resolve())
     monkeypatch.setenv("DRISHTI_TMP_DIR", str(tmp_path / "other"))
     assert javacmd.use_drishti_tmp() == (tmp_path / "t2").resolve()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

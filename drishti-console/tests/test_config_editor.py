@@ -221,3 +221,10 @@ def test_follow_applies_the_servers_rows_and_a_withdrawn_row_goes_back(monkeypat
     assert st.get("ui.placeholder") == "TRD"
     ed.follow({"digest": "d2", "distribution": {}, "modules": [], "engines": [], "settings-overrides": {}})
     assert st.get("ui.placeholder") != "TRD"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

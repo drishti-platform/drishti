@@ -193,3 +193,10 @@ def test_the_gleif_feed_pulls_the_recorded_cache_into_dated_files(tmp_path, cach
     with gzip.open(day / "lei-entity.2026-11-07.jsonl.gz", "rt") as fh:
         leis = {json.loads(x)["LEI"] for x in fh}
     assert {APPLE, MOODYS} <= leis
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

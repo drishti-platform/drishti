@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * (its idempotency clause finds the change id), a stale {@code basedOn} comes back conflicted (the guard matches no row), and a command
  * without its guard or idempotency clause, or naming an unknown parameter, is refused when it is checked.
  */
+@Tag("kernel")
 class JdbcWritesTest {
 
     static final String URL = "jdbc:h2:mem:drishti-writes;DB_CLOSE_DELAY=-1";

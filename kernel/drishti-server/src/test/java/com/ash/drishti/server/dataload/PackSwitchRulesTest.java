@@ -21,9 +21,12 @@ import com.ash.drishti.api.resolution.ModuleTemplates.Rule;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The pack switch reaches loading (docs/plans/MODULE_RATIONALISATION.md, gap G3): a rule of a pack that is off is not matched. */
+@Tag("module")
+@Tag("module-trading-systems")
 class PackSwitchRulesTest {
 
     private static Rule rule(String module, String pack) {

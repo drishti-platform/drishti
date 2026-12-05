@@ -46,10 +46,12 @@ import org.apache.avro.generic.GenericRecord;
 import org.apache.avro.io.BinaryEncoder;
 import org.apache.avro.io.EncoderFactory;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The Confluent wire format: recorded bytes, Avro and JSON Schema payloads, a registry over HTTP and over HTTPS. */
+@Tag("kernel")
 class ConfluentValueDeserializerTest {
 
     static final String ORDER = """

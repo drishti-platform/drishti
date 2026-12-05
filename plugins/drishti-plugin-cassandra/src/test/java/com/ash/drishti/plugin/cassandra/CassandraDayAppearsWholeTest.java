@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -36,6 +37,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * then the old one deleted), a reader polling the day's columns and documents sees either every row of the old load or every
  * row of the new one, never a mix and never a half-loaded day. Skipped where Docker is not reachable.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class CassandraDayAppearsWholeTest {
 

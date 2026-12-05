@@ -20,12 +20,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The pre-deal check's limit use without a server (EXPOSURE_GUIDE.md section 18.9): within, near (from the near share of the limit or
  * of a tenor bucket's limit) and breach, with the headroom before and after; and the IMM EAD (alpha x EEPE) where the answer has EEPE.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposurePreDealLimitTest {
 
     private static final ExposurePreDeal.Measure PFE = ExposurePreDeal.Measure.of("PFE 95 peak", 0.95);

@@ -23,12 +23,14 @@ import java.time.LocalDate;
 import java.time.MonthDay;
 import java.time.YearMonth;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Pinned dates from the business-date calendars (VAR_GUIDE.md section 26.8): the last business day in <b>every</b> calendar named, so a
  * weekend, a New York holiday or a Toronto holiday moves a month-, quarter-, year- or fiscal-year-end back.
  */
+@Tag("kernel")
 class PinnedDatesTest {
 
     static final BusinessCalendar NY_TO = BusinessCalendar.of("USNY+CATO");

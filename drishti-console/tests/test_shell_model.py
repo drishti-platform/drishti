@@ -135,3 +135,10 @@ def test_the_section_is_named_as_the_consoles_own_pages_name_it():
     assert menus.section_label("/bi/runs", tabs, rail) == "Business intelligence"
     assert menus.section_label("/t", tabs, rail) == ""
     assert menus.section_label("/t", [], []) == ""
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

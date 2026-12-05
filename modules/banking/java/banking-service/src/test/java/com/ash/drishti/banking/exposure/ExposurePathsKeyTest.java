@@ -19,12 +19,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The exposure trade-paths cache key (CLUSTER_GUIDE.md section 6.5): two different sets of trades of the same size whose 32-bit
  * list hashes collide must not share a key (before 2.9.7 the key was the hash and the size, so they shared an answer).
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposurePathsKeyTest {
 
     private static final LocalDate D = LocalDate.of(2026, 9, 30);

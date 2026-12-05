@@ -225,3 +225,9 @@ def test_an_old_dataset_link_opens_the_page_of_a_model_layer_dataset():
     gone = client.get("/bi/d/file:dataset:live-trading", follow_redirects=False)                      # every dataset is a table now: no 2.1 page
     assert gone.status_code == 307 and gone.headers["location"] == "/bi/ds/file:dataset:live-trading"
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

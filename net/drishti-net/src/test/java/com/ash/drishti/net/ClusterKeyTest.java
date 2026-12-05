@@ -25,9 +25,11 @@ import com.ash.drishti.net.security.OnBehalfOf;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The cluster credential, its rollover, on-behalf-of tokens and nodes per role (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 9). */
+@Tag("kernel")
 class ClusterKeyTest {
 
     private static final String OLD = "the-old-cluster-key-at-least-32-bytes-long";

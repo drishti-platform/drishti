@@ -48,6 +48,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -56,6 +57,8 @@ import org.junit.jupiter.api.io.TempDir;
  * values that did not change, retention by rows and by age, deletions, the burst of updates merged into one write, and the reader's row rules and masks applied
  * to every answer (an update changes the rows, never what a reader may see).
  */
+@Tag("module")
+@Tag("module-banking")
 public class LiveTablesTest {
 
     /** The lake's trades as pushable entities. */

@@ -170,3 +170,10 @@ def test_G7_an_empty_modules_folder_starts_a_healthy_server_with_no_module(work)
         assert [i for i, on in node.loaded().items() if on] == ["core"], node.loaded()
     finally:
         node.stop()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

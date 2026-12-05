@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -34,6 +35,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * A day of several Iceberg data files read with its files decoded at once ({@link VectorReads#parallel}, VAR_GUIDE.md section 27a.6)
  * gives exactly what one thread gives: the same rows in the same order, every value to the bit, the same texts, the rows without a vector.
  */
+@Tag("kernel")
 class IcebergParallelVectorsTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 10, 23);

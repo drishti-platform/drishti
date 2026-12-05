@@ -22,8 +22,10 @@ import com.ash.rachana.el.BusinessCalendar;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class SubscriptionScheduleTest {
 
     static final ZoneId NY = ZoneId.of("America/New_York");

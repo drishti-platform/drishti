@@ -22,6 +22,7 @@ import com.ash.drishti.packs.Pack;
 import com.ash.drishti.packs.PackRegistry;
 import com.ash.drishti.registry.AccessRegistry;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,6 +32,8 @@ import org.springframework.boot.test.context.SpringBootTest;
  * newslake, which their feeds fill), their functions are on, the Public sector lens is offered with them, and the World lens carries the
  * free news (PRESS, GDELT).
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.enabled=false",
         "drishti.packs.enabled=core,world-economy,world-development,central-banks,national-statistics,oecd,official-news,gdelt-events"})
 class PublicSectorLensTest {

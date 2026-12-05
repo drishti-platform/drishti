@@ -144,3 +144,10 @@ def test_the_build_registry_is_one_list_by_domain(pages):
     for t in reg.types():
         if t.new:
             assert urlsplit(t.new).path in pages, (t.id, t.new)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

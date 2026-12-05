@@ -63,3 +63,10 @@ def test_row32_no_launcher_names_python_by_name_or_a_venv():
     for f in JAVA + PYTHON:                    # the VS Code workspace: tools/test_no_venv.py (its file-exclude patterns)
         text = f.read_text(encoding="utf-8")
         assert "." + "venv" not in text and "python3 " not in text and "/bin/python" not in text and "python.exe" not in text, f.name
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

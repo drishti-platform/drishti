@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * ({@code drishti.py lake demo}, the lake cache) but the fixture, {@code PackagedServer} (the lake cache, keyed by the hash of the test data,
  * its generators and the loader), and the Java shared lake is the browser lanes' one.
  */
+@Tag("kernel")
 class OwnTestServersTest {
 
     /**

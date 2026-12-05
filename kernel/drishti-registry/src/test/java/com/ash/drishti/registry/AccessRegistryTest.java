@@ -33,10 +33,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The access model's decisions over the YAML store (KERNEL_AND_MODULES.md sections 19.1 to 19.4): module, licence, lens, permission. */
+@Tag("module")
+@Tag("module-banking")
 class AccessRegistryTest {
 
     @TempDir

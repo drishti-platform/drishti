@@ -51,3 +51,10 @@ def test_the_cards_and_their_calls_are_the_persons(backend, monkeypatch):
     assert c.post("/api/pivot/functions/asha/wret@1/approve", json={"reason": "mine", "scope": "everyone"}).status_code == 404   # in Approvals now
     assert c.post("/api/pivot/functions/asha/wret@1/revoke", json={"reason": "x"}).status_code == 200
     assert c.post("/api/pivot/functions/asha/wret@1/delete", json={}).status_code == 404
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

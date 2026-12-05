@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
  * in-tree engine and is held as "not installed". Once the server knows the engine, the host stops listing it: a file of a built-in engine
  * is a switch file (and a route), never a hosted engine that is down (i9e: Admin showed six of them DOWN while their route was the engine).
  */
+@Tag("kernel")
 class BuiltInEngineFileTest {
 
     private static final String SWITCH_FILE = """

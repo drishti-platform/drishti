@@ -34,3 +34,10 @@ def test_each_kind_goes_to_its_own_connectors_domain():
 def test_the_demo_lake_file_has_the_entries_those_tables_need():
     text = (ROOT / "config" / "lakes" / "demo.yaml").read_text(encoding="utf-8")
     assert "credit.netting-set:" in text and "credit.credit-limit:" in text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

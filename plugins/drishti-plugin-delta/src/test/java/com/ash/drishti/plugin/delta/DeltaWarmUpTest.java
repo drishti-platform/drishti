@@ -23,9 +23,11 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** UX-12: after start the newest dates of every table are warmed in the background (config: {@code warm-dates}). */
+@Tag("kernel")
 class DeltaWarmUpTest {
 
     private static DeltaSourcePlugin start(Map<String, String> extra) throws Exception {

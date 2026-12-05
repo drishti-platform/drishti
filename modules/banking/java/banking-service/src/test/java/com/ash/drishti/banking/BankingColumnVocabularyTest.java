@@ -18,9 +18,12 @@ package com.ash.drishti.banking;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.kernel.api.vocabulary.DomainVocabulary;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Banking's column words reach the GenUI fit through the module's vocabulary (ServiceLoader), not through the kernel. */
+@Tag("module")
+@Tag("module-banking")
 class BankingColumnVocabularyTest {
 
     @Test

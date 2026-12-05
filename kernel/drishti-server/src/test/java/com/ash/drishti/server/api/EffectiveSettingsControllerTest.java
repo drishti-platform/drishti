@@ -27,12 +27,14 @@ import com.ash.drishti.kernel.api.security.Principal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 /** GET /api/v1/admin/settings: values in effect with their origins, administrators only, secrets never shown (CONFIGURATION.md, C3). */
+@Tag("kernel")
 class EffectiveSettingsControllerTest {
 
     private static final String BUNDLED = "Config resource 'class path resource [application.yaml]' via location 'optional:classpath:/'";

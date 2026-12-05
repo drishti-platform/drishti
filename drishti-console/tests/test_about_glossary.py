@@ -91,3 +91,10 @@ def test_the_view_loads_the_hints_script_and_the_panel_help_stays_a_link_without
     js = (WEB / "static" / "js" / "drishti_about-hints.js").read_text()
     assert "innerHTML" not in js and "insertAdjacentHTML" not in js                              # every word of an entry goes in as text
     assert js.count("\n") < 300 and (WEB / "static" / "js" / "drishti_about.js").read_text().count("\n") < 300
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

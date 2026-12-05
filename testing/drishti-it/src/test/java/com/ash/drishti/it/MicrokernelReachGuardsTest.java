@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
  * ({@code guards/<id>.baseline}, see {@link GuardBaseline}). The scan is over the shipped sources (the module's own source tree), which names every
  * type the compiled class names; banking's general reach stays with {@code BankingReachTest} and {@code kernel-internals.txt}, not repeated here.
  */
+@Tag("kernel")
 class MicrokernelReachGuardsTest {
 
     private static final Pattern MODULE_SOURCE = Pattern.compile("^modules/([^/]+)/java/.+");

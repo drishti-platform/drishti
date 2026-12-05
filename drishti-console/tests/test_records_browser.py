@@ -172,3 +172,10 @@ def test_a_nested_value_in_the_record_panel_is_never_object_object(browser, stac
     kv.locator("dd[data-nested] > details > summary").first.dispatch_event("click")
     assert "Bitcoin rallies" in kv.inner_text() and "ETF flows" in kv.inner_text()   # opened: each record's fields
     assert not pg.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

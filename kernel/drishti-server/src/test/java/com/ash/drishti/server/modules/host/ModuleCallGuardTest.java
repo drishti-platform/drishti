@@ -41,9 +41,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The module call guard: what is a fault, when a surface is out, the cool-down and the one trial call (MICROKERNEL.md section 3). */
+@Tag("kernel")
 class ModuleCallGuardTest {
 
     public interface Thing {

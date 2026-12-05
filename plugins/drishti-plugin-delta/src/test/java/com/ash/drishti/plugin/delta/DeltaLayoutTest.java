@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,8 @@ import org.junit.jupiter.api.Test;
  * column, columns for searches and reverse lookups) answer exactly what the documents say. Native engine here,
  * Hadoop's in {@link DeltaLayoutHadoopTest}.
  */
+@Tag("module")
+@Tag("module-banking")
 class DeltaLayoutTest {
 
     static Path root;

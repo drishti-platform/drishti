@@ -26,9 +26,11 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Every feed against a recorded response (no network): documents in the shape the market-data Sutras read, by date. */
+@Tag("kernel")
 class FeedSourcePluginTest {
 
     static FeedSourcePlugin feed(String name, String fixture, String... extra) {

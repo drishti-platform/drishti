@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
  * gossip round (the rows travel with the switches), b keeps it across a restart, a reset on b reaches a, and no {@code application.local.yaml}
  * is written on either node. Two real servers in one JVM, each with its own identity database.
  */
+@Tag("kernel")
 class NetSettingOverrideTest {
 
     static NetNodes cluster;

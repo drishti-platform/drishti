@@ -27,8 +27,10 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class DatedHitIndexTest {
 
     private static final LocalDate D0 = LocalDate.of(2026, 9, 1);

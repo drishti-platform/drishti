@@ -84,3 +84,10 @@ def test_a_bi_notice_in_the_inbox_opens_the_item():
     assert _row_href(row) == "/bi/i/bi-1a2b"
     assert _row_href({"type": "bi-certification", "kind": "bi", "id": "file:report:x"}) == "/bi/i/file:report:x"
     assert _row_href({"type": "bi-decision", "id": None}) == ""
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

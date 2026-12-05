@@ -71,3 +71,10 @@ def test_the_undo_is_confirmed_by_the_load_id(tmp_path, monkeypatch):
     done.clear()
     assert undo.run(a, said.append) == 1 and done == [True]                              # no terminal, no --yes: refused
     assert "--yes" in said[-1]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

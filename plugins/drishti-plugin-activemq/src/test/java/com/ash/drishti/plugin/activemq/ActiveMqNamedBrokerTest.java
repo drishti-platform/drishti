@@ -34,6 +34,7 @@ import org.apache.activemq.ActiveMQConnectionFactory;
 import org.apache.activemq.ActiveMQSslConnectionFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  * the user and the password (from a second file), TLS with the private CA, mutual TLS from a key store, hostname verification off;
  * every one as the connection factory the plugin builds (no broker is reached: the port is closed, the plugin waits calmly).
  */
+@Tag("kernel")
 class ActiveMqNamedBrokerTest {
 
     @TempDir

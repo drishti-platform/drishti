@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,8 @@ import org.junit.jupiter.api.Test;
  * rollback ({@code DRISHTI_*_ROUTE=in-tree}). The two engine files (the repository's {@code config/engines}
  * and the banking module's copy) say the same.
  */
+@Tag("module")
+@Tag("module-banking")
 class ShippedRoutesTest {
 
     private static final Path REPO = Path.of(TestRoots.repo());

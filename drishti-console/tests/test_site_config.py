@@ -39,3 +39,10 @@ def test_an_approved_key_is_a_row_not_a_file(monkeypatch, tmp_path):
     st.rows({"ui.placeholder": "TRD ..."})                       # what the server's answer carries after an approval
     assert st.get("ui.placeholder") == "TRD ..."
     assert not site.exists(), "the console wrote nothing under the site folder"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

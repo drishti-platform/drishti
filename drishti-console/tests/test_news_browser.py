@@ -194,3 +194,10 @@ def test_offline_mode_serves_the_captured_snapshot_and_never_calls_out(tmp_path_
         assert news_stack._Fake.requests == [], news_stack._Fake.requests          # nothing tried the network
     finally:
         stack.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

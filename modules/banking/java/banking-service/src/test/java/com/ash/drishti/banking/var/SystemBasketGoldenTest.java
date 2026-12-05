@@ -39,6 +39,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -56,6 +57,8 @@ import org.junit.jupiter.api.io.TempDir;
  * now, from the definitions as they are kept now (the market-risk pack's seed imported into the basket store's system scope, read back as
  * the date's portfolios with their var-limit limits), are equal field by field.
  */
+@Tag("module")
+@Tag("module-banking")
 class SystemBasketGoldenTest {
 
     static final String GOLDEN = "/var/system-baskets-golden-2026-09-30.json";

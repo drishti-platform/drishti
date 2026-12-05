@@ -23,12 +23,14 @@ import com.ash.drishti.kernel.api.pivot.PivotView;
 import com.ash.drishti.kernel.api.pivot.Viewer;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Show values as (ARCHITECTURE.md section 26.11) on a view of two row dimensions and a column dimension: a cell's key holds "|" inside
  * its row key and between row and column, and each share must be of its own row's, column's or parent's total.
  */
+@Tag("kernel")
 class ShowAsTest {
 
     @Test

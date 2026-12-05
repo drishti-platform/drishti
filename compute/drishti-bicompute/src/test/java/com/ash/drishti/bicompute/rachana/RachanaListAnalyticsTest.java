@@ -30,6 +30,7 @@ import com.ash.rachana.format.Formats;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * (section 4), on MATLAB's and Excel's documented examples: the same engine functions a pivot cell runs, with missing elements, masks and
  * wrong arguments.
  */
+@Tag("kernel")
 class RachanaListAnalyticsTest {
 
     static final ElCompiler EL = com.ash.drishti.rachana.DrishtiRachana.compiler();

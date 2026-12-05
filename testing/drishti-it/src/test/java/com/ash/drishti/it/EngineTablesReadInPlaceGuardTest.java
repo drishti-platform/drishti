@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * {@code flags} or {@code lists}: it reads {@code Table.columns()} (buffers and cell reads) or {@code Table.value}. The one exception is the
  * output gate's {@code Masked} record, whose five accessors forward to the table it wraps. The baseline is empty and stays so.
  */
+@Tag("kernel")
 class EngineTablesReadInPlaceGuardTest {
 
     private static final Set<String> ARRAYS = Set.of("texts", "integers", "numbers", "flags", "lists");

@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,8 @@ import org.junit.jupiter.api.Test;
  * rates derived from a history (today's rate moved by the day's 1-day move) and supplied rates winning over derived ones, a currency
  * neither covers left out with its reason, and a whole book converted (same trades, same order, PV and limits at today's rate).
  */
+@Tag("module")
+@Tag("module-banking")
 class ScenarioFxTest {
 
     private static final List<LocalDate> DAYS = List.of(LocalDate.of(2026, 9, 24), LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 28));

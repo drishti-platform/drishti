@@ -34,6 +34,7 @@ import com.ash.drishti.kernel.api.pivot.Batch;
 import com.ash.drishti.kernel.api.pivot.Kind;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * nothing and wrong arguments; every mergeable one through the split-and-merge harness (2, 3 and 16 parts, five seeds, states serialised)
  * within 1e-12, and the holistic ones merging their values exactly.
  */
+@Tag("kernel")
 class MoreAggregatesTest {
 
     @Test

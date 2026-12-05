@@ -31,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -47,6 +48,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * connector var-results. A restated date keeps only its latest result version, VaR is never summed across nodes, and the bank's line
  * over a window of dates has a point per date.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=core,market-data,trading,market-risk",
         "drishti.sources.plugins.demo.enabled=false", "drishti.var.official.enabled=false", "drishti.var.official.on-start=false",
         "drishti.bi.dir=${drishti.test.dir}/var-bi-folder", "drishti.tables.root=${drishti.test.dir}/var-bi-folder/tables", "drishti.bi.folder-refresh=1s",

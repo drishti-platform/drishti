@@ -165,3 +165,10 @@ def test_the_users_language_setting_reaches_the_server(client, backend, monkeypa
         assert ("explain-language", "fr-CA", None) in backend.calls
     finally:
         client.app.state.user_settings.forget("ash")              # the settings cache outlives the test: later tests must not see fr-CA
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

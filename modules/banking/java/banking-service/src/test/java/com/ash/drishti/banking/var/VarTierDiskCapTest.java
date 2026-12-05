@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.LocalDate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.io.TempDir;
  * files go beyond {@code tier.max-disk-gb} (never an open one), a date's files are purged on request, and a build that would leave the disk
  * under the guard is refused with {@code DRS-5218} before anything is written.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarTierDiskCapTest {
 
     @TempDir

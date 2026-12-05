@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * deploy through the same import (published items with the pack as their audience, kept so the import can be rolled back), and held, not forced, when it
  * would break a report somebody else published.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-bi-deploy/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-bi-deploy/installed",
         "drishti.packs.overlay=${drishti.test.dir}/pack-bi-deploy/added.yaml",

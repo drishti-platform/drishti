@@ -30,9 +30,11 @@ import com.ash.drishti.server.security.Entitlements;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** {@code POST /calc/stats/{fn}}: Calc must be on and the caller's role must have it (403), an unknown name or a bad body is a 400. */
+@Tag("kernel")
 class CalcStatsRouteTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

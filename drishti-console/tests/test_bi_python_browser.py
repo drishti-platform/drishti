@@ -146,3 +146,10 @@ def test_the_designer_offers_the_python_visual(stack, browser):
     cat = page.request.get(f"{bi_report_stack.CONSOLE_URL}/bi/api/reports/catalogue").json()
     assert cat["visuals"]["python"]["group"] == "python" and "python" not in cat["reserved"]
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

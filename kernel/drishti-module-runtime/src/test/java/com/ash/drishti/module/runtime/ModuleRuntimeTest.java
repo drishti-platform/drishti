@@ -25,11 +25,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 /** The runtime end to end with a module built in the test: load, list, route, unload with the leak check; and every refusal. */
+@Tag("kernel")
 class ModuleRuntimeTest {
 
     @TempDir

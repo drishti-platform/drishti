@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,6 +40,8 @@ import org.junit.jupiter.api.io.TempDir;
  * heap and on the tiered memory (float32 rows, the morning rows given exactly as the lake holds them). Applying is incremental: a batch
  * leaves the morning book and the previous snapshot unchanged, and the work does not grow with the batches applied before.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarIntradayTest {
 
     static final int W = SyntheticBank.WIDTH;

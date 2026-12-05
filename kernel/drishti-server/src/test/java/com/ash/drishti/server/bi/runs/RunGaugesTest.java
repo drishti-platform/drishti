@@ -23,10 +23,13 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The gauges of ARCHITECTURE §28 › BI runs, 17.1, Admin's snapshot storage and accuracy by basis, and what {@code /engine} adds for runs (R8). */
+@Tag("module")
+@Tag("module-banking")
 class RunGaugesTest {
 
     @TempDir Path data;

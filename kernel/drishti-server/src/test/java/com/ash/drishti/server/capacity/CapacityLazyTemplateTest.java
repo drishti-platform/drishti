@@ -29,9 +29,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The planner's template is read on first use: a missing part never stops the server, and the workbook keeps Excel's {@code _rels/.rels} name. */
+@Tag("kernel")
 class CapacityLazyTemplateTest {
 
     @Test

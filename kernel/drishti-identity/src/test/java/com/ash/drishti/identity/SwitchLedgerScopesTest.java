@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -30,6 +31,7 @@ import org.springframework.context.ConfigurableApplicationContext;
  * {@link SwitchLedger#merge} takes the new scopes (today it drops every scope it does not know, in silence). The tombstone checks join
  * {@code SwitchLedgerChecks} when {@code Entry.on} becomes three-state, after i9a merges.
  */
+@Tag("kernel")
 class SwitchLedgerScopesTest {
 
     @TempDir

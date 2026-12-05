@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,6 +48,8 @@ import org.junit.jupiter.api.io.TempDir;
  * tolerance: <b>1 USD and 1e-7 of the VaR</b>, under the proven bound 2^-24 x the date's gross P&amp;L of the worst scenario. The
  * largest differences found are printed (they are quoted in VAR_GUIDE.md section 26).
  */
+@Tag("module")
+@Tag("module-banking")
 class VarTestDataPrecisionTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

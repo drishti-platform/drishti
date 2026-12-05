@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * made is maintained), a table another system published is refused with 403, a root that is not this server's with 400, settings and schedules
  * in the one YAML, and a dry run as a supervised job polled to its end (Lake's classes come from the test's own class path through LAKE_CLASSPATH, no exec jar needed). Needs {@code DRISHTI_PYTHON}.
  */
+@Tag("kernel")
 class LakeMaintenanceServiceTest {
 
     @TempDir

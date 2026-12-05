@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,8 @@ import org.junit.jupiter.api.io.TempDir;
  * table identity that stays the same when the table is copied elsewhere and read through {@code relocate}, and a data-load signal
  * ({@code refreshVersions}) that makes the next read see a new date at once.
  */
+@Tag("module")
+@Tag("module-banking")
 class IcebergParityTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 10, 21);

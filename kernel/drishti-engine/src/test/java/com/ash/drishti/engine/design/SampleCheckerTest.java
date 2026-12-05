@@ -23,8 +23,10 @@ import com.ash.rachana.view.ViewModel.Cell;
 import com.ash.rachana.view.ViewModel.PanelView;
 import com.ash.rachana.view.ViewModel.Provenance;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class SampleCheckerTest {
 
     private static PanelView panel(String id, String error, boolean empty) {

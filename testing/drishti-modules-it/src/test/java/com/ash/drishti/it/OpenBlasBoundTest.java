@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * never {@code Java (...)} (before i9a it read {@code Java (NoClassDefFoundError ... Slf4jLogger)}). The figures with {@code auto} must
  * equal those with Java forced, bit for bit (the API's whole units, every scope asked).
  */
+@Tag("kernel")
 class OpenBlasBoundTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("openblas-bound");

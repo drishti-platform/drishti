@@ -44,6 +44,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -51,6 +52,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The scheduler that rebuilds datasets on their {@code refresh:}: a clock schedule with the pack's business-day calendar, a failure retried by the shared
  * policy until the attempts are used, and {@code after-load}. The clock is ours, so a day passes in a line.
  */
+@Tag("kernel")
 class DatasetRefresherTest {
 
     static final ZoneId NY = ZoneId.of("America/New_York");

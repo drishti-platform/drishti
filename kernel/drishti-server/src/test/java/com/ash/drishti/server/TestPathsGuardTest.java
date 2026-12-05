@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
  * {@code target} or the name of a top-level folder of the repository. A relative name that is only a name (a file name handed to a parser, a
  * sub-folder of a temp folder) is not a path to a repository file and is not flagged.
  */
+@Tag("kernel")
 class TestPathsGuardTest {
 
     static final Path REPO = Path.of(TestRoots.repo());

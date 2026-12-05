@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
  * {@code mtm} and {@code nettingSet} promoted, counterparties effective-dated): the same tests as the Delta Lake,
  * PostgreSQL and Aerospike connectors.
  */
+@Tag("kernel")
 class IcebergSourcePluginTest extends DatedSourceContract {
 
     private static final Map<String, IcebergSourcePlugin> PLUGINS = new java.util.concurrent.ConcurrentHashMap<>();

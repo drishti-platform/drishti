@@ -60,3 +60,10 @@ def test_a_panel_written_over_several_lines_keeps_its_options_and_the_lines_afte
 def test_braces_in_text_blocks_and_quotes_do_not_join_lines():
     text = "description: >\n  a { b\n  c\npanels:\n  - id: a\n    kind: kv\n    title: \"{ not a map\"\n  - id: b\n    kind: kv\n"
     assert [p["id"] for p in model(text)["panels"]] == ["a", "b"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

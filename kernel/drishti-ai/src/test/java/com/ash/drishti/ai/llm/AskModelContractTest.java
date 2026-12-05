@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.io.TempDir;
  * registry, the gateway with the policy (feature limits, the daily cost cap, the prompt mask, audit) and {@link LLMFactory}, to a fake OpenAI-compatible server on loopback.
  * Streaming is off. No real network, no real key.
  */
+@Tag("kernel")
 class AskModelContractTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

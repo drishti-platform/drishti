@@ -29,12 +29,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Data a server wrote itself (an official capture's commit) is announced to the connectors that serve the kind, as a data load announces
  * it: a working connector drops its cached latest layout (refreshVersions) so it reports the new commit at once.
  */
+@Tag("kernel")
 class SourceWrittenTest {
 
     /** Serves one kind and counts how often its cached layout was dropped. */

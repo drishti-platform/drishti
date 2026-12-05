@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * {@code src/test/resources/kernel-api-surface.txt}. A change here is an API change: regenerate with {@code -Dsurface.write=true} and say so.
  * Until 1.0 (i2, with japicmp) this baseline and the {@code 0.x} version in META-INF/drishti/kernel-api.properties are the whole check.
  */
+@Tag("kernel")
 class ApiSurfaceTest {
 
     /** The classes an SPI's signatures carry that are values rather than contracts (records would do; today's shape is kept). */

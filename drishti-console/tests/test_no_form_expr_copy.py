@@ -41,3 +41,10 @@ def test_no_console_file_parses_and_evaluates_form_rules():
         if "formExpr" in text:
             bad.append(p.name)
     assert not bad, "form rules are checked by the server: " + ", ".join(sorted(set(bad)))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

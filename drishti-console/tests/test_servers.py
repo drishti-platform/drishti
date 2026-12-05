@@ -96,3 +96,10 @@ def test_without_a_catalogue_there_is_one_default_server():
         Servers(Settings({"servers": [{"id": "Bad Id", "url": "http://x"}]}))
     with pytest.raises(RuntimeError):
         Servers(Settings({"servers": [{"id": "a", "url": "http://x"}, {"id": "a", "url": "http://y"}]}))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

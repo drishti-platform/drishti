@@ -256,3 +256,10 @@ def test_two_consoles_pass_a_channel_change_to_the_one_holding_the_channel(tmp_p
                 p.wait(10)
             except subprocess.TimeoutExpired:
                 p.kill()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

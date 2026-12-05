@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -47,6 +48,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * append or apply (its epoch is stale) and nothing it attempted is written; the new owner replays from the applied seq; approvals decide
  * once; overlays round-trip.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresEditLogTest {
 

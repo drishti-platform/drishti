@@ -52,3 +52,10 @@ def test_a_module_a_package_and_a_zip_in_python_become_importable(tmp_path, monk
 
 def test_a_missing_folder_adds_nothing(tmp_path):
     assert external_lib.python_paths(tmp_path / "nowhere") == []
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

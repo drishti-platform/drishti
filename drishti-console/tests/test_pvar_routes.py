@@ -59,3 +59,10 @@ def test_the_type_ahead_offers_the_lens_after_a_pvar_scope():
     assert "PVAR DESK DESK-RATES 10D SUM" in picks and "PVAR DESK DESK-RATES 95" in picks
     assert not any(x.endswith("EXPLAIN") for x in picks)
     assert var_suggestions("VAR BANK")[0]["mnemonic"] == "VAR"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

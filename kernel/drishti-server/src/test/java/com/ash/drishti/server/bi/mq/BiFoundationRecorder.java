@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,6 +45,8 @@ import org.junit.jupiter.api.io.TempDir;
  * else. Deleted in the switch commit (it can no longer run: the old code is gone); the fixtures and {@link BiFoundationParityTest} stay until
  * 2.9.14.
  */
+@Tag("module")
+@Tag("module-banking")
 class BiFoundationRecorder {
 
     @TempDir Path store;

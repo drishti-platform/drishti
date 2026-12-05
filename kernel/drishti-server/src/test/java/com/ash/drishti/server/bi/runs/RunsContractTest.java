@@ -25,6 +25,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The R1 contract (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 14.3 and 15): the run object has every documented field, {@code can} is the caller's,
  * and {@code config/runs/runs.yaml} reads to the documented defaults (the shipped file and no file agree).
  */
+@Tag("kernel")
 class RunsContractTest {
 
     static final Instant T0 = Instant.parse("2026-10-20T09:14:03Z");

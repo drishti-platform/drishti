@@ -20,12 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Lane G1: a generated Sutra may be written at language level 1.4 (group, prose, alert, args, row actions, cell sub) and still writes no page, overlay, chrome,
  * host kind (RGK-131..134) and no link, link kind or entity address (RGK-135, the Rachana kit's {@code link_check}).
  */
+@Tag("kernel")
 class GenUiLinkRulesTest {
 
     private static final Principal WHO = new Principal("g1", List.of());

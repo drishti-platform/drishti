@@ -166,3 +166,10 @@ def test_the_same_tab_flow_returns_with_a_one_time_code_for_the_page_s_origin(wi
     got = win.post("/embed/v2/sign-in/redeem", json={"code": code}, headers={"Origin": HOST})
     assert got.status_code == 200 and got.json()["state"] == STATE and got.json()["access_token"]
     assert win.post("/embed/v2/sign-in/redeem", json={"code": code}, headers={"Origin": "https://evil.example"}).status_code == 401
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

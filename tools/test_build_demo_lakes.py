@@ -263,3 +263,10 @@ def test_a_full_build_puts_the_risk_domain_back_in_delta_unless_named(tmp_path):
     assert "risk-store: would read delta" in full
     partial = run("--only", "trades/endur", "--as-of", "2026-10-16", "--lake", str(tmp_path / "data" / "delta"), "--connectors-dir", str(conn)).stdout
     assert "risk-store" not in partial
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

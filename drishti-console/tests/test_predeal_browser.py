@@ -308,3 +308,10 @@ def test_with_banking_off_the_check_is_gone(backend, monkeypatch):
     assert said.startswith("/t?error=PREDEAL") and "is not available to you" in said
     # the page route is nowhere on the page (the stand-in's published link map names every fixture kind, /v/predeal/{id}: that is a record address, not the page)
     assert not re.search(r"(?<!/v)/predeal(?![\w/])", c.get("/t").text)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

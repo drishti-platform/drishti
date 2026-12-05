@@ -74,3 +74,10 @@ def test_a_connector_only_paused_for_live_updates_is_degraded_on_its_row_and_the
 def test_a_server_without_components_shows_no_table(client, backend, monkeypatch):
     page = _health(client, backend, monkeypatch, None)
     assert "data-health-components" not in page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

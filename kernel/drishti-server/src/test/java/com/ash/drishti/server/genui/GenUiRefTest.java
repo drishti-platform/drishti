@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** {@code describe_data} carries a column's {@code ref} (the kind its values name) as the reader's source gave it, never for a masked column. */
+@Tag("kernel")
 class GenUiRefTest {
 
     @SuppressWarnings("unchecked")

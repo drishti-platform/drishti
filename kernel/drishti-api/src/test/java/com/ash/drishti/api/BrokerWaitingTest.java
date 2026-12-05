@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.ServerSocket;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The calm broker-absent state: the health words, the endpoints read from a setting, the look at a port, the one-line transitions. */
+@Tag("kernel")
 class BrokerWaitingTest {
 
     @Test

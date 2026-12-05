@@ -22,9 +22,11 @@ import com.ash.rachana.view.Patch;
 import com.ash.rachana.view.PanelData;
 import com.ash.rachana.view.ViewModel;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The administrator's "Node" line (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 13) on a live view's frames: added to a provenance panel a frame carries whole, nothing else touched. */
+@Tag("kernel")
 class NetServedByTest {
 
     static ViewModel.PanelView panel(String id, String kind) {

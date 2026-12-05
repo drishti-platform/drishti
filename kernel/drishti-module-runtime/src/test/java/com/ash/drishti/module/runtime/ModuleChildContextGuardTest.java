@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -33,6 +34,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
  * the module's beans and none reach the kernel's; after an unload the child context is closed and neither it nor the module's class loader
  * stays reachable (the {@link LeakCheck}).
  */
+@Tag("kernel")
 class ModuleChildContextGuardTest {
 
     @TempDir

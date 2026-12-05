@@ -46,6 +46,7 @@ import java.util.concurrent.Future;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -81,6 +82,7 @@ import org.springframework.web.bind.annotation.RestController;
         "drishti.security.token-read-posts[0]=/api/v1/explain",
         "drishti.security.token-scopes.pivot-inline.description=the pivot of rows a caller holds",
         "drishti.security.token-scopes.pivot-inline.allow[0]=POST /api/v1/pivot/inline"})
+@Tag("kernel")
 class TypedCallParityTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

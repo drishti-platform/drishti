@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.Test;
  * the author approves them, withdrawn in the cell, never in an official run, a macro rewritten into states when it is a formula, and a
  * function without an SQL form fed in batches by the tabular provider with the same figures as SQL.
  */
+@Tag("kernel")
 class CustomFunctionsTest {
 
     final List<String> audit = new ArrayList<>();

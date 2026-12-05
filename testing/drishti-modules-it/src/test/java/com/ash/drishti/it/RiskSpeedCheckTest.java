@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -49,6 +50,8 @@ import org.junit.jupiter.api.Test;
  * host's answer cache stops the run at once (the partial JSON says why).
  */
 @org.junit.jupiter.api.Tag("timing")   // runs alone, after the other lanes (the parent pom's timing-budget-tests; drishti.timing.skip=false in this module)
+@Tag("module")
+@Tag("module-banking")
 class RiskSpeedCheckTest {
 
     static final String DATE = PackagedServer.SHARED_AS_OF;   // the shared lake's last date: its reference data, scenario FX and limits are there

@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.within;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -29,6 +30,8 @@ import org.junit.jupiter.api.Test;
  * (thresholds, minimum transfer, independent amount, rounding, today's collateral where there is no look-back point, the unmargined and
  * current models), the quantile rules, the horizon cut inside an interval, and a set's trade shares adding up to its exposure.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureMathTest {
 
     static final LocalDate BD = LocalDate.of(2026, 1, 2);

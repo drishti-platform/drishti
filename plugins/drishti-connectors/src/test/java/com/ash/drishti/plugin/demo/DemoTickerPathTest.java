@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.api.DataNode;
 import com.ash.drishti.common.JsonCodec;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A sample's {@code _meta.walk} may name a number deep in the document: a fixing under a cashflow under a leg. */
+@Tag("kernel")
 class DemoTickerPathTest {
 
     private final JsonCodec json = new JsonCodec();

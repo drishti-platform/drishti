@@ -233,3 +233,10 @@ def test_a_packs_data_file_names_its_kind_and_snapshot_date(browser, console):
     page.wait_for_function("() => !document.querySelector('[data-data-result]').hidden || /./.test(document.querySelector('[data-data-msg]').textContent)")
     assert sent and "kind=curve" in sent[0] and "date=2026-10-30" in sent[0]
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

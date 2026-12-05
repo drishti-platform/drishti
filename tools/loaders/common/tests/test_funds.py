@@ -139,3 +139,10 @@ def test_the_downloader_streams_with_the_sec_user_agent_and_takes_a_404_as_not_p
     assert got.read_bytes() == b"PK zip bytes" and not dl.failed
     assert seen[0][1] == FU._sec_user_agent() and "Drishti" in seen[0][1]     # the one feeds User-Agent (DRISHTI_FEEDS_USER_AGENT)
     assert run.cache.index["nport/2026q2_nport.zip"]["bytes"] == len(b"PK zip bytes")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

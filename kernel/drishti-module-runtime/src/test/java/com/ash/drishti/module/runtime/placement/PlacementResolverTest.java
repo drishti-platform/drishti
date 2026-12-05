@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ash.drishti.module.runtime.placement.PlacementResolver.State;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Placement resolution, singleton election and failover inside the placement, the heavy-work refusals (KERNEL_AND_MODULES.md 4.11). */
+@Tag("kernel")
 class PlacementResolverTest {
 
     static final ModuleParts SAMPLE = ModuleParts.of("sample", "1.0.0", "sample", List.of(

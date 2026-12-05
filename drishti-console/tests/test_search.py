@@ -153,3 +153,10 @@ def test_a_wrong_where_is_refused_and_the_old_type_ahead_endpoint_is_gone(client
     assert client.get("/api/search", params={"in": "everything", "q": "x"}).status_code == 400
     assert client.get("/api/suggest", params={"q": "TRD"}).status_code == 404
     assert _find(client, "")["groups"] == []
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

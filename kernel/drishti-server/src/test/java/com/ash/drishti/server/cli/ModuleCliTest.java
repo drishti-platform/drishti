@@ -37,6 +37,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,6 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
  * ({@code ModulePack}, as {@code module pack} runs it) and verified by the command, with exit codes and plain words for a good package, a changed file, a wrong
  * kernel range, a wrong kernel build, a module that breaks the rules and a first-party allowance.
  */
+@Tag("kernel")
 class ModuleCliTest {
 
     @TempDir

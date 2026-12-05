@@ -27,6 +27,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The prompt card of Ask (design D16, lane GK): every snippet of the card compiles clean at level 1.4 through the server's own check, the examples obey the card,
  * example D is honest about non-additive figures, every code the server can say has a row in the fix guide, the size cap holds and a site's own card is held to the same.
  */
+@Tag("kernel")
 class GenUiAskCardTest {
 
     private static final Principal WHO = new Principal("ask-card", List.of());

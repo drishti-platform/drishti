@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
  * once its readers are done, a read after that is refused ("ask again"), a released file is deleted only after it is unmapped, and the
  * folder is trimmed to its cap least recently mapped first.
  */
+@Tag("kernel")
 class MappedIdFileTest {
 
     @TempDir

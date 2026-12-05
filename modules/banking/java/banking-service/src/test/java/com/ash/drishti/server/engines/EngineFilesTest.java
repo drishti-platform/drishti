@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.MapPropertySource;
@@ -33,6 +34,8 @@ import org.springframework.core.env.StandardEnvironment;
  * lake on when its stores are in the old place; the switch ledger above the files; the files are read (their switch and its variable),
  * never written.
  */
+@Tag("module")
+@Tag("module-banking")
 class EngineFilesTest {
 
     @TempDir Path dir;

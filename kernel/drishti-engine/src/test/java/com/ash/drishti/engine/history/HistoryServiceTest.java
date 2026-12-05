@@ -51,9 +51,11 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** History queries end to end in the engine: window, read, masks, changes, summary, cache and errors. */
+@Tag("kernel")
 class HistoryServiceTest {
 
     /** Business days 2026-09-21 .. 2026-10-02 (no USNY holiday); the clock stands on Friday 2026-10-02. */

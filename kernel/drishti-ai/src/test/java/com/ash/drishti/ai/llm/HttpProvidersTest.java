@@ -31,6 +31,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -40,6 +41,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * authentication header, body fields), a reply, errors (401, 429, 500: the message names the cause and never carries the body), a timeout, the model list, health,
  * {@code describeConfig} with every secret masked. The console has the same tests in {@code tests/test_llm_providers.py}. No real network.
  */
+@Tag("kernel")
 class HttpProvidersTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

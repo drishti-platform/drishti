@@ -26,6 +26,7 @@ import com.ash.drishti.identity.SwitchLedger;
 import com.ash.drishti.server.security.TokenVerifier;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -37,6 +38,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * Functions (FUNC, docs/guides/ADMIN_GUIDE.md): every signed-in user reads the commands they can use (only those that are on, of packs active
  * for them, of kinds their roles open), with nothing of the switches; only an administrator may read or change the switches.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.rachana.hot-reload=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.security.roles.trades-only.kinds[0]=trade",

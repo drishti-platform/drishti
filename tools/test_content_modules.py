@@ -183,3 +183,10 @@ def test_dist_pom_has_a_check_for_every_module_with_a_server_part():
     for mid in ("banking", "market-data", "trading-systems", "genomics"):
         assert f"<id>check-{mid}</id>" in pom, mid
     assert "ModuleTool" not in pom and "drishti-module-tool" not in pom
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

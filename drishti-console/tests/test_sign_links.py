@@ -85,3 +85,10 @@ def test_sign_out_needs_the_console_s_own_origin(backend):
     _sign_in(c)
     assert c.post("/logout", headers={"Origin": "https://evil.example"}, follow_redirects=False).status_code == 403
     assert "Sign out" in c.get("/t").text                                           # still signed in
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

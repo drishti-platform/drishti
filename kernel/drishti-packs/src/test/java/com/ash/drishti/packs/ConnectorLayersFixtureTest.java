@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The connector layers against the shared fixture ({@code src/test/resources/connector-layers/cases.yaml}): the Python resolver
  * ({@code tools/lake/layers.py}) reads the same cases and must give the same effective connector. Also: nothing is written.
  */
+@Tag("kernel")
 class ConnectorLayersFixtureTest {
 
     static final Path CASES = Path.of(TestRoots.module(), "src", "test", "resources", "connector-layers", "cases.yaml");

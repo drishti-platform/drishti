@@ -29,10 +29,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A pack's page section (pack.yaml sections:, a *.section.yaml in its Sutra folder): shown for its rows only, gone with the pack. */
+@Tag("module")
+@Tag("module-trading-systems")
 class PackSectionsTest {
 
     @TempDir

@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,6 +37,8 @@ import org.springframework.boot.test.context.SpringBootTest;
  * internet connectors that are off as shipped, so its examples only have to open by their Sutra.
  */
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=default"})   // PackPaths.defaultEnabled
+@Tag("module")
+@Tag("module-banking")
 class DomainPacksTest {
 
     @Autowired ViewPipeline pipeline;

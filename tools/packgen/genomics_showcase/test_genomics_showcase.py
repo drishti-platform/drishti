@@ -200,3 +200,10 @@ def test_the_committed_packs_and_data_match_the_generator():
 def test_the_committed_snapshot_is_small():
     total = sum(f.stat().st_size for p in (S.GENOMICS, S.PROTEIN) for f in (ROOT / "data" / "testdata" / p).rglob("*.gz"))
     assert 0 < total < 20e6, f"{total / 1e6:.1f} MB"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

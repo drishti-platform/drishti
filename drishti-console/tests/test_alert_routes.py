@@ -243,3 +243,10 @@ def test_an_unchecked_active_box_saves_the_alert_inactive(client, backend):
     assert backend.alerts_kept["Net"]["enabled"] is True
     client.post("/alerts/measure/Net", content=_form(enabled=None), headers=FORM, follow_redirects=False)
     assert backend.alerts_kept["Net"]["enabled"] is False
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

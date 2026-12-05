@@ -70,3 +70,10 @@ def test_the_persons_answer_keeps_the_packs_the_server_has_on(client, backend):
     packs.forget_all()
     person = asyncio.run(packs.decisions(backend, me))
     assert "finance" in person["enabled-packs"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -30,6 +30,7 @@ import java.util.Locale;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.DockerClientFactory;
 
@@ -39,6 +40,8 @@ import org.testcontainers.DockerClientFactory;
  * declares (no Cassandra needed); and over every statement the connector and the loader actually prepared while every read
  * path ran, against the partition keys the live tables report.
  */
+@Tag("module")
+@Tag("module-banking")
 class CassandraPartitionKeyTest {
 
     private static final Pattern TABLE = Pattern.compile("(?:FROM|UPDATE|INTO)\\s+\"([^\"]+)\"\\.\"([^\"]+)\"", Pattern.CASE_INSENSITIVE);

@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Windows QA machine runs these with the console's Python and no native binary. Registered state is cleared between requests, a crash or a
  * timeout replaces the worker, and a worker is recycled after {@code recycle-after} requests.
  */
+@Tag("kernel")
 class WarmModeTest {
 
     @TempDir

@@ -68,3 +68,10 @@ def test_risk_is_not_in_drishti_finance(backend, monkeypatch):
     assert app.state.editions.distribution.id == "drishti.finance"
     page = _client(app).get("/t").text
     assert RISK not in page and '<span class="tbar-menu-l">Views</span>' in page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

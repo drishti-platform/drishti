@@ -64,3 +64,10 @@ def test_static_assets_served(client):
 def test_health(client):
     health = client.get("/healthz").json()
     assert health["status"] == "UP" and "pythonRuntime" in health          # Calc's runtime: a version, or how to install it
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

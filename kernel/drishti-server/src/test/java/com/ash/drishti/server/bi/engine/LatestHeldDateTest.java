@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,6 +46,8 @@ import org.junit.jupiter.api.io.TempDir;
  * the connector holds; an empty build for today is never made valid nor remembered; and a named connector whose kinds leave the table's
  * kind out (a connector file generated from an older pack template) is said, not read as an empty table.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class LatestHeldDateTest {
 
     @TempDir Path store;

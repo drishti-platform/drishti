@@ -29,6 +29,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -36,6 +37,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /** A live stream opened with control values keeps them: every rebuilt frame is computed with {@code ctl.<id>} as the stream was opened. */
+@Tag("kernel")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.tick-ms=40", "drishti.live.frame=20ms"})
 class ControlsLiveTest {

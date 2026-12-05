@@ -42,11 +42,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.env.MockEnvironment;
 
 /** The connector manager on real files and a registry of fake plugins: reload, precedence, validation, versions, test connection. */
+@Tag("kernel")
 class ConnectorManagerTest {
 
     /** A plugin with declared settings; it fails to start on url "bad", and with a TLS-looking error on url "tls". */

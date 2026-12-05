@@ -25,6 +25,7 @@ import com.ash.drishti.net.member.MemberState;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
  * bytes; the nodes that booted other content than the majority are named, per module, in the capability table's warnings; a node that
  * has not reported its modules is left out.
  */
+@Tag("kernel")
 class ModuleAgreementTest {
 
     static final String X = "a".repeat(64);

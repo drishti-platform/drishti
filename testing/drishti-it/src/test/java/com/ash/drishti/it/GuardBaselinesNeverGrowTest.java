@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * for it. A new violation cannot be added to a baseline without raising its ceiling here, in the same review; a fixed one is removed from
  * both (the guard itself fails on a stale line). Each guard of docs/architecture/MICROKERNEL.md (section "Guards") has a baseline; G3 has none here (its home is the engine repositories).
  */
+@Tag("kernel")
 class GuardBaselinesNeverGrowTest {
 
     /** The guards that have a baseline file (each is listed so a deleted file is caught). */

@@ -38,6 +38,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.Test;
  * (searches scanned 11,866 rows for 8,000 trades, impact totals changed). The error now names the failing query (no SQL
  * text, no connection details), and repeated ids are counted once and reported in the log and in health.
  */
+@Tag("kernel")
 class QueryModeProblemsTest {
 
     private static final String URL = "jdbc:h2:mem:querymodeproblems;DB_CLOSE_DELAY=-1";

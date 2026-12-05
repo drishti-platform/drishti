@@ -449,3 +449,10 @@ class Parametric(unittest.TestCase):
         assert any("the components add up to" in x for x in out) and any("correlations (java" in x for x in out), out
         run("playground", "BANK", "--measure", "parametric", "--json")
         assert dict(urllib.parse.parse_qsl(FakeApi.calls[-1][1].split("?")[1]))["measure"] == "parametric"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

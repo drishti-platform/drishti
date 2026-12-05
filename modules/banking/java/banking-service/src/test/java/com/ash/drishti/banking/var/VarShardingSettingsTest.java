@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,6 +28,8 @@ import org.junit.jupiter.api.Test;
  * server's keys switch it on with the pack's defaults (legal entity and desk, the trades' two kinds, 2048 MB, two replicas); a server
  * setting that is not valid refuses the start, saying why.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarShardingSettingsTest {
 
     static VarProperties var() {

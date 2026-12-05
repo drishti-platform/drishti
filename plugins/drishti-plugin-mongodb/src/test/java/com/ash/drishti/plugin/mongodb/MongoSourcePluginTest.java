@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import org.bson.BsonDocument;
 import org.bson.Document;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -49,6 +50,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * PostgreSQL and Aerospike connectors. Trades are stored as JSON text, counterparties as embedded documents, so both
  * document formats are read. Skipped where Docker is not reachable.
  */
+@Tag("module")
+@Tag("module-banking")
 @Testcontainers(disabledWithoutDocker = true)
 class MongoSourcePluginTest extends DatedSourceContract {
 

@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 
 /**
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.TestFactory;
  * it; RouteShapes.ALLOWED_RED lists the excused ones, none; the site list only shrinks). A site that no request of the tables can reach (a setting, an internal disagreement of the engine's records
  * and the host's) asks the representative request of its cause and is kept by {@link NoInTreeRefusalLiteralTest}, the source guard.
  */
+@Tag("module")
+@Tag("module-banking")
 class RefusalsClosedTest {
 
     static final String DATE = "2026-09-30";

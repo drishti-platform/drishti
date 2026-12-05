@@ -474,3 +474,10 @@ return [m.x, m.series.map(d => d.data), m2.x, m2.series.map(d => d.data), ib.bod
     assert out[4] == ["d0:string", "v0:number", "v1:number"] and out[5]["rows"] == ["d0"] and out[5]["columns"] == []
     assert [v["measure"] for v in out[5]["values"]] == ["sum(v0)", "avg(v1)"] and out[6] == ["USD", 100, 90] and out[5]["top"] == {}
     assert out[0] == out[2] and out[1] == out[3]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

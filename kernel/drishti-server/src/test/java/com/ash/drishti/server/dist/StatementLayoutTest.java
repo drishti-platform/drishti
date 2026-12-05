@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * table runs onto, keep-together groups and bands, the header and footer with the page count, cells cut at the paper's edge, the page limit; and the period
  * a statement covers. Writes {@code target/statement-sample.pdf} (a picture to look at; nothing reads it back).
  */
+@Tag("kernel")
 class StatementLayoutTest {
 
     static StatementSpec spec(String yaml) {

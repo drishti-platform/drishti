@@ -155,3 +155,10 @@ def test_a_phone_scrolls_the_tabs_sideways_with_16_px_gutters(browser, stack):
             page.screenshot(path=os.path.join(SHOTS, "bi-catalogue-tabs-phone.png"))
     finally:
         c.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -158,3 +158,10 @@ def test_a_large_search(stack, browser):  # noqa: F811
               "jsonBytes": len(as_json), "jsonGzip": len(gzip.compress(as_json, 6)), "arrowBytes": len(as_arrow), "arrowGzip": len(gzip.compress(as_arrow, 6)) if as_arrow else 0}
     arrow_bench.record("search-trd-1000", result)
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

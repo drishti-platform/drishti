@@ -25,9 +25,12 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The VaR intake's rules applied before a push: the same {@link VarInputs} the load uses, and which fix the server offers. */
+@Tag("module")
+@Tag("module-banking")
 class VarReadyRuleTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

@@ -35,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * Pack lint's help warnings ({@code DRS-2045} to {@code DRS-2047}), {@code --strict}, the {@code expect.yaml help:} assertions
  * and the coverage floor of shipped packs (docs/guides/RACHANA_REFERENCE.md › About this page: the design of context help, step 6).
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=market-risk",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/sutra-cli-help-${random.uuid}/identity.db",

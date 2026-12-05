@@ -32,6 +32,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.Test;
  * (its contributions withdrawn and added again) all answer; a kind no module brings is refused at once when nothing is changing; and a
  * Why it moved that the busy protection asked to wait leaves the rest of the explanation standing.
  */
+@Tag("kernel")
 class ExplainThroughModuleChangesTest {
 
     /** A module's explainer (as the banking module's VaR one), of a kind of its own. */

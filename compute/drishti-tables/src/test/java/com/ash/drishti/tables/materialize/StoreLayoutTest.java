@@ -24,10 +24,12 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Where on-load tables keep their files, what a retention drops, and a live table's bounds (docs/architecture/ARCHITECTURE.md §28 section 3.4, Q14). */
+@Tag("kernel")
 class StoreLayoutTest {
 
     @TempDir Path store;

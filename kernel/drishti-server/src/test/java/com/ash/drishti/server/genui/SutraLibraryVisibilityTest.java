@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,6 +37,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  * {@code GET /api/v1/sutras/library} lists the fragments of the packs the caller sees: the same rule as the GenUI catalogue
  * ({@link GenUiVisibility}), so a user without the pack or the module finds none of its fragments (unseen is absent).
  */
+@Tag("kernel")
 class SutraLibraryVisibilityTest {
 
     @TempDir Path dir;

@@ -82,3 +82,10 @@ def test_a_relayed_change_applies_only_to_its_owners_channel(monkeypatch):
     assert api_routes._relayed_change(app, "c1.4001", {"user": "ann", "add": ["view:trade/1"]}) == {"ok": False}
     assert api_routes._relayed_change(app, "c1.4000", {"user": "ann", "add": ["view:a/1"], "remove": ["view:b/2"], "limit": 4}) == {"ok": True}
     assert calls == [("remove", "view:b/2"), ("add", "view:a/1")]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

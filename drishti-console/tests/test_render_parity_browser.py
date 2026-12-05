@@ -240,3 +240,10 @@ def test_the_known_parity_gaps_are_exactly_the_open_ones(browsers, render_site, 
     expected = {n for n in KNOWN_GAPS if PROBES[n][0] == case}
     assert open_gaps == expected, (f"open gaps of {case}: {sorted(open_gaps)}; listed: {sorted(expected)}. A gap that closed leaves KNOWN_GAPS; "
                                    f"a new one is written in docs/plans/RENDERER_PARITY_GAPS.md first")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

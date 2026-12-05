@@ -82,3 +82,10 @@ def test_a_proposal_and_a_decision_reach_the_server_and_its_refusals_come_back(c
     r = client.post("/admin/api/bindings/approve", json={"id": "p1"})
     assert r.json()["state"] == "approved"
     assert client.post("/admin/api/bindings/nonsense", json={}).status_code == 400
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

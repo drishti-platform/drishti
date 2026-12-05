@@ -34,6 +34,7 @@ import java.net.http.HttpResponse;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -54,6 +55,8 @@ import org.springframework.web.bind.annotation.RestController;
  * off ({@code 404 DRS-1020}, the in-memory lake); a read-only API token on a write ({@code 403 DRS-5002}); the provider's own refusal
  * ({@code 404 DRS-1001}). Then: an operation nobody serves, two of one name, and withdrawal with the module's context.
  */
+@Tag("module")
+@Tag("module-genomics")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading", "drishti.rachana.hot-reload=false",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db", "drishti.identity.iterations=1000",

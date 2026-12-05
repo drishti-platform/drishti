@@ -68,3 +68,10 @@ def test_a_table_bound_by_location_is_the_same_in_delta_iceberg_and_the_file_sto
     assert target.is_file()
     read["files"] = {r["id"]: json.loads(r["doc"]) for r in map(json.loads, target.read_text(encoding="utf-8").splitlines())}
     assert read["delta"] == read["files"] == DOCS
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

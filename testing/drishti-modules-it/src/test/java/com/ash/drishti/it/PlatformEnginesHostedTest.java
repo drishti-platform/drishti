@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.Test;
  * read lake tables answer a table, or say in words which table they did not find; {@code query} is shipped off (decision W-2) and is not
  * serving; an engine switched off in the ledger stops serving, answers a refusal in words and has no slice, and the test switches it back on.
  */
+@Tag("module")
+@Tag("module-genomics")
 class PlatformEnginesHostedTest {
 
     static PackagedServer server;

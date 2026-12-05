@@ -18,9 +18,11 @@ package com.ash.drishti.server.bi.python;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The {@code tests:} of a Python item: what is read, and every shape that is refused with the path of the key (DRS-9070). */
+@Tag("kernel")
 class PythonTestsManifestTest {
 
     static final List<String> PACKAGES = List.of("pandas", "numpy");

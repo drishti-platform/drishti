@@ -145,3 +145,10 @@ def test_a_check_of_many_samples_answers_quickly(live_console, page):
 def test_the_stored_entity_message_uses_the_pages_words_not_api_field_names():
     js = (CONSOLE / "web" / "static" / "js" / "drishti_build-new.js").read_text()
     assert "the kind of the stored entity is required" in js
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

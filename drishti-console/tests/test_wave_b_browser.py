@@ -166,3 +166,10 @@ def test_an_import_is_rolled_back_from_environments(stack, browser):
     s, now = S.admin("GET", f"/bi/items/{rep['id']}")
     assert "Trade count" in now["body"], "the roll back restores the state before the import: the retitled draft"
     clean(page)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

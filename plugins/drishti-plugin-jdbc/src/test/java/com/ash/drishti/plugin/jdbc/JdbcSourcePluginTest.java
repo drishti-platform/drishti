@@ -29,8 +29,10 @@ import java.sql.Statement;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class JdbcSourcePluginTest {
 
     @Test

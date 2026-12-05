@@ -251,3 +251,10 @@ def test_on_a_phone_no_sideways_scroll_and_f1_opens_the_guide(stack, browser):
     assert "exposure" in pg.url.lower()
     assert "Exposure" in pg.title() or "Exposure in Drishti" in pg.content()
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

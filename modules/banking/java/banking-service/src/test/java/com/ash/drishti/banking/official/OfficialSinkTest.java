@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +37,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * restatement appends (the earlier rows kept, nothing overwritten), the JSON Lines beside the table, the version growing with each commit,
  * Iceberg's table properties (seven years of snapshots, append only), and writers appending at once all land.
  */
+@Tag("module")
+@Tag("module-banking")
 class OfficialSinkTest {
 
     static final String TABLE = "var-official";

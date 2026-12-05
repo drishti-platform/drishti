@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -58,6 +59,8 @@ import org.springframework.test.web.servlet.ResultActions;
         "drishti.explain.ask.model=fake/fake-model", "drishti.ai.enabled=true", "drishti.explain.ask.timeout=1s",
         "drishti.explain.ask.per-user-per-minute=3", "drishti.explain.ask.max-answer-chars=60",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/ask-${random.uuid}/identity.db"})
+@Tag("module")
+@Tag("module-banking")
 @AutoConfigureMockMvc
 class AskEndToEndTest {
 

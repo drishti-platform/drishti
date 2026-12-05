@@ -26,10 +26,13 @@ import com.ash.drishti.api.PluginNotConfigured;
 import com.ash.drishti.testkit.DatedSourceContract;
 import java.net.ServerSocket;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 /** An enabled var-pv-stream connector whose broker is not there waits calmly: health DEGRADED with live updates paused, one log line, no error; missing settings: not configured. */
+@Tag("module")
+@Tag("module-banking")
 class VarPvStreamBrokerAbsentTest {
 
     @Test

@@ -298,3 +298,10 @@ def test_the_page_walk_per_distribution(stack, browser, name, product, shown, go
     finally:
         srv.should_exit = True
         th.join(10)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

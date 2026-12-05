@@ -19,11 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.TreeSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * A compare date such as "1 week" ago may hold P&amp;L but no scenario set: the explanation answers from the nearest earlier date that has both.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarCompareDateRollbackTest {
 
     private static final TreeSet<LocalDate> HELD = new TreeSet<>(java.util.List.of(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 2),

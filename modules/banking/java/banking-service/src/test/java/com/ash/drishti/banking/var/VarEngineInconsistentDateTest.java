@@ -33,6 +33,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mock.env.MockEnvironment;
@@ -42,6 +43,8 @@ import org.springframework.mock.env.MockEnvironment;
  * engine path answers it as the in-tree path does (DRS-5203 VAR_INCONSISTENT_DATE): the host answers the newest date before it, the
  * reason a warning, and the engine route's headline is that date's, the figures the in-tree route gives for it.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarEngineInconsistentDateTest {
 
     private static final LocalDate ASKED = LocalDate.of(2026, 11, 6);

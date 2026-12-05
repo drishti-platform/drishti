@@ -26,10 +26,13 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** 2.9.4 (docs/guides/DATA_GUIDE.md): the official VaR results as JSON Lines beside the Delta table, and the membership record as JSONL. */
+@Tag("module")
+@Tag("module-banking")
 class VarOfficialJsonlTest {
 
     @TempDir

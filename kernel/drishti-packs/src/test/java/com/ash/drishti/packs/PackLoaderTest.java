@@ -23,9 +23,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+@Tag("module")
+@Tag("module-trading-systems")
 class PackLoaderTest {
 
     static final Path PACKS = Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize();

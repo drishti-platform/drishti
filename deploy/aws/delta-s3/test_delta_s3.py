@@ -226,3 +226,9 @@ def test_bad_names_are_usage_errors():
 def test_live_check_against_aws():
     assert D.main(["check", "--skip-policy"]) == 0
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

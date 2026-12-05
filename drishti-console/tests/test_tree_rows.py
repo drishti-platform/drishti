@@ -216,3 +216,10 @@ def test_in_a_browser_a_pivot_group_toggles_with_the_grid(client, browsers):
         cells = await pg.evaluate("() => Array.from(document.querySelectorAll('.pv-tree-host .dg-row')[0].querySelectorAll('.dg-cell[data-cell] .dg-text')).map((t) => t.textContent)")
         assert cells[:2] == ["161", "-40"]                                                  # a group row shows its subtotals, the server's text
     _drive(browsers, _render(client, "pivot", NEST), steps, ready=".pv-tree-host .dg-row")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

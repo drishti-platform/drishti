@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.Test;
  * showcase pack and the public feeds by their symbolic kinds; a kind that is not loaded is a table that says so, a VCF that fails validation is
  * a Needs-you row, and the tables are served to the genomicist's Home only.
  */
+@Tag("module")
+@Tag("module-genomics")
 class GenomicsHomeTest {
 
     static Map<String, Object> row(Object... kv) {

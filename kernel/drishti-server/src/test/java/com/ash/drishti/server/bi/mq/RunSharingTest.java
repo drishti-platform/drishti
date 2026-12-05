@@ -46,6 +46,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -56,6 +57,7 @@ import org.junit.jupiter.api.io.TempDir;
  * role recomputes once per distinct signature; a notice never carries a value; a recipient whose rights narrowed since the share never reads the wider
  * answer.
  */
+@Tag("kernel")
 class RunSharingTest {
 
     static final String BY_CPTY = "{ mq: 1, model: desk-risk, select: { fields: [trades.cpty], measures: [Trades, MTM] } }";

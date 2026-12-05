@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * has a module on its class path). The rules read the modules' jars (packaging/dist) as files, so no module is on this project's class path: the servers of its other tests
  * run on the built packages.
  */
+@Tag("kernel")
 class ModuleArchitectureRulesTest {
 
     /** The classes of the modules' jars (packaging/dist/target/module-jars): imported from the files, never from this project's class path. */

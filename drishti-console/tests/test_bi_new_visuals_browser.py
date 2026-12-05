@@ -325,3 +325,10 @@ def test_a_phone_reads_the_new_visuals_in_one_column_without_sideways_scroll(sta
     ds.wait_for_selector("[data-refresh] tbody tr", timeout=30000)
     assert ds.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")            # the refresh table scrolls inside its own box
     ds.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

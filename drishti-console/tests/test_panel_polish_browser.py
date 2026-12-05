@@ -94,3 +94,10 @@ def test_waterfall_drawn_labels_never_overlap(page, tmp_path, width):
         for c in boxes[i + 1:]:
             apart = a["r"] <= c["l"] + 0.5 or c["r"] <= a["l"] + 0.5 or a["b"] <= c["t"] + 0.5 or c["b"] <= a["t"] + 0.5
             assert apart, f"value labels overlap at {width}px: {a} {c}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

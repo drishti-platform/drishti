@@ -34,6 +34,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +54,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * failure in a new {@code CancellationException("join")}, so the failure never reached the table problems. Run this on both JDKs.
  */
 // its own connector folder, written before the context starts (connector files are read while the environment is prepared)
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=core,counterparty-risk",
         "drishti.sources.plugins.demo.enabled=false", "drishti.sources.connectors-dir=" + IcebergMovedConnectorFileTest.CONNECTORS,
         "drishti.sources.plugins.file.enabled=false"})

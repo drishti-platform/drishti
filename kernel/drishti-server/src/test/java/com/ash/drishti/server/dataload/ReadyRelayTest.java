@@ -26,10 +26,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
 /** An upload reaching a node that does not run the inbox goes to the one that does, in parts that each fit a signed peer call. */
+@Tag("kernel")
 class ReadyRelayTest {
 
     @Test

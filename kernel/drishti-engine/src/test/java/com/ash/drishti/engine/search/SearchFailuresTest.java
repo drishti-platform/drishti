@@ -44,6 +44,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -51,6 +52,7 @@ import org.junit.jupiter.api.Test;
  * empty. The search is partial and names the source and why; a source's own word on what cannot be read (an
  * {@link UnreadableData}, say an unsupported codec) is passed on as it is.
  */
+@Tag("kernel")
 class SearchFailuresTest {
 
     /** What a fake source does when asked. */

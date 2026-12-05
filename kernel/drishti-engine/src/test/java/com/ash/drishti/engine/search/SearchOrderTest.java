@@ -44,12 +44,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The order of a search's rows: ties are broken by id on every path (DATA-17), and a field holding numbers in some
  * entities and text in others is ordered and compared the same from columns as from documents (DATA-07).
  */
+@Tag("kernel")
 class SearchOrderTest {
 
     /**

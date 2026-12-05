@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.jar.JarOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -45,6 +46,8 @@ import org.springframework.context.ConfigurableApplicationContext;
  * package is made by the same packer, installed, the demo is off, and the server is started twice over the same folders; each start
  * finds the templates in the installed module and answers VaR from the lake.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarInstalledModuleRestartTest {
 
     static final List<String> MARKET_RISK = List.of("risk-store", "var-engine", "var-positions", "var-system-baskets", "var-results", "mr-derived");

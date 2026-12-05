@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 
 /**
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.TestFactory;
  * ({@link RouteShapes}); the cause X1 to X6 of the cases the engine refuses today. A viewer limited by exposure access levels (X5) needs a signed-in
  * identity this server does not have: its cases are in the browser file of lane C2 (D2).
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureRouteShapeTest {
 
     static final String DATE = "2026-09-30";

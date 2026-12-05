@@ -34,6 +34,7 @@ import java.util.List;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -42,6 +43,7 @@ import org.slf4j.LoggerFactory;
  * format of the bridge, and what is posted holds words and a link and never a value. Retries, dead letters, the rate limit, redirects and
  * the secrets are checked against the same fake endpoint.
  */
+@Tag("kernel")
 class BridgeDeliveryTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

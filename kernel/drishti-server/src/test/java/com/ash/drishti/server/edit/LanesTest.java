@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * applied, per key, in the order they were appended, none lost or applied twice, and no lane ever has two workers at once; a change
  * acknowledged before a crash is applied once after the restart; a key always maps to the same lane.
  */
+@Tag("kernel")
 class LanesTest {
 
     @TempDir

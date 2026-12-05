@@ -22,10 +22,12 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The data-source override file: merged over the pack at load (the pack's files untouched) and validated before it is kept. */
+@Tag("kernel")
 class PackSettingsTest {
 
     private static Map<String, Object> declared() {

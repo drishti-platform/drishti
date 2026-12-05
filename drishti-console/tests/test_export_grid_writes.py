@@ -67,3 +67,10 @@ def test_grid_xlsx_refuses_what_is_not_a_json_object(client):
     bad = client.post("/export/grid.xlsx", content=b"{oops", headers={"content-type": "application/json"})
     assert bad.status_code == 400 and "DRS-5001" in bad.text
     assert client.post("/export/grid.xlsx", content=b"x", headers={"content-type": "text/plain"}).status_code == 415
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

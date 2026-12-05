@@ -22,9 +22,11 @@ import com.ash.drishti.server.bi.report.ReportYaml;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The board designer's YAML tab: a board model written by the server's writer is read back to the same board, for every shipped sample. */
+@Tag("kernel")
 class BoardFormatTest {
 
     @Test

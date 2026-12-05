@@ -29,6 +29,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.io.TempDir;
  * by ({@code estimate()} is never 0), and while the rows stream in the disk is checked every 64 MB; a date that would leave the disk
  * under the guard is refused with {@code DRS-5204} naming the bytes needed and free, and nothing is left in the tier's folder.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarDiskBudgetRefusalTest {
 
     @TempDir

@@ -32,9 +32,11 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** One connector at a time can be started, restarted and stopped while the others keep serving. */
+@Tag("kernel")
 class SourceRegistryLiveTest {
 
     /** Records its life: every instance notes {@code start:<setting x>} and {@code close:<setting x>}. */

@@ -80,3 +80,10 @@ def test_the_detached_console_reads_nothing_outside_its_folder_but_the_known_rea
     new = {f: v for f, v in found.items() if f not in KNOWN_READERS}
     assert not new, "console files that read outside the console's folder (ask the server instead):\n  " + "\n  ".join(
         f"{f}: {v[0]}" for f, v in sorted(new.items()))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -25,10 +25,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** {@code config/store/store.yaml} and its examples load; a missing file is the filesystem default; the cluster check warns on different roots. */
+@Tag("kernel")
 class ContentStoreSettingsTest {
 
     private static final Path DATA = Path.of(TestRoots.module(), "target", "content-tests", "data");

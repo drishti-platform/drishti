@@ -220,3 +220,10 @@ def test_a_phone_gets_finger_sized_controls_and_no_sideways_scroll(stack, browse
         .map(e => [e.textContent.trim(), Math.round(e.getBoundingClientRect().height)]).filter(x => x[1] < 44)""")
     assert boxes == [], boxes
     assert re.search(r"Nothing depends", dlg.inner_text())
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

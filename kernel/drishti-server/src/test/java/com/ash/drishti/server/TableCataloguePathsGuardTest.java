@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * name {@code risk-results} outside the official-results classes. No module or pack name is joined into a lake path either: a lake path
  * has nothing to do with the module that reads it.
  */
+@Tag("kernel")
 class TableCataloguePathsGuardTest {
 
     static final Path REPO = Path.of(TestRoots.repo());

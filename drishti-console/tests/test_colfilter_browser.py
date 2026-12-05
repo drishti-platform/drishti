@@ -732,3 +732,10 @@ def test_on_a_phone_a_condition_menu_is_usable_and_nothing_scrolls_sideways(phon
     m.get_by_role("button", name="OK").tap()
     assert ids(phone) == ["T01", "T02", "T06", "T09", "T10"]
     assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

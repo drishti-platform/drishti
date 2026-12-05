@@ -58,3 +58,10 @@ def test_limited_rows_say_how_many_of_how_many_are_shown(stack, browser):
     pg.locator('.vx-segb[data-by="child"]').click()
     wait(pg, "document.querySelector('[data-vx-ctable-shown]').hidden")
     assert re.search(r"of .* shown", pg.locator("[data-vx-ctable-note]").inner_text()) is None
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

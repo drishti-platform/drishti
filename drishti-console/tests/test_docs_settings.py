@@ -94,3 +94,10 @@ def test_every_setting_the_console_code_reads_by_name_is_documented():
         read |= set(re.findall(r"settings\.get\(\s*\"([a-z_]+\.[a-z_.]+)\"", path.read_text(encoding="utf-8")))
     missing = sorted(k for k in read if not _documented(k))
     assert not missing, f"console settings read by the code and not in CONFIGURATION.md: {missing}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

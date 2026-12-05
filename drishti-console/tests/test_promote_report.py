@@ -146,3 +146,10 @@ def test_a_drishti_sql_cell_is_read_with_its_aliases_and_measures():
     notes = []
     v = visual_for(MODEL, sl, "By desk", "sql", qualify, notes)
     assert v["type"] == "matrix" and v["wells"] == {"rows": ["trade.desk"], "values": ["MTM"]} and notes == ["The model has no measure 'Nope', so it was left out."]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

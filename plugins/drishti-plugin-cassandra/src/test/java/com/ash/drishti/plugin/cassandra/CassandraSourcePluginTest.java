@@ -25,6 +25,7 @@ import com.ash.drishti.api.SourcePlugin;
 import com.ash.drishti.testkit.DatedSourceContract;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -33,6 +34,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * same tests as the Delta Lake, PostgreSQL and Aerospike connectors, and the read paths only a store with promoted columns
  * and a catalogue has. Skipped where Docker is not reachable.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class CassandraSourcePluginTest extends DatedSourceContract {
 

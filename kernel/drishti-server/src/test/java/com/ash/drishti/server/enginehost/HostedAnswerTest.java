@@ -33,10 +33,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** E-D: the kernel API's reading of an answer over a table read in place equals its reading over the same table on the heap. */
+@Tag("kernel")
 class HostedAnswerTest {
 
     private static final int ROWS = 300;

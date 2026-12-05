@@ -117,3 +117,10 @@ def test_on_a_phone_in_the_light_theme_the_cash_flows_open_under_the_row(stack, 
     assert accent and accent != "rgba(0, 0, 0, 0)"
     assert pg.locator("#p-limit .pnl-wait").count() == 0
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

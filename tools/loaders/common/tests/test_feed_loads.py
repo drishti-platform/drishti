@@ -80,3 +80,10 @@ def test_a_route_loads_the_feed_into_the_lake_and_a_rerun_replaces_the_date(lake
     rc, entry = R.run_feed(spec, o, log=logs.append, opener=Recorded(), sleep=lambda s: None)
     assert rc == 0, "\n".join(logs)
     assert rows_in(lake) == 7                         # replaced by date, not appended
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

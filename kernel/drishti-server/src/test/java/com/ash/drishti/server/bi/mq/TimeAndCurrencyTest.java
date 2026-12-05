@@ -44,6 +44,7 @@ import java.util.Set;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -52,6 +53,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code convert} at the as-of date and at each trade's date; the currency guard lifted), a measure along an inactive relationship ({@code via:}), and the
  * semi-additive rule (a balance function is not added across dates).
  */
+@Tag("kernel")
 class TimeAndCurrencyTest {
 
     static final String RATES = """

@@ -32,10 +32,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Admin reload, the automatic check, and the release of disk by retired segments. */
+@Tag("kernel")
 class DatedHitIndexReloadTest {
 
     private static final LocalDate D0 = LocalDate.of(2026, 9, 1);

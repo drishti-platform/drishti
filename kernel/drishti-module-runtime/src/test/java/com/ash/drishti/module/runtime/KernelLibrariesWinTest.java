@@ -38,6 +38,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
 import javax.tools.ToolProvider;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
@@ -49,6 +50,7 @@ import org.slf4j.LoggerFactory;
  * a library the kernel does not ship comes from the module's own jars; a resource in both (a {@code META-INF/services} file) is the
  * kernel's first; kernel internals stay hidden.
  */
+@Tag("kernel")
 class KernelLibrariesWinTest {
 
     private static final String SERVICES = "META-INF/services/g10.Probe";

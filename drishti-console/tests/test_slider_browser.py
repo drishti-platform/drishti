@@ -247,3 +247,10 @@ def test_the_thumb_is_44_px_on_a_phone(browser, url):
     box = pg.locator("[data-ctl='floor'] [role=slider]").bounding_box()
     assert box["width"] >= 44 and box["height"] >= 44, box
     ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

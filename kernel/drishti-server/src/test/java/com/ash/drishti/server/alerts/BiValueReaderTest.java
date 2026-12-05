@@ -23,9 +23,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** How an engine answer (columns, rows, masked flags) becomes one number, or a masked/no-data reading. */
+@Tag("kernel")
 class BiValueReaderTest {
 
     static Map<String, Object> answer(List<Map<String, Object>> cols, List<List<Object>> rows, String asOf) {

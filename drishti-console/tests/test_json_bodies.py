@@ -68,3 +68,10 @@ def test_a_browser_that_leaves_before_its_body_arrives_is_a_quiet_499_not_a_stac
     app = create_app(load_settings(CONSOLE / "config"))
     assert app.exception_handlers.get(ClientDisconnect) is gone
     assert gone(None, ClientDisconnect()).status_code == 499
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

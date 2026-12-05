@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -38,6 +39,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * refused by stores without time travel (DATA-15), and an id with a {@code /} opens with the id in the query (DATA-21).
  */
 // its own connector folder (read before the test environment is final): files other test contexts generate into the shared one, such as trading-store from the trading pack, would merge their settings into these connectors
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/recent-store-api", "drishti.rachana.hot-reload=false",
         "drishti.packs.enabled=finance", "drishti.sources.plugins.demo.enabled=false",
         "drishti.sources.plugins.file.enabled=false", "drishti.sources.routes.trade=recent-files"})

@@ -27,6 +27,7 @@ import java.sql.Statement;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -36,6 +37,8 @@ import org.springframework.context.ConfigurableApplicationContext;
  * {@link SwitchLedger} read back the same with plain JDBC, while the server holds the database open and after it closed it; a missing
  * file is an empty ledger and is not created; a reset row has no opinion; a database that cannot be read fails in words.
  */
+@Tag("module")
+@Tag("module-banking")
 class SwitchLedgerReaderTest {
 
     @TempDir

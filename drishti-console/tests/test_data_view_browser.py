@@ -129,3 +129,10 @@ def test_views_export_data_opens_the_page_and_both_words_reach_it(browser, data_
         page.wait_for_url("**/data**")
         assert page.locator("h1.ws-h").text_content().strip().startswith("Export data"), word
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -339,3 +339,10 @@ def test_market_data_refresh_from_the_cache(tmp_path, data_dir, capsys):
 def test_live_smoke_estr(tmp_path):
     assert MD.main(["refresh", "estr", "--out", str(tmp_path / "out"), "--pause", "1"]) == 0
     assert (tmp_path / "out" / "rate-fixing.jsonl").read_text().count("FIX-ESTR") == 1
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

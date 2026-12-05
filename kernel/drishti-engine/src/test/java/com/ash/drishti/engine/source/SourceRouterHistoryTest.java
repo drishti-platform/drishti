@@ -39,9 +39,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** {@link SourceRouter#history}: connectors in read order split a range by coverage; failures stay failures; knownAt needs time travel. */
+@Tag("kernel")
 class SourceRouterHistoryTest {
 
     private static final LocalDate D25 = LocalDate.of(2026, 9, 25);

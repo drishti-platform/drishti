@@ -41,6 +41,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.Test;
  * nothing; a signal with no change reads nothing again (every set from the partial-state cache) and says {@code status}; the limits are
  * refused in words (DRS-5721); a live recompute is exact unless ≈ was asked; a signal reaches a stream through the scheduler.
  */
+@Tag("kernel")
 class LivePivotTest {
 
     static final String D1 = "2026-10-29";

@@ -29,11 +29,13 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 /** A real server on a random port with a fast-ticking demo source; the SSE stream is read over HTTP. */
+@Tag("kernel")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "drishti.rachana.hot-reload=false",
         "drishti.sources.plugins.demo.settings.tick-ms=40", "drishti.live.frame=20ms"})

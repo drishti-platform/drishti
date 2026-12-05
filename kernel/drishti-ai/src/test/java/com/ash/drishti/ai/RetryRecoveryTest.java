@@ -26,10 +26,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** AI providers and MCP servers that could not be set up, or lost their connection, recover on the retry schedule. */
+@Tag("kernel")
 class RetryRecoveryTest {
 
     @TempDir Path dir;

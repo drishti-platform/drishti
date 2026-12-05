@@ -53,3 +53,10 @@ def test_an_engine_hides_only_its_own_pages():
             assert slug not in shared, f"engine {e['id']} hides the shared guide {slug} when it is off"
             g = guides.get(slug)
             assert g is not None, f"engine {e['id']}: help page {slug} is not in help.yaml"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

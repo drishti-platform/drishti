@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * over-counts by at most its floor. Merges: HyperLogLog's and Space-Saving's are commutative and associative to the byte; KLL's repeat to
  * the byte in a fixed order. The SQL form of HyperLogLog's rank equals the Java form on DuckDB's own hash. Exact on request equals exact.
  */
+@Tag("kernel")
 class SketchErrorTest {
 
     static List<String> distinct(int n, long seed) {

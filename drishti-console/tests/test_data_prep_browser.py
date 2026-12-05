@@ -264,3 +264,10 @@ def test_the_notebook_profiles_the_extract_with_the_editors_panel(stack, browser
     shot(page, "07-analyse-profile.png", page.locator("#bxP-profile"))
     clean(page)
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

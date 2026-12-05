@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * the same data folder (the ledger lives there), and the host view says the engine is off, not running, in its words; the start log names
  * it off. The engine file says {@code enabled: true}: the ledger is above the file.
  */
+@Tag("kernel")
 class LedgerStartTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath();

@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * {@code business_date=.../PRODUCT_TYPE=Cash/}) is not in the Parquet files; its value comes from the table's log, so search
  * columns, drop-downs and pivots see it (src/test/resources/lake-partitioned: six trades, three product types).
  */
+@Tag("kernel")
 class DeltaPartitionColumnTest {
 
     @Test

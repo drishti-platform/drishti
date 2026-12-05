@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
  * a fourth member takes about a quarter of the shards (and of the replica slots); a member leaving moves only its own shards, each keeping
  * its other replica; owners spread over zones when there are zones; a pinned shard goes to its member first.
  */
+@Tag("kernel")
 class ShardOwnersTest {
 
     static final int SHARDS = 2_000;

@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
  * shows up with its kinds, the joins its contracts and graph fields declare, counts from the data, and each join's coverage checked
  * against the ids that exist, as columns where the source keeps them and from the documents otherwise.
  */
+@Tag("kernel")
 class DataMapTest {
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());

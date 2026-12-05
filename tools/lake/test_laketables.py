@@ -48,3 +48,10 @@ def test_a_lake_lists_each_table_with_rows_partitions_dates_and_last_build(tmp_p
 def test_an_empty_or_missing_lake_says_so(tmp_path):
     assert laketables.tables(tmp_path / "none") == []
     assert "no tables" in laketables.table_text([])
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

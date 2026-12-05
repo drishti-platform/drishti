@@ -37,6 +37,7 @@ import java.util.stream.Stream;
 import org.apache.parquet.format.CompressionCodec;
 import org.apache.parquet.format.FileMetaData;
 import org.apache.parquet.format.Util;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.Test;
  * it; health turns DEGRADED naming the table and date, and back to UP once the table reads again; type-ahead keeps the
  * ids it listed before a failed reindex and searches are told the listing is incomplete. Native engine (the default).
  */
+@Tag("kernel")
 class DeltaUnreadableTest {
 
     private static final LocalDate D29 = LocalDate.of(2026, 9, 29);

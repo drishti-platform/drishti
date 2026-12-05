@@ -120,3 +120,10 @@ def test_the_guard_finds_what_it_bans(tmp_path):
 
 if __name__ == "__main__":
     print("\n".join(violations()))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

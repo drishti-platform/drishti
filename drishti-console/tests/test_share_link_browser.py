@@ -48,3 +48,10 @@ def test_a_pinned_link_survives_sign_in_and_leaves_the_readers_date_alone(live_a
     page.goto(base + "/v/trade/1000001")                                                          # the reader's own page: live
     page.locator(".vtitle .vid").wait_for()
     assert page.locator(".pin-banner").count() == 0
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

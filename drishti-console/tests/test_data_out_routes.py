@@ -59,3 +59,10 @@ def test_the_api_and_stop_pass_through_and_a_refusal_keeps_its_code(client, back
     assert ok.status_code == 200 and ok.json()["stopped"] == "f1" and ("POST", "/data-out/streams/f1/stop") in calls
     no = client.post("/admin/api/data-out/streams/f9/stop", content=json.dumps({}), headers={"Content-Type": "application/json"})
     assert no.status_code == 404 and no.json()["code"] == "DRS-1001"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

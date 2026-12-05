@@ -38,6 +38,7 @@ import java.util.TreeMap;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -45,6 +46,8 @@ import org.junit.jupiter.api.Test;
  * up (a curve's discount factors against its zero rates, a trade's MTM against its legs, an LCR against its components).
  * Also flags a walked headline whose declared dependents never move, and a walk spec that names a path the sample lacks.
  */
+@Tag("module")
+@Tag("module-banking")
 class DemoPackWalksTest {
 
     /** The shipped packs and the retired example packs (examples/packs), whose walks the demo plugin still serves. */

@@ -33,6 +33,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.TestMethodOrder;
  * roles may not reach a node is refused there; nodes per role, tags and peer-only packs are edited through the API and applied live;
  * the security endpoint shows the key's state and never the key.
  */
+@Tag("kernel")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class NetSecurityTest {
 

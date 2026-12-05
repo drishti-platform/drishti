@@ -325,3 +325,8 @@ def test_row69_pip_ini_and_pip_variables_play_no_part_and_no_index_is_contacted(
     assert not person.clean() and not (tmp_path / "target").exists()
 
 
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

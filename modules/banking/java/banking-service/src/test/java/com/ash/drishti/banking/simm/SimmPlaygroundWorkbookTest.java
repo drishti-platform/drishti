@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -44,6 +45,8 @@ import org.junit.jupiter.api.io.TempDir;
  * concentration factors above 1) with the default switches, each switch flipped, and the post side (every sensitivity negated in Data);
  * the hand-built examples with every CSA add-on.
  */
+@Tag("module")
+@Tag("module-banking")
 class SimmPlaygroundWorkbookTest {
 
     static SimmService svc;

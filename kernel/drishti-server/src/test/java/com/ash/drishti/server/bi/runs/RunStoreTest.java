@@ -27,6 +27,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The result store (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 8, test 19.1 RunStoreTest and RunSweeperTest): under the data folder, read back equal, served
  * only to the same signature, the key changes with each part, paging, retention and the budget.
  */
+@Tag("kernel")
 class RunStoreTest {
 
     @TempDir

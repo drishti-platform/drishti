@@ -23,10 +23,12 @@ import com.ash.drishti.kernel.api.security.Principal;
 import com.ash.drishti.server.security.Entitlements;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
 /** Admin -> Modules -> banking -> Settings: what the manifest describes, each value and where it comes from. */
+@Tag("kernel")
 class ModuleSettingsControllerTest {
 
     private static final Principal ADMIN = new Principal("alice", List.of("admin"));

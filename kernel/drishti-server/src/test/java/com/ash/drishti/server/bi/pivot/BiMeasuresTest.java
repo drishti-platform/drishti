@@ -24,12 +24,14 @@ import com.ash.drishti.server.bi.dataset.Dataset;
 import com.ash.drishti.server.bi.engine.TestLake;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * A model's measures as pivot functions (ARCHITECTURE.md section 26.9): DEL's aggregates, {@code ratio}, {@code where=}, {@code count(table)} and
  * {@code measure('Name')} translate to the engine's formulas with the right kind and additivity, and evaluate to the same figure as by hand.
  */
+@Tag("kernel")
 class BiMeasuresTest {
 
     final Dataset ds = TestLake.dataset().dataset();

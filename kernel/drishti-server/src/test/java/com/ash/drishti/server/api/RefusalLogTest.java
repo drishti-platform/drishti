@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -34,6 +35,7 @@ import org.slf4j.LoggerFactory;
  * stack trace, and repeats are counted once a minute; an unexpected server error keeps its stack trace. Before, each of the 26,697 refusals
  * of the soak's six-minute window was a WARN with a stack trace (68 MB).
  */
+@Tag("kernel")
 class RefusalLogTest {
 
     private final Logger logger = (Logger) LoggerFactory.getLogger(ApiExceptionHandler.class);

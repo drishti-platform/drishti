@@ -362,3 +362,10 @@ def test_every_system_runs_the_python_feed_command():
 def test_every_feed_has_its_generated_readme():
     import feedreadme
     assert feedreadme.main(["--check"]) == 0, "run python3 tools/loaders/common/feedreadme.py"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

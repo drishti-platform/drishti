@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
@@ -52,6 +53,8 @@ import org.springframework.mock.env.MockEnvironment;
  * A dataset started from pack kinds: kinds become tables, the packs' link graph becomes relationships (across packs), relationships are proposed from
  * the data with their match rate, and the draft is a valid dataset. The packs are two small made-up ones so the test knows every value.
  */
+@Tag("module")
+@Tag("module-banking")
 class PackModelsTest {
 
     /** Pack {@code shop} owns orders and regions; pack {@code crm} owns customers. Graph: an order's {@code customer} field is a customer. */

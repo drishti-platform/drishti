@@ -270,3 +270,10 @@ def test_a_phone_gets_finger_sized_governance_controls_and_no_sideways_scroll(st
     box = page.locator("[data-sec-history] .bi-diff-wrap, [data-sec-history] .tbl-wrap").first.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 391                                  # the table scrolls inside its own frame
     clean(page)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

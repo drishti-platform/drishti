@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 
@@ -34,6 +35,7 @@ import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
  * them: every message produced before, during and after the suspension is applied exactly once (none lost, none read twice), and what it held
  * before is served unchanged after.
  */
+@Tag("kernel")
 class KafkaSuspendResumeTest {
 
     @Test

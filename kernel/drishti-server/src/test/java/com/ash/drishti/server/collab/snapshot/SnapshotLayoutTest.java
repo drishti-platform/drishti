@@ -23,9 +23,11 @@ import com.ash.rachana.view.ViewModel.Cell;
 import com.ash.rachana.view.ViewModel.PanelView;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The layout as data: limits, denied panels, kinds drawn, and a PNG that decodes at the size the model says. */
+@Tag("kernel")
 class SnapshotLayoutTest {
 
     static final SnapshotLayout.Watermark MARK = new SnapshotLayout.Watermark("Ann", "3 recipients", "2026-10-05 09:30 UTC", "2026-10-04", 7, "https://x/share/sh_1");

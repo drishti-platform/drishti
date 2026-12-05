@@ -53,3 +53,10 @@ def test_an_unknown_page_gets_the_consoles_own_404(client):
 def test_an_unknown_api_url_gets_a_json_problem(client):
     r = client.get("/api/no-such-thing")
     assert r.status_code == 404 and r.json()["code"] == "DRS-1001" and "detail" in r.json()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

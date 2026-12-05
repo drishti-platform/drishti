@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** {@link ExposureHomesSideBySide}: the official exposure record (its scopes and every trade's EE contribution), equal on both paths. */
+@Tag("kernel")
 class ExposureHomesOfficialSideBySideTest {
 
     @Test

@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
  * source ({@code src/main}) outside the test kit itself, names them. (The i9b fault drill, review section 7 item 1.) The fault modules
  * ({@code fault}, {@code faultok} of {@code ModuleFaultDmod}) likewise: no {@code fault*.dmod} and no {@code module.yaml} of those ids ships.
  */
+@Tag("kernel")
 class NoFaultEngineShippedTest {
 
     private static final List<String> NAMES = List.of("engine-fault", "EngineFaultJar", "com.ash.drishti.faults");

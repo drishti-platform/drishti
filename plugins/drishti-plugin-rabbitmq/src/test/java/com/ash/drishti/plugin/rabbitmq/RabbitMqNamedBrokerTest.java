@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code amqps://} uri with its password from a second file (a placeholder naming the secret's key), TLS with the private CA, and the
  * client certificate as the log-in (EXTERNAL); each as the connection factory the plugin configures (no broker is reached).
  */
+@Tag("kernel")
 class RabbitMqNamedBrokerTest {
 
     @TempDir

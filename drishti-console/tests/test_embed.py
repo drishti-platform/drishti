@@ -224,3 +224,10 @@ def test_payloads_are_compressed_when_asked(embed):
 def test_about_lives_under_views(embed):
     r = embed.get("/embed/v2/views/trade/IRS-48213/about", headers={"Authorization": f"Bearer {token()}", "Origin": HOST})
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/json") and "explain" in r.json()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

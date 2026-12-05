@@ -23,10 +23,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** {@code tables list|check|preview|lineage|offer}: exit codes, words and JSON, all in a temporary folder. */
+@Tag("kernel")
 class TablesCliTest {
 
     @TempDir Path cwd;

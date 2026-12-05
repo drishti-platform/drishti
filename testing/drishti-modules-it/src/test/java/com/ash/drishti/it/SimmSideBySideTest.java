@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.Test;
  * and by risk class, the version's SHA-256, the regimes, trades) must be equal, numbers as JSON (every double to the bit). Both tiers
  * ({@code -Dsbs.tier=heap}: the exposure tier the server keeps; SIMM reads no vector). Run as {@link ExposureSideBySideTest}.
  */
+@Tag("module")
+@Tag("module-banking")
 class SimmSideBySideTest {
 
     static final String DATE = "2026-09-30";

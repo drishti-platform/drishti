@@ -22,9 +22,11 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+@Tag("kernel")
 class PreferenceStoreTest {
 
     @TempDir

@@ -21,6 +21,7 @@ import com.ash.drishti.api.DataNode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,8 @@ import org.junit.jupiter.api.Test;
  * set's members and current MtM from the trade valuations of a live status (never the set's stored {@code TRADES[]}), the stored copies
  * only when a date has no valuations; the collateral held today after haircut from the balance's holdings.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureInputsTest {
 
     private static DataNode tval(String id, String set, String status, double mtm, String maturity) {

@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.MapPropertySource;
@@ -41,6 +42,8 @@ import org.springframework.core.env.StandardEnvironment;
  * --with-dependents; a file with frtb-sa on and var off starts with frtb-sa blocked (DRS-1022) and everything else up; off drains the
  * requests in flight then releases; the in-memory lake on says "restart needed"; History and the audit log; an edit by hand takes effect.
  */
+@Tag("module")
+@Tag("module-banking")
 class EngineRegistryTest {
 
     @TempDir Path dir;

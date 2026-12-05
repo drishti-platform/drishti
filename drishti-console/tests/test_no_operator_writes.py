@@ -51,3 +51,10 @@ def test_no_console_module_writes_under_the_operators_roots():
 def test_the_baseline_only_shrinks():
     stale = BASELINE - _offenders()
     assert not stale, f"baseline entries that no longer break the rule: remove them: {sorted(stale)}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

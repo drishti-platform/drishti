@@ -30,12 +30,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Offline mode ({@code DRISHTI_OFFLINE}): a connector of an internet plugin never starts, so it can never reach the network; its kind is
  * served by the store that holds it, and the connector is reported OFFLINE rather than failed.
  */
+@Tag("kernel")
 class OfflineModeTest {
 
     /** Stands for the news or yfinance plugin: counts starts and fetches (each would be a call to the internet). */

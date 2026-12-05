@@ -250,3 +250,10 @@ def test_row31_other_versions_are_named_one_by_one(tmp_path):
     run = recorder({"alpha": "0.5", "beta": "2.0", "drishti_lake": "0.9.1"})
     bad = pylibs.verify("py", h, run=run)
     assert bad == ["alpha 0.5 is installed, the requirement is alpha>=1  [drishti-console/requirements.txt]"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

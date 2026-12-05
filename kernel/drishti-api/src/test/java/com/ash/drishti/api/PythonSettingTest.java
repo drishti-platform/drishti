@@ -18,8 +18,10 @@ package com.ash.drishti.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class PythonSettingTest {
 
     private static String r(String own, Map<String, String> props, Map<String, String> env) {

@@ -20,12 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.server.bi.board.Board;
 import com.ash.drishti.server.bi.board.BoardParser;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * A board tile with a hysteresis keeps its level while the value hovers at a threshold: it drops only when the value is back inside by the hysteresis. The same
  * rule as the viewer's (test_tile_hysteresis.py) and as a measure alert re-arming (AlertLogic).
  */
+@Tag("kernel")
 class TileLevelHysteresisTest {
 
     static final Board.Alert ALERT = new Board.Alert("MTM", new Board.Rule("lt", 100), new Board.Rule("lt", 50), null, 10);

@@ -19,10 +19,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A retired module id stops the start with the modules to switch instead; no alias, no migration (docs/plans/MODULE_RATIONALISATION.md). */
+@Tag("module")
+@Tag("module-trading-systems")
 class RetiredModulesTest {
 
     @Test

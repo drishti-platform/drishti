@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,6 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
  * sit under two letters is split per letter; leaf ids are refused when a value has two parents; the date's hot file keeps the cells
  * (format 3) and answers the same; an intraday change of a trade's letter equals a full reload; the scope word {@code LL} names a letter.
  */
+@Tag("module")
+@Tag("module-banking")
 class ColumnHierarchyTest {
 
     static final int W = SyntheticBank.WIDTH;

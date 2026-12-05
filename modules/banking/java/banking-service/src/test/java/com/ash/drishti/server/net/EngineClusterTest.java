@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,8 @@ import org.junit.jupiter.api.Test;
  * administrator on b turns a's FRTB-SA off (signed, written by a to its own file, audited on both); then b answers 404 DRS-1020 within a
  * gossip round or two.
  */
+@Tag("module")
+@Tag("module-banking")
 class EngineClusterTest {
 
     static NetNodes cluster;

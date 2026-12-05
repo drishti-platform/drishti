@@ -29,9 +29,11 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The Region economics sample: dataset and report are clean, say they are illustrative, and every region code in the data is a shape the map has. */
+@Tag("kernel")
 class RegionEconomicsSampleTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

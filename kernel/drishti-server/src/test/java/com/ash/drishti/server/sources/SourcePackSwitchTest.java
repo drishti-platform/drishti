@@ -18,9 +18,12 @@ package com.ash.drishti.server.sources;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A source system is its pack (docs/plans/MODULE_RATIONALISATION.md, S3): the pack's name is the system's lower-case name. */
+@Tag("module")
+@Tag("module-trading-systems")
 class SourcePackSwitchTest {
 
     @Test

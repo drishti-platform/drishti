@@ -40,12 +40,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Drishti's host answers on Core's level 1.4 view builder: the chrome, overlay and brand the host asks for, the permission answer from the
  * viewer ({@code Masker.denied}: words, or left out) and the one answer to a sent form with Drishti's words and the page it opens next.
  */
+@Tag("kernel")
 class HostAnswersTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 1, 15);

@@ -26,9 +26,11 @@ import com.ash.drishti.api.error.ErrorCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The person's own Home state (pins, hidden, order, snooze, visits, view as): the rules the server keeps and checks. */
+@Tag("kernel")
 class HomeStateTest {
 
     static final Instant NOW = Instant.parse("2026-11-28T10:00:00Z");

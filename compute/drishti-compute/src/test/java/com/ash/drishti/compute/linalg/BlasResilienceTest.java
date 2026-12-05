@@ -21,12 +21,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The guards of {@link GuardedBlas} with a native stand-in that fails on purpose: one that throws, one that returns NaN, one that returns
  * wrong numbers, one that dies at load. Every answer is Java's; the breaker trips once, with the reason; nothing ever stops.
  */
+@Tag("kernel")
 class BlasResilienceTest {
 
     /** A stand-in for OpenBLAS: Java's answers, spoiled from call {@code after} on in the way asked. */

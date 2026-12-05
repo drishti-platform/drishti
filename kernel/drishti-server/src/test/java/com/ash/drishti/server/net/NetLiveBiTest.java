@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
  * folder but no data. A ticking entity held on A streams to a viewer on B (the live relay), and the report asked of B answers what A
  * answers (routed to the node that holds the model's data).
  */
+@Tag("kernel")
 class NetLiveBiTest {
 
     static NetNodes cluster;

@@ -24,3 +24,10 @@ def test_a_function_key_carries_the_whole_panel_title(client):
 def test_a_key_that_is_not_a_panel_keeps_its_label(client):
     html = client.get("/v/trade/IRS-48213").text
     assert 'aria-label="F9 Raw JSON" title="Raw JSON"' in html
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

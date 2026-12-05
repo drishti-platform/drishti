@@ -219,3 +219,10 @@ def test_validate_any_kind_by_its_marker(tmp_path):
     bad.write_text('{"LIMIT_ID":"X","HIERARCHY":"MGMT","NODE_ID":"MGMT~A","LIMIT_VAR":1,"CURRENCY":"USD","BUSINESS_DATE":"2026-11-18","VALID_FROM":"2026-01-02"}\n')
     res = V.validate([bad])
     assert not res["OK"] and "var-limit.LIMIT_ID" in res["PROBLEMS"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

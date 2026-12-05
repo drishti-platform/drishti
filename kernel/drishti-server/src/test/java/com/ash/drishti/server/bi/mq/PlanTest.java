@@ -36,6 +36,7 @@ import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,6 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
  * signature and invalidated by generation, the guards that refuse; and two property tests on the engine: ANDing a rule never adds a row, and a rollup answers
  * exactly as the columns layer.
  */
+@Tag("kernel")
 class PlanTest {
 
     static final String ROLLUP_MODEL = MqEngineTest.MODEL.replace("hierarchies:", """

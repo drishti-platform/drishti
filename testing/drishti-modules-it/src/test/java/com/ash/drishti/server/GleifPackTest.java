@@ -27,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -37,6 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * facts beside the children table; a group's tree holds its members level under level; a us-equities company and its LEI record link
  * both ways; an LEI opens, and the type-ahead and the search form find an entity by its LEI and its legal name.
  */
+@Tag("kernel")
 class GleifPackTest extends PublicPacksOnLakes {
 
     static final Path PACK = com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("gleif");

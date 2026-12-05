@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
  * what is written is the site's, so its path is {@code Roots.site(...)}. (2) Every class that writes the site's files (the Admin writers) asks
  * {@code Roots.guardWrite} first, so a write into the release folder is refused with the way out.
  */
+@Tag("kernel")
 class SiteFolderGuardTest {
 
     /** The Admin writers of site files: each must ask the guard (or write through FileReplace, which does). */

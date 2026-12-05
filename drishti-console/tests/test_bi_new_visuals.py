@@ -126,3 +126,10 @@ def test_the_new_visuals_stay_inside_the_phone_rules():
     for t in ("bubble", "funnel", "histogram", "box", "map"):
         assert f".bi-vis-{t}" in css, t
     assert "overflow-wrap: anywhere" in css                       # the note under a map wraps instead of widening the page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * no credential), and cleared by a good read; a titled snapshot (a FORM's result) gives each row its search title; a live table's audit
  * record names the caller and the change id.
  */
+@Tag("kernel")
 class LiveTablesFixesTest {
 
     @Test

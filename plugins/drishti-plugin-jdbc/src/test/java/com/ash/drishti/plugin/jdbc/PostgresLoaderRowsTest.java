@@ -27,6 +27,7 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -37,6 +38,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * that appears twice in a day is loaded once, the last line winning, as in the JSON-lines connector. Skipped where
  * Docker is not reachable.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresLoaderRowsTest {
 

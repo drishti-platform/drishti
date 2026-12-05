@@ -85,3 +85,10 @@ def test_the_engines_page_carries_the_notice_too(client, backend, monkeypatch):
     monkeypatch.setattr(backend, "admin", admin)
     page = client.get("/admin/engines").text
     assert "data-native-banner" in page and "self-test failed: dgemm 1 x 1 x 1" in page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -23,9 +23,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Theme items (R6, 2.4.0): the shipped themes are clean, and a bad palette, colour, font or visual default comes back as DRS-9036 at its path. */
+@Tag("kernel")
 class ThemeParserTest {
 
     @Test

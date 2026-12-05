@@ -208,3 +208,10 @@ def test_the_share_id_is_clean_or_nothing():
     assert collab_core.clean_share(SID) == SID
     for bad in (None, "", "sh_", "abc", SID + "\r\nX: y", "sh_a b", "../etc"):
         assert collab_core.clean_share(bad) is None
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

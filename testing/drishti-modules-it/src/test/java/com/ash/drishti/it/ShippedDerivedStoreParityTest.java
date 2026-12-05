@@ -26,6 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code store: heap} and once with {@code store: disk}: the same pages, ids and search hits. The kernel's own check, on fixtures, is
  * {@code DerivedStoreParityTest} (drishti-engine); this one reads the modules and so lives with the modules' tests.
  */
+@Tag("kernel")
 class ShippedDerivedStoreParityTest {
 
     @Test

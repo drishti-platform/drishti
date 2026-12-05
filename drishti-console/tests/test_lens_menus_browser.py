@@ -137,3 +137,10 @@ def test_counterparties_ccr_cube_opens_the_pivot_preset_under_construction(brows
         page.locator("[data-cube-building] a[href='/exposure']").wait_for(state="visible")
     finally:
         page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

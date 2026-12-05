@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * names {@code cache/modules}, reads {@code drishti.modules.home} or reads {@code active.yaml}: every reader asks the boot result. The one
  * is none: the old store is gone ({@link #EXCEPTIONS} is empty).
  */
+@Tag("kernel")
 class NoModuleFolderReaderTest {
 
     /** The boot and its file helper: the only readers. */

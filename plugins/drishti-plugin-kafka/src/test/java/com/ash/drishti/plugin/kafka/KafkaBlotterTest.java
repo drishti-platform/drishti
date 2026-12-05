@@ -43,6 +43,7 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 
@@ -51,6 +52,7 @@ import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
  * kind's state in one pass, and {@code kafka:} commands: the version guard naming who changed the record, the change id making a resend
  * a no-op, a command message keyed by its change id, and the amended record written back to the trade topic.
  */
+@Tag("kernel")
 class KafkaBlotterTest {
 
     static EmbeddedKafkaKraftBroker broker;

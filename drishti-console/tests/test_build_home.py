@@ -226,3 +226,10 @@ def test_the_bi_rail_is_the_sitemaps_bi_menu(backend, monkeypatch):
     assert ids[:2] == ["bi-catalogue", "bi-workspace"] and ids[-3:] == ["build-home", "tables-models", "pivot"]   # BI Studio's own home is the Build home (/bi redirects)
     assert "bi-settings" not in ids                                                                   # rail: false, the top bar's only
     assert re.search(r'data-rail="bi-transform"[^>]*aria-current="page"', rail) and "data-runs-count" in rail
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

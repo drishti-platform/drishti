@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.Test;
  * 15, the explanation's swaption) to the cent, with the TOY parameter file src/test/resources/simm/simm-toy.yaml: round illustrative
  * numbers, not ISDA's. The shipped structure (docs/architecture/capital-parameters/simm.yaml, every number empty) is refused with DRS-5333.
  */
+@Tag("module")
+@Tag("module-banking")
 class SimmHandBuiltCasesTest {
 
     static final double CENT = 0.005;

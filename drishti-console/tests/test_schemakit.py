@@ -478,3 +478,10 @@ def test_a_variants_strip_holds_only_its_own_fields(plan):
     text, shown = decorate.finalize(draft, i, i.sutras[0])                   # instrument-bond
     y = yaml.safe_load(text)
     assert "$.dividendYield" not in [s["bind"] for s in y["strip"]] and "$.coupon" in [s["bind"] for s in y["strip"]]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

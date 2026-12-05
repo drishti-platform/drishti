@@ -20,12 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * RGK-131..134 as the Rachana kit's checker gives them (its tools/sajha/tests/test_check_cases.py, the same Sutras and pointers): a generated
  * Sutra asks for no page, no chrome mode, opens nothing over its host and uses Core's panel kinds only, whatever level it declares.
  */
+@Tag("kernel")
 class GenUiHostRulesTest {
 
     private static final String BASE = "rachana: %s\nsutra: gen\nversion: 1\nlibraries: [core@1]\n%s\npanels:\n%s\n";

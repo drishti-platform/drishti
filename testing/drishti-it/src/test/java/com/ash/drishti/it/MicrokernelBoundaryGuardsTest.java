@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * contract, the switch ledger and the words of the containment codes. Each has a shrinking baseline ({@code guards/<id>.baseline}, see
  * {@link GuardBaseline}). MK-G5 and MK-G10 are ArchUnit call rules over the compiled classes; the others read the shipped sources.
  */
+@Tag("kernel")
 class MicrokernelBoundaryGuardsTest {
 
     private static final Set<String> OBJECT_METHODS = Set.of("toString", "hashCode", "equals", "getClass", "notify", "notifyAll", "wait");

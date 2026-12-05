@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.drishti.banking.compute.var.VarLens;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,8 @@ import org.junit.jupiter.api.Test;
  * {@code confidences} and {@code es-confidences} (the default always offered, sorted, checked), a lens asked for in words or numbers,
  * the parameters of {@code var-result}, and a var-limit row's horizon and confidence.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarLensSettingsTest {
 
     private static VarProperties props(String method, List<Double> confs, List<Double> esConfs) {

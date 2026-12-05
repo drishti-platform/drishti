@@ -37,6 +37,7 @@ import java.security.Signature;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -52,6 +53,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * verification (tampering, slip, signature, version, lint, dependencies, size), the preview, deploy with the previous
  * version kept, rollback, the history; and the data source layers (pack, override file, site), validation, test connection.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-deploy/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-deploy/installed", "drishti.packs.overlay=${drishti.test.dir}/pack-deploy/added.yaml",
         "drishti.packs.deploy.history-file=${drishti.test.dir}/pack-deploy/history.jsonl",

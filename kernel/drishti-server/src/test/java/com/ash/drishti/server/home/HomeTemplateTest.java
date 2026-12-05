@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,6 +38,8 @@ import org.junit.jupiter.params.provider.CsvSource;
  * area re-flowed; the large picture names the same areas; the painter hints (dense, tiles, line, chips, drawn cells) are written; nothing in
  * the template or the kernel's panels names a domain.
  */
+@Tag("module")
+@Tag("module-genomics")
 class HomeTemplateTest {
 
     @TempDir Path data;

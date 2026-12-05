@@ -463,3 +463,10 @@ def test_every_split_document_is_on_its_pages_once_and_its_targets_resolve():
             if anchor and lib.guides[page].kind != "document" or anchor and "#" in where:
                 ids = lib.render(page)["html"]
                 assert f'id="{anchor}"' in ids, f"{table}.{key}: {target} -> {where}: the page has no such anchor"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

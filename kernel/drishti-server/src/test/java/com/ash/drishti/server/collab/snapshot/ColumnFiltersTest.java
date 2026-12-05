@@ -25,12 +25,14 @@ import com.ash.rachana.view.ViewModel.Cell;
 import com.ash.rachana.view.ViewModel.PanelView;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The view state a share carries: parsed and bounded ({@link ViewState}), and the column filters applied to a table on the server with
  * the console's meaning (the grammar of static/js/drishti_colfilter.js), so a picture shows the rows the sender had left.
  */
+@Tag("kernel")
 class ColumnFiltersTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 7);       // a Wednesday

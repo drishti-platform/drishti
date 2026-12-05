@@ -22,6 +22,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,6 +33,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
  * the QA repro) is answered 413 application/problem+json DRS-5005 naming the limit and the size, and the client reads it
  * instead of a broken pipe or a reset.
  */
+@Tag("kernel")
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {"drishti.rachana.hot-reload=false",
         "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/oversized-${random.uuid}/identity.db",

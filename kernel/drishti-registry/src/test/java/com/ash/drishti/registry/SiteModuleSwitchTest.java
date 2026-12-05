@@ -20,10 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Module switches: the release's shipped files are read first, the site's win, and a switch is written to the site folder only. */
+@Tag("kernel")
 class SiteModuleSwitchTest {
 
     @TempDir

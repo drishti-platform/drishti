@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntPredicate;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,6 +48,8 @@ import org.junit.jupiter.api.io.TempDir;
  * every shard and as each of three members holding two shards (the other four reached through an owner): whole positions, parts of
  * positions and trades, in USD-like float64, compared with {@code containsExactly}; the calls counted.
  */
+@Tag("module")
+@Tag("module-banking")
 class ShardReadAheadTest {
 
     static final SyntheticBank BANK = new SyntheticBank(2, 3, 4, 600, 3);

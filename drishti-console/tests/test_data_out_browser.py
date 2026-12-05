@@ -97,3 +97,10 @@ def test_the_screen_answers_its_api_and_refuses_an_unknown_stop(browser, stack):
     assert r.status == 200 and r.json()["service"]["running"] is True
     stop = pg.request.post(stack + "/admin/api/data-out/streams/f999/stop", data="{}", headers={"Content-Type": "application/json"})
     assert stop.status == 404 and "DRS-1001" in stop.text()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

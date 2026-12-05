@@ -27,12 +27,15 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
 /** The distribution files (docs/architecture/KERNEL_AND_MODULES.md): each boots from its file alone, and each shows only its modules. */
+@Tag("module")
+@Tag("module-banking")
 class DistributionsTest {
 
     static final Path DIR = Path.of(TestRoots.repo(), "config", "distributions");

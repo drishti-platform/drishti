@@ -33,9 +33,11 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The S3 connector through an outbound proxy (a fake one on a local port) to a stand-in S3: via, CONNECT, no-proxy, site default, {@code proxy: none}. */
+@Tag("kernel")
 class S3ProxyTest {
 
     private static final String LISTING = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">"

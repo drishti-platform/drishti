@@ -51,12 +51,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Email for mentions and replies (step 4's item-renderer path, now with its beans) and the panel's title instead of its id in every
  * email: the content, the recipient's own view of the note, what cancels a row, who is queued.
  */
+@Tag("kernel")
 class CommentMailTest {
 
     private static final String SECRET = "4815162342";

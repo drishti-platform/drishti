@@ -17,11 +17,13 @@ package com.ash.drishti.server;
 
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /** H2 on the lake-backed public packs (gleif, us-equities, funds, world-economy): {@link H2PanelEquivalence}. */
+@Tag("kernel")
 @org.springframework.test.context.TestPropertySource(properties = {"lake.lakes.dir=${lake.module.root}/../../config/lakes",
         "lake.worldlake.root=${drishti.g14.dir}/h2-lake-data/delta/worldlake", "lake.newslake.root=${drishti.g14.dir}/h2-lake-data/delta/newslake"})
 class H2LakePanelEquivalenceTest extends PublicPacksOnLakes {

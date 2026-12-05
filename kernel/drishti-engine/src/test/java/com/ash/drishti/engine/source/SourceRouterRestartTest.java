@@ -34,9 +34,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** QA2-202: a read of a kind whose connector is being restarted (its file swapped) waits for the new instance instead of "no source". */
+@Tag("kernel")
 class SourceRouterRestartTest {
 
     /** Holds every trade; says which instance answered (its setting {@code store}). */

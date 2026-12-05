@@ -170,3 +170,10 @@ def test_all_packs_at_a_glance_with_what_needs_attention(client, backend, monkey
     assert "trade: late" in page and "1 expected load needs attention" in page
     assert "trade 2026-10-06" in page and "48,213 rows" in page and 'href="/admin/packs/trading/loads"' in page
     assert 'aria-current="page"' in page.split("Data loads</a>")[0].rsplit("<a", 1)[1]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

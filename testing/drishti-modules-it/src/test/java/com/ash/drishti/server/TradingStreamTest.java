@@ -34,6 +34,7 @@ import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -48,6 +49,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Live trades from Kafka: with the trading stream switched on, a trade published to the topic is what Live shows, and a
  * tombstone reaches an open view's live stream as a {@code deleted} patch and takes the trade out of type-ahead.
  */
+@Tag("kernel")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading", "DRISHTI_STREAM_TRADING=true",
         "logging.level.org.apache.kafka=ERROR", "logging.level.kafka=ERROR"})
 @AutoConfigureMockMvc

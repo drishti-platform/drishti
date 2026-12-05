@@ -24,10 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Each Admin writer of site files lands in the site folder and is refused, with the way out, inside the release (PRODUCTION_STANDARD.md, "Site configuration"). */
+@Tag("kernel")
 class SiteWritersTest {
 
     @TempDir

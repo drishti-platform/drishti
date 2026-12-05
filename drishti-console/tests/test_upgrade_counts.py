@@ -244,3 +244,10 @@ def test_every_demo_kind_keeps_its_record_count_after_the_upgrade(tmp_path_facto
     assert not no_trades, f"the upgraded site lost the trades of {no_trades}: {table}"
     lost = [r for r in table if (r["fresh"] or 0) != (r["upgraded"] or 0)]
     assert not lost, "record counts differ after the upgrade:\n" + "\n".join(f"  {r}" for r in lost)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

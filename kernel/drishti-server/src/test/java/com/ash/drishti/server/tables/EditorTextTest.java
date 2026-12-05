@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The editors' text work without a server: YAML lines, the canonical YAML of a document, the Text toggle's statement, "adds up?". */
+@Tag("kernel")
 class EditorTextTest {
 
     static final String TABLE = """

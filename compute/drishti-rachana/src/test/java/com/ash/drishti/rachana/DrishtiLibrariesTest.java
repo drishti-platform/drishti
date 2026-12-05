@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Drishti's {@code DRS-} codes; a library folder named in {@code drishti.rachana.libraries.dirs} resolves; the palette lists the
  * library fragments with their doc summaries.
  */
+@Tag("kernel")
 class DrishtiLibrariesTest {
 
     @TempDir Path dir;

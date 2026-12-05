@@ -25,10 +25,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A network file's placeholders resolve keys of the settings files: a namespaced section's key, nested defaults, an unset one empty. */
+@Tag("kernel")
 class NetSettingsFileTest {
 
     @TempDir

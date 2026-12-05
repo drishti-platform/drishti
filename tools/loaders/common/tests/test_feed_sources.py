@@ -162,3 +162,10 @@ def test_market_data_is_incremental_by_day(tmp_path, data):
     assert rc == 0 and again["files"] == 0 and again["rows"] == 0, logs
     rc, back, _ = run("market-data", "--cache", str(cache), since=date(2026, 1, 1))
     assert rc == 0 and back["files"] == first["files"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

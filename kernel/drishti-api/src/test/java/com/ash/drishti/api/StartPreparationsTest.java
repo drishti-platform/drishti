@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A7: the start's preparations run one at a time, and the start's other warm-up work sees them busy until the last has run. */
+@Tag("kernel")
 class StartPreparationsTest {
 
     @Test

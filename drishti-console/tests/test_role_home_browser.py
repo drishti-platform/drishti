@@ -72,3 +72,10 @@ def test_a_home_on_a_phone_does_not_scroll_sideways_and_a_figure_click_opens_its
                 "{bubbles: true, detail: {name: 'open0', payload: {command: 'VAR BANK'}}}))")
     pg.wait_for_url(lambda u: "/go?q=VAR%20BANK" in u or "/var?scope=BANK" in u, timeout=5000)   # /go answers VAR BANK with the VaR page
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

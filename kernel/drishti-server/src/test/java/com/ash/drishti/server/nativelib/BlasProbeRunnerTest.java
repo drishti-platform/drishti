@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
  * server on Java with the words and a verdict that stops a second start probing again; the real probe passes on Linux x86-64 and a second start
  * binds from the verdict without a child; a changed key probes again; nodes probing at once probe one at a time; the steps run in the spec's order.
  */
+@Tag("kernel")
 class BlasProbeRunnerTest {
 
     @TempDir

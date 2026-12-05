@@ -71,3 +71,10 @@ def test_the_report_and_designer_pages_load_drishti_chart():
         assert "{{ ELEMENTS_DIR }}/elements/drishti-chart/drishti_chart.css" in html, page
     base = (CONSOLE / "web/templates/base.html").read_text(encoding="utf-8")   # the bundle comes once with every page, before drishti-grid that requires it
     assert base.index("{{ ELEMENTS_DIR }}/elements/drishti-chart/drishti_chart.js") < base.index("{{ ELEMENTS_DIR }}/elements/drishti-grid/drishti_grid.js")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

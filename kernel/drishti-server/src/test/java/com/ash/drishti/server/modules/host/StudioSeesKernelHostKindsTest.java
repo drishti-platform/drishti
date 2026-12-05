@@ -24,6 +24,7 @@ import com.ash.drishti.rachana.SutraRegistry;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
  * built before the kinds join, as in a running server (a bean is made before KernelHostKinds starts, and a module starts later still), so it must
  * read the instance now and not the one it was made on.
  */
+@Tag("kernel")
 class StudioSeesKernelHostKindsTest {
 
     private static final String SUTRA = """

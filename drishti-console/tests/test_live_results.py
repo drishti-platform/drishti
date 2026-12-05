@@ -151,3 +151,10 @@ def test_a_column_nothing_on_the_page_holds_is_not_drawn():
     rows = [{"ref": {"kind": "news", "id": f"NEWS-{i}"}, "title": f"NEWS-{i}", "values": {"ENTITY": "rates", "SNAPSHOT": None}} for i in range(3)]
     spec = live_results.grid_spec({"kind": "news", "mnemonic": "NEWS", "columns": ["ENTITY", "SNAPSHOT"], "labels": {}, "rows": rows})
     assert [c["field"] for c in spec["columns"]] == ["__id", "ENTITY"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

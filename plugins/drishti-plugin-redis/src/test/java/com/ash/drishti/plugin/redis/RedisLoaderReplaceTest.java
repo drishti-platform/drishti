@@ -31,6 +31,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -43,6 +44,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * is not loaded and cannot move the {@code --ttl-days} cut-off, and dropping most of a kind's days, or of a day's
  * entities, needs {@code --force-drop}. Skipped where Docker is not reachable.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 class RedisLoaderReplaceTest {
 

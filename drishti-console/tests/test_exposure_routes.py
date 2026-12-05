@@ -71,3 +71,10 @@ def test_the_explorers_old_pre_deal_tab_opens_the_check(client):
     page = client.get("/predeal?counterparty=cp-aldershot")
     assert page.status_code == 200 and 'data-counterparty="CP-ALDERSHOT"' in page.text and "drishti_exposure-predeal.js" in page.text
     assert 'data-tab="predeal"' not in client.get("/exposure?scope=CPTY:CP-ALDERSHOT").text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

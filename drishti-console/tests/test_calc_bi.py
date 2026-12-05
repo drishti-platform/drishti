@@ -119,3 +119,10 @@ def test_graphic_walker_is_gone_and_every_calc_file_keeps_the_strict_policy(clie
     strict = client.get("/static/calc/drishti_bi.py").headers["content-security-policy"]
     assert "unsafe-eval" not in strict and "unsafe-inline" not in strict and "sandbox" not in strict
     assert "def walk" not in (CALC / "drishti_bi.py").read_text(encoding="utf-8")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

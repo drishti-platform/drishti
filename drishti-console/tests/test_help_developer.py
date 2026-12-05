@@ -85,3 +85,10 @@ def test_the_python_items_contract_names_the_runners_entries():
         assert items.ENTRIES[interface] == entry and interface in items.__doc__ and entry in items.__doc__, interface
     authored = {k for k, v in items.ENTRIES.items() if v and k != "steps"}             # steps and profile are the editor's own runs
     assert authored == set(items.INTERFACES)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

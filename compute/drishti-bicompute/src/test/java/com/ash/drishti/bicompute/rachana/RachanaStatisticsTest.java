@@ -30,12 +30,14 @@ import com.ash.rachana.format.Formats;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The engine's statistics reached from Rachana over a document's lists (FUNCTION_CATALOGUE.md section 4): the same implementation a pivot
  * cell runs, on Excel's documented examples, with nulls, on nothing, masked, and refused on a wrong argument.
  */
+@Tag("kernel")
 class RachanaStatisticsTest {
 
     static final ElCompiler EL = com.ash.drishti.rachana.DrishtiRachana.compiler();

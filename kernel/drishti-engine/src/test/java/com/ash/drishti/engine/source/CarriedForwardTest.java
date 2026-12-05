@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * with no data is never answered silently from an older one: {@link SourceRouter#carried} names each source (each trading system's
  * connector) that answers from an earlier date, with that date, and the pages and APIs say it.
  */
+@Tag("kernel")
 class CarriedForwardTest {
 
     /** A source system's table holding the dates of its {@code dates} setting. */

@@ -183,3 +183,10 @@ def test_links_and_panels_that_read_a_command_turned_off_say_not_active():
     assert 'class="lk-inactive"' in links and "not active" in links and "href" not in links
     panel = str(macros.no_data({"denied": "not active (turned off by an administrator)", "kind": "table", "data": None}))
     assert "Not active (turned off by an administrator)" in panel and "turned off the command this panel reads" in panel
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

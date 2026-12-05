@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Predicate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
  * grain; the offered definition passes the layer's checks and previews. Names unique across virtual and stored tables (V12). The scan
  * estimate's warning on a join across connectors (V10).
  */
+@Tag("kernel")
 class TableOfferTest {
 
     static final JsonCodec JSON = new JsonCodec();

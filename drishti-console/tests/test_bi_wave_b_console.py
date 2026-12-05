@@ -160,3 +160,10 @@ def test_the_usage_page_for_a_bi_administrator():
     assert "data-usage-link" in c.get("/admin/bi").text
     reader = app_with(BiBackend(("bi",)))
     assert reader.get("/admin/bi/usage").status_code == 403
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

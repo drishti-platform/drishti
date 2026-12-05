@@ -77,3 +77,10 @@ def test_a_top_bar_menu_stays_open_until_the_person_closes_it(browser, console_u
         assert page.locator(".tbar .dropdown-menu.show").count() == 1
     finally:
         page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

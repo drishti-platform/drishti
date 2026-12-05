@@ -165,3 +165,10 @@ def test_driver_and_tools_by_path(tmp_path):
         h = subprocess.run([sys.executable, str(HERE / script), "--help"], capture_output=True, text=True, timeout=60)
         assert h.returncode == 0 and "example" in h.stdout.lower(), script
     shutil.rmtree(tmp_path, ignore_errors=True)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

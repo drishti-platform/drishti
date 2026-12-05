@@ -106,3 +106,10 @@ def test_a_launcher_that_prompts_needs_input(monkeypatch, tmp_path):
     seen = {}
     monkeypatch.setattr(launchrun.subprocess, "run", lambda argv, **kw: seen.setdefault("argv", argv) and type("R", (), {"returncode": 0})())
     assert launchrun.run(l, value="my.jsonl") == 0 and seen["argv"][-1] == "my.jsonl"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

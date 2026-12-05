@@ -28,9 +28,12 @@ import com.ash.drishti.kernel.api.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The Home backtest carries the engine's refusal (DRS-1022) to the caller; "nothing for the day" stays an empty table. */
+@Tag("module")
+@Tag("module-banking")
 class VarHomeBacktestRefusalTest {
 
     private final VarService svc = mock(VarService.class);

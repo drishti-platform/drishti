@@ -23,12 +23,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The source-text half of the Drishti Tools adoption rules (the bytecode half is {@code ArchitectureRulesTest}): these also read the test code and
  * the Python the server never runs. One digest, one HTTP client builder, one CSV quoting, one workbook writer on the server.
  */
+@Tag("kernel")
 class ToolsAdoptionGuardTest {
 
     private static List<Path> javaFiles() {

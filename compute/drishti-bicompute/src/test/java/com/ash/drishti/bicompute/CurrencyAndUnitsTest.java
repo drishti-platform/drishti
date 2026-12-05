@@ -27,6 +27,7 @@ import com.ash.drishti.api.error.DrishtiException;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * words (never added raw) while a cell in one currency shows its figure and its currency; with an explicit conversion every money figure
  * equals the converted rows' own figure and the header carries the report currency; a sum of a percentage is refused; counts stay counts.
  */
+@Tag("kernel")
 class CurrencyAndUnitsTest {
 
     final PivotFixture fx = new PivotFixture(2_000, StateCache.lru(16L << 20), PivotCore.Settings.defaults(), true);

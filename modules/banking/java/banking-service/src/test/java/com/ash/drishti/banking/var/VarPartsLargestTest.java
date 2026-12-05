@@ -20,12 +20,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * {@code max-parts}'s choice (2.9.7): the heap of primitive indexes keeps exactly the parts the old full sort of boxed indexes kept
  * (the largest by gross size, ties to the first, in their order), for every size of list and of {@code max}, with ties, zeros and NaN.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarPartsLargestTest {
 
     /** The 2.9.6 implementation, kept here as the reference. */

@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
  * node, actor, reason, updated_at; primary key scope + name) and {@code drishti_override_log} (every earlier text) in BOTH complete schema
  * files, with no BOOLEAN or BIT column ({@code removed} is an INTEGER). {@code SchemaParityTest} then holds the two files to one shape.
  */
+@Tag("kernel")
 class OverrideSchemaTest {
 
     private static final Path DB = Path.of(TestRoots.repo(), "kernel", "drishti-identity", "src", "main", "resources", "db");

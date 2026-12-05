@@ -33,6 +33,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.coyote.AbstractProtocol;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.boot.web.embedded.tomcat.TomcatWebServer;
@@ -44,6 +45,7 @@ import org.springframework.boot.web.servlet.context.ServletWebServerApplicationC
  * connections A held from B at most (sampled every 20 ms), and the users' p50, p99 and throughput. Run on demand:
  * {@code -Ddrishti.net.bench=true -Dtest=NetPeerProtocolBench} (optionally {@code -Ddrishti.net.bench.concurrency=64 -Ddrishti.net.bench.requests=4000}).
  */
+@Tag("kernel")
 @EnabledIfSystemProperty(named = "drishti.net.bench", matches = "true")
 class NetPeerProtocolBench {
 

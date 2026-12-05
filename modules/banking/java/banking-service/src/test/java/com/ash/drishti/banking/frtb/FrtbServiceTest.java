@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,8 @@ import org.junit.jupiter.api.io.TempDir;
  * The FRTB-SA service over the demo sensitivities (no server): the load and its refusals, sums by bucket for a scope, a desk's charge
  * equal to its positions as a basket, contributions that add up, an override never regulatory, and a recipe replayed byte-equal.
  */
+@Tag("module")
+@Tag("module-banking")
 class FrtbServiceTest {
 
     static final LocalDate COB = LocalDate.of(2026, 9, 30);

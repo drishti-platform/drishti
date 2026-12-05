@@ -29,6 +29,7 @@ import com.ash.drishti.kernel.api.pivot.Viewer;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * deliberately wrong merge fails it; and on the tabular provider, the same view in one pass and split into 3 or 7 shards merged in order gives
  * the same figures (within 1e-12 relative), and the same digits on every run of the same split.
  */
+@Tag("kernel")
 class FunctionsTest {
 
     static Batch rows(int n, long seed) {

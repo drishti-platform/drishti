@@ -38,6 +38,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.Test;
  * first in the grid's order (row by row as shown, each row's columns left to right), the provider computes those cells only, and a row's
  * diversification is never a sum of some of its parts.
  */
+@Tag("kernel")
 class CappedMeasureTest {
 
     /** Rows: DESK, CCY and X; median(X) is the capped measure (holistic, so a total has a diversification), sum(X) is not. */

@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
  * one is set aside and listed for Admin, never half-served. The shipped trade blotter ({@code trade.live.yaml}) passes against the trading
  * pack's contract and formats, and its edit rules carry the book's pattern.
  */
+@Tag("kernel")
 class LiveTableValidationTest {
 
     static final Path ROOT = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

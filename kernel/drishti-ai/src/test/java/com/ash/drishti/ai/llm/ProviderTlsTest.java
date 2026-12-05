@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -46,6 +47,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * and JKS stores, an encrypted key with a password file), the expiry note, the plain-address error, and everything through an HTTP proxy that tunnels with CONNECT. The console
  * has the same tests in {@code tests/test_ai_tls.py}. No real network.
  */
+@Tag("kernel")
 class ProviderTlsTest {
 
     @TempDir

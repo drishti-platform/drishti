@@ -34,10 +34,12 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Channel transfers in slices through a bounded pool of direct buffers: the same bytes as a plain channel read or write. */
+@Tag("kernel")
 class ChannelIoTest {
 
     @TempDir

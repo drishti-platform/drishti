@@ -103,3 +103,10 @@ def test_the_binding_goes_to_the_one_bindings_path_never_to_a_site_folder_of_the
     assert [x["kind"] for x in out["proposed"]] == ["trade", "quote"] and not out["errors"]
     assert not (d / "site").exists() and not hasattr(w, "site")
     assert "pack_designer_site" not in (CONSOLE / "config" / "application.yaml").read_text(encoding="utf-8")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

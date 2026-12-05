@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
  * table's rules and masks per reader, a reader no rule names, {@code fx} from the installation's source and {@code related} through the
  * join; figures worked by hand.
  */
+@Tag("kernel")
 class ModelAnswersTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 10, 9);

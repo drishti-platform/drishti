@@ -24,9 +24,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestInstance;
 
 /** The whole dated contract (dates, snapshot and effective kinds, reverse lookups, search) over a folder of day files. */
+@Tag("module")
+@Tag("module-banking")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DayFolderContractTest extends DatedSourceContract {
 

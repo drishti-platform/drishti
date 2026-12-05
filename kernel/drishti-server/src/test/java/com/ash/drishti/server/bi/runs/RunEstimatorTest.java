@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * small raw rows stays interactive (mixed); unknown rows give basis unknown and confirm; past the engine's read limit DRS-9086; an interaction that
  * would need a run DRS-9089; the range factors narrow from measured ratios.
  */
+@Tag("kernel")
 class RunEstimatorTest {
 
     static final PlannerSettings S = PlannerSettings.defaults();

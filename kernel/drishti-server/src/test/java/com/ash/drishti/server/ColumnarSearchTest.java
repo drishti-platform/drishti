@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ash.drishti.server.security.TokenVerifier;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -35,6 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Searches over a laid-out Delta table (the connector's fixture: 40 trades, mtm, book, nettingSet and counterparty.id
  * promoted) are answered from columns, exactly, with role redaction applied to column values as to documents.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/calc-api", "drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance",
         "drishti.sources.plugins.demo.enabled=false", "drishti.sources.routes.trade=layout-lake",
         "drishti.search.columns.trade[0]=$.book", "drishti.search.columns.trade[1]=$.mtm",

@@ -30,6 +30,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -45,6 +46,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * (M-2), the synthetic sampler is bounded (S2-02), notes and Sutra are capped and counted (S2-03), scratch designs have a cap of
  * their own and a bulk delete (S2-04, UX-05), and the evidence and share payload hide what the viewer may not open (S2-10).
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.rachana.studio-save=true", "drishti.governance.dir=${java.io.tmpdir}/drishti-w1-props-${random.uuid}",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",

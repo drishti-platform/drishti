@@ -296,3 +296,10 @@ def test_a_masked_or_missing_value_is_left_as_the_server_sent_it():
     assert quoted([q("—")], cells) == ["—"]
     assert quoted([q("42", "$.unshown")], cells) == ["42"]                                                  # a field the page does not show: as stored
     assert quoted([q("1875863")], [{"path": "$.mtm", "text": "•••"}]) == ["1875863"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

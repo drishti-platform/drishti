@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * side needs Aerospike Enterprise Edition (the repository's container is the Community Edition, which has no TLS), so the
  * live check is a manual procedure: {@code plugins/drishti-plugin-aerospike/README.md}, section Security.
  */
+@Tag("kernel")
 class AerospikeTlsTest {
 
     private static TlsFixture pki;

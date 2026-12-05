@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.Test;
  * {@code var/whatif-parity.json} before that engine was retired, are given again to the cent. And the worked example by hand: putting
  * back the hedge a scope took out gives the book again.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarWhatIfMathTest {
 
     private static final double CENT = 0.005;

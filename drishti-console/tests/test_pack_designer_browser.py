@@ -140,3 +140,10 @@ def test_files_in_combinations_a_live_screen_that_follows_the_yaml_a_module_down
     finally:
         import shutil
         shutil.rmtree(tmp_path / "pdui", ignore_errors=True)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

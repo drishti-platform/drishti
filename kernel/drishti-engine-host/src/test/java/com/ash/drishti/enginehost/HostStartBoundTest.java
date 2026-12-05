@@ -22,6 +22,7 @@ import com.ash.engine.Answer;
 import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>Each test bounds every wait itself: a red run fails in words, it never hangs. The start bound of both engine files is 4 s.
  */
+@Tag("kernel")
 class HostStartBoundTest {
 
     static final int BOUND = 4;

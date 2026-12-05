@@ -23,9 +23,11 @@ import com.ash.drishti.server.security.Entitlements;
 import com.ash.drishti.kernel.api.security.Principal;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A panel is named in an email as the sender's view showed it: the title that follows a control (the filtered title) is the filtered one. */
+@Tag("kernel")
 class PanelTitlesViewStateTest {
 
     private final PanelTitles.Source source = new PanelTitles.Source() {

@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -39,6 +40,8 @@ import org.springframework.test.web.servlet.ResultActions;
  * in her Mine sent and the approver's inbox, the item opens with its diff, effect and rules, a question is asked and answered, the old
  * per-kind decision endpoints are gone, and the decision is made here.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.rachana.studio-save=true", "drishti.rachana.dirs=${java.io.tmpdir}/drishti-appr-${random.uuid}",
         "drishti.governance.dir=${java.io.tmpdir}/drishti-appr-props-${random.uuid}",

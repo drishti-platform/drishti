@@ -24,12 +24,14 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Phase N7 on three real servers in one JVM: a user's saved searches, layouts and pivots written on A are on B within a second, still there
  * after A stops (the console's failover), and a node that joins later is given them; alerts are not copied (they act on every node).
  */
+@Tag("kernel")
 class NetUserStateTest {
 
     static NetNodes cluster;

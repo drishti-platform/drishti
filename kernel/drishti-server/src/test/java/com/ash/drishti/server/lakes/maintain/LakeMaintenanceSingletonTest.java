@@ -23,10 +23,12 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Two nodes, one due schedule: only the first live node by name runs the schedules; when it stops the next one takes over; a single node always does. */
+@Tag("kernel")
 class LakeMaintenanceSingletonTest {
 
     @TempDir

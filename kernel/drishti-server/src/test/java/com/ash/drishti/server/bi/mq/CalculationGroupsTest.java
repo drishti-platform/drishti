@@ -35,6 +35,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * acceptance (1): "a YTD calculation group over ten measures and a what-if shock equal an independent computation"). The trades of the as-of date are spread
  * over a year and a half of trade dates, so year-to-date is a real cut.
  */
+@Tag("kernel")
 class CalculationGroupsTest {
 
     static final String MODEL = """

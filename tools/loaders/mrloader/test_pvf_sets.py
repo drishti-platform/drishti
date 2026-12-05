@@ -242,3 +242,10 @@ def test_sample_formats_agree():
 def test_pvf_run_accepts_fx():
     from loaders.mrloader import pvf_run
     assert pvf_run.parser().parse_args(["--pv", "a", "--portfolio", "b", "--positions", "c", "--date", D, "--fx", "f.csv"]).fx == Path("f.csv")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -23,10 +23,12 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The figures the console's Admin -> Lakes shows, read from a real Delta table at a location the lake file names (no layout assumed). */
+@Tag("kernel")
 class LakeTableFiguresTest {
 
     @TempDir

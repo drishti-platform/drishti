@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.Test;
  * models, both rank rules, an unwind and a horizon the candidates lengthen. And by hand: the worked example's trade B joining trade A's set is
  * the worked example's set again; a candidate of its own is uncollateralised; refusals are in words.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureWhatIfMathTest {
 
     private static final double CENT = 0.005;

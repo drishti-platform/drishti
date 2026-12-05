@@ -25,9 +25,12 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The JSON of each documented example infers the roles its panels need, and validates against its own shape. */
+@Tag("module")
+@Tag("module-banking")
 class ShapeExamplesTest {
 
     private static final Path DIR = Path.of(TestRoots.repo(), "docs", "guides", "examples");

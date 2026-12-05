@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * </ul>
  * The rule is a source scan like {@link NoBlockingUnderSynchronizedTest}; a new exception needs a line in a list below.
  */
+@Tag("kernel")
 class ConnectionDisciplineTest {
 
     /** Files that open a connection outside a try-with-resources, and why: the pool's factory hands it to the pool. */

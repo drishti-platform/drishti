@@ -21,10 +21,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A pack may not define a mnemonic that is a reserved command word (BI, RUPAKA, FORM, FUNC, WHAT, DATAMAP, DATA), whatever the case. */
+@Tag("kernel")
 class ReservedMnemonicTest {
 
     @TempDir Path dir;

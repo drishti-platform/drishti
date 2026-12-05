@@ -18,9 +18,11 @@ package com.ash.drishti.server.genui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** GenUI's table list on the demo lake (i9c QA): a table whose kind has no dataset has no pack, and the immutable risk-pack set must never be asked about null. */
+@Tag("kernel")
 class GenUiLiveDataRiskPackTest {
 
     @Test

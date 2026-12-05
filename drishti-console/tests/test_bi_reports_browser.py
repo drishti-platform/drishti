@@ -619,3 +619,10 @@ def test_the_viewer_and_the_designer_do_not_scroll_sideways_on_a_phone_or_a_wide
         page.wait_for_timeout(1200)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (f"{path} scrolls sideways at {width}", page.evaluate(WIDE))
     clean(page)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -76,3 +76,10 @@ def test_health_offers_reload_index_for_a_connector_with_an_index(client, backen
     monkeypatch.setattr(backend, "admin", admin)
     page = client.get("/admin/health?partial=1").text
     assert "Reload index" in page and 'data-connector="trading-lake"' in page and "next check 2026-10-12 10:00:00 UTC" in page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -28,6 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * loaded in, and in every JVM (a {@code Set.copyOf} iterates in an order salted per JVM, which once changed the hash across a restart); a real change
  * of the model changes it.
  */
+@Tag("kernel")
 class ModelViewHashTest {
 
     static final String BODY = "rachana: 3\nmodel: desk-risk\nversion: 1.0.0\n";

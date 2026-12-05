@@ -67,3 +67,10 @@ def test_there_is_one_layout_and_one_unit_per_service():
              and (ROOT / rel).suffix in (".md", ".py", ".sh", ".yaml", ".yml", ".ini", ".args", ".service", ".json", ".java")
              and old.search((ROOT / rel).read_text(encoding="utf-8", errors="ignore"))]
     assert not found, f"these name the retired unit path: {found}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

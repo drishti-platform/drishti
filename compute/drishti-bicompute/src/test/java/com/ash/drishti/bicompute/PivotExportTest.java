@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * measure that adds up (sum, count) and the engine's values for everything else (a median), and has a Provenance sheet; the CSV has one row
  * per cell and measure; the definition is YAML with no figures.
  */
+@Tag("kernel")
 class PivotExportTest {
 
     @Test

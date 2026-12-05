@@ -90,3 +90,10 @@ def test_the_homes_feed_kinds_are_kinds_of_the_genomics_pack_routed_to_the_lake_
         assert kind in pack["kinds"] and pack["routes"][kind] == "genomics-feeds" and (pack_dir / "contracts" / f"{kind}.yaml").is_file()
         assert f"genomics.{kind}" in pack["connectors"]["genomics-feeds"]["settings"]["lake-tables"].split(",")
         assert f"genomics.{kind}" in tables
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

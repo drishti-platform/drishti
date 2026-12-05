@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -40,6 +41,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * The shared contract of the HTTP providers ({@code contract/llm_contract_http.json}) against each of five providers (an OpenAI-compatible preset, Ollama, Gemini, Cohere and
  * Bedrock), each talking to a fake server of its own API on loopback. The console runs the same file in {@code tests/test_llm_providers.py}; if the layers drift, one fails.
  */
+@Tag("kernel")
 class HttpProvidersContractTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

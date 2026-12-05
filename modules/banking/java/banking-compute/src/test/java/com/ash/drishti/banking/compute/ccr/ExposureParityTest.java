@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -44,6 +45,8 @@ import org.junit.jupiter.api.io.TempDir;
  * within float32's rounding of the set's values (2^-24 of the largest value on any path, a few USD here). Then: a counterparty's EE is
  * the sum of its sets' EE (additive) while its PFE is not the sum of their PFEs; contributions by netting set and by trade add up.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureParityTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

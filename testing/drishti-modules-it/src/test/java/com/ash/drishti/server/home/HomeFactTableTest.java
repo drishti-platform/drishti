@@ -37,6 +37,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.Test;
  * {@link FactSource} answering (the answer key's recorded answers), the rows of the fact equal to the key, computed once per person, date and
  * set of packs, and nothing for a person who does not have the pack on.
  */
+@Tag("kernel")
 class HomeFactTableTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

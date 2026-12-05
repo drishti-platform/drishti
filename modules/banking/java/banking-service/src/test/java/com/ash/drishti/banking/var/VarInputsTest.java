@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -26,6 +27,8 @@ import org.junit.jupiter.api.Test;
  * cross-check (agreeing passes, disagreeing is {@code DRS-5209}); {@code default} pins the systems not listed; {@code any} accepts; a pin
  * changed (the settings of the next start) applies to what is read from then on; a bad pin is refused at start.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarInputsTest {
 
     private static VarInputs with(Map<String, VarProperties.Input> pins) {

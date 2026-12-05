@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.io.TempDir;
  * shipped empty structure, the hand-built examples, a demo netting set both ways with its provenance, the netting-set list with the
  * stored figures labelled, an analytic scope, a recipe replayed to the cent, the switch off.
  */
+@Tag("module")
+@Tag("module-banking")
 class SimmServiceTest {
 
     static final LocalDate COB = LocalDate.of(2026, 9, 30);

@@ -21,12 +21,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * i9a heap A5: the engine path's kept reference weighs its run record by depth (a calibration nests maps and lists), not 128 B a top-level
  * entry, and its own limit in the small pool is 16 MB.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureReferenceWeightTest {
 
     @Test

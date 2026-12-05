@@ -37,12 +37,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Write-back routing when several trading systems feed one kind (DATA_LAKE_GUIDE.md, "Several source systems"): a blotter edit goes to the
  * write path of the system the record came from (its connector's where or set), never another system's.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class SourceRoutingTest {
 
     /** One shared table: two Endur trades, one Calypso trade, one SwapOne trade without SOURCE_SYSTEM (its connector stamps it). */

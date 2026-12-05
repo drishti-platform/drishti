@@ -38,3 +38,10 @@ def test_the_check_catches_a_new_name_and_a_grown_count():
     assert not ds.problems({"a.py": 2}, {"a.py": 2})
     assert ds.NAMES.search('w = "VAR"') and ds.NAMES.search("/api/v1/risk/var") and ds.NAMES.search("com.ash.drishti.banking.var")
     assert not ds.NAMES.search("var x = 1;") and not ds.NAMES.search('"VARIANCE"')
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

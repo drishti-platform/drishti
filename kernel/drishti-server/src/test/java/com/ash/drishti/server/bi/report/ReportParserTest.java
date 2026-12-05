@@ -25,9 +25,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The report parser and validator: the shipped samples are clean, and every kind of mistake comes back with its DRS code and the path of the key. */
+@Tag("kernel")
 class ReportParserTest {
 
     static final Path REPORTS = Tables.sampleReports();

@@ -245,3 +245,10 @@ def test_bi_is_the_keyword_and_rupaka_its_alias(bi):
     assert rep[0]["href"] == "/bi/i/bi-1" and rep[0]["complete"] == "BI Desk P&L"
     none, _ = make(powers=())
     assert none.get("/api/search", params={"in": "command", "q": "bi "}).json()["items"] == []
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

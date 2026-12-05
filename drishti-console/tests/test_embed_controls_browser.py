@@ -137,3 +137,10 @@ def test_a_date_range_and_the_keyboard_work_inside_the_shadow_root(host):
     assert "2099-01-01.." in h.js("document.querySelector('#main').controls")
     assert re.search(r"Events · 2099-01-01\.\.", h.js(f"{SR}.querySelector('[data-panel=event-list] h3').textContent"))
     assert h.js("document.querySelector('#main').getAttribute('data-state')") == "static"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

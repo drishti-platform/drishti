@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -55,6 +56,7 @@ import org.junit.jupiter.api.io.TempDir;
  * every row, never a value, and the dataset declares it masked); the draft dataset's YAML parses with {@code source: {run}}; the snapshot is read only by
  * the dataset it was promoted to (its name and token); a second promotion is the next version of the same draft, and only versions-keep are kept.
  */
+@Tag("kernel")
 class RunPromotionTest {
 
     static final String BY_CPTY = "{ mq: 1, model: desk-risk, select: { fields: [trades.cpty], measures: [Trades, MTM] } }";

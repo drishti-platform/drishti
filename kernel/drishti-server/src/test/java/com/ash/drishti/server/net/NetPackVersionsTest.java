@@ -29,12 +29,14 @@ import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Phase N4: the newest version of a pack is served (A has the finance pack at 9.9.9, B at its shipped version: B's users get A's
  * pages), and a pack a node serves to its peers only is invisible to that node's own users (C) yet answers its peers.
  */
+@Tag("kernel")
 class NetPackVersionsTest {
 
     static NetNodes cluster;

@@ -32,6 +32,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.TestMethodOrder;
  * them equals the union with the duplicate counted once (in the rows, matched and scanned), ordered and cut as one node would; type-ahead
  * finds every node's trades; with C stopped the answer is partial and names C.
  */
+@Tag("kernel")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class NetScatterTest {
 

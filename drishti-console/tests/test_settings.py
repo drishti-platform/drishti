@@ -119,3 +119,10 @@ def test_the_settings_file_beats_a_stale_environment_for_the_roots(tmp_path, mon
     err = capsys.readouterr().err
     assert "DRISHTI_HOME=" in err and "DRISHTI_DATA_DIR=" in err and "is ignored: your settings file wins" in err
     assert not (tmp_path / "drishti-orig").exists()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

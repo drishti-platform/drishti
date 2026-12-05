@@ -66,3 +66,10 @@ def test_the_page_is_the_pivot_screen_with_the_mr_lens(backend, monkeypatch):
     assert "drishti_mr-lens.js" not in plain and 'data-lens="mr"' not in plain
     js = c.get("/static/js/drishti_mr-lens.js").text                           # the cube's answers are the module's API: /m/banking/api/mr/...
     assert "/m/banking/api/mr/" in js and "/api/pivot/mr/" not in js
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

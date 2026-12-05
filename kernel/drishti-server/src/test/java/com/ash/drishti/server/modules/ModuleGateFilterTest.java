@@ -23,12 +23,15 @@ import static org.mockito.Mockito.when;
 import com.ash.drishti.registry.AccessRegistry;
 import com.ash.drishti.server.modules.host.ModuleCallGuard;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /** A function waiting for data answers 409 DRS-1035 with what it needs; a function switched off still answers 404 DRS-1026. */
+@Tag("module")
+@Tag("module-banking")
 class ModuleGateFilterTest {
 
     @Test

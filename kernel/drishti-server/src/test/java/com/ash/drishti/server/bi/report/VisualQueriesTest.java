@@ -26,9 +26,11 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** One visual becomes one dataset query, under the page's slicers, selections, drill path and carried values (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8). */
+@Tag("kernel")
 class VisualQueriesTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

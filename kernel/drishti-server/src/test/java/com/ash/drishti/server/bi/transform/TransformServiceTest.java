@@ -40,6 +40,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.io.TempDir;
  * per reader and version of the inputs and served until it expires, a second reader or a new version runs again, a failure is never kept, the limits on rows,
  * bytes and concurrent runs hold, a declared column that the frame lacks is refused, and the columns of the last good frame are remembered across a restart.
  */
+@Tag("kernel")
 class TransformServiceTest {
 
     @TempDir Path dir;

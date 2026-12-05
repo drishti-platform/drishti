@@ -151,3 +151,10 @@ def test_the_tools_and_the_console_tests_share_one_helper():
     import java_launch
     assert java_launch.FLAG == mod.FLAG == "-Djava.io.tmpdir="
     assert Path(java_launch.java_cmd.__code__.co_filename).resolve() == (ROOT / "tools" / "javacmd.py").resolve()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

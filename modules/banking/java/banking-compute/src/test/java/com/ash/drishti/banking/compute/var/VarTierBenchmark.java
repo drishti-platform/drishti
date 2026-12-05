@@ -28,6 +28,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -50,6 +51,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * only), a node from its aggregate, the bank minus a desk, the whole bank from its rows, a basket of scattered positions, a drill to
  * one position's trades, the heap the open dates hold, and the disk.
  */
+@Tag("module")
+@Tag("module-banking")
 @EnabledIfSystemProperty(named = "drishti.var.tier.trades", matches = "\\d+")
 class VarTierBenchmark {
 

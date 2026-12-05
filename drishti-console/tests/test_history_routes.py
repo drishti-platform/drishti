@@ -325,3 +325,10 @@ def test_an_entity_not_yet_known_at_the_chosen_time_is_said_in_words_not_a_404(c
     assert r.status_code == 200 and "data-not-known-yet" in r.text
     assert "No source held this trade as known at" in r.text and "2026-11-05 10:00" in r.text
     assert seen[0] and seen[1] is None                   # asked as known, then for the date alone
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

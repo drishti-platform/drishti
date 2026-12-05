@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -41,6 +42,7 @@ import org.yaml.snakeyaml.Yaml;
  * ({@code facts/recorded/*.json}, recorded once from the console over fixed engine answers: the answer key): the same figures, the same
  * words, the same picture. Plus the rules of the file and of a fact that the console's {@code test_home_facts.py} held.
  */
+@Tag("kernel")
 class FactServiceTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

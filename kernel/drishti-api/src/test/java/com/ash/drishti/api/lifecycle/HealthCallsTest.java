@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * check late" the second time in a row; one call in flight per part. Hanging checks wait on a latch: nothing here depends on how fast the
  * machine is (a check that answers is given a bound of seconds; a check that hangs never answers until the test lets it).
  */
+@Tag("kernel")
 class HealthCallsTest {
 
     private static final Duration ROOMY = Duration.ofSeconds(30);

@@ -139,3 +139,10 @@ def test_the_packs_and_connectors_pages_carry_the_shared_safe_uninstall(client, 
     conns = client.get("/admin/connectors").text
     assert "data-uninstall-dialog" in conns and 'data-kind="connector" data-name="off-one"' in conns and "drishti_artifact-uninstall.js" in conns
     assert 'data-kind="connector" data-name="trading-lake"' not in conns            # a pack-template connector has no Uninstall
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

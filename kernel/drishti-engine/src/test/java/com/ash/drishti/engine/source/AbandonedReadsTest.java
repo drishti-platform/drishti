@@ -37,6 +37,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.Test;
  * every trade, many times over) with a short budget, while every slot is busy: once the budget is over the queue empties and the
  * threads end, and none of the abandoned reads ever reads.
  */
+@Tag("kernel")
 class AbandonedReadsTest {
 
     /** A store whose reads take one of {@code slots}, as the Delta connector's document reads do. */

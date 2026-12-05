@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.core.env.MapPropertySource;
@@ -29,6 +30,7 @@ import org.springframework.core.env.StandardEnvironment;
  * command line, system properties, and an environment variable Spring binds to the old key; never the product's own copies, and never an
  * environment variable a file names as a placeholder (DRISHTI_VAR_THREADS feeds the new key through the shipped engine file).
  */
+@Tag("kernel")
 class ModuleSettingsSiteSetsTest {
 
     private static StandardEnvironment env(Map<String, Object> vars) {

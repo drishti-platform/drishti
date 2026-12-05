@@ -23,12 +23,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The Java diff and tools/packdiff.py must say the same thing about the same two packs: both suites read
  * tools/testdata/packdiff (old, new, and expected.json, which the Python implementation produced).
  */
+@Tag("kernel")
 class PackDifferTest {
 
     private static final Path CASES = Path.of(TestRoots.repo(), "tools", "testdata", "packdiff");

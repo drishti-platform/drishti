@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.api.DataNode;
 import com.ash.drishti.common.JsonCodec;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A BI table over an array at any depth ({@code each: LEGS[].CASH_FLOWS[].RESETS}): a column reads the element, the levels above it or the document. */
+@Tag("kernel")
 class NestedEachTest {
 
     static final DataNode DEAL = new JsonCodec().read("""

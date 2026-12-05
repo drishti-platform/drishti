@@ -41,6 +41,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.Test;
  * for (here: a role, as the on-behalf-of token carries it), so a read a peer answered part of is kept under the caller's
  * security signature; the days this node holds are kept unmasked once for every caller and masked per answer.
  */
+@Tag("kernel")
 class HistoryCacheMasksTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-10-02T20:00:00Z"), ZoneOffset.UTC);

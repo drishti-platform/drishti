@@ -24,9 +24,11 @@ import com.ash.engine.WorkerSpec;
 import com.ash.engine.Workers;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The node's one cap on Python worker processes: sets reserve their maximum, are cut down to what is left, are refused with nothing left, and give it back. */
+@Tag("kernel")
 class WorkerCapTest {
 
     private static final class Fake implements Workers {

@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.identity.collab.Share.Span;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** S3-07: copies of a masked value are found through case, spacing, zero-width characters, compatibility forms and common look-alikes. */
+@Tag("kernel")
 class NoteTextFoldTest {
 
     private static final List<String> SECRETS = List.of("Summit Clearing LLC", "TRDR-RCASTILLO");

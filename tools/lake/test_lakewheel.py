@@ -72,3 +72,10 @@ def test_a_wheel_with_another_digest_is_refused_by_name(tmp_path, monkeypatch):
     lw = _load(monkeypatch, tmp_path)
     with pytest.raises(ImportError, match="not the pinned wheel"):
         lw.find()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

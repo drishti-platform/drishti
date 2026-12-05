@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * from the rollup with the same figures; a level's top N by a count is chosen by a Space-Saving summary only when ≈ is asked, its figures
  * exact and its members within the summary's stated bound; the Space-Saving summary keeps its bounds through a merge.
  */
+@Tag("kernel")
 class ScaleSwitchesTest {
 
     final Viewer rita = Viewer.of("rita");

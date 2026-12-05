@@ -29,10 +29,12 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.ServiceLoader;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** What the contract does not cover: discovery, being unconfigured, unreadable data, and a rescan that fails. */
+@Tag("kernel")
 class DayFolderFailureTest {
 
     @TempDir

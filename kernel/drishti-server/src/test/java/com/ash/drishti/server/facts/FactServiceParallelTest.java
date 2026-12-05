@@ -23,10 +23,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
 /** The facts of a day run at the same time: each one's fetch waits until all of them have started, which only happens when none waits for another. */
+@Tag("kernel")
 class FactServiceParallelTest {
 
     private static final String FILE = """

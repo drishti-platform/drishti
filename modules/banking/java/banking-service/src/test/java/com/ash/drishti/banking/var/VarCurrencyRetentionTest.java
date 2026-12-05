@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +31,8 @@ import org.junit.jupiter.api.io.TempDir;
  * currencies' hot files of dates outside the newest N are deleted; the USD books, the kept dates and the currencies not listed (built on
  * first ask) stay; the settings default to USD, EUR, CAD, JPY, GBP and 5 dates, USD always first.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarCurrencyRetentionTest {
 
     @TempDir

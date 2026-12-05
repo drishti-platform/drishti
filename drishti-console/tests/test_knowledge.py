@@ -135,3 +135,10 @@ def test_a_view_of_a_kind_with_a_knowledge_page_carries_the_link(client, monkeyp
 def test_knowledge_is_in_the_help_menu_once(client):
     page = client.get("/t").text
     assert page.count('href="/what"') == 1 and "WHAT &lt;term&gt;" in page                       # listed once: the sitemap (2.9.11.e)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

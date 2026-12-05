@@ -64,3 +64,10 @@ def test_a_value_that_rounds_to_zero_is_never_signed():
               "console.log(JSON.stringify([e.format(-0.001,'signed2'),e.format(-0.004,null),e.format(-1.5,'signed2'),e.format(0.001,'signed2'),e.format(-3,'amount0')]))")
     out = subprocess.run(["node", "-e", script, str(CONSOLE / "web/static/js/drishti_pivot-engine.js")], capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == ["0.00", "0.00", "−1.50", "0.00", "−3"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

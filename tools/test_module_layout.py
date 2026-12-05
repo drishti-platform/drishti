@@ -131,3 +131,10 @@ def test_leftovers_are_named_never_failed(tmp_path):
     notes = module_layout.leftovers(tmp_path)
     assert notes == ["modules/banking/banking-compute: not part of the module layout, left out (an old build folder? delete it)",
                      "modules/dist: no module.yaml, not a module (an old build folder? delete it)"], notes
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

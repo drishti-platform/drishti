@@ -55,3 +55,10 @@ def test_every_golden_is_a_key_page():
     keys, _groups = _pages()
     golden = {p.name for p in (TESTS / "snapshots").iterdir() if p.is_dir()}
     assert golden - HOMES_FOLDER <= set(keys), golden - HOMES_FOLDER - set(keys)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

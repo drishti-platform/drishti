@@ -65,3 +65,10 @@ def test_a_prompt_answer_is_drawn_with_the_page(backend, monkeypatch):
     _slow_engines(backend, monkeypatch, 0.0)
     d = _data(_client(_app(backend, monkeypatch)).get("/admin/engines").text)
     assert d["pending"] is False and d["engines"]["engines"][0]["id"] == "var"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

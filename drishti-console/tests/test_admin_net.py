@@ -287,3 +287,10 @@ def test_the_drain_for_a_stop_shows_readiness_and_reaches_the_servers_node_endpo
     assert client.get("/admin/net/api/node").json()["safeToStop"] is True
     assert client.post("/admin/net/api/action/stop-undrain").json()["drained"] is False
     assert ("POST", "/node/drain", {"on": False}) in sent
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,6 +40,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * The {@code metric} panel: one large formatted, toned figure with an optional change, unit and caption. Checked through the
  * real pipeline with a Sutra and a document the test supplies, and through the parser for what the grammar accepts.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=trading,counterparty-risk"})
 class MetricPanelTest {

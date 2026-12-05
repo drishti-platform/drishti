@@ -23,12 +23,15 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.engine.source.RowPredicate;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Decision D2 (i9a): a role's exposure access levels reach the engine as the module's row rule on the paths kind. The rule built from the
  * levels passes the rows of the sets the levels show (aggregate or trades) and no other: the in-tree view's sets are the reference.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureAccessRowRulesTest {
 
     private static Map<String, Integer> levels() {

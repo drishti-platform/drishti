@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
  * {@code -Dsurface.write=true}, review the diff and say so in the change. Which packages are promised is stated in MICROKERNEL.md; narrowing
  * the surface to those is later work, and it can only remove lines.
  */
+@Tag("kernel")
 class ApiSurfaceTest {
 
     private static final String ROOT = "com.ash.drishti.api";

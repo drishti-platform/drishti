@@ -24,12 +24,14 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The run's states and record (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 3.2 to 3.4, test 19.1 RunStateTest): every allowed transition, every illegal one
  * refused; the wire names; the record's stamps on a move; the run id and the node it names.
  */
+@Tag("kernel")
 class RunStateTest {
 
     /** The table of section 3.3, written out independently of RunState so a change to one is caught by the other. */

@@ -19,12 +19,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The heap tier's position vectors are kept within a byte limit (2.9.7, CLUSTER_GUIDE.md section 3.9 item 8); past it a vector is
  * summed on each ask, to the same bits.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarBookPositionCacheTest {
 
     @BeforeAll

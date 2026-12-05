@@ -488,4 +488,8 @@ def test_a_settings_file_named_by_settings_gets_drishti_python_and_no_dev_ini_is
     assert prod.read_text().startswith(f"drishti.home={TOOLS.parent.as_posix()}") and rc in (0, 1)
 
 
-
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

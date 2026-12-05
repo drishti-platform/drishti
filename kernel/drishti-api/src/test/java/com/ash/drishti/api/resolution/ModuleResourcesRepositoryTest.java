@@ -29,6 +29,7 @@ import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
  * one addition: they travel with their feed. After the moves the same {@code (kind, name)} set must come back with only the layer and the
  * path changed; {@link #DUMP} writes the dump when asked ({@code -Dresources.dump=<file>}) so the two can be compared.
  */
+@Tag("kernel")
 class ModuleResourcesRepositoryTest {
 
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

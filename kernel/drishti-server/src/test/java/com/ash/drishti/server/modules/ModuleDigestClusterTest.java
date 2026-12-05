@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * fingerprint differs), in the cluster's health ("nodes disagree on module trading") and in Admin → Net's warnings. The nodes run in
  * one process, so each node's boot is given to its digest as a module boot would (the boot itself is {@code ModuleBoot}'s, tested there).
  */
+@Tag("kernel")
 class ModuleDigestClusterTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

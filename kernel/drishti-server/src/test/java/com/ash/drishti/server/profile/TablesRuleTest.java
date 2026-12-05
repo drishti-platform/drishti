@@ -22,9 +22,11 @@ import com.ash.lake.tck.TestRoots;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Rule T1: a lake with a table that has no uri is refused under production; the shipped lake files have an explicit entry for every table. */
+@Tag("kernel")
 class TablesRuleTest {
 
     @Test

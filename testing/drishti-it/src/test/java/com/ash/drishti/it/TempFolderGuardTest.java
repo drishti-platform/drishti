@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
  * {@code TempFiles} and {@code JvmTempDir} (and the test kit's child launcher, which hands the parent's value on), and no source names
  * the system folder {@code /tmp}. The baseline is empty: there is no file to add a line to.
  */
+@Tag("kernel")
 class TempFolderGuardTest {
 
     @Test

@@ -441,3 +441,10 @@ def test_a_report_run_is_generated_checked_and_signed_by_three_people(stack, peo
     no_sideways_scroll(ph)
     clean(ph)
     ph.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

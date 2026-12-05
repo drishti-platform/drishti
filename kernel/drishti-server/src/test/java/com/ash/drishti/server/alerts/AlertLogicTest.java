@@ -25,9 +25,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The decision an alert makes, with no I/O: thresholds, changes, "no data", hysteresis, cooldown, and a reading that cannot be judged. */
+@Tag("kernel")
 class AlertLogicTest {
 
     static final Instant T0 = Instant.parse("2026-11-25T15:00:00Z");

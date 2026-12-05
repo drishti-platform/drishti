@@ -121,3 +121,10 @@ def test_the_inbox_page_has_the_phone_and_accessibility_hooks():
     css = (CONSOLE / "web" / "static" / "css" / "drishti_collab.css").read_text()
     assert "max-width: 640px" in css and "prefers-reduced-motion" in css
     assert not re.search(r"#[0-9a-fA-F]{3,6}\b", re.sub(r"rgba\([^)]*\)", "", css))   # colours only from drishti_tokens.css: every theme works
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

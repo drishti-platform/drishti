@@ -18,8 +18,11 @@ package com.ash.drishti.banking.var;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("module")
+@Tag("module-banking")
 class IdSlotsTest {
 
     private static int h(String s) {

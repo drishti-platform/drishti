@@ -22,10 +22,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** config/bindings.yaml: the file's shape, its refusals, the kinds a connector serves, and the one-time upgrade from connectors' kinds: lists. */
+@Tag("module")
+@Tag("module-banking")
 class BindingsTest {
 
     @Test

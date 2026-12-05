@@ -36,6 +36,7 @@ import java.util.stream.Stream;
 import org.apache.parquet.format.CompressionCodec;
 import org.apache.parquet.format.FileMetaData;
 import org.apache.parquet.format.Util;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -45,6 +46,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * {@code lz4} and {@code lz4_raw} (delta-rs asked for each codec), {@code arrow_lz4} (the same table whose files pyarrow
  * rewrote with {@code compression="lz4"}: Arrow's raw blocks under the LZ4 codec) and {@code uncompressed}.
  */
+@Tag("kernel")
 class DeltaLz4Test {
 
     private static final Path CODECS = Path.of(TestRoots.module(), "src", "test", "resources", "lake-codecs");

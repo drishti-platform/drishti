@@ -70,3 +70,10 @@ def test_linear_algebra_on_and_off_live(browser, stack):
     else:                                                                # no OpenBLAS here: refused in words, Java stays
         assert "self-test" in text or "cannot be used here" in text
     assert not pg.errors, pg.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

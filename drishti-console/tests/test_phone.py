@@ -212,3 +212,10 @@ def test_the_site_and_the_edition_set_and_cap_a_pages_parts(client, monkeypatch)
     monkeypatch.setattr(s, "get", lambda k, d=None: {"pages": {"var": {"contrib": "glance", "tiles": {"max": "glance"}}}} if k == "ui.phone" else real(k, d))
     html = _page(client, "/var?scope=BANK", PHONE).text
     assert _tier(html, "contrib") == "glance" and _tier(html, "tiles") == "glance"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

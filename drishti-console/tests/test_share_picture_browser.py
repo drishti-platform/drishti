@@ -90,3 +90,10 @@ def test_without_the_tick_no_picture_travels(stack, people, browser):
     assert ravi.locator("[data-share-picture]").count() == 0
     ann.context.close()
     ravi.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

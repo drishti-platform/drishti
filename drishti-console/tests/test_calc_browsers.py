@@ -103,3 +103,10 @@ def test_the_panel_says_how_to_read_before_a_run_fails(client):
     assert "data-calc-nosync" in js and "write await drishti.get_async" in js
     template = (ROOT / "drishti-console" / "web" / "templates" / "terminal" / "_calc.html").read_text()
     assert "<span data-calc-nosync hidden>" in template and "await drishti.search_async(…)" in template
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

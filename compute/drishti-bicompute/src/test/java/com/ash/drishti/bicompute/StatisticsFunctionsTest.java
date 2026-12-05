@@ -27,6 +27,7 @@ import com.ash.drishti.kernel.api.pivot.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * split-and-merge harness (splits into 2, 3 and 16 parts, five seeds, every state serialised and read back) within the configured relative
  * tolerance (config/engines/pivot.yaml, {@code harness.tolerance}: 1e-12).
  */
+@Tag("kernel")
 class StatisticsFunctionsTest {
 
     static final double TOLERANCE = 1e-12;

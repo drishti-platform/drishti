@@ -37,6 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
  * ARCHITECTURE §28 › BI runs, 18.2b: a report visual's finished answer is shared between viewers with the same access profile (one computation, the second reused), never
  * with a viewer of another profile (a mask, a row rule) in either order, and a visual that depends on the viewer (no shared profile) stays per person.
  */
+@Tag("kernel")
 class RunSourcesReportTest {
 
     @TempDir

@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +31,8 @@ import org.junit.jupiter.api.io.TempDir;
  * rows, with groups, sums, nested rows, derived fields and sorts): {@code store: heap} and {@code store: disk} serve the same pages, ids and search
  * hits. The same check over every shipped pack lives with the modules' tests ({@code ShippedDerivedStoreParityTest}, drishti-modules-it).
  */
+@Tag("module")
+@Tag("module-banking")
 class DerivedStoreParityTest {
 
     @Test

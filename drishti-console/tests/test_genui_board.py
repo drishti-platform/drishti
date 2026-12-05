@@ -207,3 +207,10 @@ def test_a_server_error_on_the_probe_does_not_switch_genui_off(client, backend, 
     assert 'href="/genui/boards"' in client.get("/reports").text
     assert client.get("/genui/boards").status_code == 200
     assert all(v[1] for v in client.app.state.genui_switch.values())     # kept as on for a TTL, then asked again
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

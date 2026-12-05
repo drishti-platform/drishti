@@ -216,3 +216,10 @@ def test_a_module_the_server_installs_after_the_start_joins_and_its_removal_hide
     assert eds.follow(whole)
     assert "external-data" in eds.server_modules and "ECON" in eds.known_commands()
     assert not eds.follow(whole)                                         # the same answer: nothing changes
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

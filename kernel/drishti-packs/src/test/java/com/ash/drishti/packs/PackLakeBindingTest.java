@@ -21,12 +21,15 @@ import com.ash.drishti.common.NamedResources;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * {@code pack.<pack>.lake}: the templates of one pack that read the shared demo lake read the named lake; another pack's templates,
  * and a template that names another lake (the official results), never move.
  */
+@Tag("module")
+@Tag("module-banking")
 class PackLakeBindingTest {
 
     @BeforeEach

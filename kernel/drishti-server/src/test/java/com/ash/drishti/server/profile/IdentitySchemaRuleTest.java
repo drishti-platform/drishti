@@ -20,11 +20,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
 /** Rule U1 (docs/admin/PRODUCTION_STANDARD.md, section 3): under production the server only verifies the identity schema, never changes it. */
+@Tag("kernel")
 class IdentitySchemaRuleTest {
 
     private static StandardEnvironment env(Map<String, Object> m) {

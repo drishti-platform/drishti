@@ -36,6 +36,7 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,6 +49,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * stamp for another kernel); the install into a modules folder (a .part file and one replace, an older version removed, no other module);
  * and the verifier ({@link Dmod#verify}) accepts what the packer makes.
  */
+@Tag("kernel")
 class ModulePackTest {
 
     private static final String MODULE_YAML = "format: 1\nid: greet\nversion: 0.1.0\ntitle: Greet\n";

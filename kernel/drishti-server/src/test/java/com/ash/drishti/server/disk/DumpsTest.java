@@ -20,10 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Heap dumps kept within a count (2.9.7): the newest stay, other files are never touched. */
+@Tag("kernel")
 class DumpsTest {
 
     @TempDir

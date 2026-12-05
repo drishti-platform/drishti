@@ -32,12 +32,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Many-to-many through a bridge, both-ways filtering, row rules across a bridge and the filter-context control of 2.9.11.i1b, each against a worked example computed
  * by hand over the rows below (a book in two groups; one bridge row repeated). Sources are inline tables, so the SQL the compiler writes is what runs.
  */
+@Tag("kernel")
 class ModellingDepthTest {
 
     static final String[] YAML = {

@@ -105,3 +105,10 @@ def test_two_dates_of_a_deep_trade_side_by_side_with_the_leg_change_marked(page,
     assert leg2.all_inner_texts() == ["0.0000", "0.0025"]
     box_side, box_list = side.bounding_box(), page.locator(".cmp-list").bounding_box()
     assert box_side["x"] + box_side["width"] <= box_list["x"] + 1                   # beside the change list on a wide screen
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

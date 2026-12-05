@@ -132,3 +132,10 @@ def test_one_renderer_version_is_served_and_the_retired_ones_say_so(backend, cli
     assert gone.status_code == 410 and gone.json()["code"] == "DRS-8006" and V in gone.json()["detail"]
     assert "ELEMENTS_VERSION = ONE_VERSION" in (rd.LIBRARY / "drishti_embed.js").read_text(encoding="utf-8")
     assert rd.LIBRARY == rd.ROOT / V / "m" and not (rd.ROOT / "3.1.0").exists()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

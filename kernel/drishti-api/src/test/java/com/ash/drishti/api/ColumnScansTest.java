@@ -24,9 +24,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The scan over a source's columns: days walked, filters applied, batches cut, a non-columnar path refused. */
+@Tag("kernel")
 class ColumnScansTest {
 
     /** Two days of three trades each; desk and notional are columns, tradeDate is not. */

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
  * relative, everything else exactly. A difference fails naming the file, the person, the case and both values. Until the fixtures are
  * recorded and committed (the release's first heavy step) the test is skipped and says so.
  */
+@Tag("kernel")
 class BiFoundationParityTest {
 
     @TempDir Path store;

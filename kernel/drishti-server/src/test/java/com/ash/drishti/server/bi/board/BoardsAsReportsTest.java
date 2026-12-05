@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * rotation and notifications), the shipped samples are those conversions, and the board checks run on a report's board pages with the report's paths.
  * Run with {@code -Dboards.write=true} to rewrite the shipped samples from the 2.3 boards kept in the test resources.
  */
+@Tag("kernel")
 class BoardsAsReportsTest {
 
     static final Path OLD = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "boards-2.3");

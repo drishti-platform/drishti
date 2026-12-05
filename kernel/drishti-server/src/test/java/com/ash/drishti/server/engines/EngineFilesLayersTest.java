@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The engine files through the one resolution (i9e phase 0, Q2 R3): the module's default, then the site's, key over key. The switch is the
  * last layer that states it; an edit of either layer changes the checksum; no layer: nothing.
  */
+@Tag("kernel")
 class EngineFilesLayersTest {
 
     @TempDir

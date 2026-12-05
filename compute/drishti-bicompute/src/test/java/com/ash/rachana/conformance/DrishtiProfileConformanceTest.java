@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
  * block library and the business calendars, at Drishti's level) over Drishti's own nodes ({@link DataNode}) as on the suite's reference
  * instance over Rachana's nodes. The suite's runner ({@link Cases}) answers both; only the instance and the node type change.
  */
+@Tag("kernel")
 class DrishtiProfileConformanceTest {
 
     static final List<String> KINDS = List.of("expr", "expr-error", "check", "grammar", "format");

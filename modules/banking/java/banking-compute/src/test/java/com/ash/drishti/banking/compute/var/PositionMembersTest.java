@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.Test;
  * morning book and on one with an intraday layer (amended, added to an existing position, new, cancelled). And their cost does not grow
  * with the date's width: walking every position of a wide date allocates nothing like positions x trades / 8 bytes.
  */
+@Tag("module")
+@Tag("module-banking")
 class PositionMembersTest {
 
     static final int W = 16;

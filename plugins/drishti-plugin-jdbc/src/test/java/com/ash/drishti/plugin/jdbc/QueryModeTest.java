@@ -36,6 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,6 +44,8 @@ import org.junit.jupiter.api.Test;
  * type-ahead from an ids query, a day's promoted fields from a columns query, and reverse lookups by query and from
  * columns.
  */
+@Tag("module")
+@Tag("module-banking")
 class QueryModeTest {
 
     private static final String URL = "jdbc:h2:mem:querymode;DB_CLOSE_DELAY=-1";

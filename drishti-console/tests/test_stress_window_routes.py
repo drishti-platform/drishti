@@ -32,3 +32,9 @@ def test_the_page_is_a_shell(client):
     assert 'data-swin' in r.text and 'data-scope="DESK:DESK-RATES"' in r.text and "drishti_stress-window.js" in r.text
     assert "Freeze and propose for sign-off" in r.text
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

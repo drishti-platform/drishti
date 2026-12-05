@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
  * shrinking baseline ({@code guards/<id>.baseline}, see {@link GuardBaseline}); a line is {@code file : kind xN}, so one more hit in a
  * file is a NEW violation too.
  */
+@Tag("kernel")
 class MicrokernelThreadGuardsTest {
 
     private static final String DH = "kernel/drishti-engine-host/src/main/";

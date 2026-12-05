@@ -26,10 +26,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** An AI provider file's key placeholder resolves a key of the settings files (the secrets file given second), never shown. */
+@Tag("kernel")
 class ProviderSettingsFileTest {
 
     @TempDir

@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.Test;
  * clusters, 300 variants on 30 genes, a 40-residue protein with its scan, three design rounds): every figure is the server's, a selection
  * narrows the call, the joins between the packs hold, and missing data is said in words.
  */
+@Tag("module")
+@Tag("module-genomics")
 @SuppressWarnings("unchecked")
 class ShowcaseTest {
 

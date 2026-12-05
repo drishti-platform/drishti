@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -38,6 +39,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * The annotated example in RACHANA_REFERENCE.md is real: it is taken from the document as written, previewed against
  * the trading pack's MX-20000001, and every panel must render with data.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading"})
 @AutoConfigureMockMvc
 class RachanaReferenceExampleTest {

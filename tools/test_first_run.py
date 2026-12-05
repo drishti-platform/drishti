@@ -231,3 +231,10 @@ def test_setup_makes_the_data_inbox_and_lake_folders_so_no_placeholder_file_is_k
         assert rel in envsetup.DATA_LAYOUT
     assert not hasattr(envsetup, "copy_readmes")
     assert not (ROOT / "data" / "dataload" / "README.md").exists() and not (ROOT / "data" / "delta" / "demo" / "README.md").exists()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

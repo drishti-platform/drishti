@@ -27,6 +27,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
@@ -37,6 +38,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
  * While the connector's health says the store is down, reads and column reads now fail at once, and one recheck a
  * second closes the breaker as soon as the store answers again. Skipped where Docker is not reachable.
  */
+@Tag("kernel")
 class RedisFailFastTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 9, 30);

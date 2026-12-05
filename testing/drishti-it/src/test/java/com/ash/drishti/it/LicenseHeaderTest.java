@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Every source, config, template and document file carries the proprietary copyright header. */
+@Tag("kernel")
 class LicenseHeaderTest {
 
     private static final Set<String> SUFFIXES =

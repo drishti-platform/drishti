@@ -33,6 +33,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,8 @@ import org.junit.jupiter.api.io.TempDir;
  * large as the section cached on every thread, until {@code -XX:MaxDirectMemorySize} ran out. Runs alone in a JVM with a small cap
  * (the module's pom), without {@code jdk.nio.maxCachedBufferSize}: the code must hold direct memory flat by itself. 9,000 trades a date.
  */
+@Tag("module")
+@Tag("module-banking")
 class HotFileDirectMemorySoakTest {
 
     private static final int DATES = 3;

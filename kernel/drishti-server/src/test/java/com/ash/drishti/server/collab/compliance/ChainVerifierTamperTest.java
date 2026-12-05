@@ -48,10 +48,12 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** S3-04 and S3-05: the verifier finds a changed live comment row, a removed newest revision, tampered holds and audit rows, and never fails on a bad row. */
+@Tag("kernel")
 class ChainVerifierTamperTest {
 
     private static final Instant T = Instant.parse("2026-10-05T10:00:00Z");

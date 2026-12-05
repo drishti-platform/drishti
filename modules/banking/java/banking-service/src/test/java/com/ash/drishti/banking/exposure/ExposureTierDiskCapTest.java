@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.LocalDate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,6 +29,8 @@ import org.junit.jupiter.api.io.TempDir;
  * Exposure's hot files bounded in bytes (2.9.7, O5): the cap wins over the retention (PO-3): a retained month-end beyond it is deleted
  * from local disk (read from the lake when asked again).
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureTierDiskCapTest {
 
     @TempDir

@@ -64,3 +64,10 @@ def test_plans_and_decisions_reach_the_server(client, backend, monkeypatch):
     assert client.post("/admin/net/api/placement/nonsense", json={}).status_code == 400
     assert ("POST", "/cluster/placement/plans", {"placement": "modules: {}", "reason": "why"}) in calls
     assert ("POST", "/cluster/placement/plans/pl-1/apply", {"comment": "ok"}) in calls
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

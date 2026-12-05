@@ -17,9 +17,11 @@ package com.ash.drishti.server.collab.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** S3-08: the licence comment at the top of a template is not part of the message. */
+@Tag("kernel")
 class MailTemplatesStripTest {
 
     @Test

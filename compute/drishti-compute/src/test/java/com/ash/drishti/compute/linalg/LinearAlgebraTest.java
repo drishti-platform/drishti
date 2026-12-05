@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
  * against Java (relative 1e-12; skipped where nothing is bundled), {@code java} mode loading nothing native (in a JVM of its own),
  * {@code auto} falling back loudly (never failing) where nothing is bundled.
  */
+@Tag("kernel")
 class LinearAlgebraTest {
 
     @Test

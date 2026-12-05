@@ -24,12 +24,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Report schema v2 (R6, 2.4.0): the typed format of each visual family, conditional formatting rules, the interactions matrix, sync groups, tooltip pages,
  * small multiples and matrix depth; what the parser and the validator say about each, what each does to a visual's query, and that the YAML writer keeps it.
  */
+@Tag("kernel")
 class ReportSchemaV2Test {
 
     static final ObjectMapper JSON = new ObjectMapper();

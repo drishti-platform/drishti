@@ -40,3 +40,10 @@ def test_labels_name_the_page():
 def test_every_header_logo_carries_the_page(client):
     assert 'class="tbar-brand" href="/?from=/help"' in client.get("/help").text      # Help, signed in: the terminal header
     assert 'class="tbar-brand" href="/"' in client.get("/?home=none").text, "the landing page's own logo needs no way back to itself"   # signed in: the one top bar
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

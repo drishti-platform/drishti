@@ -40,6 +40,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.env.MockEnvironment;
@@ -49,6 +50,7 @@ import org.springframework.mock.env.MockEnvironment;
  * never in the answer, a literal password and a malformed proxy refused on save, and "Test connection" going through the proxy and
  * saying so. A fake proxy and a stand-in feed server on local ports; no network.
  */
+@Tag("kernel")
 class ConnectorProxyTest {
 
     private static HttpServer feed;

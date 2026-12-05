@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Layer 2's resolution order (docs/guides/RACHANA_REFERENCE.md): the kind's glossary, then the vocabulary by last name (most
  * specific pack first), then a derived kind's own formula, then the shared core vocabulary, then nothing. Plus path keys.
  */
+@Tag("kernel")
 class GlossaryResolverTest {
 
     @TempDir Path dir;

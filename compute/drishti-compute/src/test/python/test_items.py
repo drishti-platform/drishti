@@ -207,3 +207,10 @@ def test_check_source_without_running_anything():
     assert "line 1" in items.check_source({**m, "source": "def compute(:\n"}, ["pandas"])[0]["message"]
     assert any("no top-level function 'compute'" in p["message"] for p in items.check_source({**m, "source": "x = 1\n"}, ["pandas"]))
     assert any("allow-list" in p["message"] for p in items.check_source({**m, "packages": ["requests"], "source": "def compute(t, p):\n    return 1\n"}, ["pandas"]))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

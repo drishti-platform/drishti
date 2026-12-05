@@ -184,3 +184,10 @@ def test_the_layout_is_the_pack_designers_at_desktop_and_phone_width(browser, de
     wide = page.evaluate("() => [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > window.innerWidth + 1 && !e.closest('.pd-rail ol')).slice(0, 5).map(e => e.tagName + '.' + e.className)")
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), wide
     ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

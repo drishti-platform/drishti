@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -46,6 +47,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * the two views are compared, leaving out only what names the layout itself (its version and fingerprint) and the fetch time.
  * Also: {@code GET /api/v1/sutras/library} lists the fragments with their docstrings.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.packs.enabled=market-data", "drishti.security.redact=TEN_Y,ZERO_RATE,INSTRUMENT,CALENDAR",

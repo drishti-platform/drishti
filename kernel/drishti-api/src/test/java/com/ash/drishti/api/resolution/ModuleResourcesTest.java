@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,6 +32,8 @@ import org.junit.jupiter.api.io.TempDir;
  * and the site's copy reported; the engine files merged key over key in the order module default, site; a module that is off brings
  * nothing; the upgrade report says identical or different.
  */
+@Tag("module")
+@Tag("module-genomics")
 class ModuleResourcesTest {
 
     @TempDir

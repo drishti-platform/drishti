@@ -163,3 +163,10 @@ def test_no_document_numbers_two_headings_alike():
 def test_the_numbering_pending_list_is_honest():
     fixed = [p for p in sorted(NUMBERING_PENDING_I7N) if not _duplicate_numbers(p)]
     assert not fixed, f"repaired: take these out of NUMBERING_PENDING_I7N: {fixed}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

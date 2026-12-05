@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * result cache. Local-safe: 10,000 trades a day for 2 days (20,000 rows). Writes {@code target/bi-engine-bench.txt}; asserts only that the three
  * answers agree and the layers are ordered as the design says (a cache hit and a rollup are not slower than the columns layer by a margin).
  */
+@Tag("kernel")
 class EngineBenchTest {
 
     @TempDir Path store;

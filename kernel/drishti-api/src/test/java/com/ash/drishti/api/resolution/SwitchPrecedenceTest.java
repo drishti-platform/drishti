@@ -22,12 +22,14 @@ import com.ash.drishti.api.resolution.SwitchPrecedence.Levels;
 import com.ash.drishti.api.resolution.SwitchPrecedence.Source;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * S-T4 (i9b lane C), its pure part: the six levels of a switch, highest first, a reset that leads back to the file, and the words Admin
  * shows ({@code source}, {@code differs}, what overrides it). The Admin JSON and the file watcher under a ledger entry follow after i9a merges.
  */
+@Tag("kernel")
 class SwitchPrecedenceTest {
 
     private static SwitchSnapshot.Entry entry(String scope, String name, String grantee, Boolean on) {

@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.Test;
  * that issued it; a click or a panel's children carrying a token issued on A, sent to B, are forwarded by B to A for the caller and
  * answered as A would; once A is gone, B says in words that the selections were reset because server A went away.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class NetSelectionTest {
 
     static final String SECRET = "a-test-token-secret-at-least-32-bytes!!";

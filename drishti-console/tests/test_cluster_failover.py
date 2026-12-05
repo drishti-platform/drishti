@@ -388,3 +388,10 @@ def test_a_selection_token_names_its_node_or_none():
     assert cluster.token_node("tok_Zx-_9abc") == ""
     assert cluster.token_node("tok_bad node~x") == ""
     assert cluster.token_node(None) == ""
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

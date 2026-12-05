@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,6 +47,8 @@ import org.junit.jupiter.api.Test;
  * day loaded again, and a load that replaces the file while the connector holds it open. DuckDB is embedded: no
  * container is needed.
  */
+@Tag("module")
+@Tag("module-banking")
 class DuckDbSourcePluginTest extends DatedSourceContract {
 
     private static final Path DIR = tempDir();

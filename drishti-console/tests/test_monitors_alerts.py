@@ -54,3 +54,10 @@ def test_monitor_grid_rows_carry_the_cells_tones_and_links():
     use, owner = columns[-2], columns[-1]
     assert use["toneField"] == "F1_TONE" and table[0]["F1_TONE"] == "neg" and "hrefField" not in use
     assert owner["hrefField"] == "F2_LINK" and table[0]["F2_LINK"] == "/v/counterparty/C%2F1" and "toneField" not in owner
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

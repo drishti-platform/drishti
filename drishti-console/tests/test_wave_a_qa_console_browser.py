@@ -61,3 +61,10 @@ def test_a_visual_hidden_for_the_role_says_so_without_retry(browser):
     assert "Not available to your role" in out["a"] and out["retry"] == 0, out
     assert "Your role has no rows of trade" in out["b"], out
     page.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * on the tree before BI's totals moved to the pivot engine (copy this file and {@link BiParityCases} there), then commit the fixture.
  */
+@Tag("kernel")
 class BiParityRecorder {
 
     @TempDir Path store;

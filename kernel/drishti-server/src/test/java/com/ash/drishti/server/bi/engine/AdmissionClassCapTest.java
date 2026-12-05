@@ -29,6 +29,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * than two of eight slots, an interactive question is admitted at once while they wait, standing work has its own cap, and an interrupted waiter (a
  * cancelled run) leaves the line at once.
  */
+@Tag("kernel")
 class AdmissionClassCapTest {
 
     @Test

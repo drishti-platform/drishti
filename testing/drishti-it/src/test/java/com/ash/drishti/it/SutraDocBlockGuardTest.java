@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -31,6 +32,7 @@ import org.yaml.snakeyaml.Yaml;
  * sentences. The GenUI catalogue and the AI agents read the doc; nothing else describes a Sutra. Test fixtures ({@code src/test},
  * {@code testing/}, {@code tools/testdata}) are not shipped Sutras. The baseline ({@code guards/sutra-doc.baseline}) only shrinks.
  */
+@Tag("kernel")
 class SutraDocBlockGuardTest {
 
     /** The doc block's properties (doc.schema.json {@code $defs.doc}; {@code aggregates} and {@code panel-id} are the kit's later keys). */

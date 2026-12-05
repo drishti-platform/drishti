@@ -18,9 +18,11 @@ package com.ash.drishti.server.collab;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Durations in messages read as people say them, never as ISO text. */
+@Tag("kernel")
 class HumanDurationTest {
 
     @Test

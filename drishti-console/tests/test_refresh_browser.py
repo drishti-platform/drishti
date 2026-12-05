@@ -265,3 +265,10 @@ def test_a_phone_keeps_the_controls_on_the_page(stack, browser):
     box = pg.locator("[data-fresh='trades'] [data-refresh-toggle]").bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 390
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -57,6 +58,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * reaches the worker; nothing but a node may call the peer endpoints. Needs a Python 3.10+ with pyarrow and pip
  * ({@code -Ddrishti.compute.test.python}, else DRISHTI_PYTHON, else python3 on the PATH); skipped, saying so, without one.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false"})
 @AutoConfigureMockMvc
 class ComputeWritesApiTest {

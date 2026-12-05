@@ -147,3 +147,10 @@ def test_the_playground_shows_the_states_and_small_figures_unrounded(page):
     assert "[Σ=0.036 n=2, Σ=4.0 n=2]" in text and "@" not in text
     assert "0.006429" in text and "0.007" in text and "0.01 " not in text
     assert not page.errors, page.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -26,11 +26,13 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 /** The lifecycle table (docs/architecture/LIFECYCLE.md section 2) as the one machine implements it: every legal transition, every illegal one refused. */
+@Tag("kernel")
 class LifecycleMachineTest {
 
     private static LifecycleMachine machine(List<LifecycleEvent> events) {

@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.Test;
  * the request handlers and the disk driven to their levels; every refusal a {@code DRS-95xx} with {@code Retry-After}; a crowd gets one
  * decision; the operator's override with a reason, audited, ending by itself.
  */
+@Tag("module")
+@Tag("module-banking")
 class AdmissionGateTest {
 
     static final long GB = 1L << 30;

@@ -117,3 +117,10 @@ def test_a_person_arriving_from_another_application_signs_in_on_the_consoles_own
     assert "token" not in r.headers["location"].lower() and "bearer" not in r.headers["location"].lower()
     back = c.post("/login", content="user=drishti-dev-admin&password=drishti-dev-admin123&next=/v/trade/IRS-47102", headers=FORM, follow_redirects=False)
     assert back.status_code == 303 and back.headers["location"] == "/v/trade/IRS-47102"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

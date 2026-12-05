@@ -63,3 +63,10 @@ def test_a_dataset_links_its_contract_and_its_example_and_copies_neither():
     assert "(../contracts/packs/market-risk.md#example-market-risk-scenario-pv)" in block
     assert "(../../modules/banking/packs/market-risk/contracts/scenario-pv.contract.yaml)" in block
     assert "```" not in block and "SCENARIO_PV_ID\":" not in block
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

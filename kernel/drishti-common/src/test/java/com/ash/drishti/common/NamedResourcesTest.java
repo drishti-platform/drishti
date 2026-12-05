@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,8 @@ import org.junit.jupiter.api.io.TempDir;
  * different one, and changing one never moving another; connector sections key by key; the default broker; the errors; relative files
  * under the install folder; secrets masked.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class NamedResourcesTest {
 
     @TempDir

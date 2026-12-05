@@ -27,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
@@ -36,6 +37,7 @@ import org.springframework.core.env.StandardEnvironment;
  * public address {@code drishti.links.base}, published per reader as the link map (PROTOCOL 4.1); a kind the reader may not open is absent from the map
  * and has no {@code ref} on a column. The base is a real address, never localhost, 127.0.0.1 or 0.0.0.0. A changed setting is a new map version.
  */
+@Tag("kernel")
 class EntityLinksTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

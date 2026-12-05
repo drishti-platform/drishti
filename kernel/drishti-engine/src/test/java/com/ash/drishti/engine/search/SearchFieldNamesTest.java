@@ -46,6 +46,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -54,6 +55,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * QA 2026-10-01 GRAM-04, GRAM-06 and GRAM-07: field names in a search are read whatever their case, an unknown field is a
  * search problem with the closest names (not an empty result), and limits and unfinished conditions say what is wrong.
  */
+@Tag("kernel")
 class SearchFieldNamesTest {
 
     static final List<String> IDS = IntStream.rangeClosed(1, 12).mapToObj(i -> "T" + i).toList();

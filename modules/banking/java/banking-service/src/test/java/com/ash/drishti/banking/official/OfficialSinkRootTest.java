@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +31,8 @@ import org.junit.jupiter.api.io.TempDir;
  * An explicitly set official root wins over the lake file's {@code uri:} (the publisher's {@code drishti.var.official.root},
  * {@code drishti.ccr.exposure.official.root}); with the lake's own root (the default) the lake file's uri is used, as before.
  */
+@Tag("module")
+@Tag("module-banking")
 class OfficialSinkRootTest {
 
     @TempDir

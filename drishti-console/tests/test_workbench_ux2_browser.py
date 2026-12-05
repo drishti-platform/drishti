@@ -119,3 +119,10 @@ def test_a_failed_request_says_its_code_once_on_every_build_page(live_console, p
     page.wait_for_timeout(1500)
     shown = page.locator("[data-create-status], [role=alert], .bs-status.bad").all_inner_texts()
     assert all(t.count("DRS-5001") <= 1 for t in shown), shown
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

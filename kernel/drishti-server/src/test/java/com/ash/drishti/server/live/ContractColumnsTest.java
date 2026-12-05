@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The columns a bare mnemonic shows from a kind's contract: a date column only when the data has one. */
+@Tag("kernel")
 class ContractColumnsTest {
     private static java.util.List<String> columns(String yaml) throws Exception {
         return DrishtiLiveTables.columnsOf(new ObjectMapper(new YAMLFactory()).readTree(yaml));

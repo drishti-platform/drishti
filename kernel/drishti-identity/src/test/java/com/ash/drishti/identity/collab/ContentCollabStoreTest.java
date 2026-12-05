@@ -34,6 +34,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Collaboration in the content store (DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9): the same contract as the database and file stores, and two
  * in-process nodes sharing one filesystem store root (a cluster on a shared mount).
  */
+@Tag("kernel")
 class ContentCollabStoreTest {
 
     @TempDir

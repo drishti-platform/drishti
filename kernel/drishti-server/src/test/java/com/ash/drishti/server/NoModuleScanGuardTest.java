@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
  * {@code findAndRegisterModules}, {@code findModules}). The scan is a {@code ServiceLoader} pass on the thread-context loader; in a static
  * initialiser one failed pass kills the class for the life of the JVM. Register the modules by name: {@code KernelJson}.
  */
+@Tag("kernel")
 class NoModuleScanGuardTest {
 
     @Test

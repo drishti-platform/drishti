@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
@@ -36,6 +37,8 @@ import org.springframework.core.env.ConfigurableEnvironment;
  * {@code config/engines/*.yaml}). {@code -Dengine.props.dump=<file>} writes {@code key = value} lines, one run before the change and one
  * after, compared line by line; without it the test only checks that the VaR switch and settings are there.
  */
+@Tag("module")
+@Tag("module-banking")
 class EnginePropertiesDumpTest {
 
     static final Path REPO = Path.of(System.getProperty("drishti.modules.home", "../../../../modules")).toAbsolutePath().normalize().getParent();

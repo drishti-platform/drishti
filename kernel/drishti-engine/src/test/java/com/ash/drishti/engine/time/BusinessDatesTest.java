@@ -23,9 +23,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The business date's "today": the clock's, or a fixed one (drishti.business-date.today) for data that ends on a known date. */
+@Tag("kernel")
 class BusinessDatesTest {
 
     private static final Clock TUESDAY = Clock.fixed(Instant.parse("2026-11-17T15:00:00Z"), ZoneOffset.UTC);

@@ -213,3 +213,10 @@ def test_make_it_a_model_reads_the_implicit_dataset_however_the_designer_wrote_i
     assert ml.implicit_source("report: r\nmodel: trades@1\n") is None
     assert ml.implicit_source("report: r\n") is None
     assert ml.rebind_report('report: r\nmodel: "dataset:pack.trading.trade"\n', "trade-model@1") == "report: r\nmodel: trade-model@1\n"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

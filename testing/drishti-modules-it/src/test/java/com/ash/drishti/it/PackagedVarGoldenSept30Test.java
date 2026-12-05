@@ -16,9 +16,11 @@
 package com.ash.drishti.it;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** {@link PackagedVarGoldenTest}, the golden's cases of 2026-09-30 (two windows x two currencies) on the lane's server of the release default. */
+@Tag("kernel")
 class PackagedVarGoldenSept30Test {
 
     @BeforeAll

@@ -38,6 +38,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.Test;
  * have no default in the code. The shared {@code tls.*} and {@code proxy.*} sections are generated from their own classes and checked
  * elsewhere.
  */
+@Tag("kernel")
 class PluginSettingsCatalogueSyncTest {
 
     /** The shared base class of the message-queue connectors (in drishti-common), scanned with each of them. */

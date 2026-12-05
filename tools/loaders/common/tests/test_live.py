@@ -73,3 +73,10 @@ def test_live_smoke(feed, tmp_path, monkeypatch):
     rc, entry = R.run_feed(spec, o, log=logs.append)
     assert rc == 0, "\n".join(logs[-30:])
     assert entry["files"] >= 1 and entry["rows"] > 0, entry
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

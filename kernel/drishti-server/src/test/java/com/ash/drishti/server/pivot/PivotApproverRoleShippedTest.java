@@ -18,6 +18,7 @@ package com.ash.drishti.server.pivot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.PropertySource;
@@ -28,6 +29,7 @@ import org.springframework.core.io.ClassPathResource;
  * shipped is one of the built-in roles ({@code drishti.security.roles}), so a user can be given it at once (no {@code DRS-6007 unknown
  * role 'pivot-approver'}).
  */
+@Tag("kernel")
 class PivotApproverRoleShippedTest {
 
     @Test

@@ -206,3 +206,10 @@ def test_a_files_store_end_to_end(tmp_path, monkeypatch):
     assert delete.run(a, said.append) == 0, said
     assert not (tmp_path / "risk" / "2026-11-16" / "scenario-pv.jsonl").exists()
     assert (tmp_path / "risk" / "2026-11-13" / "scenario-pv.jsonl").exists()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

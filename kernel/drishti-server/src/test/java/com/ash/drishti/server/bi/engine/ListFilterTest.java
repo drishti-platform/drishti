@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * answer is the count a brute-force pass over the same trades gives, so it agrees with the Rachana path ({@code has}, {@code any_of},
  * {@code all_of}).
  */
+@Tag("kernel")
 class ListFilterTest {
 
     @TempDir Path store;

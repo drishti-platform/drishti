@@ -19,11 +19,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.common.Branding;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 
 /** The server's root address says what it is, with the build's version, and names the next addresses. */
+@Tag("kernel")
 class RootControllerTest {
     @SuppressWarnings("unchecked")
     private static ObjectProvider<BuildProperties> provider(BuildProperties b) {

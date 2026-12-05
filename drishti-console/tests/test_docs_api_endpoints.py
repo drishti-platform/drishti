@@ -119,3 +119,10 @@ def test_every_endpoint_row_of_the_api_guide_exists():
         if not any(p.match(path) for p in patterns):
             unknown.append(f"{m.group(1)} {m.group(2)}")
     assert not unknown, "API_REFERENCE.md rows with no controller behind them:\n  " + "\n  ".join(unknown)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

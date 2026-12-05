@@ -37,6 +37,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,6 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
  * the development switch and source mode, the leftovers of the removed deployment store, the content hash, the in-use markers and two
  * boots racing on one cache. Guards G3, G4, G6 and G8 of the i7a build plan; I2's cases (in use, race, content hash, source mode).
  */
+@Tag("kernel")
 class ModuleBootTest {
 
     @TempDir

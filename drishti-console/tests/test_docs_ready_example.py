@@ -72,3 +72,10 @@ def test_the_guide_shows_the_tested_push_programs(name):
     code = (EXAMPLES / name).read_text(encoding="utf-8")
     body = code.split("\n", 15)[-1] if name.endswith(".py") else code[code.index("import java"):]
     assert body.strip() in GUIDE.read_text(encoding="utf-8"), f"DATA_LAKE_GUIDE.md section 3.4 must show {name} as checked in (from the imports on)"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

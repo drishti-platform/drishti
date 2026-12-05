@@ -27,9 +27,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** EQB: an equity's beta against its index from their price histories, replacing the stored BETA. */
+@Tag("module")
+@Tag("module-banking")
 class BetaEngineTest {
 
     @Test

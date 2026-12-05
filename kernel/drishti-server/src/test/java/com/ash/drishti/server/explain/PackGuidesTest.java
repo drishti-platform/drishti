@@ -23,10 +23,13 @@ import com.ash.drishti.rachana.about.AboutProperties;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Ask's text about a kind: the kind's section of its pack's README (a pack has no guide of its own since i7k). */
+@Tag("module")
+@Tag("module-banking")
 class PackGuidesTest {
 
     @TempDir Path dir;

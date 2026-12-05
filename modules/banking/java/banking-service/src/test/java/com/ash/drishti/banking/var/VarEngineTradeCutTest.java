@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,6 +28,8 @@ import org.junit.jupiter.api.Test;
  * keeps the largest trades' labels and maps the engine's {@code TRADE} rows of {@code scope-contributions} (part-by trade, top) onto them,
  * a trade the engine ranked in that the host did not keep (a tie at the cut) labelled when it comes, never lost, never every trade.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarEngineTradeCutTest {
 
     private static VarViews.Part trade(int engineRow) {

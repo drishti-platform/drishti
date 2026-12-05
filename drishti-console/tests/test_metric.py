@@ -76,3 +76,10 @@ def test_the_stylesheet_styles_every_part_with_theme_colours_and_a_phone_size():
     assert "var(--d-ink)" in block and "var(--d-muted)" in block         # theme variables only: contrast comes from the themes
     assert not re.search(r"#[0-9a-fA-F]{3,6}\b", block)
     assert re.search(r"@media \(max-width: 640px\) \{ \.metric-v", CSS)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

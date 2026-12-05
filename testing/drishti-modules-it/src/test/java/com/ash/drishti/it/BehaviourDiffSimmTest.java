@@ -17,9 +17,12 @@ package com.ash.drishti.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The behaviour diff of the SIMM family ({@link BehaviourDiff}): every SIMM route on the release default (the lane server's SIMM parameters: the test data's TOY file). */
+@Tag("module")
+@Tag("module-banking")
 class BehaviourDiffSimmTest {
 
     @Test

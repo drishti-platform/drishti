@@ -125,3 +125,10 @@ def test_the_run_route_takes_json_from_this_console_only():
     plain = client.post("/bi/python/run", content='{"report":"r"}', headers={"Content-Type": "text/plain"})
     assert plain.status_code in (400, 415) and plain.json()["code"] == "DRS-5001"
     assert client.post("/bi/python/check", content="x", headers={"Content-Type": "text/plain"}).status_code in (400, 415)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

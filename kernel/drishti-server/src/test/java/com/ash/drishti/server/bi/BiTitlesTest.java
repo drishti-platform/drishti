@@ -17,9 +17,11 @@ package com.ash.drishti.server.bi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The title of a body is read and written the same way the item's is: one source of truth. */
+@Tag("kernel")
 class BiTitlesTest {
 
     @Test

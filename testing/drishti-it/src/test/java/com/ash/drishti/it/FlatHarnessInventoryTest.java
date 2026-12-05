@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
  * added to the list, or is gone and still listed. G14 ({@code PackagedVarGoldenTest} in {@code testing/drishti-modules-it}) is the module-path counterpart:
  * the same golden matrix, asked of a server started on the exec jar and the built {@code .dmod} packages.
  */
+@Tag("kernel")
 class FlatHarnessInventoryTest {
 
     private static final Set<String> GOLDENS = Set.of("VarGoldenMatrixTest.java", "SystemBasketGoldenTest.java", "HierarchyEquivalenceTest.java");

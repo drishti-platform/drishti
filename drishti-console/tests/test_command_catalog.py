@@ -42,3 +42,10 @@ def test_every_mnemonic_is_in_the_catalog_with_what_it_does():
             row = next((ln for ln in text.splitlines() if ln.startswith(f"| `{code}` |")), None)
             assert row, f"{code} is not in the command catalog"
             assert row.split("|")[3].strip(), f"{code} has no description: give its contract one"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

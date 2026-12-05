@@ -290,3 +290,10 @@ def test_publish_adds_the_dates_to_a_target_and_delete_removes_them(work, jar):
         "--no-signal", "--jar", jar)
     assert count("delta", work.dir / "published")[0] == 0
     assert count("delta", root) == (9, 2), "the source lake is untouched by the published copy's delete"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

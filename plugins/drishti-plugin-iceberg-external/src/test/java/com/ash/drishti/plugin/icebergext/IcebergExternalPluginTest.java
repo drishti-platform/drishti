@@ -45,6 +45,7 @@ import org.apache.iceberg.io.CloseableIterable;
 import org.apache.iceberg.parquet.Parquet;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -58,6 +59,7 @@ import org.junit.jupiter.api.condition.OS;
  * JSON compared with pyiceberg's rows.
  */
 @DisabledOnOs(value = OS.WINDOWS, disabledReason = "the fixture writes its delete files through Hadoop's local file system, which needs winutils.exe: none on Windows (the plugin itself reads through Iceberg's own IO)")
+@Tag("kernel")
 class IcebergExternalPluginTest {
 
     static final com.ash.drishti.common.JsonCodec CODEC = new com.ash.drishti.common.JsonCodec();

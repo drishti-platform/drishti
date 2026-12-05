@@ -54,3 +54,10 @@ def test_a_platform_alert_the_server_raised_is_left_out_and_any_other_notice_is_
     _notice(tmp_path, [alert, {"seq": 2, "type": "share", "kind": "var", "entityId": "BANK"}])            # a test shared something
     assert wb_live.without_platform_alerts(tmp_path, wb_live.written(before, wb_live.fingerprint(tmp_path))) == [
         "data/fstore/items/collab/counters/inbox", "data/fstore/items/collab/inbox-seq/0000000000000000001", "data/fstore/items/collab/inbox/f0.json"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

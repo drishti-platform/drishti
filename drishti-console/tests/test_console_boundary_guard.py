@@ -190,3 +190,10 @@ def test_the_console_imports_nothing_of_the_server_tools_or_modules():
                 if m.split(".")[0] in ("tools", "modules", "drishti_tools"):
                     bad.append(f"{rel}:{node.lineno}: {m}")
     assert not bad, f"the console imports the tools or a module of the server's install: {bad}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -21,8 +21,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ash.rachana.el.BusinessCalendar;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class ReportScheduleTest {
 
     static final ZoneId NY = ZoneId.of("America/New_York");

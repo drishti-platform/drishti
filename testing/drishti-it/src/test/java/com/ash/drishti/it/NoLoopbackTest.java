@@ -23,12 +23,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Guard G13 (i7a): a module asks the kernel through its typed {@code Kernel}, never over HTTP to its own server. No main class under
  * {@code kernel/} or {@code modules/} builds a URL on {@code 127.0.0.1} or {@code localhost} from {@code local.server.port}.
  */
+@Tag("kernel")
 class NoLoopbackTest {
 
     @Test

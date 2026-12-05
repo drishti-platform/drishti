@@ -67,3 +67,10 @@ def test_console_pages_and_calls_take_an_id_with_a_slash(client, backend):
     backend.calls.clear()
     client.get("/v/trade/sl%2Fash-6")
     assert ("view", "trade", "sl/ash-6") in [c[:3] for c in backend.calls]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

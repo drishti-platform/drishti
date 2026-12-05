@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.engine.source.SourceRegistry;
 import com.ash.lake.tck.TestRoots;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,6 +32,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * the configured URL the connectors still start (they reconnect once it is up), report themselves down, and the
  * server runs.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-risk,counterparty-risk",
         "DRISHTI_PG_URL=jdbc:postgresql://127.0.0.1:1/nowhere", "DRISHTI_PG_PASSWORD=none"})
 class StoreProfilesTest {

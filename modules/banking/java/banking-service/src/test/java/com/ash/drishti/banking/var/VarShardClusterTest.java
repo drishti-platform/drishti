@@ -40,6 +40,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
@@ -55,6 +56,8 @@ import org.junit.jupiter.api.TestMethodOrder;
  * replica answers); both owners stopping makes a scope that needs the shard's rows a clear {@code 503 DRS-5215} on the member left (a node's
  * figures, held on every member, still answer), and once the membership has settled that member owns the shard and answers it again.
  */
+@Tag("module")
+@Tag("module-banking")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class VarShardClusterTest {
 

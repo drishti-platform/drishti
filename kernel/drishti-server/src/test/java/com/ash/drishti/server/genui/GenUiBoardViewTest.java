@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -43,6 +44,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * board text and each gets their own rows and masks; another user's board is "not found" exactly as an unknown one; a stored text that no longer
  * compiles is {@code 422 RGK-172}, never a 500.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.rachana.hot-reload=false", "drishti.genui.enabled=true",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
         "drishti.security.redact[0]=dv01", "drishti.security.roles.fut-desk.kinds[0]=trade",

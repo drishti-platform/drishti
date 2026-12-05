@@ -23,6 +23,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.testcontainers.junit.jupiter.Container;
@@ -35,6 +36,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * {@code bulk_trades.py --trades 10000 --days 3 --jsonl FILE.tar} (trade/<YYYY-MM-DD>/ folders). Prints the first load (an empty table) and three reloads
  * of the same days over it.
  */
+@Tag("kernel")
 @Testcontainers(disabledWithoutDocker = true)
 @EnabledIfSystemProperty(named = "drishti.timing.jsonl", matches = ".+")
 class PostgresLoaderTimingTest {

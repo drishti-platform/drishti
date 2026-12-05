@@ -197,3 +197,10 @@ def test_the_key_changes_with_the_loader(tmp_path, monkeypatch):
     (dev / "Loader.class").write_bytes(b"longer")
     new()
     assert lake_cache.source_hash(r) == lake_cache.source_hash(r)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

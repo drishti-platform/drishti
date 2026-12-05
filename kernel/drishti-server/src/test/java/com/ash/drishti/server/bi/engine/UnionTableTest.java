@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
  * A table over a kind that a union of connectors serves (one per source system) reads every one of them into one table: with two
  * systems holding the same day's rows, the table has both systems' rows, and a table naming one connector reads that one only.
  */
+@Tag("kernel")
 class UnionTableTest {
 
     @TempDir Path store;

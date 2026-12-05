@@ -36,8 +36,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class DerivedSourcePluginTest {
 
     /** Three trades in two books (one without a book), read as of whatever date is asked. */

@@ -31,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -48,6 +49,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * restated date keeps only its latest result version; "Exposure (EE peak)" sums the netting sets' rows; "Exposure (PFE peak)" reads the
  * counterparties' own rows, never a sum of their sets' PFEs, and the group row is never counted.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=core,market-data,trading,market-risk,counterparty-risk",
         "drishti.sources.plugins.demo.enabled=false", "drishti.var.official.enabled=false", "drishti.var.official.on-start=false",
         "drishti.ccr.exposure.official.enabled=false", "drishti.ccr.exposure.official.on-start=false",

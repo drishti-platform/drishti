@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -35,6 +36,7 @@ import org.yaml.snakeyaml.Yaml;
  * The shipped packs' {@code history:} blocks (DATA_ARCHITECTURE.md › History queries: an entity over time, section 6.3) have no problem, and every column, chart field and series
  * they name is a field of the kind's sample documents, so no shipped history shows an empty column by a typo.
  */
+@Tag("kernel")
 class ShippedHistoryBlocksTest {
 
     private static final Path PACKS = Path.of(TestRoots.repo(), "config", "packs");

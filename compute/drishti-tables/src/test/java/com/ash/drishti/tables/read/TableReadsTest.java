@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
  * hidden columns, a caller's condition (a masked column refused in it), a table over a table, dates (latest, a date held, one not held,
  * an undated source as today, known-at refused where the source keeps no history), the row limit never cut short.
  */
+@Tag("kernel")
 class TableReadsTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 9, 29);

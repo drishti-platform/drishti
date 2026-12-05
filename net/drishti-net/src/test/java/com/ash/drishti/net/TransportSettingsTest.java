@@ -27,10 +27,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The transport settings of 2.6.7: node.yaml's gossip-port, routing.yaml's peer-protocol, and a member's gossip port on the wire. */
+@Tag("kernel")
 class TransportSettingsTest {
 
     private static final String KEY = "a-cluster-key-of-at-least-thirty-two-bytes";

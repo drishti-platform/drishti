@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -51,6 +52,7 @@ import org.junit.jupiter.api.Test;
  * passes on. DATA-15: a read "as known at" an instant from a store that keeps no earlier versions fails naming the
  * store, never showing today's data.
  */
+@Tag("kernel")
 class StoreAuthorityTest {
 
     private static final LocalDate D29 = LocalDate.of(2026, 9, 29);

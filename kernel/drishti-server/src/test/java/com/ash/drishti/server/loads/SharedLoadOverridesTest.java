@@ -23,10 +23,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Per-pack data loads overrides saved through Admin are documents every node reads (DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 11). */
+@Tag("kernel")
 class SharedLoadOverridesTest {
 
     @Test

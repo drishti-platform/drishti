@@ -27,9 +27,12 @@ import com.ash.drishti.kernel.api.security.Principal;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Which bridge is usable and why not, the allow-list, bad configuration refused at start, the routing table, and the admin listing. */
+@Tag("module")
+@Tag("module-genomics")
 class BridgeRegistryTest {
 
     private static CollabProperties props(List<String> allow, CollabProperties.Webhook... hooks) {

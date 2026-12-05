@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * SOAK2-01 days read through a peer are kept per caller signature, so a cluster with many roles keeps more keys for one entity; the budget
  * is still global, and the least recently used entries are dropped to stay under it.
  */
+@Tag("kernel")
 class HistoryCacheBoundTest {
 
     /** Ten days of a trade-like document: 40 fields and two legs of ten fields each (the names shared, as a parser shares them). */

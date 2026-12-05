@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * in {@code row-rule-route-inventory.tsv} with how it reaches row rules and masks. A new controller fails this test until it is classified
  * (gated, delegated or none-with-a-reason); a "gated" controller that loses its gate, or a "none" one without a reason, fails too.
  */
+@Tag("kernel")
 class RowRuleRouteInventoryGuardTest {
 
     private static final Pattern CONTROLLER = Pattern.compile("(?m)^@(RestController|Controller)\\b");

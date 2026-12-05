@@ -27,10 +27,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The BI watcher also listens to the folders of the modules that are on (i9e phase 0): a report added to a module's folder is seen with no request. */
+@Tag("kernel")
 class BiFolderModuleWatchTest {
 
     @TempDir Path dir;

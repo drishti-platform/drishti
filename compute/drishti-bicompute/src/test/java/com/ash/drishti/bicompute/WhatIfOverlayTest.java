@@ -26,12 +26,14 @@ import com.ash.drishti.bicompute.whatif.Overlay;
 import com.ash.drishti.bicompute.whatif.WhatIf;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The what-if overlay's conditions (ARCHITECTURE.md section 26.7, item 3): leaving members out is the negated condition (every other row kept,
  * including the members the condition does not name), and a change without a condition applies to every row.
  */
+@Tag("kernel")
 class WhatIfOverlayTest {
 
     static PivotView view() {

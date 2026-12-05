@@ -78,3 +78,10 @@ def test_the_tree_within_a_basket_and_the_contributions_by_position(stack):
     base = str(stack)
     assert _api(base, "/m/banking/api/var/tree?within=PORT:PF-USD-RATES")["within"] == "PORT:PF-USD-RATES"
     assert _api(base, "/m/banking/api/var/scope/contributions?scope=DESK:RATES&by=position")["rows"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

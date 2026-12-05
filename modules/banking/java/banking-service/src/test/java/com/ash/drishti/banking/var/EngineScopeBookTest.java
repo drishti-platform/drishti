@@ -29,9 +29,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The engine scope book over a hand-built answer: every look-up answers what the values written here say (the same before and after the thin rewrite). */
+@Tag("module")
+@Tag("module-banking")
 class EngineScopeBookTest {
 
     /** A table over column arrays. */

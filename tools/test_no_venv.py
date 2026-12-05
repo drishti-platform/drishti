@@ -89,3 +89,10 @@ def test_no_tool_runs_uv_to_make_a_temporary_environment():
     found = [f"{f.relative_to(ROOT)}:{n}: {line.strip()[:120]}" for f in files() if f.suffix == ".py" and f.parts[len(ROOT.parts)] in ("tools", "drishti-console")
              and f.name != Path(__file__).name for n, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1) if banned.search(line)]
     assert found == [], "no uv run / uv venv / uv pip:\n" + "\n".join(found)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

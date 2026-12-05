@@ -37,10 +37,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
 
 /** The worker: sent, retried with doubling backoff, dead after the last attempt or at once on a 5xx, cancelled when it should not go. */
+@Tag("kernel")
 class OutboxDispatcherTest {
 
     /** A clock the test moves. */

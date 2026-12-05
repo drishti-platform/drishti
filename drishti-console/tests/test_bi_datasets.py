@@ -79,3 +79,10 @@ def test_the_script_draws_with_the_dom_only_and_the_pages_carry_no_inline_code()
     for name in ("datasets.html",):
         html = (WEB / "templates" / "bi" / name).read_text(encoding="utf-8")
         assert " style=" not in html and " onclick=" not in html and "<script>" not in html
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -22,12 +22,15 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The compact id index (2.9.7, D2) answers every id exactly as the hash maps it replaces did: exact ids (the later index of a repeated
  * id), ids in any case (-1 for two ids equal ignoring case), skipped indexes in neither, unknown ids -1.
  */
+@Tag("module")
+@Tag("module-banking")
 class IdIndexTest {
 
     @Test

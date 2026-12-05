@@ -29,6 +29,7 @@ import com.ash.drishti.kernel.api.security.Principal;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.TreeSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.Test;
  * them, so the engine never opens a past date's session for a report (the 2026-10-30 backtest that built a past date in the i9a
  * mini-drill); the newest official date stays the engine's backtest (the backtesting route's own path, the date the engine keeps prepared).
  */
+@Tag("module")
+@Tag("module-banking")
 class VarReportBacktestTest {
 
     static final LocalDate OCT30 = LocalDate.parse("2026-10-30");

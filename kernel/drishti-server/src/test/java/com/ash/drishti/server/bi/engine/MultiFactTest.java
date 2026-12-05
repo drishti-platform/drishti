@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
  * dimension. Each fact is aggregated alone at the shared grain and the two are joined, so neither is repeated by the other's rows; every figure is checked
  * against a brute-force sum.
  */
+@Tag("kernel")
 class MultiFactTest {
 
     @TempDir Path store;

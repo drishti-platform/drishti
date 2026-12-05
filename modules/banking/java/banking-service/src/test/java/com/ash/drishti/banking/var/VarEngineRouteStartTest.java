@@ -21,6 +21,7 @@ import com.ash.drishti.server.PinnedBusinessDate;
 import com.ash.lake.tck.TestRoots;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,8 @@ import org.springframework.test.context.DynamicPropertySource;
  * newest is not opened at start, and an in-tree date opened by an ask ({@code path=in-tree}) builds no listed currency ahead. The same
  * fixture as {@link VarCurrencyAheadTest}, which proves the in-tree route still builds them.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/var-currency-ahead", "drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance",
         "drishti.sources.plugins.demo.enabled=false", "drishti.sources.routes.pnl-vector=risk-lake", "drishti.sources.routes.position=var-positions",
         "drishti.sources.routes.scenario-set=risk-lake", "drishti.sources.routes.var-limit=risk-lake",

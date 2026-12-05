@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
  * {@link RecordedAnswers}, as the modules' landing recordings are: one direction only (the server makes them, the console reads them);
  * {@code -Ddrishti.record=true} writes them again, otherwise a file that differs from what the server makes fails here.
  */
+@Tag("kernel")
 class ConsoleAnswersRecordTest {
 
     static final Path REPO = Path.of(com.ash.lake.tck.TestRoots.repo());

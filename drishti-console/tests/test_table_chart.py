@@ -108,3 +108,10 @@ def test_the_chart_palette_and_others_stand_out_on_the_dialog_in_every_theme():
                 assert _ratio(t[tok], t[bg]) >= 3.0, (name, tok, round(_ratio(t[tok], t[bg]), 2))
         assert _ratio(t["muted"], t["surface"]) >= 4.5, name
         assert len({t[k].lower() for k in ("link", "accent", "ok", "neg", "warn", "bad", "muted", "ink")}) >= 6, name
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

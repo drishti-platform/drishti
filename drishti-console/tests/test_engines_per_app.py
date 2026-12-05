@@ -57,3 +57,10 @@ def test_each_state_is_read_where_it_is_used():
     assert engines.path_engine("/admin/api/dataload/run")["id"] == "dataload"
     engines.reset(b)
     assert engines.engine_available("dataload")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

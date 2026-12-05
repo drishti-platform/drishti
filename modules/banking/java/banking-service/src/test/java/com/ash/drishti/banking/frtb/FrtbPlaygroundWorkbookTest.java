@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,6 +46,8 @@ import org.junit.jupiter.api.io.TempDir;
  * cent. The demo's sensitivities of six books (every risk class, delta, vega and curvature) with the default switches and with each switch
  * flipped; the hand-built cases with DRC, RRAO and a delivered gamma (the curvature-source switch both ways).
  */
+@Tag("module")
+@Tag("module-banking")
 class FrtbPlaygroundWorkbookTest {
 
     static FrtbService svc;

@@ -67,3 +67,10 @@ def test_a_netting_set_opens_its_tabs(stack, browser):
     wait(pg, "document.querySelector('[data-exposure]') && document.querySelector('[data-exposure]').dataset.painted === %r" % SET, PAINT_S)
     assert faults.errors == []
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

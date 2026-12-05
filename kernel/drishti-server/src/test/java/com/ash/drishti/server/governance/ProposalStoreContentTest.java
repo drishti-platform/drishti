@@ -23,9 +23,11 @@ import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.identity.content.FileContentStore;
 import java.nio.file.Path;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Sutra proposals in the content store (DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9.5): two nodes on one root and one decision wins. */
+@Tag("kernel")
 class ProposalStoreContentTest {
 
     @Test

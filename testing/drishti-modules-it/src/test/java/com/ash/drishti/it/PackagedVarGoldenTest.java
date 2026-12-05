@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -44,6 +45,8 @@ import org.junit.jupiter.api.Test;
  * compares it). The tree (parents and children) is compared as the golden holds it. Worst scenarios and component VaR are not in a headline:
  * the flat tests keep them.
  */
+@Tag("module")
+@Tag("module-banking")
 class PackagedVarGoldenTest {
 
     static final String GOLDEN = "modules/banking/java/banking-service/src/test/resources/var/golden-matrix.json.gz";

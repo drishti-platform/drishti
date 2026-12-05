@@ -21,10 +21,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** G5 of the pack switch: a pack carries its own inbox rules ({@code dataload:}) and maps ({@code mappings:}), anchored to its own folder. */
+@Tag("module")
+@Tag("module-trading-systems")
 class PackCarriesRulesAndMapsTest {
 
     @TempDir

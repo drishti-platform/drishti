@@ -121,3 +121,10 @@ def test_sections_and_a_readers_arrangement(client, gridded):
     assert client.get("/me/arrange/book-desk").json() == {"collapsed": {"risk": True}}
     assert client.delete("/me/arrange/book-desk").status_code == 200 and "book-desk" not in gridded["kept"]
     assert client.get("/me/arrange/Bad Name").status_code in (400, 404)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

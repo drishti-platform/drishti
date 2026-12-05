@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * and is always the new one after that; an as-of read at the old snapshot reads the old one. Documents are keyed by the day's
  * fingerprint (its data and delete files). Also: the id-map TTL's minimum is enforced at start.
  */
+@Tag("kernel")
 class IcebergDocStalenessTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 10, 21);

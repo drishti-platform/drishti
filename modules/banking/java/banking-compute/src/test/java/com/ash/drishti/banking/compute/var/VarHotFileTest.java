@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,8 @@ import org.junit.jupiter.api.io.TempDir;
  * order statistics (moving every scenario by at most E moves them by at most E). The file reopens to the same answers, its checksums
  * hold, a damaged section is refused, and closing it unmaps and deletes it.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarHotFileTest {
 
     static final SyntheticBank BANK = new SyntheticBank(2, 3, 4, 600, 3);       // 24 books, 600 positions, 1,800 trades

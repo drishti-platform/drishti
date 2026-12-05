@@ -189,3 +189,10 @@ def test_docs_fragments_are_placed_once():
     assert re.search(r"- new\n- newer\n\n## 2.9.11.b", twice)
     assert ap.heading_renames("## 9. Charts (`charts.js`)\ntext\n", "## 9. Charts (`drishti_charts.js`)\ntext\n") == \
         {"9-charts-chartsjs": "9-charts-drishti_chartsjs"}                                         # links to the heading follow it
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

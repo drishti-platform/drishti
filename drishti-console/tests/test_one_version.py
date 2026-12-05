@@ -102,3 +102,10 @@ def test_no_other_file_carries_the_product_version():
             if pattern.search(line) or (not fixture and ARTIFACT.search(line)):
                 hits.append(f"{f}:{n}: {line.strip()[:120]}")
     assert not hits, "a hard-coded product version (read it from .mvn/maven.config, or write <version> in a document):\n" + "\n".join(hits)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

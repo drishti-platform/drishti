@@ -32,6 +32,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -40,6 +41,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * of deletion vectors go through Kernel's file-system client; the version before the delete still has it, and a table
  * with deletion vectors switches column reads off.
  */
+@Tag("kernel")
 class DeltaDeletionVectorTest {
 
     static Path lake(String fixture) throws Exception {

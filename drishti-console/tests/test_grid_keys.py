@@ -60,3 +60,10 @@ def test_the_workbench_deletes_where_layout_mode_hides():
 def test_shift_arrows_size_in_the_workbench_too_and_control_keys_are_left_alone():
     out = keys("workbench", k("ArrowRight", shiftKey=True), k("ArrowDown", shiftKey=True), k("z", ctrlKey=True), k("ArrowLeft", ctrlKey=True), k("x"))
     assert out == [{"type": "span", "delta": 1}, {"type": "height", "delta": 1}, None, None, None]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

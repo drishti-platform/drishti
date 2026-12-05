@@ -22,9 +22,11 @@ import com.ash.rachana.view.ViewModel;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** What the model is told: only the page context, the glossary and the guide; labels only unless an administrator allows values; data stays inside its block. */
+@Tag("kernel")
 class AskPromptTest {
 
     private static final String ID = "abc123";

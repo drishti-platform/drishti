@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.MapPropertySource;
@@ -30,6 +31,7 @@ import org.springframework.core.env.StandardEnvironment;
  * Drishti*net is off; node.yaml's {@code node-id} names it when set. The same key in the ledger stamp, the engine grantee and the engine
  * registry follows when those read {@link NodeKey}, after i9a merges.
  */
+@Tag("kernel")
 class NodeKeyTest {
 
     @TempDir

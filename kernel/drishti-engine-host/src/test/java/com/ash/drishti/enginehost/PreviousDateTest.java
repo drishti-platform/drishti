@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * a data-version trigger), kept open beside it ({@code hot: 2}) without readiness waiting for it, the newest used last so a third date
  * evicts the date before, never the newest; nothing (and no failure) when the inputs hold one date only.
  */
+@Tag("kernel")
 class PreviousDateTest {
 
     private static final LocalDate NEWEST = LocalDate.of(2026, 11, 20);

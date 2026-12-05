@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,6 +47,8 @@ import org.junit.jupiter.api.io.TempDir;
  * Delta table, an Iceberg table and a JSON Lines folder, and one connector of each kind, with the same three options, reads the same
  * records: a shared table split by {@code where}, a table of native names mapped by {@code map} with {@code set} stamping the system.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class SourceShapeParityTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 11, 3);

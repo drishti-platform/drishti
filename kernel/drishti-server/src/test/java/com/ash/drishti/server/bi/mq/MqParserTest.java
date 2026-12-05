@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Step 1 of the validation (shape, DRS-9150), YAML and JSON reading the same, and the canonical form the cache keys on. */
+@Tag("kernel")
 class MqParserTest {
 
     static final String FULL = """

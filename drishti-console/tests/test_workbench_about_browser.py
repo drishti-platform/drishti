@@ -118,3 +118,10 @@ def test_edit_the_about_text_and_the_card_updates_by_keyboard_alone_and_it_expor
     imported = page.request.post(f"{live_console}/build/import", data=zipped, headers={"Content-Type": "application/zip"}).json()
     copy = imported["designs"][0]["id"]
     assert page.request.get(f"{live_console}/build/designs/{copy}").json()["about"] == GLOSS
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -70,3 +70,10 @@ def test_the_cli_text_names_stores_tables_and_runs():
     m.jobs_text([{"at": "2026-11-02T14:00:00Z", "table": "news", "trigger": "warm-up", "outcome": "ok", "rows": 71, "bytes": 140000, "version": 0,
                   "millis": 120, "message": ""}], out.append)
     assert "RUNS (1)" in out[0] and "warm-up" in out[1] and "ok" in out[1]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

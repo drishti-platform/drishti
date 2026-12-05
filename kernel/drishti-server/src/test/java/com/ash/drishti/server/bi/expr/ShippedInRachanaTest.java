@@ -34,6 +34,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.Test;
  * The values of the same expressions in Java and in SQL are compared by
  * drishti-bicompute's DifferentialTest; the parity of BI's figures is part B's.
  */
+@Tag("kernel")
 class ShippedInRachanaTest {
 
     record Shipped(String file, String path, String del, Scope scope) {}

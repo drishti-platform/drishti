@@ -207,3 +207,10 @@ def test_phone_width_has_no_sideways_scroll(browser, maint_console):
         box = page.locator(sel).locator("xpath=ancestor-or-self::*[self::button or self::label][1]").bounding_box()
         assert box and box["height"] >= 40, sel
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -24,10 +24,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The live stream pushes new inbox rows only: opening the first stream after a quiet spell replays nothing already in the inbox. */
+@Tag("kernel")
 class InboxHubTest {
 
     private static Notice notice(String user, String entity) {

@@ -27,10 +27,12 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The match trace: every Sutra of the kind in priority order with its verdict; {@code match()} is unchanged. */
+@Tag("kernel")
 class MatchTraceTest {
 
     static final ElCompiler EL = com.ash.drishti.rachana.DrishtiRachana.compiler();

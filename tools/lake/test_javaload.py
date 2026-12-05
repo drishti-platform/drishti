@@ -120,3 +120,10 @@ def test_one_worker_serves_many_loads_and_a_dead_jvm_is_replaced(tmp_path):
         w.close()
     assert not w.alive()
     assert w.job(["x"])[0] == -1
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

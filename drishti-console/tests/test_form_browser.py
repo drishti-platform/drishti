@@ -377,3 +377,10 @@ def test_the_criteria_use_the_width_with_each_label_on_its_control(page, url, th
     page.locator(".qf-fields-host .di-form-body").wait_for()
     m = assert_columns_layout(page, ".qf-fields-host", min_per_row=2)
     assert len(m["groups"]) >= 3
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

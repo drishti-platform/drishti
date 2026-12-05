@@ -22,6 +22,7 @@ import com.ash.drishti.api.DataNode;
 import com.ash.drishti.engine.source.RowPredicate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -29,6 +30,8 @@ import org.junit.jupiter.api.Test;
  * desks, Endur support sees Endur's trades, a person with both sees either, a role without a rule sees every record it may open; edit rights
  * per {@code SOURCE_SYSTEM}.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class RowRulesTest {
 
     private static SecurityProperties.Role role(Map<String, String> rows, List<String> editSystems) {

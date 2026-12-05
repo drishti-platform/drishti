@@ -148,3 +148,10 @@ def test_a_live_channel_subscription_builds_the_stream_with_the_controls(client,
     assert first["controls"] == {"ctl.legs": "1,2", "ctl.when": "2026-10-01..2026-12-31"}
     assert seen["kind"] == "trade" and seen["id"] == "IRS-48213"
     assert seen["controls"] is None                          # the second call carried none (the last one wins)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

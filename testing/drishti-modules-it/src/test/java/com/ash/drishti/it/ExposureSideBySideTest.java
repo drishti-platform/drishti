@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -43,6 +44,8 @@ import org.yaml.snakeyaml.Yaml;
  * {@code ./mvnw -o verify -pl testing/drishti-modules-it -Dtest=ExposureSideBySideTest -Ddrishti.risk.jars=<folder> -Ddrishti.python=<python>
  * -Ddrishti.risk.recorded=<drishti-risk>/tck/recorded/ccr/recorder-2026-09-30.yaml}.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureSideBySideTest {
 
     static final String DATE = "2026-09-30";

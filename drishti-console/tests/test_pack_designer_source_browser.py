@@ -93,3 +93,10 @@ def test_a_source_for_the_trade_kind_is_mapped_edited_placed_and_made(browser, d
         ctx.close()
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

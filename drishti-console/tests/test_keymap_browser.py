@@ -148,3 +148,10 @@ def test_alt_k_works_from_inside_the_command_line_and_esc_gives_the_focus_back(p
     page.wait_for_function("() => window.Drishti.find.isOpen() && document.activeElement.id === 'drishtiFind'")
     page.keyboard.press("Escape")
     page.wait_for_function("() => !window.Drishti.find.isOpen() && document.activeElement.id === 'cmdInput'")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -78,3 +78,10 @@ def test_row56_the_consoles_own_calls_ignore_the_proxy():
 @pytest.mark.xfail(reason="lane A: row 53 (console first, then server: back-off and join; needs E-light with a started console)", strict=False)
 def test_row53_console_first_joins_the_server_when_it_comes():
     raise NotImplementedError("E row: not automated in this lane")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -58,3 +58,10 @@ def test_install_env_keeps_only_the_drills_interpreter_and_caches(monkeypatch, t
     assert "DRISHTI_PACKS" not in env and "DRISHTI_DATA_DIR" not in env
     assert env["DRISHTI_PYTHON"] == "/py" and env["DRISHTI_PORT"] == "1"
     assert env["HOME"] == str(tmp_path / "home") and (tmp_path / "home").is_dir() and "PYTHONUSERBASE" in env
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

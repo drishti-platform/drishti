@@ -314,3 +314,10 @@ def test_banking_holds_a_report_period_and_a_narrative_to_their_grammar_and_size
     assert client.post(ok + "/narrative", json={"version": 2, "narrative": "the year in words"}).status_code == 200
     assert client.post(ok + "/narrative", json={"narrative": "x" * 20000}).status_code == 413
     assert len(calls.sent) == n + 1                                         # nothing of the refused ones reached the server
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

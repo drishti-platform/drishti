@@ -121,3 +121,10 @@ class HistoryDataTest(unittest.TestCase):
         kids = [self.rows[n]["PNL"] for n, r in self.nodes.items() if r.get("PARENT_ID") == "MGMT~BANK"]
         total = VM.add(kids)
         self.assertTrue(all(abs(a - b) < 1.0 for a, b in zip(bank, total)))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

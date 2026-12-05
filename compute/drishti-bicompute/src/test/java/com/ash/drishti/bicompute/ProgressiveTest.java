@@ -28,6 +28,7 @@ import com.ash.drishti.kernel.api.pivot.Viewer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * distinct count), is never cached (the exact answer after it is the table's); a view with a holistic measure is never sampled; an estimate
  * over {@code after-ms} gets the pair, the exact one last; the estimate lists the options and, once a scan is measured, the measured rate.
  */
+@Tag("kernel")
 class ProgressiveTest {
 
     final Viewer rita = Viewer.of("rita");

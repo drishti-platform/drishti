@@ -121,3 +121,10 @@ def test_every_shipped_pack_is_on_by_default():
     offs = {p.parent.name: (yaml.safe_load(p.read_text(encoding="utf-8")).get("packs") or {}).get("off-by-default")
             for p in sorted((ROOT / "modules").glob("*/module.yaml"))}
     assert not {m: o for m, o in offs.items() if o}, "a module ships a pack off by default"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

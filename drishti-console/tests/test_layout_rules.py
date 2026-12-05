@@ -59,3 +59,10 @@ def test_layout_mode_uses_the_rules_and_the_page_loads_them():
 def test_the_view_carries_the_minimum_width_and_loads_the_rules(client):
     page = client.get("/v/trade/IRS-48213").text
     assert 'data-min-span="3"' in page and "drishti_layout-rules.js" in page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

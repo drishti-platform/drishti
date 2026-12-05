@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +40,8 @@ import org.junit.jupiter.api.Test;
  * listed class that no longer names it fails too, so the list is shortened in the same change. The routes that stay in-tree by owner
  * decision D6 ({@code /shards*}, {@code /partial(s)}, the playground workbooks, {@code /basket/sheet}) are named openly.
  */
+@Tag("module")
+@Tag("module-banking")
 class NoVarBookOutsideEngineTest {
 
     private static final String BC = "modules/banking/java/banking-compute/src/main/java/com/ash/drishti/banking/compute/var/";

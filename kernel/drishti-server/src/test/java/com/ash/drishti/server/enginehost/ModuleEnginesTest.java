@@ -25,9 +25,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The reader and the rule of a module's {@code compute.engines} ({@link ModuleEngines}): the new form, the refused old form, the sentences. */
+@Tag("kernel")
 class ModuleEnginesTest {
 
     private static Map<String, Object> compute(Object... engines) {

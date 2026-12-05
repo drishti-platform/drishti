@@ -27,12 +27,15 @@ import com.ash.drishti.kernel.api.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * i9a mini-drill gap 5: on the engine path a role Home asks the engine only for the dates the loader holds; a date it does not hold is
  * not asked (the engine refused each such date, DRS-1001, half a second apiece: the page walk's Home took 18 s), its panels empty as before.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarHomeMeasuresTest {
 
     private static final LocalDate HELD = LocalDate.of(2026, 9, 30);

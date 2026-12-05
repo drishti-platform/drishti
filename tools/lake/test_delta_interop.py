@@ -396,3 +396,10 @@ def test_a_plain_table_is_read_by_kernel_as_well(java_reader):
     import deltaread
     t = deltaread.read(FEATURES / "plain", date="2026-09-29", columns=["id", "mtm"])
     assert t.num_rows == 40 and t.column_names == ["id", "mtm"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

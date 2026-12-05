@@ -93,3 +93,10 @@ def test_a_page_with_a_form_loads_write_back_and_the_live_connection_carries_edi
     assert "Sending to the source arrives in 2.8.0" not in forms and "data-fm-submit" in forms
     alerts = (WEB / "static" / "js" / "drishti_alerts.js").read_text(encoding="utf-8")
     assert "edit: onEdit" in alerts and "drishti:edit" in alerts
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -134,3 +134,10 @@ def test_a_refused_secret_is_logged_once_and_asked_again_only_after_a_growing_wa
     lines = [r.getMessage() for r in caplog.records if "rejects this console's secret" in r.getMessage()]
     assert lines == [sf.REFUSED] and "drishti.py start all --demo" in sf.REFUSED and "Drishti: run console" in sf.REFUSED
     assert any("accepts this console's secret again" in r.getMessage() for r in caplog.records)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

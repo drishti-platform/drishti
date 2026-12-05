@@ -20,12 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The engines' load pools (2.9.7): named, bounded, off the common pool, and a load waiting for another on the same pool (a currency's
  * book waiting for its USD book) completes instead of deadlocking a pool of one.
  */
+@Tag("kernel")
 class LoadPoolsTest {
 
     @Test

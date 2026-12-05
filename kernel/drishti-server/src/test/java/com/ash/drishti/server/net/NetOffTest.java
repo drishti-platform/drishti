@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * With no config/net/ folder a server is a single server exactly as before (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 3): no gossip thread, no
  * peers.json, no forwarded request, and the cluster's endpoints answer that the cluster is off.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.net.dir=${drishti.test.dir}/net-off-${random.uuid}/config-net"})
 @AutoConfigureMockMvc

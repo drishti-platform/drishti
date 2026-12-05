@@ -47,3 +47,10 @@ def test_a_failed_test_is_written_to_the_live_file_at_once(tmp_path):
     folder = tmp_path / "out" / "failures"
     tails = list(folder.glob("*/server-1-last200.log"))
     assert len(tails) == 1 and "line 499" in tails[0].read_text() and "line 299" not in tails[0].read_text()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

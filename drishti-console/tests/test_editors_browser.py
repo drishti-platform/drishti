@@ -563,3 +563,10 @@ def test_light_theme_phone_layout_and_keyboard(pg):
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     cols = pg.evaluate("getComputedStyle(document.querySelector('[data-grid]')).gridTemplateColumns.split(' ').length")
     assert cols == 1
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

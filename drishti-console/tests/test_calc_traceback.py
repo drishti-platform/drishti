@@ -75,3 +75,10 @@ def test_a_runtime_error_keeps_the_users_frames(d):
 
 def test_the_page_offers_the_details_behind_a_toggle():
     assert "m.details" in CALC_JS and "'details'" in CALC_JS
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

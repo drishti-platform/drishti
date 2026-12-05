@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -38,6 +39,7 @@ import org.springframework.core.env.MapPropertySource;
  * BI content in the content store (docs/architecture/DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9): two in-process nodes sharing one filesystem store root (what a
  * cluster on a shared mount does), compare-and-set on item saves, and the one-time import from the identity database.
  */
+@Tag("kernel")
 class ContentBiStoreTest {
 
     @TempDir

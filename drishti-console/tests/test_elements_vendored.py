@@ -71,3 +71,10 @@ def test_the_host_script_registers_drishti_s_libraries_as_the_manifest_says():
     host = (STATIC / "js" / "drishti_elements-host.js").read_text(encoding="utf-8")
     registered = {m.group(1): json.loads(m.group(2).replace("'", '"')) for m in re.finditer(r"\['(drishti-[a-z]+)', (\[[^\]]*\])\]", host)}
     assert registered == {name: spec["requires"] for name, spec in own.items()}
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

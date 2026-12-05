@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * that calls {@link GuardBaseline#check}), and this test fails when the document differs. Regenerate with
  * {@code -Dguards.record=true} (the same switch that records baselines) and review the diff.
  */
+@Tag("kernel")
 class MicrokernelDocTest {
 
     static final String DOC = "docs/architecture/MICROKERNEL.md";

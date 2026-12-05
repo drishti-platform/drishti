@@ -33,9 +33,11 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The Kafka connector's one HTTP part, the schema registry, through an outbound proxy (a fake one on a local port). */
+@Tag("kernel")
 class SchemaRegistryProxyTest {
 
     private static HttpServer http;

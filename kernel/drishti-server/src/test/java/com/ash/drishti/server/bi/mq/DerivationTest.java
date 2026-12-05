@@ -34,6 +34,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * arithmetic over the base answers, and the plan shows the derivation above the dataset's scan. Grouping to a coarser grain is a summary table of
  * the layer (docs/architecture/ARCHITECTURE.md §28 Q13), read through its model's answer, not a derivation.
  */
+@Tag("kernel")
 class DerivationTest {
 
     static final String TOP_PER_DESK = """

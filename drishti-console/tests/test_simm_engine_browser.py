@@ -70,3 +70,10 @@ def test_the_playground_opens_in_tree_beside_the_engine_route(stack, browser):
     wait(pg, "document.readyState === 'complete'", 120)
     assert faults.errors == []
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

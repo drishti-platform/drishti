@@ -20,11 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.api.DataNode;
 import com.ash.drishti.api.EntityRef;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
 /** A graph field scoped to some kinds ({@code from}, a pack's {@code scope: pack}) links from their documents only. */
+@Tag("kernel")
 class ReferenceCatalogScopeTest {
 
     /** What the pack loader writes for world-economy's {@code JURISDICTION: { kind: jurisdiction, scope: pack }}, bound as the server binds it. */

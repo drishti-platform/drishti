@@ -24,9 +24,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** BIR-09: the run object's {@code data.words} and {@code data.tables} come from the planned footprint (tables, dates, row counts, versions). */
+@Tag("kernel")
 class RunDataWordsTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 7, 10);

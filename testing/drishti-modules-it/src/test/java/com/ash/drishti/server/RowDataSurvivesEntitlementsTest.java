@@ -23,6 +23,7 @@ import com.ash.rachana.view.PanelData;
 import com.ash.rachana.view.ViewModel;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,6 +33,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * row's actions, its state writes and effect list, a cell's second line, event key and mask. A copy that named the members one by one dropped them,
  * and no row action or row click reached any view.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=trading,counterparty-risk", "drishti.security.enabled=false"})
 class RowDataSurvivesEntitlementsTest {

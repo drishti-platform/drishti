@@ -250,3 +250,10 @@ def test_an_entity_view_opens_the_drishti_view_of_the_clicked_trade_in_a_frame(s
     assert first in page.frame_locator('[data-visual="one"] iframe').locator("body").inner_text(timeout=30000)
     clean(page)
     page.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

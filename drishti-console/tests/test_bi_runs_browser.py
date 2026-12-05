@@ -437,3 +437,10 @@ def test_promote_asks_name_title_and_kind_then_links_the_drafts(ctx, stack):
     assert page.get_attribute("[data-run-promoted-report]", "href") == "/bi/i/bi-rpt-desk-notional"
     assert "read only by the dataset it was promoted to" in page.evaluate("window.drishtiBi.runs.words('DRS-9108')")
     assert not page.errors, page.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -130,3 +130,10 @@ def test_the_raw_stream_relays_the_server_s_own_events(client, backend):
     with client.stream("GET", "/api/stream/trade/T-1") as r:
         cooked = "".join(r.iter_text())
     assert '"html"' in cooked and '"generation": 3' in cooked                              # the console's own pages: unchanged
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -45,6 +45,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -54,6 +55,7 @@ import org.junit.jupiter.api.io.TempDir;
  * unapproved requirements stays off and says so; approval by its requester is refused. The wheel is made by the test (pure Python), so this
  * runs on Windows too, with the console's Python.
  */
+@Tag("kernel")
 class EnvironmentTest {
 
     @TempDir

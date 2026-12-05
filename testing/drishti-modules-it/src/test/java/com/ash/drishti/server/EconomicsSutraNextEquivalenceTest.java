@@ -34,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -49,6 +50,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * beside them as version 2 (test data) and the views compared, leaving out only what names the layout itself (its version and
  * fingerprint) and the timings. Written the way {@link SutraNextEquivalenceTest} proves ir-curve.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/internal-imf-fixture", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.packs.enabled=world-economy", "drishti.security.redact=GDP_USD_BN,GROWTH,DEBT,UNEMPLOYMENT,LATEST,ISO3",

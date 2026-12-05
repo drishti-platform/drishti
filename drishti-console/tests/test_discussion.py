@@ -186,3 +186,10 @@ def test_the_thread_client_sends_only_the_filters_that_were_asked_for():
             return []
     asyncio.run(threads_core.Threads(Backend()).list("trade", "A/B", None, panel="var", state="", path="", limit=None, before="", bogus="x"))
     assert sent["path"] == "/threads/trade/~" and sent["params"] == {"id": "A/B", "panel": "var"}   # an id with a slash goes in the query; blanks and unknowns are dropped
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

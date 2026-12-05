@@ -77,3 +77,10 @@ def test_a_figure_under_construction_is_drawn_as_the_chip():
     assert ".t-uc" in css and ".drishti_uc-chip" in css and "var(--d-warn)" in css      # theme tokens only
     macros = (CONSOLE / "web" / "templates" / "_macros" / "panels.html").read_text(encoding="utf-8")
     assert "t-{{ c.tone }}" in macros                                                   # tone uc -> class t-uc wherever a cell is drawn
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

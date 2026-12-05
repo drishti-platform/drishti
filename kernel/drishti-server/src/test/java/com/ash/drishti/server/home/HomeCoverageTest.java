@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,6 +48,8 @@ import org.junit.jupiter.params.provider.CsvSource;
  * a measure that engine answers, every table a panel reads is one some part of the server or a module serves (or a table not built yet, named here, whose panel
  * is left out until it is), the new Homes' platform tables answer from the platform's own picture, and a pin carries the figure the Home follows.
  */
+@Tag("module")
+@Tag("module-genomics")
 class HomeCoverageTest {
 
     static final String ALL = "risk-manager, trader, operations, risk-officer, credit-officer, desk-head, risk-controller, quant, market-data, economist, administrator, genomicist";

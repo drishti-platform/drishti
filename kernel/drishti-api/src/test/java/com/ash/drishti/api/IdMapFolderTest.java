@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * map alone over it and trims the others; the TTL counts from the last use, never drops a mapped map nobody can vouch for, an open date,
  * the latest dates or today, is jittered within 10%, is at least 24 hours, and a delete that fails is tried again.
  */
+@Tag("kernel")
 class IdMapFolderTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 9, 1);

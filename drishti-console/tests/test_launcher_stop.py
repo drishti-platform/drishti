@@ -89,3 +89,10 @@ def test_the_stop_signals_the_main_process_as_a_terminal_would():
         with mock.patch.object(os, "name", "nt"), mock.patch.object(signal, "CTRL_BREAK_EVENT", 1, create=True):
             launcher_stop.stop_console()
         kill.assert_called_once_with(4242, 1)                            # Windows: CTRL_BREAK to the supervisor's own process group
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -43,9 +43,11 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The connector's pool: its size (default 20, a connector's own, the site's), timeouts, and that every borrow comes back. */
+@Tag("kernel")
 class JdbcPoolTest {
 
     private static final String URL = "jdbc:h2:mem:drishti-pool;DB_CLOSE_DELAY=-1";

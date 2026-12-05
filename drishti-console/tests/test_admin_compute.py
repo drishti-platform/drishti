@@ -102,3 +102,10 @@ def test_a_refusal_comes_back_with_its_code(client, backend, monkeypatch):
     with_compute(backend, monkeypatch, [], fail=("/revoke", 409, "DRS-9202", "cr-2 is pending, not approved: nothing to revoke"))
     r = client.post("/admin/compute/api/requests/cr-2/revoke", json={"reason": "mine"})
     assert r.status_code == 409 and r.json()["code"] == "DRS-9202" and "nothing to revoke" in r.json()["detail"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

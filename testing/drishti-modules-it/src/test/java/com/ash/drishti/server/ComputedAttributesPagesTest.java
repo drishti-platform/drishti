@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -40,6 +41,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * on the netting-set and counterparty pages beside the stored figures; stress-scenario-pnl adding the desks' results with each desk's limit
  * use against its positive limit (F5); and the "check" panels of the collateral balance, credit limit, SA-CCR and stress-result pages.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-risk,counterparty-risk"})
 @AutoConfigureMockMvc
 class ComputedAttributesPagesTest {

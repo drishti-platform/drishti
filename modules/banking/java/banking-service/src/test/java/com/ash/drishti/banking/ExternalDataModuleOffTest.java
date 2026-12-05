@@ -30,6 +30,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -42,6 +43,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * market-data modules (NEWS, CRV, FX, EQV stay on), the banking module (its beans, engines and API) and the reference data (GLEIF) are
  * unaffected.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.modules.external-data.enabled=false", "drishti.rachana.hot-reload=false",
         "drishti.packs.enabled=core,market-data,gleif,us-equities,funds,world-economy,world-development,central-banks,national-statistics,oecd,news-and-markets,official-news,gdelt-events", "drishti.sources.plugins.demo.enabled=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",

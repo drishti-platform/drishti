@@ -209,3 +209,10 @@ def test_the_registrations_are_the_modules_and_the_core_names_none():
     assert plugins.preset_parser("mr") is not None and plugins.retired_link("var", "VAR-COMM") is not None
     assert modules.asset_module("elements/drishti-risk/drishti_risk.js").id == "banking"
     assert modules.asset_module("js/drishti_keys.js") is None
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

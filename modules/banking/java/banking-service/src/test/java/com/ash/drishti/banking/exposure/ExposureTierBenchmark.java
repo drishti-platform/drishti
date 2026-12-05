@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -61,6 +62,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * server reads the lake), the exact pre-deal recomputation of a 1,000-trade set in Java (what the Python engine does per candidate),
  * the proxy (addon), the heap of the open date and the disk.
  */
+@Tag("module")
+@Tag("module-banking")
 @EnabledIfSystemProperty(named = "drishti.ccr.bench.trades", matches = "\\d+")
 class ExposureTierBenchmark {
 

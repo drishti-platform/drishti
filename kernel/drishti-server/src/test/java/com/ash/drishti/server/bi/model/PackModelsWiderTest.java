@@ -17,9 +17,11 @@ package com.ash.drishti.server.bi.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A column of a kind served by several connectors keeps a type only when every connector agrees: ENDUR's numeric TRADE_ID and MUREX's text one are text. */
+@Tag("kernel")
 class PackModelsWiderTest {
 
     @Test

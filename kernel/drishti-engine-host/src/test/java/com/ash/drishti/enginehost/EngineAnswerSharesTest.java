@@ -26,9 +26,11 @@ import com.ash.engine.TableSchema;
 import com.ash.engine.host.AnswerCache;
 import java.util.List;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** i9b M1b: the answers' total is split among the engines without a dropped remainder, and a refused answer is demand. */
+@Tag("kernel")
 class EngineAnswerSharesTest {
 
     private static final long MB = 1L << 20;

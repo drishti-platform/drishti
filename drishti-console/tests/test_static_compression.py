@@ -96,3 +96,10 @@ def test_the_console_serves_its_own_static_files_compressed():
     client = TestClient(create_app(load_settings(CONSOLE / "config")))
     r = client.get("/static/js/drishti_bi.js", headers={"accept-encoding": "gzip"})
     assert r.status_code == 200 and r.headers["content-encoding"] == "gzip" and b"Rupaka phase 1" in r.content
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

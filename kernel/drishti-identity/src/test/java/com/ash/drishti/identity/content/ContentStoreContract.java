@@ -31,12 +31,14 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * What every {@link ContentStore} backend must do the same way (docs/architecture/DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 7). A backend's test opens a
  * fresh, empty store in {@link #open()} and the same store again in {@link #reopen()}.
  */
+@Tag("kernel")
 public abstract class ContentStoreContract {
 
     protected ContentStore store;

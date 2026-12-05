@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -26,6 +27,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
  * The launcher's stop: no key, no endpoint; the key of the pid file from this machine stops the server (after the answer); a wrong key or
  * another machine never does.
  */
+@Tag("kernel")
 class LauncherStopControllerTest {
 
     private static MockHttpServletRequest from(String address) {

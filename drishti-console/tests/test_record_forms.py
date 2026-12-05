@@ -184,3 +184,10 @@ def test_describe_writes_the_notional_as_money_in_the_trades_currency_else_the_r
     fields = {f["id"]: f for f in describe.sutra(p, "x", currency="GBP")["panels"][0]["form"]["fields"]}
     assert fields["notional"]["currency"] == "GBP" and "currency" not in fields
     assert {f["id"]: f for f in describe.sutra(p, "x")["panels"][0]["form"]["fields"]}["notional"]["currency"] == "USD"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

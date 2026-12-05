@@ -20,10 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** One id, one file: two files of one id in two domain folders are both refused and listed, never one of them read. */
+@Tag("kernel")
 class BiFolderDuplicatesTest {
 
     @TempDir Path dir;

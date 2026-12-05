@@ -42,3 +42,10 @@ def test_a_lake_folder_that_holds_tables_is_left_alone(tmp_path):
     (delta / "trading" / "trade_endur").mkdir(parents=True)
     (delta / "demo" / "risk").mkdir(parents=True)
     assert stores.older_layout(delta / "demo", _lakes(tmp_path)) == []
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -23,9 +23,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The board parser (docs/guides/bi/README.md): the shipped sample is clean, and every kind of mistake comes back with its DRS code and the path of the key. */
+@Tag("kernel")
 class BoardParserTest {
 
     static final String HEAD = "board: wall\npages:\n  - id: p\n    tiles:\n";

@@ -37,6 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -48,6 +49,8 @@ import org.junit.jupiter.params.provider.CsvSource;
  * the file's statistics) and return only its rows; the columns and the documents are exactly the whole date's read filtered after it, in
  * the same order. A comparison that cannot be pushed down (a number, {@code <>}) reads the whole date, as before.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class WherePushdownTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 10, 30);

@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.MapPropertySource;
@@ -44,6 +45,7 @@ import org.springframework.core.env.StandardEnvironment;
  * database file is not created; an unreadable database stops the start in words. "The packs of an off module are not loaded" follows
  * when the module registry takes the snapshot, after i9a merges.
  */
+@Tag("kernel")
 class SwitchLedgerBootTest {
 
     @TempDir

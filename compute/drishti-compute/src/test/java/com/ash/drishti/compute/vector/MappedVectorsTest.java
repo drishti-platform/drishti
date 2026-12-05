@@ -28,6 +28,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (several mappings when told to), rows grouped into positions served from their group rows, a permuted view, the load's spill, and the
  * guard that unmaps only when no reader is inside: readers racing a close never crash, they finish or are told the date was unloaded.
  */
+@Tag("kernel")
 class MappedVectorsTest {
 
     private static final int W = 37;

@@ -90,3 +90,10 @@ def test_a_double_hyphen_anchor_from_a_repository_document_works_in_the_app(clie
             linked += 1
             assert 'id="delta--delta-lake"' in client.get(h).text, h
     assert linked, "a repository document's link to the Delta section opens in the app"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

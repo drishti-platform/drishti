@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * first reconcile (no layer, never loaded: nothing put back), so a Health read after the first retry of another refused pack missed it; and
  * the problems were cleared before they were put back, so a read in between saw none at all.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.packs.dir=${drishti.test.dir}/pack-nowhere/packs",
         "drishti.packs.installed-dir=${drishti.test.dir}/pack-nowhere/installed",
         "drishti.packs.overlay=${drishti.test.dir}/pack-nowhere/added.yaml",

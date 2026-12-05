@@ -23,12 +23,14 @@ import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * A retouched copy keeps every member Core built: a row's actions, its state writes and effect list, a cell's second line, event key and mask, a
  * panel's actions, notices and icon, a view's whole-page state. The record sizes are pinned: a member Core adds fails here until the copy names it.
  */
+@Tag("kernel")
 class ViewCopiesTest {
 
     private static final Map<String, Object> SET = Map.of("selected", "x");

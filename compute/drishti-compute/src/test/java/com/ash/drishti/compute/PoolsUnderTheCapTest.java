@@ -25,10 +25,12 @@ import com.ash.drishti.compute.approval.Approvals;
 import com.ash.drishti.compute.cluster.PeerTransport;
 import java.nio.file.Path;
 import java.time.Clock;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The pools start their processes through the node's one cap on Python workers: a pool gets what is left of it, and says so in words when nothing is. */
+@Tag("kernel")
 class PoolsUnderTheCapTest {
 
     @TempDir

@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.MapPropertySource;
@@ -33,6 +34,8 @@ import org.springframework.core.env.StandardEnvironment;
  * settings); the exposure reader follows {@code drishti.ccr.exposure.official.format} on its own; back to Delta, the file never edited
  * follows again, an edited one is kept. Other connectors are never touched.
  */
+@Tag("module")
+@Tag("module-banking")
 class OfficialReadersTest {
 
     private static final String PACK = "pack: risk\nkinds: [var-official, exposure-official-cpty, pnl-vector]\nroutes:\n"

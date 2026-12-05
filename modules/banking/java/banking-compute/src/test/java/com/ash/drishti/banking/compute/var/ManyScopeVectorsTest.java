@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,8 @@ import org.junit.jupiter.api.Test;
  * bits {@link VarBook#vector} gives one at a time, and hence the same VaR, ES and VaR scenario. The process's BLAS binding is Java here
  * unless the machine loads the bundled OpenBLAS; on OpenBLAS the batched sets are within a relative 1e-12 (and the scenario the same).
  */
+@Tag("module")
+@Tag("module-banking")
 class ManyScopeVectorsTest {
 
     static final int W = 509;

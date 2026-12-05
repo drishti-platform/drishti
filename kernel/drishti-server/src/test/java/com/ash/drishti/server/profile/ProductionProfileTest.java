@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
@@ -36,6 +37,8 @@ import org.springframework.core.env.StandardEnvironment;
  * The production profile (docs/admin/PRODUCTION_STANDARD.md, section 1): a safe configuration starts, and each unsafe setting is refused by
  * one line that names the setting and the fix. Nothing is refused outside production.
  */
+@Tag("module")
+@Tag("module-banking")
 class ProductionProfileTest {
 
     @TempDir Path dir;

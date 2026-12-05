@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.testkit.DatedSourceContract;
 import java.time.Duration;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
@@ -29,6 +30,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
  * DATA-18: health goes DOWN within seconds of Redis going away, not at the next catalogue refresh (here an hour away):
  * the connection's state and failed reads count. Skipped where Docker is not reachable.
  */
+@Tag("kernel")
 class RedisOutageHealthTest {
 
     @Test

@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,8 @@ import org.junit.jupiter.api.Test;
  * column at all, is placed under a (Blank) node at that level, under its real parent, the deeper levels beneath it; nothing is dropped and
  * every parent is the sum of its children.
  */
+@Tag("module")
+@Tag("module-banking")
 class BlankNodeTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 9, 30);

@@ -29,8 +29,11 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("module")
+@Tag("module-banking")
 class DemoSourcePluginTest {
 
     static final DemoSourcePlugin PLUGIN = new DemoSourcePlugin();

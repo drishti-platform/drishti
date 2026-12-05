@@ -23,9 +23,12 @@ import com.ash.drishti.identity.collab.CollabProperties;
 import com.ash.drishti.server.security.PackAccess;
 import java.time.Duration;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Retention days are configuration, most specific first: the kind, then its pack, then the default; 0 keeps forever. */
+@Tag("module")
+@Tag("module-genomics")
 class CollabPurgeDaysTest {
 
     private static CollabPurge purge(CollabProperties.Retention retention, Map<String, Map<String, Object>> packs) {

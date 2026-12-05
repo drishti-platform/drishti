@@ -24,10 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A built BI file replaces the old one even when Windows holds the old one open for a moment (QA 2026-10-20, DRS-9027). */
+@Tag("kernel")
 class FileSwapTest {
 
     @TempDir

@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The per-application counters of Admin → Embedding: the numbers, the open streams that never go below zero, and the Micrometer meters. */
+@Tag("kernel")
 class EmbedUsageTest {
 
     @Test

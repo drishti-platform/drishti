@@ -52,3 +52,10 @@ def test_landing_without_packs_names_no_entity(client, with_packs):
     with_packs("no-such-pack")
     page = client.get("/?home=none").text
     assert "IRS-48213" not in page and 'data-commands="' in page      # the top bar's placeholder is a syntax example, not a stored entity
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

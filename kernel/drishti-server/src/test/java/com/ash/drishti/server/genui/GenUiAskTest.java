@@ -49,6 +49,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
@@ -59,6 +60,7 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
  * rounds, falls back to the plain table, declines in words, asks back, refuses model-written rows, respects masks, honours the cost cap, is "switched off" without a
  * usable card or model, and records an audit event with no prompt text and no row.
  */
+@Tag("kernel")
 class GenUiAskTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
  * too, so the server and {@code drishti.py net} take and refuse the same addresses; through the schema check (node.yaml and a peer file,
  * as {@code POST /net/file/check} and {@code PUT} run it) and the gossip intake.
  */
+@Tag("kernel")
 class AdvertiseUrlCasesTest {
 
     private static final String KEY = "a-cluster-key-of-at-least-thirty-two-bytes";

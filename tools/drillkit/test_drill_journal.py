@@ -66,3 +66,10 @@ def test_a_class_level_failure_is_superseded_by_the_classes_later_tests(tmp_path
     assert [r["id"] for r in dj.passed(j, "java21", "c1")] == ["p.A#t"]
     dj.append(j, {"lane": "java21", "id": "p.A#", "outcome": "failed", "commit": "c1", "key": "stale", "module": "m/x"})
     assert dj.java_done_classes(j, "java21", "c1", tmp_path) == []          # a later death counts again
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

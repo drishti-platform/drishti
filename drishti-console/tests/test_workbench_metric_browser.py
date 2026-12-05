@@ -55,3 +55,10 @@ def test_a_metric_is_added_from_the_palette_drawn_as_a_named_figure_and_edited_i
     assert box.locator(".metric-d").inner_text() == "−40" and box.locator(".metric-d").get_attribute("class").endswith("t-neg")
     assert box.locator(".metric-u").inner_text() == "USD"
     assert "USD" in box.get_attribute("aria-label") and "change −40" in box.get_attribute("aria-label")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

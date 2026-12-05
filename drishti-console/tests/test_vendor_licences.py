@@ -82,3 +82,10 @@ def test_every_vendor_folder_has_a_row_and_its_licence_file_beside_it(vendor):
 def test_apache_notice_files_are_kept():
     for f in NOTICE_FOLDERS:
         assert any(p.name.startswith("NOTICE") for p in (ELEMENTS_VENDOR / f).rglob("*") if p.is_file()), f + ": the Apache-2.0 NOTICE must stay beside the licence"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

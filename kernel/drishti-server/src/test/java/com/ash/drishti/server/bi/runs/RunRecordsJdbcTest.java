@@ -26,11 +26,13 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.sqlite.SQLiteDataSource;
 
 /** The run rows in the identity database's own schema file (SQLite, the default): written, replaced, read back field for field, and queried. */
+@Tag("kernel")
 class RunRecordsJdbcTest {
 
     @TempDir

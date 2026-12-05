@@ -131,3 +131,10 @@ def test_no_console_code_runs_lake_maintenance_or_touches_a_table_log():
                 if any(n.split(".")[-1] in ("lake_maint", "maintconfig", "maintschedule", "maintain") or n.endswith("lake_maint") for n in names):
                     bad.append(f"{rel}:{node.lineno}: imports lake maintenance")
     assert not bad, "lake maintenance and table logs are the server's:\n  " + "\n  ".join(bad)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

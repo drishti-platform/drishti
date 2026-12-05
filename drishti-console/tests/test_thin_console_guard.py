@@ -113,3 +113,10 @@ def test_the_console_has_no_ai_page_route_or_button():
             if word in text:
                 found.append(f"{p.relative_to(CONSOLE).as_posix()}: {word}")
     assert not found, f"an AI page, route or button is back in the console: {found}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * the counts were gathered in; contiguous ranges in the hot file's order, a desk never split, each near the target (one desk alone may
  * exceed it); every key, counted or not, in exactly one shard; a shard key that is not the hot file's order refused.
  */
+@Tag("kernel")
 class ShardMapTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 9, 30);

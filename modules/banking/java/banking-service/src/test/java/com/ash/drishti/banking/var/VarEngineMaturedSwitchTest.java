@@ -22,12 +22,15 @@ import com.ash.drishti.kernel.api.services.EngineColumn;
 import com.ash.drishti.kernel.api.services.EngineTable;
 import java.lang.reflect.Proxy;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * i9a mini-drill gap 1: the tree's matured switch on the engine path names the date's grain as the in-tree tree does (positions, trades,
  * items), from the engine's index ({@code scope-index.SUPPLIED}), without opening the in-tree date; the shape is the in-tree one.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarEngineMaturedSwitchTest {
 
     @Test

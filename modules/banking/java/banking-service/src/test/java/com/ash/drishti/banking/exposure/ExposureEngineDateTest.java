@@ -29,6 +29,7 @@ import com.ash.drishti.kernel.api.services.Engines;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -37,6 +38,8 @@ import org.springframework.beans.factory.ObjectProvider;
  * route does ({@code ExposureService.date}): no asOf, or one after the newest date the lake holds (business today), asks the ccr engine
  * for the newest; an earlier date is asked as it is; no exposure paths at all is said in the in-tree words.
  */
+@Tag("module")
+@Tag("module-banking")
 class ExposureEngineDateTest {
 
     private static final LocalDate NEWEST = LocalDate.of(2026, 11, 6);

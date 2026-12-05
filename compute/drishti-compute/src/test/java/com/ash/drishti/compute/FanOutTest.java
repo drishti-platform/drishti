@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
  * One request fanned out over many workers on several nodes and gathered in order (docs/guides/bi/README.md section 7.6): the
  * shape of pricing a batch of trades over 509 scenario days. A second compute service stands for another Drishti*net node.
  */
+@Tag("kernel")
 class FanOutTest {
 
     @TempDir

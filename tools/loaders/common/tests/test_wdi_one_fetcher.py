@@ -181,3 +181,10 @@ def test_the_world_economy_feed_carries_every_kind_and_no_second_wdi_path():
     assert all("source=3" in u for u in plan if "/indicator/" in u) and "world-development" in plan[-1]
     with pytest.raises(SystemExit):
         WE.main(["refresh", "--no-wdi", "--dry-run"])
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

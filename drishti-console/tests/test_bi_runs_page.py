@@ -256,3 +256,9 @@ def test_the_query_panel_asks_sql_with_the_inline_wait_when_runs_are_on_the_page
     scripts = re.findall(r"/static/js/drishti_([a-z-]+)\.js", page)
     assert scripts.index("bi-lib") < scripts.index("bi-runs") < scripts.index("bi-query-panel") and "drishti_bi-runs.css" in page
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

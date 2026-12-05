@@ -93,3 +93,10 @@ def test_the_client_reads_an_entity_over_time(server):
     assert SEEN[-1][0] == "/api/v1/history/trade/1000015?range=3M&fields=PRICE%2CQUANTITY&diff=true"
     d.history("trade", "1000015", date_from="2026-09-01", date_to="2026-09-30")
     assert SEEN[-1][0] == "/api/v1/history/trade/1000015?from=2026-09-01&to=2026-09-30"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

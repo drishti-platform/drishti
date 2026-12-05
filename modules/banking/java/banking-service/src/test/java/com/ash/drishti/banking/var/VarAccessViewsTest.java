@@ -24,12 +24,15 @@ import com.ash.drishti.compute.vector.OrdinalSet;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The viewers' views are bounded and released with their date (2.9.7, CLUSTER_GUIDE.md section 5.3, soak audit H10): before, one
  * view per date, version, currency and role set stayed for ever.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarAccessViewsTest {
 
     static VarProperties props(Integer viewCacheMb) {

@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.Test;
  * people, never anything the sharded engine needs. The fixture is {@link VarShardClusterTest}'s (its retired finance pack's routes: the
  * test's own packs win over the distribution's).
  */
+@Tag("module")
+@Tag("module-banking")
 class EditionShardClusterTest {
 
     static final List<String> EDITION = List.of("--drishti.distribution=risk", "--drishti.distributions-dir=" + java.nio.file.Path.of(TestRoots.repo(), "config", "distributions").toAbsolutePath().normalize());

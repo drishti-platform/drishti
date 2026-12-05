@@ -160,3 +160,10 @@ def test_the_sweep_covers_every_help_guide_and_admin_page():
     assert len({_id(p) for p in pages}) == len(pages)           # one test id per page
     assert sum(1 for p in pages if re.match(r"/help/[a-z]", p) and "search" not in p) >= 30
     assert all(f"/admin/{a}" in pages for a in ADMIN)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -20,9 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The market-data Home's tables are the Market landings' answers as rows, for that Home only (no kernel, no lake). */
+@Tag("module")
+@Tag("module-market-data")
 class MarketHomeTest {
 
     @Test

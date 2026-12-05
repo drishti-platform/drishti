@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -50,6 +51,7 @@ import org.junit.jupiter.api.io.TempDir;
  * each run audited. The worker needs Linux with Landlock and an interpreter with pandas and pyarrow ({@code -Ddrishti.compute.test.python},
  * {@code DRISHTI_PYTHON} or the console's virtual environment); without them those tests are skipped.
  */
+@Tag("kernel")
 class PythonRunsTest {
 
     @TempDir

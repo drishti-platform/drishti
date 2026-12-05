@@ -154,3 +154,10 @@ def test_the_page_fits_a_phone_and_both_themes(browser, loads_console, width, th
         from form_layout import assert_columns_layout
         assert_columns_layout(page, "[data-loads-filter]", min_per_row=3)
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

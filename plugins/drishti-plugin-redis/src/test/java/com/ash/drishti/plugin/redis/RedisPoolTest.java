@@ -24,11 +24,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 
 /** Redis connections are pooled: opened as the open ones get busy, never above pool-size, closed again when idle. */
+@Tag("kernel")
 class RedisPoolTest {
 
     @SuppressWarnings("resource")

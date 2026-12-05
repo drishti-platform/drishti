@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.compute.sched.FairQueue;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Fair scheduling between users and classes, and back-pressure (docs/architecture/DATA_ARCHITECTURE.md › Reactive connectors, section 10.3). */
+@Tag("kernel")
 class FairQueueTest {
 
     record J(RequestClass cls, String user, int n) implements FairQueue.Item {}

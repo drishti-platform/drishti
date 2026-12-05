@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,8 @@ import org.junit.jupiter.api.Test;
  * read before the core's catalogue, their files its jar's engines/<file> (the site's config/engines/<file> byte for byte), and the console's
  * copy is its plugin's engines.yaml, the same bytes.
  */
+@Tag("module")
+@Tag("module-banking")
 class BankingEngineCatalogueTest {
 
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

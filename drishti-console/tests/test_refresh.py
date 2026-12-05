@@ -103,3 +103,10 @@ def test_the_designer_writes_refresh_on_one_part_and_takes_it_off():
             designer.refresh(doc, 0, bad)
     with pytest.raises(designer.DesignerError):
         designer.refresh(doc, 5, 30)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

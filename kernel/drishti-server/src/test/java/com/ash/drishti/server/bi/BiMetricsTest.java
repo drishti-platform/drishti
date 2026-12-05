@@ -34,10 +34,12 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The metrics of section 6.8 are registered and move: query time and rows by model and layer, admission waits, refusals by code, cache requests. */
+@Tag("kernel")
 class BiMetricsTest {
 
     @TempDir Path store;

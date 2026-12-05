@@ -28,9 +28,12 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Golden test: the reference Sutras applied to the demo fixtures reproduce the mockups' header strips. */
+@Tag("module")
+@Tag("module-banking")
 class ReferenceSutrasTest {
 
     static final Path FIXTURES = Path.of(TestRoots.repo(), "examples", "packs", "finance", "samples");

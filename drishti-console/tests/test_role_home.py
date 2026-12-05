@@ -160,3 +160,10 @@ def test_the_start_home_is_chosen_on_the_server():
     c = _in(app, "qa-admin")
     assert c.put("/api/home/me", json={"home": "trader"}).json() == {"start": "trader"}
     assert ("PUT", "/homes/me", "qa-admin") in fake.calls
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

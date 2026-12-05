@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.Test;
  * read and each change kept to the reader's own scope (a row rule by the person's desk), whole or paged from a lake; a masked value never
  * matches a filter; the audience is part of what a reader is (roles, masks, administrator).
  */
+@Tag("kernel")
 class LiveIsolationTest {
 
     static final Principal ANN = new Principal("ann", List.of("trader"));

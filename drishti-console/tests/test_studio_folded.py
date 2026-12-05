@@ -240,3 +240,10 @@ def test_nobody_else_reads_a_designs_versions_or_diff(app_client, backend):
     backend.design_rows[("somebody-else", "dforeign0003")] = {"design": {"id": "dforeign0003", "sutra": "x", "samples": []}, "docs": {}}
     for url in ("/versions", "/versions/0", "/diff?against=0"):
         assert app_client.get(f"/build/designs/dforeign0003{url}").status_code == 404
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

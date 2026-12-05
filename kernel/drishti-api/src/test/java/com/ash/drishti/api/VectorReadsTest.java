@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * value to the bit, texts, missing vectors, the order), always on the reading thread; a failing file fails the read with its own error and
  * nothing after it reaches the sink; a sink that throws stops the workers; the rows waiting are bounded.
  */
+@Tag("kernel")
 class VectorReadsTest {
 
     static final int FILES = 7;

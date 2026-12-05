@@ -26,9 +26,11 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The host's view of a module's provider: every call of the source goes through it; the raw object stays reachable; a fresh source keeps the view. */
+@Tag("kernel")
 class ComputedKindSourceViewTest {
 
     public static class Provider implements KindProvider {

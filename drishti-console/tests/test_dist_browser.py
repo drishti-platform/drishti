@@ -178,3 +178,10 @@ def test_a_reader_who_may_not_open_the_report_is_refused_the_file(stack, browser
     r = page.request.get(CONSOLE_URL + "/dist/bi/" + REPORT + ".xlsx?page=overview")
     assert r.status in (403, 404) and "DRS-" in r.text()
     page.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

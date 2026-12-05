@@ -28,12 +28,14 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * Runs in the integration-test step (this module's tests), never in the plugin's own: the tool needs the loader's classes. A lake maintained by tools/lake/maintain.py (compacted, checkpointed, vacuumed) still reads the same through the product's Delta reader.
  * Skipped where uv (to run the tool) is not installed, or the drishti-lake wheel (lib/wheels, or LAKE_PYTHON: tools/lake/lakewheel.py) is not at hand.
  */
+@Tag("kernel")
 class DeltaAfterMaintenanceTest {
 
     @Test

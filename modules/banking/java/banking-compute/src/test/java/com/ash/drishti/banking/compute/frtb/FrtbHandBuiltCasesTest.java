@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.Test;
  * parameter files. Cases 1 and 2 are written with MAR21.46's exact formula (the {@code girr-correlation} switch); the default, the
  * published table, is asserted beside them. Cases 6 and 11 are SIMM's aggregation formulas with toy parameters.
  */
+@Tag("module")
+@Tag("module-banking")
 class FrtbHandBuiltCasesTest {
 
     static final double CENT = 0.005;

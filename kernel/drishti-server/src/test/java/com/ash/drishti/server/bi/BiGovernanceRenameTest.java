@@ -31,6 +31,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -47,6 +48,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * an import keeps what it replaced and can be rolled back (refused when an item was edited since, unless a bi-admin forces it); lineage reaches past the
  * connector to the table, topic or path it declares, masked for people who are not administrators.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/bi-gov2-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/bi-gov2-overlay/added.yaml",

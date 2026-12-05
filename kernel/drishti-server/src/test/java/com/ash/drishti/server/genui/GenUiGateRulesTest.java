@@ -23,9 +23,11 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The GenUI gate (i9c), findings M1 (one YAML reader, aliases off) and M2 (D7 is an allow-list, a panel's own source is judged). */
+@Tag("kernel")
 class GenUiGateRulesTest {
 
     private static final Principal WHO = new Principal("ann", List.of());

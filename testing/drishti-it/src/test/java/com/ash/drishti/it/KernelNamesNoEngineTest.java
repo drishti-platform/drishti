@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,8 @@ import org.junit.jupiter.api.Test;
  * only shrinks. Settings keys of the form {@code drishti.var.*} / {@code drishti.ccr.*} are a separate, larger class (the module-owned keys
  * move under {@code drishti.module.<id>.}) and are not scanned here.
  */
+@Tag("module")
+@Tag("module-banking")
 class KernelNamesNoEngineTest {
 
     /** The engine ids, the engine product's package, engine kind names and the outputs the host asks of the engines. */

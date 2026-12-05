@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The BI store's retention (2.9.7, CLUSTER_GUIDE.md section 7.2): at most {@code store-max-dates} dates a table, then the least
  * recently built dates beyond {@code store-max-gb}, never a table's newest; a removed date's generation moves on.
  */
+@Tag("kernel")
 class LayersRetentionTest {
 
     @TempDir

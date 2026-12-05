@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.Test;
  * each cause alone moves VaR by a known amount: one trade out, one in, one restated vector, one book moved, a rolled window. Each step
  * equals it and the others are zero; on random inputs the steps telescope to the change and the last state is the later date's scope.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarExplainMathTest {
 
     static final VarCalc CALC = new VarCalc(0.9, 0.9, com.ash.drishti.banking.compute.var.VarMath.RankRule.KTH_WORST, 3, true);

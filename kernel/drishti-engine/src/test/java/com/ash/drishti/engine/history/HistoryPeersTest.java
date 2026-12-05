@@ -47,12 +47,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * History of an entity a Drishti*net peer holds (QA1-01, QA1-02): the cache follows the peers' data versions, so a load on the peer shows
  * at once; a peer that cannot be reached is named (DRS-5052), never "no data", and such an answer is never cached.
  */
+@Tag("kernel")
 class HistoryPeersTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 2);

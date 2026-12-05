@@ -165,3 +165,10 @@ def test_an_unchecked_active_box_saves_a_report_and_a_subscription_paused(client
     assert backend.reports_kept["Loud"]["enabled"] is True
     bad = client.post("/reports/subscribe", content="name=Hush2&schedule=whenever&date=today&format=html&recipients=ash&target=" + quote(_target()), headers=FORM).text
     assert 'name="enabled" checked' not in bad and 'name="enabled">' in bad                              # the page drawn again keeps it unchecked
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -148,3 +148,10 @@ def test_a_reader_without_the_bi_power_is_refused(stack, browser):
     assert page.goto(bi_report_stack.CONSOLE_URL + "/bi/datasets").status == 403
     assert page.goto(bi_report_stack.CONSOLE_URL + "/bi/d/" + DATASET).status == 403
     assert "BI is not available to you" in page.content()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

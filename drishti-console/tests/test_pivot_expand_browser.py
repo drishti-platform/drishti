@@ -115,3 +115,10 @@ def test_with_a_next_level_the_plus_opens_the_member(stack, browser):
     assert pg.locator('[data-pv-grid] .dg-row:not(.dg-k-total)[aria-expanded="true"]').count() == 1   # one member open (its total line closes it too)
     assert pg.errors == []
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

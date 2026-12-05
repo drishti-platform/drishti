@@ -115,3 +115,10 @@ def test_live_js_shows_when_the_entity_was_deleted_and_repaints_when_it_comes_ba
     assert out["stillDeleted"]                           # later patches do not repaint a deleted view
     assert out["afterGone"] == "deleted"                 # nor does the stream ending (404 upstream), an error or a pause
     assert out["reloaded"]                               # restored: the view is repainted from the server
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -23,10 +23,12 @@ import com.ash.drishti.tables.def.TableName;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The catalogue: files by domain folder, stored items (Q16), an old name refused naming the current one, models checked against their tables, cycles, lineage. */
+@Tag("kernel")
 class CatalogueTest {
 
     @TempDir Path root;

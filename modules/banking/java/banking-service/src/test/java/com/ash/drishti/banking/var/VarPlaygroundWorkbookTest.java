@@ -40,6 +40,7 @@ import java.util.Random;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -51,6 +52,8 @@ import org.junit.jupiter.api.io.TempDir;
  * 500 positions (500 with Rest of scope), USD and EUR reporting, both rank rules. The formula scan, the template's refusals, the branding,
  * the sizes and the layouts too.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarPlaygroundWorkbookTest {
 
     static final int N = 509;

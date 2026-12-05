@@ -23,12 +23,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The source guard of T4 (docs/plans/I9A_ANALYSIS.md, section 6): no refusal sentence of the banking module sends the person to
  * "path=in-tree" but the rollback sentence listed below (none today). Fails when a line is left or added.
  */
+@Tag("kernel")
 class NoInTreeRefusalLiteralTest {
 
     static final Path BS = PackagedServer.REPO.resolve("modules/banking/java/banking-service/src/main/java/com/ash/drishti/banking");

@@ -26,9 +26,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.jar.JarFile;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Binding by contract (engine specification 10.2): the site's file first, then exactly one conforming kind; several or none in words. */
+@Tag("kernel")
 class InputBinderTest {
 
     private static Descriptor groupTotals() throws Exception {

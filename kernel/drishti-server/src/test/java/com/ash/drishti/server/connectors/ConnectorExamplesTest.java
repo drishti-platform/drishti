@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.MutablePropertySources;
@@ -40,6 +41,7 @@ import org.springframework.core.env.PropertySourcesPropertyResolver;
  * starts as copied: every {@code ${ENV}} resolves with no environment variable set, as the server resolves a file at start, except in the examples
  * for stores that always ask for a secret ({@code postgres/}, {@code other/}); its promoted columns are the production UPPER_SNAKE names.
  */
+@Tag("kernel")
 class ConnectorExamplesTest {
 
     @Test

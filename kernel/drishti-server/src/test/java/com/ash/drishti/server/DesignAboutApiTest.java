@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -43,6 +44,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * revisions, a stale revision is 409), explained over a sample with the drawer's own code (page text, panel text, glossary), linted
  * ({@code DRS-2040} to {@code DRS-2047}), exported as {@code config/about.yaml} with the pack fragment and imported back.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.rachana.studio-save=true", "drishti.rachana.dirs=${java.io.tmpdir}/drishti-about-${random.uuid}",
         "drishti.governance.dir=${java.io.tmpdir}/drishti-about-props-${random.uuid}",

@@ -70,3 +70,10 @@ def test_the_ban_reads_imports_in_any_form(tmp_path):
     f = tmp_path / "x.py"
     f.write_text("import os\nimport numpy as np\nfrom pandas import DataFrame\n__import__('scipy')\nfrom . import pandas\n", encoding="utf-8")
     assert [n for _, n in imports(f) if n in BANNED] == ["numpy", "pandas", "scipy"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

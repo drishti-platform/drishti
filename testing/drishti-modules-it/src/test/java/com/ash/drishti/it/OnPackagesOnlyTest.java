@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * point a server back at modules/, turn source mode on (drishti.modules.sources) or the development switch, or bring the old ModuleSources
  * extension back (i7a removed it when the packages served what it was kept for).
  */
+@Tag("kernel")
 class OnPackagesOnlyTest {
 
     /** What turns a server in this project back onto the module sources. */

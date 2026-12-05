@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -40,6 +41,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * are kept and read back by the real settings API. The lens arranges the person's Home and menus and hides nothing
  * (EditionTwoLensesServerTest).
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.lenses=risk,world,market,trading",
         "drishti.packs.enabled=core,market-data,trading,counterparty-risk,market-risk,world-economy,news-and-markets,us-equities,gleif,funds",
         "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.enabled=false", "drishti.var.official.enabled=false",

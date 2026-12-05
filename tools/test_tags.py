@@ -138,14 +138,14 @@ def py_marks(tag: str) -> list[str]:
 
 
 def py_current(text: str) -> list[str] | None:
-    m = re.search(re.escape(MARK) + r"\n(?:.*\n)*?_TAGGED = \[([^\]]*)\]", text)
+    m = re.search(r"^" + re.escape(MARK) + r"$\n(?:.*\n)*?_TAGGED = \[([^\]]*)\]", text, re.M)
     return re.findall(r"'([^']*)'", m.group(1)) if m else None
 
 
 def py_apply(text: str, tag: str) -> str:
-    cut = text.find(MARK)
-    if cut >= 0:
-        text = text[:cut].rstrip("\n") + "\n"
+    m = re.search(r"^" + re.escape(MARK) + r"$", text, re.M)          # a line of its own (this script names the mark in a string)
+    if m:
+        text = text[:m.start()].rstrip("\n") + "\n"
     marks = py_marks(tag)
     block = (f"\n\n{MARK}\nimport pytest as _tag_pytest  # noqa: E402\n_TAGGED = {marks!r}\n"
              "_mine = globals().get('pytestmark', [])\n"
@@ -205,3 +205,10 @@ def main(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

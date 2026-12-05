@@ -29,6 +29,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
  * (also-group-by), a page over everything (unlisted), the median, fields worked out over the page (then), sorted lists and the
  * group's own tree.
  */
+@Tag("kernel")
 class DerivedPageTest {
 
     /** Five legal entities in two ownership groups: G1 (a three-level tree, one member whose parent is outside) and G2. */

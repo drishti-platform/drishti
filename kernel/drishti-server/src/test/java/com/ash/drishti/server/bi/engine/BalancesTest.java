@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * or a weekend, on the pack's calendar), {@code last}, {@code first}, {@code opening}, {@code avg_over}, {@code as_of} with {@code shift_date(asof(), -1)},
  * and {@code fiscal_ytd}; each against an independent computation over the same rows.
  */
+@Tag("kernel")
 class BalancesTest {
 
     static final LocalDate AS_OF = LocalDate.of(2027, 6, 30);

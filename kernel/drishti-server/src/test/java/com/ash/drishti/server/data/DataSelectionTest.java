@@ -24,9 +24,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The Data view's simple selection: every operator read as typed, read back in words and as a SQL-like line, pushed down, checked per row. */
+@Tag("module")
+@Tag("module-banking")
 class DataSelectionTest {
 
     private static DataSelection sel(String... where) {

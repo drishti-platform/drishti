@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * or looping engine is stopped and the pool carries on; the scratch folder is gone after every request; requests never share a process or
  * see each other's state; limits and the sandbox refuse with clear errors. Fork mode (the Linux default).
  */
+@Tag("kernel")
 class ComputePoolTest {
 
     @TempDir

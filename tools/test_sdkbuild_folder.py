@@ -115,3 +115,10 @@ def test_the_local_repository_is_named_by_the_variable_then_maven_args_then_the_
     assert sdkbuild.local_maven_repository({"DRISHTI_LOCAL_MAVEN_REPO": str(tmp_path)}) == tmp_path
     assert sdkbuild.local_maven_repository({"MAVEN_ARGS": f"-q -Dmaven.repo.local={tmp_path}/m2"}) == tmp_path / "m2"
     assert sdkbuild.local_maven_repository({}).name == "repository"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

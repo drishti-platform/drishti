@@ -28,6 +28,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
  * know, on a listed file with no annotation (a fixed test still listed), on blockers that differ, on a blocker that is not an id of the
  * review, and on a list longer than {@link #CEILING}, which only goes down.
  */
+@Tag("kernel")
 class ExpectedRedTest {
 
     /** The most files expected-red.txt may list: lowered with every file whose blockers are fixed, never raised. */

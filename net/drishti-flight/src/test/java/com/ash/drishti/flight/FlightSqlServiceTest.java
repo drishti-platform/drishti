@@ -46,6 +46,7 @@ import org.apache.arrow.vector.types.pojo.FieldType;
 import org.apache.arrow.vector.types.pojo.Schema;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -54,6 +55,7 @@ import org.junit.jupiter.api.Test;
  * Flight read (audited); the catalog lists one catalog, the models as schemas, their aliases as tables with columns; a prepared statement
  * is read-only and carries its result schema; an update and a statement without a model are refused with words.
  */
+@Tag("kernel")
 class FlightSqlServiceTest {
 
     TlsFixture tls;

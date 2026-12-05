@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The history of a live table: its measures sampled on a timer into a bounded, time-indexed table that is queried like any table of the dataset
  * ({@code history.ts}, the groups, the sampled values) and charted by the generated {@code <measure> history} measures. Masks follow the underlying columns.
  */
+@Tag("kernel")
 class LiveHistoryTest {
 
     private static final String LIVE = "history: { every: \"1s\", keep: 3, by: [desk], measures: [MTM, Trades] }\n";

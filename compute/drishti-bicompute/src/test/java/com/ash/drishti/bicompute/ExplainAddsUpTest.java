@@ -27,6 +27,7 @@ import com.ash.drishti.bicompute.whatif.Overlay;
 import com.ash.drishti.bicompute.whatif.WhatIf;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * each step is the member's own change. And what-if (item 3): the overlay's figures equal the same arithmetic done by hand, the original
  * is unchanged beside it.
  */
+@Tag("kernel")
 class ExplainAddsUpTest {
 
     static PivotView view(String... values) {

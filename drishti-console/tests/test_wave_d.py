@@ -93,3 +93,10 @@ def test_the_alert_form_offers_webhooks_and_texts_and_sends_them(client, backend
     backend.notify_kept = {"webhooks": [], "sms": {"configured": False, "maxChars": 160, "phone": ""}}
     bare = client.get("/alerts/new", params={"source": "visual", "report": "file:report:daily"}).text
     assert 'name="d_sms"' not in bare and 'name="w_' not in bare
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

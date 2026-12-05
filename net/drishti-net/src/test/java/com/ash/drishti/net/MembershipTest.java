@@ -25,10 +25,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Phase N1's acceptance on an in-process cluster with a fake clock (CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, sections 5 and 16). */
+@Tag("kernel")
 class MembershipTest {
 
     @TempDir

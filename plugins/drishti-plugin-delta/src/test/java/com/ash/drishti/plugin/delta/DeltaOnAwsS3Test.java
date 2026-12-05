@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -46,6 +47,7 @@ import software.amazon.awssdk.services.s3.S3Client;
  * contract runs against it; only {@code s3.endpoint}, the stand-in's address, is added to the template's settings. The live run against
  * AWS is {@code deploy/aws/delta-s3/delta_s3.py check}.
  */
+@Tag("kernel")
 class DeltaOnAwsS3Test extends DatedSourceContract {
 
     @TempDir

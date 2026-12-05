@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.io.TempDir;
  * A statement run interrupted by a restart (docs/architecture/ARCHITECTURE.md §28 12.1) is made again as its runner from the request it was asked with, instead of
  * failing with DRS-9085; without the statement module it still fails with a reason.
  */
+@Tag("module")
+@Tag("module-banking")
 class StatementReplayTest {
 
     @TempDir Path data;

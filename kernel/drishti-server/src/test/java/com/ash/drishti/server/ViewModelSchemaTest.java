@@ -50,6 +50,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -60,6 +61,8 @@ import org.springframework.boot.test.context.SpringBootTest;
  * as the server writes them (its own ObjectMapper). No JSON Schema library is in the build, so {@link Check} is a small validator of
  * the keywords the schema uses; it fails on any keyword it does not know, so the schema cannot outgrow it unnoticed.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false"})
 class ViewModelSchemaTest {
 

@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,8 @@ import org.springframework.test.web.servlet.ResultActions;
  * <p>Users as in {@link ShareApiContract}: ann (risk, finance), ravi (trader, finance, not raw), rng (risk, finance), kay (risk, finance and
  * logistics), sam (ops, finance: ops does not open trades), dkim (risk, logistics only), lena (ops, logistics), spam (risk, finance).
  */
+@Tag("module")
+@Tag("module-banking")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class ThreadApiContract {
 

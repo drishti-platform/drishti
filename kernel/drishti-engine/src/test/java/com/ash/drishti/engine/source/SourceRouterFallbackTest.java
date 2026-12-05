@@ -41,9 +41,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The router's fallback (Drishti*net's data forwarding, CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 7): peers after the local sources, never in their place. */
+@Tag("kernel")
 class SourceRouterFallbackTest {
 
     /** A source that holds some ids, or fails every read. */

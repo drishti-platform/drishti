@@ -52,3 +52,10 @@ def test_data_load_puts_the_demo_data_into_the_store(store, work, jar):
     cli(work, "lake", "delete", "--lake", target, "--table", f"{dom}/{t.name}", "--format", store, "--from", "1990-01-01", "--to", "2999-12-31", "--yes",
         "--no-signal", "--jar", jar)
     assert (laketables.summary(t).get("rows") or 0) == 0
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

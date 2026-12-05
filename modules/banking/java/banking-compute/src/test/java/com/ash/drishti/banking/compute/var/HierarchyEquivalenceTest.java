@@ -36,6 +36,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -52,6 +53,8 @@ import org.junit.jupiter.api.Test;
  * scenario, tree and limit figure kept as recorded at trade grain and compared to a micro-dollar. The golden file's LEGAL ids were re-keyed from the leaf ids it was recorded with to their paths, every figure
  * kept as recorded ({@link #legalIdsAreThePathsOfTheLeafIdsTheTreesWereRecordedWith}).
  */
+@Tag("module")
+@Tag("module-banking")
 class HierarchyEquivalenceTest {
 
     /**

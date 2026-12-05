@@ -292,3 +292,10 @@ def test_the_test_environment_and_the_lake_wheel_agree_with_the_compute_lock():
     assert all(re.search(rf"(?m)^{k}=={re.escape(lock[k])}(\s|$)", raw) for k in named), f"requirements-test.txt {named}, the lock {lock}"
     arrow = [r for r in metadata.requires("drishti-lake") or [] if re.match(r"pyarrow\s*==", r)]
     assert arrow == [f"pyarrow=={lock['pyarrow']}"], f"the Lake wheel asks {arrow}, the compute lock pins pyarrow=={lock['pyarrow']}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

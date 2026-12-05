@@ -57,3 +57,10 @@ def test_a_tile_keeps_its_level_until_the_value_is_back_inside_by_the_hysteresis
 def test_a_tile_never_stays_lower_than_the_value_says():
     assert level(ALERT, 30, "") == "crit" and level(ALERT, 30, "warn") == "crit"
     assert level(ALERT, 120, "crit") == ""
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

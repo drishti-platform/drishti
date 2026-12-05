@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,8 @@ import org.junit.jupiter.api.Test;
  *
  * <pre>./mvnw -q -o -pl :drishti-compute -am test -Dtest=ColumnHierarchyBenchmark -Dsurefire.failIfNoSpecifiedTests=false</pre>
  */
+@Tag("module")
+@Tag("module-banking")
 class ColumnHierarchyBenchmark {
 
     static final int W = SyntheticBank.WIDTH;

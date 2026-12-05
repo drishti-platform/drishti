@@ -27,11 +27,13 @@ import com.ash.rachana.view.ViewModel;
 import com.ash.rachana.model.Sutra;
 import java.time.Instant;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 /** The seven chart and aggregate kinds bound through the real pipeline, on whole and on broken documents. */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=finance"})
 class ChartPanelsTest {
 

@@ -35,10 +35,12 @@ import org.apache.arrow.vector.types.pojo.DictionaryEncoding;
 import org.apache.arrow.vector.types.pojo.Field;
 import org.apache.arrow.vector.types.pojo.FieldType;
 import org.apache.arrow.vector.types.pojo.Schema;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The compute transport's codec on the official Arrow library: every column type with nulls, many batches, a file, a dictionary. */
+@Tag("kernel")
 class ArrowIpcTest {
 
     static ArrowTable sample(int rows) {

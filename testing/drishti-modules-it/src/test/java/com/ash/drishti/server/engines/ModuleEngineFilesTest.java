@@ -23,9 +23,12 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The site's engine folder holds the core's engine files and the modules' own, nothing else (the part of EngineCatalogueTest that reads a module). */
+@Tag("module")
+@Tag("module-banking")
 class ModuleEngineFilesTest {
 
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -34,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * test's own folder: a JSON-lines upload is written under its business date, and a bad date, a kind the pack does not load, an unknown pack
  * and a file with no ids are answered with a client error (a file's bad rows are counted, never a 500).
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/pack-data-api", "drishti.packs.dir=${drishti.test.dir}/pack-data/packs", "drishti.packs.installed-dir=${drishti.test.dir}/pack-data/installed","drishti.packs.overlay=${drishti.test.dir}/pack-data/added.yaml", "drishti.packs.deploy.history-file=${drishti.test.dir}/pack-data/history.jsonl",
         "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=datapack"})
 @AutoConfigureMockMvc

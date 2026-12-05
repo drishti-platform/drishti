@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
  * (1, 2, 3, 8, 24), for dense ranges, scattered baskets, a single row and a set spanning two blocks; the earlier order (slices by thread
  * count) was not. The micro-benchmark against the earlier order is {@link #main} (100,000 rows of 509, never run in the build).
  */
+@Tag("kernel")
 class FixedOrderSumTest {
 
     static VectorStore store(int rows, int width, long seed) {

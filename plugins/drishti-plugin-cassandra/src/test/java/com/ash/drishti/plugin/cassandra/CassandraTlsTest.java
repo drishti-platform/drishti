@@ -32,6 +32,7 @@ import java.util.Map;
 import javax.net.ssl.SSLEngine;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -42,6 +43,7 @@ import org.testcontainers.utility.MountableFile;
  * connection to Cassandra 5 in Docker that demands TLS with a client certificate (its own container, removed after the
  * class; the live test is skipped without Docker).
  */
+@Tag("kernel")
 class CassandraTlsTest {
 
     private static TlsFixture pki;

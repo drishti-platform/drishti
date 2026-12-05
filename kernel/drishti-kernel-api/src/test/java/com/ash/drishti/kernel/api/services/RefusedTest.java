@@ -17,9 +17,11 @@ package com.ash.drishti.kernel.api.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** {@link Kernel.Refused}: the words a panel says when a typed call is refused. */
+@Tag("kernel")
 class RefusedTest {
 
     @Test

@@ -23,6 +23,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +35,7 @@ import org.springframework.core.env.MapPropertySource;
  * resolves, offering Python when there is one and saying why when there is not, closed by the container, and shown in the health's
  * {@code workers} row.
  */
+@Tag("kernel")
 class WorkerSupervisorBeanTest {
 
     private static StandardEnvironment env(Path data, String python) {

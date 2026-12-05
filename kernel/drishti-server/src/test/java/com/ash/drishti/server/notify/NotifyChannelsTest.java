@@ -33,9 +33,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Webhook and text-message sending against fake HTTP servers: the signature, the host allow-list, retryable and permanent answers, the gateway templates and the length limit. */
+@Tag("kernel")
 class NotifyChannelsTest {
 
     record Seen(String method, String path, String query, Map<String, String> headers, String body) {}

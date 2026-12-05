@@ -178,3 +178,10 @@ def test_every_runnable_script_of_a_loader_is_named_in_its_readme():
             if py.name.startswith("test_") or "__main__" not in body and folder == "mrloader":
                 continue
             assert py.name in text or py.stem in text, f"tools/loaders/{folder}/README.md does not name {py.name}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

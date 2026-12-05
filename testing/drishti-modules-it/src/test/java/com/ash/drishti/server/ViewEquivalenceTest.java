@@ -47,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -83,6 +84,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * narrows it again. Without {@code -Ddrishti.equivalence.record} it compares with {@code src/test/resources/view-equivalence/baseline.json.gz} and writes this run to
  * {@code target/view-equivalence/current.json.gz} (the file to diff by hand: {@link ViewEquivalenceDiff#main}).
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.sources.plugins.file.enabled=false", "drishti.genui.enabled=true",
         "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds,central-banks,national-statistics,oecd,world-development,official-news,gdelt-events,trading,market-risk,counterparty-risk",

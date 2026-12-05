@@ -34,12 +34,14 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The shared LLM contract ({@code contract/llm_contract.json}) against the mock provider, through the canonical abstractions ({@link LLMProvider}, {@link LLMModel}).
  * The console runs the same file in {@code tests/test_llm_contract.py}; if the two layers drift, one of the tests fails.
  */
+@Tag("kernel")
 class LLMContractTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

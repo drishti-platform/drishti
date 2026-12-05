@@ -34,6 +34,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
  * each pack-generated dataset ({@code pack.<pack>.<kind>}) names a shipped pack and one of its kinds. An example that still leans on a
  * retired pack (examples/packs) or a renamed one fails here, so it is moved or mended rather than left broken.
  */
+@Tag("kernel")
 class ShippedExamplesPacksTest {
 
     private static final Path BI = Path.of(TestRoots.repo(), "config", "bi");

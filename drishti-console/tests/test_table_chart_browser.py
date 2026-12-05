@@ -282,3 +282,10 @@ def test_every_theme_draws_with_its_own_tokens_only(ctx, stack):
         assert _hex(got["bg"]) == got["tok"]["surface"], (name, got["bg"])
         drawn_fills = {f for f in got["fills"] if f.startswith("#") or f.startswith("rgb")}
         assert {_hex(f) if f.startswith("rgb") else f for f in drawn_fills} <= tokens | {"#000000", "#ffffff", "none", "transparent"}, name
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

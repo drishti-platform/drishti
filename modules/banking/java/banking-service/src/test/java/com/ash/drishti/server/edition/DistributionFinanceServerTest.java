@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -36,6 +37,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * data among them), no VaR, exposure or trading command in FUNC or the type-ahead (what the AI reads), a VaR command answering "not in
  * Drishti Finance", the VaR and exposure engines off, and Health's distribution card.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.distribution=finance", "drishti.distributions-dir=../../../../config/distributions", "drishti.packs.dir=../../../../config/packs",
         "drishti.packs.enabled=default", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.enabled=false",
         "drishti.bi.dir=../../../../config/bi", "drishti.tables.root=../../../../config/tables", "drishti.bi.query.store-dir=${drishti.test.dir}/finance-bi-store/${random.uuid}",

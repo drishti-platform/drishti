@@ -21,12 +21,14 @@ import com.ash.rachana.live.LiveTables;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * A blotter whose broker is absent (the liveset engine's {@code LiveBlotterBrokerAbsentTest}, ported): the table serves its snapshot and its
  * schema says the live updates are paused, with the binding's reason; never an error.
  */
+@Tag("kernel")
 class LiveBlotterBrokerAbsentTest {
 
     @Test

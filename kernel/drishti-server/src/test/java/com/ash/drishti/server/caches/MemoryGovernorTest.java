@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** MK-3: the governor's ladder by the clock; each act once a level; level 4 never without a minute at level 3. */
+@Tag("kernel")
 class MemoryGovernorTest {
 
     static final long S = 1000;

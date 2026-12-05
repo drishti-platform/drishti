@@ -172,3 +172,10 @@ def test_a_missing_close_is_refused_in_words_not_sent_as_nan(page):
 def test_the_server_statistics_are_listed_without_kupiec(page):
     d, _ = page
     assert "kupiec" not in (d.__doc__ + d.stats.__doc__).lower()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

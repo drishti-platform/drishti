@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** ARCHITECTURE §28 › BI runs, 18.2b: what makes a report visual depend on who views it, so its answer stays personal. */
+@Tag("kernel")
 class ViewerIdentityTest {
 
     @Test

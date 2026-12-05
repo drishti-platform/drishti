@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The {@code perspective-chart} visual and the settings panel's saved view ({@code format.view}): what validates, what is refused, what the writer keeps. */
+@Tag("kernel")
 class PerspectiveChartTest {
 
     static final String HEAD = """

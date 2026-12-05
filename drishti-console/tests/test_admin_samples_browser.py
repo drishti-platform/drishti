@@ -135,3 +135,10 @@ def test_hide_samples_from_business_users_is_sent_and_shown(browser, samples_con
     assert backend.saved == ["developers"]
     assert page.locator("button[data-samples-set='developers']").count() == 0                       # the current mode has no button
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

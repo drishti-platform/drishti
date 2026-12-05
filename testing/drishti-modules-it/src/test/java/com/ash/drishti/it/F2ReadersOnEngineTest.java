@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * Only the words that say which engine answered are left out ({@link #ROUTE_WORDS}). Arrow Flight's VaR form (VarFlightForm) is the same
  * code path ({@code EngineVectors}) and is proven by the Flight client test of lane T, not here.
  */
+@Tag("kernel")
 class F2ReadersOnEngineTest {
 
     /** Keys that name the route, a time or an id of the run, never a figure. */

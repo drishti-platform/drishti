@@ -42,6 +42,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Executors;
 import java.util.zip.GZIPOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -51,6 +52,8 @@ import org.junit.jupiter.api.io.TempDir;
  * connector into its own table {@code trading.trade_swapone} (one table a trading system) with {@code SOURCE_SYSTEM = SWAPONE} stamped, and the trade kind (what TRD lists) shows it
  * through the module's field map; switching the system off removes it, on brings it back, without a restart.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class SourceModuleEndToEndTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 11, 3);

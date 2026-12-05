@@ -399,3 +399,10 @@ def test_a_phone_stacks_the_form_and_the_drawer_fills_the_screen(stack, browser)
     assert d["x"] <= 1 and d["width"] >= 388
     assert pg.locator("[data-fm-drawer] .fm-fields .di-control, [data-fm-drawer] .fm-fields .di-field").first.bounding_box()["height"] >= 36
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

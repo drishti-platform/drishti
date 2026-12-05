@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * service, holds its port closed as slow connectors do); A watches the whole start: B must never be routable on A while B's port refuses
  * connections. Before, B gossiped itself alive as soon as its net service was made, 12 to 19 s before its port opened in the soak.
  */
+@Tag("kernel")
 class NetJoinWhenReadyTest {
 
     static NetNodes cluster;

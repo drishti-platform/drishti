@@ -122,3 +122,10 @@ def test_the_old_asof_form_still_works(client):
     r = client.get("/asof?d=2026-09-29&ki=2026-09-29T14:30:00Z&next=/v/trade/IRS-48213", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/v/trade/IRS-48213"
     assert client.get("/asof?d=live&next=//evil.example", follow_redirects=False).headers["location"] == "/t"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

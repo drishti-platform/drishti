@@ -239,3 +239,10 @@ def test_important_only_on_the_allow_list():
 def test_the_important_guard_catches_a_new_one():
     assert important_keys("x.css", ".a { color: red !important; } @media print { .b, .c { display: none !important; } }") == [
         "x.css|.a|color", "x.css|@media print .b|display"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

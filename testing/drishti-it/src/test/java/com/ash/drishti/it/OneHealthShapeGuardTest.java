@@ -32,6 +32,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
  * one call in flight, a throw or a late answer DEGRADED), so a hanging or throwing check can stop no page, no metric and no start. A
  * part's own {@code health()} may still ask the part it wraps (a connector instance its plugin): that is the same check, not a caller.
  */
+@Tag("kernel")
 class OneHealthShapeGuardTest {
 
     private static final List<Class<?>> PARTS = List.of(SourcePlugin.class, DrishtiModule.class, Engine.class);

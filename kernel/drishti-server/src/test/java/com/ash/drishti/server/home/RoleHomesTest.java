@@ -39,6 +39,7 @@ import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,6 +51,8 @@ import org.junit.jupiter.params.provider.CsvSource;
  * and reads only tables the server serves; a locked Home is compiled with {@code user-can-arrange: false}; the tables answer under a fake
  * engine and give nothing, not an error, when an engine is off. No Spring context.
  */
+@Tag("module")
+@Tag("module-genomics")
 class RoleHomesTest {
 
     static final Map<String, List<String>> ROLES = Map.ofEntries(Map.entry("risk-manager", List.of("risk-manager")), Map.entry("trader", List.of("trader")),

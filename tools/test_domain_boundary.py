@@ -51,3 +51,10 @@ def test_the_vocabulary_comes_from_the_manifests():
     v = db.vocabulary()
     assert "frtb-sa" in v["banking"] and "mr-cube" in v["banking"] and "GWAS" in v["genomics"]
     assert "var" not in v["banking"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -202,3 +202,10 @@ def test_the_help_centre_serves_the_catalogue_with_an_anchor_per_kind_and_its_pi
         assert client.get(s).status_code == 200, s
     dev = client.get("/help/rachana-reference-kinds")
     assert dev.status_code == 200 and "metric" in page.text and "Developing a panel kind" in dev.text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

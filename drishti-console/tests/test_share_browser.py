@@ -184,3 +184,10 @@ def test_the_dialog_is_a_full_screen_sheet_on_a_phone_and_copy_link_stays(stack,
     ann.locator("[data-share-dialog]").wait_for(state="hidden")
     assert ann.evaluate("document.activeElement.hasAttribute('data-share')")
     ann.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

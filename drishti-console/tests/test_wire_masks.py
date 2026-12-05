@@ -39,3 +39,10 @@ def test_a_panel_that_follows_a_masked_value_says_hidden_for_you():
 def test_a_value_hidden_at_its_source_and_a_kind_not_open_say_their_own_words():
     assert "hidden from your role where it is kept" in no_data({"id": "x", "kind": "kv", "denied": "not available to your role"})
     assert "roles do not allow you to open" in no_data({"id": "x", "kind": "kv", "denied": "no access to credit-limit"})
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -21,6 +21,7 @@ import com.ash.rachana.el.BusinessCalendar;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
  * table holds; a fixed date is always that date; a relative name is the end of its window at the asked date. A window is read as it is, and an
  * unknown rule is DRS-9030.
  */
+@Tag("kernel")
 class AsOfRuleTest {
 
     static final BusinessCalendar WEEKENDS = BusinessCalendar.of("WEEKENDS");

@@ -24,6 +24,7 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.Test;
  * that had matured in between was "not in the engine" (DRS-1022 on {@code NODE:MGMT~BANK-COMM-1}). The host's other date is refused with
  * its own reason; the asked date's own data is listed as before.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarEngineHostDateTest {
 
     private static final LocalDate ASKED = LocalDate.of(2026, 11, 6);

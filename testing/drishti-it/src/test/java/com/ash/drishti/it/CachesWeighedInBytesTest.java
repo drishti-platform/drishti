@@ -27,6 +27,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * {@code count-only-caches.txt} (a count of entries of very different sizes is a defect, principle P2). The list only shrinks: a new
  * count-only cache is weighed in bytes, or listed with its reason in review.
  */
+@Tag("kernel")
 class CachesWeighedInBytesTest {
 
     private static final Pattern BUILDER = Pattern.compile("Caffeine\\s*\\.\\s*newBuilder\\s*\\(\\s*\\)");

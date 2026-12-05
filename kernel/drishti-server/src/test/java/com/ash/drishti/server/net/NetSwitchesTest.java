@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
  * there with {@code 403 DRS-1016}; a node that was down while a change was made loads its old state from its database at start, then
  * catches up from its peer (anti-entropy on rejoin), and both end with the same switches hash.
  */
+@Tag("kernel")
 class NetSwitchesTest {
 
     static NetNodes cluster;

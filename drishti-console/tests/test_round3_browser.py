@@ -125,3 +125,10 @@ def test_a_steward_outside_the_audience_approves_and_is_told_instead_of_seeing_a
     stew.get_by_role("button", name="Approve", exact=True).click()
     expect(stew.locator("[data-ap-said]")).to_have_text("Approved.", timeout=15000)
     assert not stew.errors and "undefined" not in stew.inner_text("[data-ap-detail]")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

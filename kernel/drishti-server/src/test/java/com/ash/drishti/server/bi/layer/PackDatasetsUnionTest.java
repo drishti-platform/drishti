@@ -21,9 +21,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ash.drishti.packs.Pack;
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A pack kind served by a union of connectors (one per source system) is generated as a table over all of them, not over the routed one. */
+@Tag("kernel")
 class PackDatasetsUnionTest {
 
     static Pack trading() {

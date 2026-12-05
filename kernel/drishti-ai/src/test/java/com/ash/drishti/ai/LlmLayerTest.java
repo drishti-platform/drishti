@@ -26,10 +26,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The provider layer with no network: config files, registry and reload, the mock, a stub OpenAI-compatible server, policy. */
+@Tag("kernel")
 class LlmLayerTest {
 
     @TempDir Path dir;

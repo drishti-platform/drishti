@@ -26,6 +26,7 @@ import com.ash.drishti.server.engines.EngineRegistry;
 import com.ash.drishti.server.security.TokenVerifier;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -40,6 +41,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * of its code, no engine (each "not installed", saying why), no scheduled job, no API (new and old paths answer {@code 404 DRS-1025}), no
  * pack of its domain, no connector of its own, no function. The packs named are the banking ones: they are asked for and still not loaded.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.modules.banking.enabled=false", "drishti.rachana.hot-reload=false",
         "drishti.packs.enabled=core,market-data,trading,market-risk,counterparty-risk,world-economy", "drishti.sources.plugins.demo.enabled=false",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",

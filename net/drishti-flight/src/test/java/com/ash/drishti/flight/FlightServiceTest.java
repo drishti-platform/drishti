@@ -50,6 +50,7 @@ import org.apache.arrow.vector.VectorSchemaRoot;
 import org.apache.arrow.vector.types.pojo.Schema;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -57,6 +58,7 @@ import org.junit.jupiter.api.Test;
  * endpoints, a snapshot in batches, the limits and their codes, a live stream with its sequences and resume, an administrator's stop, the
  * audit of every read, and no Arrow memory left behind.
  */
+@Tag("kernel")
 class FlightServiceTest {
 
     static final String TOKEN = "drk_test_token";

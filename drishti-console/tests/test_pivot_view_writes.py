@@ -87,3 +87,10 @@ def test_an_action_the_screen_does_not_offer_never_reaches_the_server(views):
     owner, name, cid, op = "alice", "desk-risk", "c-1", "shred"
     r = c.post(f"/api/pivot/views/{owner}/{name}/comments/{cid}/{op}")
     assert r.status_code == 404 and state["sent"] == [] and state["comments"][cid]["open"] is True
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

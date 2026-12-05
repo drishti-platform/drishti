@@ -50,6 +50,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -58,6 +59,7 @@ import org.junit.jupiter.api.Test;
  * and {@link KindStream} over {@link KindBindings} fed with Drishti's {@link EntityDocument}s, {@link DrishtiAuthoriser},
  * {@link DrishtiChangeSink}). Each test keeps the name of the case it ports.
  */
+@Tag("kernel")
 class LiveTablesAdapterTest {
 
     static final Set<String> PROFILE = DrishtiLiveTables.PROFILE_KEYS;

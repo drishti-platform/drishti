@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.io.TempDir;
  * lane, so a lane gained after a restart replays only what they missed, in order. Paths lay values over documents, including a page's
  * row picked by its key.
  */
+@Tag("module")
+@Tag("module-banking")
 class EditTriggersTest {
 
     @TempDir

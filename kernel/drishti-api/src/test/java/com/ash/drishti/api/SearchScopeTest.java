@@ -18,9 +18,12 @@ package com.ash.drishti.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The one rule every lake connector (Delta, Iceberg, the file store) uses to decide which kinds the search index holds. */
+@Tag("module")
+@Tag("module-banking")
 class SearchScopeTest {
 
     @Test

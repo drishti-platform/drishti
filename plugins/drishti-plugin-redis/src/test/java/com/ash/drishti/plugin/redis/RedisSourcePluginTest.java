@@ -33,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -44,6 +45,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * as the Delta Lake, PostgreSQL and Aerospike connectors, plus the column hash, merging loads and live pushes. Skipped
  * where Docker is not reachable.
  */
+@Tag("module")
+@Tag("module-banking")
 @Testcontainers(disabledWithoutDocker = true)
 class RedisSourcePluginTest extends DatedSourceContract {
 

@@ -23,9 +23,11 @@ import com.ash.drishti.kernel.api.pivot.PivotView;
 import com.ash.drishti.kernel.api.pivot.Viewer;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A provider's member names reach the row labels; ids, paths and figures stay as they are. */
+@Tag("kernel")
 class MemberNamesTest {
 
     @Test

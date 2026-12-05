@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.Test;
  * (hedged); a share with no answer refuses the view in words, never a figure from the other nodes alone. The gather combines in share order
  * whatever order the answers arrive in.
  */
+@Tag("kernel")
 class ClusterMergeTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

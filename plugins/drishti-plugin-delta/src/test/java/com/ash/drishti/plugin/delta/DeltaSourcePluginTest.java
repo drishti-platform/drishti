@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * versioned store can do: read data as known before a later correction. Run with the native engine here and with
  * Hadoop's in {@link DeltaSourcePluginHadoopTest}.
  */
+@Tag("kernel")
 class DeltaSourcePluginTest extends DatedSourceContract {
 
     static final Instant T0 = Instant.parse("2026-09-30T20:00:00Z");

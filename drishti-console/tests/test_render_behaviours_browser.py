@@ -162,3 +162,10 @@ def test_the_candles_print_the_servers_texts(lab, site):
     render(lab, "candles", {})
     cells = lab.evaluate(f"() => [...{ROOT}.querySelectorAll('[data-panel=\"bars\"] details td')].slice(0, 5).map((c) => c.textContent)")
     assert cells[:4] == ["o" + str(bars["data"]["candles"][0]["open"]), "h", "l", "c"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

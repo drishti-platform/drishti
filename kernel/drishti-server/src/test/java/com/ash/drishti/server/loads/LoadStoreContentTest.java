@@ -28,9 +28,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Load history in the content store (DATA_ARCHITECTURE.md › The content store: user content every node reaches, section 9.6): two nodes on one root, the old file imported once. */
+@Tag("kernel")
 class LoadStoreContentTest {
 
     @Test

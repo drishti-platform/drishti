@@ -174,3 +174,10 @@ def test_versions_tab_diffs_against_the_base_and_an_earlier_version_and_restores
     page.keyboard.press("Control+z")
     wait(page, "window.Drishti.workbench.store.state.yaml.includes('second edit')")
     assert not page.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

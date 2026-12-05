@@ -18,6 +18,7 @@ package com.ash.drishti.banking.compute.var;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -25,6 +26,8 @@ import org.junit.jupiter.api.Test;
  * in their last bits and two scenarios at the VaR rank swap places, both paths still pick the same scenario (the older date) and give VaR
  * and ES within a relative 1e-12; exact ties keep the older scenario first, as before.
  */
+@Tag("module")
+@Tag("module-banking")
 class NearTieTest {
 
     static final int N = 509;

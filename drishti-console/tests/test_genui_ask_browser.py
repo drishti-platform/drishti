@@ -204,3 +204,10 @@ def test_with_the_model_off_the_bar_offers_no_ask_row_and_no_page(browser, site_
     r = pg.goto(base + "/genui/ask?q=VaR")
     assert r.status == 404
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

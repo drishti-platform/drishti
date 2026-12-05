@@ -26,10 +26,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The rules of a module's Python (the {@code python:} section): entry points exist, requirements are vendored as pure-Python wheels, nothing is compiled. */
+@Tag("kernel")
 class PythonPartTest {
 
     @TempDir

@@ -33,6 +33,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
  * every admission class admits its full limit again, the calls in flight are 0, a suspend returns inside its cancel latency, and a shutdown
  * leaves nothing pinned and no thread of the engine's ask or open pools alive. Written first (red while the call ran on the caller's thread).
  */
+@Tag("kernel")
 class AskHandOffTest {
 
     static final long SEED = 20261202L;

@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,6 +28,8 @@ import org.junit.jupiter.api.Test;
  * The server must start and serve the rest of the product; every risk route answers one sentence that names the missing engine (DRS-1020 or
  * DRS-1022), never a 500 and never a stored copy of a figure.
  */
+@Tag("module")
+@Tag("module-banking")
 class RiskOffTest {
 
     static final Path FOLDER = Path.of(System.getProperty("drishti.g14.dir")).toAbsolutePath().resolve("risk-off");

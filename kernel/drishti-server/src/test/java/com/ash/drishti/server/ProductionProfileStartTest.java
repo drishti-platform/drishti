@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ash.drishti.identity.UserService;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +29,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * default-password warning (docs/admin/PRODUCTION_STANDARD.md, "Identity and access"). Production only verifies the identity schema (rule
  * U1), so the identity database is made first from the schema file, as the database administrator does.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.profile=production", "drishti.production.tls=proxy",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
         "drishti.engine-lib.trust=pinned", "drishti.engine-lib.licence=${drishti.test.dir}/prodprofile-licence.yaml",

@@ -43,6 +43,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -59,6 +60,7 @@ import org.springframework.core.annotation.Order;
  * <li>A node that truly dies is still suspected and declared dead within the configured times (suspect-after 3 s, dead-after 4 s).</li>
  * </ul>
  */
+@Tag("kernel")
 class NetGossipBusyTest {
 
     /** Holds a request to /api/v1/test/slow for {@code ms} (default 2,000): a data handler that blocks its request thread. */

@@ -133,3 +133,10 @@ def test_on_a_phone_every_index_button_is_44_px(browser, index_console):
         box = buttons.nth(i).bounding_box()
         assert box["height"] >= 44 and box["width"] >= 44, (i, box)
     ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

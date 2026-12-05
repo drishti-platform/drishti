@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
@@ -43,6 +44,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
  * {@code private, max-age=300} and 304; the base document names it; a table's schema carries {@code ref: {kind}} on the columns the graph fields
  * name, for the kinds the reader may open only; every answer is valid by Rachana's schemas.
  */
+@Tag("kernel")
 class LiveTablesLinksTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

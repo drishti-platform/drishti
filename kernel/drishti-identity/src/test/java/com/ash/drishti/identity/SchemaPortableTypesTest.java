@@ -23,9 +23,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Owner rule 2026-11-30: no BOOLEAN and no BIT column type in any DDL file of the repository; flags are numbers. */
+@Tag("kernel")
 class SchemaPortableTypesTest {
 
     private static final Pattern BANNED = Pattern.compile("\\b(BOOLEAN|BOOL|BIT)\\b", Pattern.CASE_INSENSITIVE);

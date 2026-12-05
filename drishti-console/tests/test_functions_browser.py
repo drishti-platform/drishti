@@ -192,3 +192,10 @@ def test_the_page_of_a_command_turned_off_is_the_not_active_page(browser, comman
     assert page.locator("[data-command-off='FRTB'] h1").inner_text() == "FRTB is not active on this server"
     assert "Off since 2026-10-24" in page.locator("[data-command-off]").inner_text()
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

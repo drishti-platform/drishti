@@ -51,6 +51,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.env.MockEnvironment;
@@ -60,6 +61,8 @@ import org.springframework.mock.env.MockEnvironment;
  * administrator (four eyes, audited), applied to the connectors and the router without a restart, and the function an unbound required
  * need switched off coming back on.
  */
+@Tag("module")
+@Tag("module-banking")
 class BindingServiceTest {
 
     /** A plugin that could serve any kind and holds only trades: a connector serves what its plugin holds (a binding names it for more). */

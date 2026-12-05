@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  * pack ({@code demo/deal-figure@1}) and answer to their plain name too; a pack fragment named like a kit fragment loses the plain
  * name to the kit, with a warning, and stays reachable qualified.
  */
+@Tag("kernel")
 class UiKitBlocksTest {
 
     static final Path KIT = Path.of(TestRoots.repo(), "config", "ui-kit");

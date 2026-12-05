@@ -30,6 +30,7 @@ import java.sql.Statement;
 import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -40,6 +41,8 @@ import org.sqlite.SQLiteDataSource;
  * requirements file one request; the person who asked can neither approve nor reject it (four eyes); an approval needs a reason; a revoked
  * approval stops covering its items; a new version or hash is a new item; every step is audited.
  */
+@Tag("module")
+@Tag("module-banking")
 class ApprovalsTest {
 
     @TempDir

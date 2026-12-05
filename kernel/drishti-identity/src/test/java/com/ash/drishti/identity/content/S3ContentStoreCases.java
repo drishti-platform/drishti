@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.ash.drishti.testkit.s3.ConditionalWrites;
 import com.ash.lake.tck.s3.S3Endpoint;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
  * printed), and a case that needs one the simulator does not honour is skipped with the reason; the in-process stand-in
  * ({@link S3ContentStoreTest}) honours all three, so every case stays covered.
  */
+@Tag("kernel")
 abstract class S3ContentStoreCases extends ContentStoreContract {
 
     protected static ConditionalWrites writes;

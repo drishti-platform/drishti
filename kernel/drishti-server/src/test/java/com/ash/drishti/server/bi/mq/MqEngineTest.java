@@ -30,6 +30,7 @@ import java.util.Random;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
  * and fix, the compiler's relative windows, top-N, drill, having and totals, security bound per dataset (a desk-head's rule cuts trades only; a dimension's
  * rule reaches its facts; a model's rules only ever remove rows), and the W1 guards (currency, semi-additive).
  */
+@Tag("kernel")
 class MqEngineTest {
 
     static final String TRADES = """

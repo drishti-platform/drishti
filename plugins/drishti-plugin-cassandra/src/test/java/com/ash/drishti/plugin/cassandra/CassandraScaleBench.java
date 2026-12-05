@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * ({@code bulk_trades.py --jsonl FILE.tar}) loaded into the shared Cassandra 5 node, then each read path timed, medians of 25. Runs
  * only when asked: {@code -Ddrishti.cassandra.bench=<the tar of trade/<YYYY-MM-DD>/ folders>} (keep it at 10,000 trades a day locally).
  */
+@Tag("kernel")
 @EnabledIfSystemProperty(named = "drishti.cassandra.bench", matches = ".+")
 class CassandraScaleBench {
 

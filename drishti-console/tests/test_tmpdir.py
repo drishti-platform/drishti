@@ -137,3 +137,10 @@ def test_the_temp_folder_is_never_made_outside_the_checkout_and_the_data_folder(
     root = tmpdir.start("")
     assert not (tmp_path / "old-clone").exists() and root.parent == (tmp_path / "data" / "tmp" / "console").resolve()
     assert "[WARN] the console's temp folder" in capsys.readouterr().err
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

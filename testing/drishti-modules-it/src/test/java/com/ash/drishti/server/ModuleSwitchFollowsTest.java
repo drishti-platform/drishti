@@ -26,6 +26,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +36,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * connector templates and the inbox rules follow. Off: the module's packs unload, its templates and rules leave the resolution; on again: they
  * come back. The switches are entries of the switch ledger, as Admin records them.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=trading,world-economy", "drishti.modules.dir=${drishti.test.dir}/module-switches-${random.uuid}"})
 class ModuleSwitchFollowsTest {

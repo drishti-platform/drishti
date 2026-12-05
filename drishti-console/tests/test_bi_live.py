@@ -198,3 +198,10 @@ def test_the_new_scripts_open_no_stream_no_blob_and_no_markup_of_their_own():
         assert "EventSource(" not in text and "createObjectURL" not in text and "new Blob" not in text and "innerHTML" not in text and "eval(" not in text, name
         assert "http://" not in text and "https://" not in text, name                                         # nothing from outside
     assert not (js / "bi-perspective.js").exists() and not (CONSOLE / "web/static/vendor/perspective").exists()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

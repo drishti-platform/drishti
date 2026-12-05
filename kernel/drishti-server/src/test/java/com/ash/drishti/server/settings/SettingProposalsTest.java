@@ -30,10 +30,12 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Admin → Configuration's proposals: four eyes, nothing live until approved, secrets refused, an approval is a row of the override store, no file. */
+@Tag("kernel")
 class SettingProposalsTest {
 
     @TempDir

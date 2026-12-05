@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * names an artefact a module's poms define, and no test of the kernel ({@code kernel/**}{@code /src/test}) opens {@code modules/}: it
  * runs on fixtures, and what needs the real modules lives in the modules' own test project.
  */
+@Tag("kernel")
 class KernelNamesNoModuleTest {
 
     private static final Pattern ARTIFACT = Pattern.compile("<artifactId>([^<]+)</artifactId>");

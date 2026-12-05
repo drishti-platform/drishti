@@ -99,3 +99,10 @@ def test_add_opens_settings_remove_undo_and_a_repeated_nonce_adds_once(client, o
     assert len(st["parts"]) == 3 and st["undo"]
     client.post(f"/designer/op/{draft}", json={"op": "undo-remove", **Q})
     assert len(client.get(state).json()["parts"]) == 4
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

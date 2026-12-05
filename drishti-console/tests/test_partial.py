@@ -52,3 +52,10 @@ def test_cutting_a_panel_out_keeps_every_other_line():
     assert "id: legs" not in cut and "rows:" not in cut and "id: facts" in cut and "id: tail" in cut and "match:" in cut
     assert partial.without_panels(SUTRA, {"tail"}).count("\n") == SUTRA.count("\n") - 1
     assert partial.without_panels("not: [valid", {"x"}) == "not: [valid\n"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

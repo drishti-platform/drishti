@@ -109,3 +109,10 @@ def test_a_part_carrying_elements_code_or_a_private_template_is_refused(client, 
     assert c.get("/m/greeter/hello/asha").status_code == 404
     why = " ".join(c.get("/api/modules/hosted").json()["refused"]["greeter"])
     assert "a copy of a Drishti Elements" in why and "runs no code" in why and "reaches terminal/_topbar.html" in why
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

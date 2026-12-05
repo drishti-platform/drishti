@@ -29,6 +29,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
  * four steps, a refused import, a call past its time limit (its worker is stopped and the next call starts one), and an interpreter
  * the supervisor cannot run (said in words, nothing starts).
  */
+@Tag("kernel")
 class SupervisedPythonClientTest {
 
     private static final String WRET = """

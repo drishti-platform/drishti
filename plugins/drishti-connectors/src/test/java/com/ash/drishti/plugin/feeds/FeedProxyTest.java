@@ -30,9 +30,11 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A feed read through an outbound proxy (a fake one on a local port): via, no-proxy, the site default and {@code proxy: none}. */
+@Tag("kernel")
 class FeedProxyTest {
 
     private static HttpServer server;

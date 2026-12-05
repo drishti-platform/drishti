@@ -139,3 +139,10 @@ def test_datamap_in_the_type_ahead_the_views_menu_and_help(client, shipped):
     where = client.get("/help/address", params={"target": "cli-guide#205-the-data-map"}).json()["href"]       # the Help split: the page that holds the heading
     guide = client.get("/help/" + where.partition("#")[0]).text
     assert 'id="205-the-data-map"' in guide
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

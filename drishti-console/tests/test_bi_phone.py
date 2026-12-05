@@ -77,3 +77,10 @@ def test_a_tablet_visual_takes_half_the_width_unless_it_is_wide_and_its_height_i
     got = run("const lay = %s; const v = (id, h) => ({ id, at: { h } }); console.log(JSON.stringify([P.tabletColumn(v('c', 5), lay), P.tabletColumn(v('e', 4), lay), P.tabletColumn(v('c', 5), null), "
               "P.tabletRow(v('c', 5), 3), P.tabletRow(v('d', 5), null), P.tidy({ order: [], hide: [], span: {}, wide: ['e'] }), P.tidy({ wide: [] })]))" % json.dumps(lay))
     assert got == ["span 6", "1 / -1", "span 6", "span 3", "span 5", {"wide": ["e"]}, None]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -25,6 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.Test;
  * version is kept while the newer is built; a partial's answer labelled for another shard, map, data version or number of rows is refused;
  * a member's announced state reads back as written.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarShardHandoverTest {
 
     static final long GRACE = 30_000;

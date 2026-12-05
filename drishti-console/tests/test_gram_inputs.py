@@ -62,3 +62,10 @@ def test_a_stored_date_the_server_refuses_is_ignored_and_cleared(client, cookie)
         assert 'drishti_asof=""' in r.headers.get("set-cookie", "") or "drishti_asof=;" in r.headers.get("set-cookie", "")
     finally:
         client.cookies.delete("drishti_asof")
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

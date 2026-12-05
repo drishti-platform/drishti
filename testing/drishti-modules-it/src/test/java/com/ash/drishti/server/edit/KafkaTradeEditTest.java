@@ -37,6 +37,7 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -53,6 +54,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * (four eyes, the site's policy for source amendments) and nothing is written until it is approved; approved, exactly one new version of the
  * record is written to Endur's topic; a correction made on the old version is refused, naming who changed the record.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading",
         "DRISHTI_STREAM_ENDUR=true", "logging.level.org.apache.kafka=ERROR", "logging.level.kafka=ERROR",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",

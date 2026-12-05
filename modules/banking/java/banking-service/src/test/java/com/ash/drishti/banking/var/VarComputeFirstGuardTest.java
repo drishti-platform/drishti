@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,6 +36,8 @@ import org.junit.jupiter.api.Test;
  * the intraday scenario PVs or P&amp;L vectors <b>as received</b> from the PV topic (an input, in its own form). The runtime half (a date
  * loaded, its stress set loaded and officially captured leave every input table as it was) is in {@link VarStressApiTest}.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarComputeFirstGuardTest {
 
     /** The classes of the engine allowed to write to a lake, and why. */

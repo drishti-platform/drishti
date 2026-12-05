@@ -90,3 +90,10 @@ def test_the_scripts_wire_the_tab_into_the_store_and_the_problems_pane():
     assert "about.flush()" in wb and "about.pending()" in wb                  # an edit waiting for its pause is sent before the page is left
     assert len(about.splitlines()) < 300
     assert "tabLeaves: true" in about                                         # the editor does not trap the keyboard (drishti-inputs CodeEditor)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

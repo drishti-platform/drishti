@@ -18,9 +18,11 @@ package com.ash.drishti.server.pivot.functions;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The pivot functions have no interpreter setting of their own: a site file that still sets it stops the start, naming the key to use. */
+@Tag("kernel")
 class PivotFunctionsRetiredInterpreterTest {
 
     @Test

@@ -35,6 +35,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
  * trades (acceptance (1): "% of total, ignore-a-slicer ... equal an independent computation"), for random fields, filters and readers (a property test: the
  * security of each reader is applied to the total too, so a share is always of what that reader may see).
  */
+@Tag("kernel")
 class FilterContextTest {
 
     @TempDir Path store;

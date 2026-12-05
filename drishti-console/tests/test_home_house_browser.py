@@ -118,3 +118,10 @@ def test_the_house_lays_out_on_a_desktop_and_a_phone(browser, site, width, heigh
         assert not faults, faults
     finally:
         ctx.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -23,10 +23,12 @@ import com.ash.engine.Filter;
 import com.ash.engine.LifecycleState;
 import java.time.Instant;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 /** The server's side of the engine host: refusals as HTTP, row rules as engine filters, the lifecycle series' numbers, the cron. */
+@Tag("kernel")
 class EngineHostServerPartsTest {
 
     @Test

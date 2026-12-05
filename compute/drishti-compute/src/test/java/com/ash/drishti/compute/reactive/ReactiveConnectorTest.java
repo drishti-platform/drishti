@@ -46,10 +46,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The request lifecycle, single flight, keys, isolation, triggers, ordering and sandboxes of a reactive connector, with a Java engine. */
+@Tag("kernel")
 class ReactiveConnectorTest {
 
     static final String SPEC = """

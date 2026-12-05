@@ -345,3 +345,9 @@ class MakeData(unittest.TestCase):
             self.assertFalse((Path(tmp) / "delta").exists())                         # --no-load: nothing loaded
         self.assertEqual({f: f.stat().st_mtime_ns for f in samples}, before)
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

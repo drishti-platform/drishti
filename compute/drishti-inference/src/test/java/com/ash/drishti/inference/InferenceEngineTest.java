@@ -31,8 +31,11 @@ import com.ash.rachana.model.StripItem;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("module")
+@Tag("module-banking")
 class InferenceEngineTest {
 
     static final Path FIXTURES = Path.of(TestRoots.repo(), "examples", "packs", "finance", "samples");

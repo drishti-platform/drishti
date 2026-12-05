@@ -150,3 +150,10 @@ def test_the_page_fits_a_phone(stack, browser):
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), tab
     clean(page)
     page.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

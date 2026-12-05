@@ -36,10 +36,13 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The layer's materialisations (docs/architecture/ARCHITECTURE.md §28 3.4): live by key from pushed entities, and on-load Parquet per business date. */
+@Tag("module")
+@Tag("module-banking")
 class MaterializationTest {
 
     @TempDir Path store;

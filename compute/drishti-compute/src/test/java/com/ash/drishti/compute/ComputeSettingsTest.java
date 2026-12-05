@@ -29,10 +29,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The settings file, lock files, {@code requires:} and the SDK's file list. */
+@Tag("module")
+@Tag("module-banking")
 class ComputeSettingsTest {
 
     @TempDir

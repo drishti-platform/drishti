@@ -19,10 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.zaxxer.hikari.HikariConfig;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
 /** The identity database's pool: 20 by default on PostgreSQL (the site default), 8 on SQLite (embedded), with leak detection on. */
+@Tag("kernel")
 class IdentityPoolTest {
 
     private static IdentityProperties props(String url, Integer size) {

@@ -18,6 +18,7 @@ package com.ash.drishti.server;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ash.drishti.testkit.ClosedContextCollectable;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -26,6 +27,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
  * A context owns what it puts into the process: a closed server context is collectable (a static registration or a running thread that
  * reaches it would keep its beans, caches and documents for the life of the JVM). Two in a row, so the last one clears too.
  */
+@Tag("kernel")
 class ClosedContextCollectableTest {
 
     @Test

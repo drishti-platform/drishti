@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.io.TempDir;
  * offered {@code python}; with none (a missing file) the host starts all the same and the offers lack it; a switched-off engine's workers
  * end with its generation; the budget view says what its workers weigh; a host with no supervisor offers no workers.
  */
+@Tag("kernel")
 class WorkersSeamWiredTest {
 
     private static final String WORKER = """

@@ -22,9 +22,11 @@ import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.graph.GraphProperties;
 import com.ash.drishti.graph.ReferenceCatalog;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Reading commands, and what an unreadable one is told: the mnemonics configured here, never a pack's sample id. */
+@Tag("kernel")
 class CommandParserTest {
 
     private static CommandParser parser(Map<String, CommandsProperties.Mnemonic> mnemonics) {

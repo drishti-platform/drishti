@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.Test;
  * inside the jar, the console's copy of the catalogue identical, no cycle of needs, every word a word, the API prefixes routed to the
  * right engine (the longest prefix: the sensitivities' endpoints are not FRTB-SA's).
  */
+@Tag("module")
+@Tag("module-banking")
 class EngineCatalogueTest {
 
     static final Path REPO = Path.of(TestRoots.repo()).toAbsolutePath().normalize();

@@ -44,6 +44,7 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -52,6 +53,7 @@ import org.junit.jupiter.api.io.TempDir;
  * the packs' samples (the {@code demo} plugin, live and asked first on a live read) no longer answer for that kind, by id or in a search;
  * a server whose connectors all read the demo lake is unchanged. Synthetic documents and lake files in a temporary folder only.
  */
+@Tag("kernel")
 class DemoAndRealNeverMixTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 11, 6);

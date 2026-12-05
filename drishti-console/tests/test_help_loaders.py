@@ -76,3 +76,10 @@ def test_the_pages_render_and_their_links_stay_in_help(lib):
         assert "<p>" in page["html"] and len(page["text"]) > 500, e["slug"]
         for href in re.findall(r'href="(/help/[^"#]*)', page["html"]):         # a link to another loader's page opens that page in Help
             assert href.removeprefix("/help/") in lib.guides or href.startswith("/help/docs-"), (e["slug"], href)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

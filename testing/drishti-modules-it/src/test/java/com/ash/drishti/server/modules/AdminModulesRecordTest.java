@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.Test;
  * {@link ModuleAdminController}) over the mock-up's example: three nodes, ten modules; trading booted with other content on drishti-c,
  * capitalmarkets stale, source-swapone refused, library copies in market-data and economy. {@code -Ddrishti.record=true} writes it again.
  */
+@Tag("module")
+@Tag("module-genomics")
 class AdminModulesRecordTest {
 
     static final Path REPO = Path.of(com.ash.lake.tck.TestRoots.repo());

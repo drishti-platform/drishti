@@ -24,10 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Archive reading: layout, manifest, and everything that must be refused (slip, links, size, count, tampering, server version). */
+@Tag("kernel")
 class PackArchiveTest {
 
     @TempDir Path tmp;

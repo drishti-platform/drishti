@@ -22,12 +22,14 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The vector store against brute force: rows across chunk borders, ranges, the parallel sum equal to the serial one to the bit (whole
  * numbers), set algebra against java.util sets, a permutation into hierarchy order, and the memory budget.
  */
+@Tag("kernel")
 class VectorStoreTest {
 
     static final int W = 509;

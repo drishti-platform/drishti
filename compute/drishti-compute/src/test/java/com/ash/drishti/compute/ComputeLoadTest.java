@@ -40,7 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
  *     -Ddrishti.compute.load.workers=32 -Ddrishti.compute.load.requests=4000
  * </pre>
  */
-@Tag("load")
+@Tag("kernel")
 class ComputeLoadTest {
 
     @TempDir

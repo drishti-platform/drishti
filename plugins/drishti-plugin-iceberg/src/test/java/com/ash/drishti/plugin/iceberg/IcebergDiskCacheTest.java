@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
  * before the restart, and both still answer); a commit of another date keeps them valid (each is keyed by its date's files); a
  * vector document is cached with its vector put back. With both caches off, nothing is written under the cache folder.
  */
+@Tag("kernel")
 class IcebergDiskCacheTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 10, 21);

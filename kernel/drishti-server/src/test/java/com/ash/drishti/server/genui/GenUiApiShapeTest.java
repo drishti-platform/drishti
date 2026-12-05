@@ -40,6 +40,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
@@ -54,6 +55,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
  * an unseen fragment is an unknown one ({@code 404}, never {@code 403}, the same body), and nothing one user sees reaches another.
  * Part 2 is the tables and the check as the caller; part 3 the board store (versions, expiry, cap, the owner check, two nodes, the audit). The route switch is {@link GenUiSwitchOffTest} and {@link GenUiSwitchOnTest}.
  */
+@Tag("kernel")
 class GenUiApiShapeTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

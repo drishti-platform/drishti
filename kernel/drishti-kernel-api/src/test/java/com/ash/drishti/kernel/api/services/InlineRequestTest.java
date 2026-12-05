@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** {@link InlineRequest}: fields only; the rules of the body stay in InlinePivot. */
+@Tag("kernel")
 class InlineRequestTest {
 
     private static final Map<String, Object> VIEW = Map.of("rows", List.of("DESK"), "values", List.of(Map.of("measure", "sum(MTM)", "as", "m")));

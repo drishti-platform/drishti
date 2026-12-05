@@ -65,3 +65,10 @@ def test_every_elements_module_stays_under_the_line_cap():
     over = [f"{p.relative_to(ELEMENTS)}: {n} lines" for p in sorted(ELEMENTS.glob("*/src/*.js"))
             if (n := len(p.read_text(encoding="utf-8").splitlines())) > MODULE_LINES]
     assert not over, f"Elements modules over {MODULE_LINES} lines (split them by what they do): {over}"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,6 +31,8 @@ import org.junit.jupiter.api.Test;
  * without a role or mnemonic declared differently by both, and every retired example pack in {@code examples/packs} still loads
  * on top of them (through {@code drishti.packs.extra-dirs}).
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class AllShippedPacksTest {
 
     static final Path SHIPPED = Path.of(TestRoots.repo(), "config", "packs").toAbsolutePath().normalize();

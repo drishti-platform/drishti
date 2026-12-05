@@ -169,3 +169,10 @@ def test_signed_out_a_blotter_is_behind_sign_in_and_returns_to_itself():
     from core.nextpath import to_login
     assert protected("/live/trade") and not protected("/static/x")                  # the gate sends a signed-out person to /login, as /t does
     assert to_login("/live/trade") == "/login?next=/live/trade"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

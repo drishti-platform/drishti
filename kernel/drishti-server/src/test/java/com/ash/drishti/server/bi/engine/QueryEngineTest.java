@@ -34,6 +34,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  * layer routing (rollup, columns, direct, live), caching and its invalidation on a data load, and the limits. Injection attempts are values and
  * names in the query; none may change the SQL's shape.
  */
+@Tag("kernel")
 class QueryEngineTest {
 
     @TempDir Path store;

@@ -27,10 +27,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.zip.GZIPOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A table's rows over sample documents: the grain expanded, $ @ ^ walked, filter and calculated columns by Rachana, the sample checks. */
+@Tag("kernel")
 class PreviewTest {
 
     @TempDir Path dir;

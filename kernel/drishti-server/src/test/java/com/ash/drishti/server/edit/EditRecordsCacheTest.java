@@ -25,6 +25,7 @@ import java.sql.Connection;
 import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  * state "applied" is visible), every read shows the new value, before anyone calls {@link EditRecords#forget} (which the apply does
  * later, after it closed the draft and told the consoles); a read while the transaction is open is never kept.
  */
+@Tag("kernel")
 class EditRecordsCacheTest {
 
     @TempDir

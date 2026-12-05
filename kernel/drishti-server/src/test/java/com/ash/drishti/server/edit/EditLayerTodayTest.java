@@ -29,10 +29,12 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The overlay layer reads "today" from the business dates (a fixed today holds), never from the wall clock. */
+@Tag("kernel")
 class EditLayerTodayTest {
 
     @TempDir

@@ -43,6 +43,7 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -51,6 +52,7 @@ import org.junit.jupiter.api.io.TempDir;
  * and its pool joins the compute service; a request names the pool and runs the module's engine, which imports the wheel; unloaded, the
  * pool, its workers and the unpacked folder are gone and a request is refused; loaded again, it answers again.
  */
+@Tag("kernel")
 class ModulePythonTest {
 
     @TempDir

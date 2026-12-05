@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
 import org.assertj.core.data.Offset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.Test;
  * 10-day sum's windows by hand on a small vector, 509 scenarios giving 500 windows and 250 giving 241; the ranks of each confidence; ES;
  * components adding up; and the 10-day vector of any scope equal to the bit whatever the threads that summed its 1-day vector.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarLensTest {
 
     private static final VarCalc BASE = VarCalc.defaults();

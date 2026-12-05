@@ -22,10 +22,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** An id map written to a file and read through a memory map answers as the one in the heap. */
+@Tag("kernel")
 class MappedIdMapTest {
 
     @TempDir

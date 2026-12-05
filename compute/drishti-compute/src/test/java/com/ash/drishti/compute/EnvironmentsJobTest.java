@@ -24,6 +24,7 @@ import com.ash.drishti.compute.env.LockFile;
 import com.ash.drishti.compute.env.Requires;
 import com.ash.engine.host.process.Supervisor;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Lane H0: the interpreter checks of an environment (its version, its libraries) are kernel jobs of the node's supervisor, the one way
  * Drishti starts a process: their outcome is the words of the check, and an interpreter the supervisor refuses is said in words.
  */
+@Tag("kernel")
 class EnvironmentsJobTest {
 
     @TempDir

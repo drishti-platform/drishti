@@ -151,3 +151,10 @@ def test_with_several_servers_a_broken_stream_is_opened_again_on_the_next_and_wi
         return out
     out = asyncio.run(single())
     assert out[-1].startswith("event: gone") and "DRS-5003" in out[-1]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

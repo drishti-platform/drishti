@@ -445,3 +445,10 @@ def test_a_declared_oversize_body_is_refused_with_its_size(app_client):
     r = app_client.post(f"/build/designs/{d['id']}/files", content=b"x" * (60 * 1024 * 1024), headers={"Content-Type": "application/json"})
     assert r.status_code == 413 and r.json()["code"] == "DRS-5005"
     assert "This file is too large: 60.0 MB; the limit is" in r.json()["detail"] and "DRS-5005" not in r.json()["detail"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

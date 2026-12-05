@@ -364,3 +364,10 @@ def test_scripts_loaded_without_drishti_core_guard_drishti_url():
                 offenders.append(f"{f.relative_to(ROOT)}:{n}  {line.strip()[:100]}")
     assert not offenders, ("a script loaded on pages without drishti-core (embeds, the renderer) calls drishti_url unguarded; add inside its "
                            "IIFE:\n  " + LOCAL_GUARD + "\n" + "\n".join(offenders))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

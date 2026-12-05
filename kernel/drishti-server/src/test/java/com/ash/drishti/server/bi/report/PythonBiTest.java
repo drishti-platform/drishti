@@ -27,9 +27,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Python in BI (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.8): the manifest, a Python measure in a dataset, and the python visual: how each is read, checked and asked for. */
+@Tag("module")
+@Tag("module-banking")
 class PythonBiTest {
 
     static final Path PYTHON = Path.of(TestRoots.repo(), "modules", "banking", "bi", "python");

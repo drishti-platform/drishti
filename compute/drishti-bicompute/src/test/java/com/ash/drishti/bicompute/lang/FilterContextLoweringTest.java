@@ -35,12 +35,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The filter-context functions in the engine (ARCHITECTURE.md §28 3.3.5, carried over by docs/architecture/ARCHITECTURE.md §28 2.3): each Rachana form of
  * the design's examples lowered to its context sub-plan, the edited question the engine decides for it, and the rules 1 to 7.
  */
+@Tag("kernel")
 class FilterContextLoweringTest {
 
     /** A model: desks.NAME, books.NAME, trades.MTM, trades.TRADE_DATE, trades.STATUS; trades.DESK masked. */

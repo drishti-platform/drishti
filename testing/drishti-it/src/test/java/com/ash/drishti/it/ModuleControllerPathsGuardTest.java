@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
  * has no controller; a controller's every path is under {@code /api/v1/<prefix>} (or under a path the module's {@code api.paths} declares),
  * and a {@code @ModuleApi("x")} names the module's own prefix.
  */
+@Tag("kernel")
 class ModuleControllerPathsGuardTest {
 
     private static final Pattern MAPPING = Pattern.compile(

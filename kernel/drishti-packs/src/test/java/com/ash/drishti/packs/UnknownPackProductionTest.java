@@ -20,11 +20,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
 /** An unknown DRISHTI_PACKS name refuses the start under the production profile (one line) and is only reported elsewhere. */
+@Tag("kernel")
 class UnknownPackProductionTest {
 
     private static final Map<String, String> FAILED = Map.of("astrology", "no pack 'astrology': looked in the site's packs (DRS-1041)",

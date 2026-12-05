@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** BIR-11: the run object's {@code can} offers only what this server can do now (share, export and promote are built; the rest as it is). */
+@Tag("kernel")
 class RunCanTest {
 
     static Run done(String type) {

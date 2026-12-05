@@ -206,3 +206,10 @@ def _sutra_view(client, backend, monkeypatch, before, after, evidence=None, new_
                 "actions": ["ask"]}
     monkeypatch.setattr(backend, "approvals_item", approvals_item, raising=False)
     return client.get("/approvals/api/view/sutra/P-000042").text
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

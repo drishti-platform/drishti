@@ -27,6 +27,7 @@ import com.ash.drishti.engine.rachana.PageAsk;
 import com.ash.rachana.model.Sutra;
 import com.ash.rachana.view.ViewModel;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +36,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * What a page request asks of the page (Rachana language level 1.4) reaches Core's builder through the one request builder of the pipeline: the
  * arguments of the address ({@code args.<id>}), the chrome mode ({@code chrome=}) and the installation's brand; an earlier business day says it is history.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false"})
 class PageAskTest {
 

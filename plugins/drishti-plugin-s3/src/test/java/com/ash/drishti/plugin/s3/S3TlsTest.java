@@ -30,12 +30,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The S3 connector against an HTTPS endpoint on a private CA that also asks for a client certificate: a stand-in S3 in the test
  * process (it answers the bucket listing and one object, which is all the connector asks of it), no Docker.
  */
+@Tag("kernel")
 class S3TlsTest {
 
     private static final String LISTING = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">"

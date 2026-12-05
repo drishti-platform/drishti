@@ -27,10 +27,12 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The config/net/ folder: defaults without it, schema checks, refused files keeping the previous settings, history (section 14). */
+@Tag("kernel")
 class NetFolderTest {
 
     private static final String KEY = "a-cluster-key-of-at-least-thirty-two-bytes";

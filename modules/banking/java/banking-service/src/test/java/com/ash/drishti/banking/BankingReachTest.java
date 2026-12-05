@@ -26,6 +26,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.Test;
  * both ways: a package banking starts to reach must be added on purpose (in review), and a package it no longer reaches must be removed
  * (the list only shrinks towards the kernel API alone, which banking needs to become a {@code .dmod} that passes conformance check C1).
  */
+@Tag("module")
+@Tag("module-banking")
 class BankingReachTest {
 
     private static final Path BANKING = Path.of(TestRoots.module(), "..").toAbsolutePath().normalize();

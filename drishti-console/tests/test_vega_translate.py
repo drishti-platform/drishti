@@ -99,3 +99,10 @@ def test_an_unsupported_feature_is_refused_in_words_with_the_alternative():
     assert "$.facet: use small multiples: a BI chart's split well" in t["refused"]
     got = _translate({"mark": "text", "encoding": {"text": {"field": "DESK"}}}, [{"DESK": "FX"}])
     assert "$.encoding.text: use a table or card visual" in got["t"]["refused"] and "$.mark (text): use a BI visual of that kind" in got["t"]["refused"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

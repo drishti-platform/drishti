@@ -32,8 +32,10 @@ import java.util.Map;
 import java.util.zip.InflaterInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class ExportWritersTest {
 
     private static ExportDoc doc(int rows) {

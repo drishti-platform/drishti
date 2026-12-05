@@ -68,3 +68,10 @@ def test_the_guard_finds_what_it_looks_for():
     assert raw_controls('<label>Kind <select name="kind"></select></label><input name="x"><textarea></textarea>') == 3
     assert raw_controls('<input type="hidden" name="csrf" value="1">{# <input name="y"> #}<!-- <select> -->') == 0
     assert raw_controls('<div data-di-form="{}"></div>') == 0
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

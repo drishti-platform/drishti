@@ -195,3 +195,10 @@ def test_the_alert_pages_on_a_phone_do_not_scroll_sideways_and_have_44_px_target
             problems.append(f"{path}: tap targets under 44 px: {small}")
     assert not problems, problems
     page.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

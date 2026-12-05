@@ -97,3 +97,10 @@ def test_a_folder_a_module_does_not_list_is_not_read():
             for d in m.folder.iterdir():
                 if (d / "pack.yaml").is_file() and d.name not in m.packs:
                     assert d.name not in listed or REPO.packs[d.name].folder != d, d
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

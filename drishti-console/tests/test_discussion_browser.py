@@ -274,3 +274,10 @@ def test_the_drawer_is_a_bottom_sheet_on_a_phone(stack, people, browser):
     ann.locator("[data-about-close]").click()
     sheet.wait_for(state="hidden")
     ann.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

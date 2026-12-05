@@ -191,3 +191,10 @@ def test_a_lens_hides_no_scenario_matrix(backend, monkeypatch):
     for lens in ("market", "world", "risk"):
         assert alice.post(f"/lens/{lens}", follow_redirects=False).status_code == 303
         assert "data-smat-link" in alice.get("/v/trade/IRS-48213").text and alice.get("/smat?id=T1").status_code == 200, lens
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

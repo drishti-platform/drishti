@@ -30,11 +30,14 @@ import com.ash.rachana.view.ViewModel.Cell;
 import com.ash.rachana.view.ViewModel.PanelView;
 import com.ash.drishti.api.EntityHit;
 import java.util.Arrays;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 /** Golden ViewModels for the four reference entities, degradation, commands, suggestions and a latency gate. */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false"})
 class ViewPipelineTest {
 

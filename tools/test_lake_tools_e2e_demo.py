@@ -69,3 +69,10 @@ def test_mr_run_sample_day_loads_and_its_delete_plan_removes_it(work, jar):
         cli(work, "lake", "delete", *cmd, ok=True)
     left = {t: (laketables.summary(t).get("rows") or 0) for t in tables}
     assert all(n == 0 for n in left.values()), left
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

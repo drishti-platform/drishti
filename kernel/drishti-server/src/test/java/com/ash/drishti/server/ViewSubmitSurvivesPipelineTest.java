@@ -25,11 +25,13 @@ import com.ash.rachana.model.Sutra;
 import com.ash.rachana.view.ViewModel;
 import java.time.Instant;
 import java.util.Optional;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 /** A Sutra with {@code submit:} keeps its buttons in the ViewModel the server builds (the pipeline's own constructor call once dropped them). */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=finance"})
 class ViewSubmitSurvivesPipelineTest {
 

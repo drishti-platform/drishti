@@ -40,6 +40,7 @@ import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.Test;
  * two separate lists are never crossed; a filter on a list keeps the trades with any (or all) of its elements matching; a path read from
  * the documents gives the figures its promoted column gives.
  */
+@Tag("kernel")
 class DocumentPivotTest {
 
     static final String[] DESKS = {"RATES", "FX", "CREDIT"};

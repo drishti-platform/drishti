@@ -187,3 +187,10 @@ def test_setup_on_a_python_lacking_libraries_prints_the_command_and_leaves_its_s
     assert "(uses your package index)" in out
     assert not [c for c in seen if "pip" in c], seen
     assert mo.snapshot(site) == before, "setup left the Python's site-packages byte-identical"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

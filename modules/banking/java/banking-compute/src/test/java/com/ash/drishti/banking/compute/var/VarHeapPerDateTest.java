@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,8 @@ import org.junit.jupiter.api.io.TempDir;
  * job at a time). Before 2.9.9 the same date also held, per node, a bitmap of the date's trades (trades / 8 bytes, a node's highest
  * ordinal in practice) and every aggregate on the heap (8 bytes a scenario per book, cell and node): the test prints that sum beside.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarHeapPerDateTest {
 
     static final int POSITIONS = Integer.getInteger("var.heap.positions", 10_000);

@@ -148,3 +148,10 @@ def test_no_main_python_path_depends_on_the_working_folder():
 ])
 def test_the_patterns_find_what_they_should(line, hit):
     assert bool(scan_line(line, {".", "..", "tools", "config", "data", "modules"})) is hit
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

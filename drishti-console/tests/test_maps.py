@@ -174,3 +174,10 @@ def test_the_bi_map_has_level_and_drill_in_the_format_pane_and_the_scripts_load_
     for page in ("terminal/view.html", "build/design.html", "build/shared.html"):               # the Sutra panels' maps: the same geo part, before the panel charts
         text = (CONSOLE / "web" / "templates" / page).read_text(encoding="utf-8")
         assert "drishti_geomap.js" not in text and text.index("drishti_chart-geohelper.js") < text.index("drishti_charts.js"), page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

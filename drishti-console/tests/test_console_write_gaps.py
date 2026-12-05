@@ -110,3 +110,10 @@ def test_deleting_an_alert_rule_removes_it_and_a_second_delete_is_harmless(clien
     assert name not in client.get("/alerts").text
     assert client.post(f"/alerts/api/{name}/delete").json() == {"ok": True}                                      # again: still gone
     assert client.post(f"/alerts/api/{name}/delete", headers={"origin": "https://evil.example"}).status_code == 403
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

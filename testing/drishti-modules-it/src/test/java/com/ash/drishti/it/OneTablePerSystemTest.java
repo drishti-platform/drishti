@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Executors;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -50,6 +51,8 @@ import org.junit.jupiter.api.io.TempDir;
  * template into its own table, {@code trading.trade_<system>}, and the trade kind (what TRD lists) reads all six as one union with each
  * system's exact count; no shared table is written.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class OneTablePerSystemTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 7, 8);

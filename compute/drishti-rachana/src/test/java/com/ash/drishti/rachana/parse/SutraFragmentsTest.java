@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
  * (DRS-2055, strict), every fragment and every example of its doc expands into panels a Sutra accepts, parameters are filled, and
  * the migrated ir-curve Sutra is built from them.
  */
+@Tag("kernel")
 class SutraFragmentsTest {
 
     static final Path LIBRARY = Path.of(TestRoots.repo(), "config", "ui-kit", "fragments");

@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
  * from it (and its jar copy is the same file), a start after the demo lake's move leaves it byte for byte, and an entry added for a site's
  * own connector is written at the end of the tables with every other line kept. Every write is under a temporary folder.
  */
+@Tag("kernel")
 class LakeFileWritesTest {
 
     static final com.fasterxml.jackson.dataformat.yaml.YAMLMapper YAML = new com.fasterxml.jackson.dataformat.yaml.YAMLMapper();

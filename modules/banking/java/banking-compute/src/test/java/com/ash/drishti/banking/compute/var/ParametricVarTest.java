@@ -27,6 +27,7 @@ import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.Test;
  * factor against tables; the sign of μ; σ = 0; EWMA weights; the shape; Euler components adding up to the VaR and ES to the cent (five desks,
  * 1,000 positions, μ ≠ 0, EWMA); incremental against a recomputation; the matrix through Java and OpenBLAS against plain loops; the curve.
  */
+@Tag("module")
+@Tag("module-banking")
 class ParametricVarTest {
 
     static final ParametricVar.Settings EQ = ParametricVar.Settings.EQUAL;

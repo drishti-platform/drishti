@@ -160,3 +160,10 @@ def test_admin_deletes_someone_elses_basket_with_a_reason(served, browser):
         assert pg.locator("tr[data-basket]").count() == 0 and "No baskets of an owner matching" in pg.inner_text("[data-scope-table]")
     finally:
         pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

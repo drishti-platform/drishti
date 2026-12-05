@@ -22,8 +22,11 @@ import com.ash.drishti.engine.search.PhraseParser.KindWord;
 import com.ash.drishti.engine.search.PhraseParser.Type;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("module")
+@Tag("module-banking")
 class PhraseParserTest {
 
     static final List<Field> TRADE = List.of(

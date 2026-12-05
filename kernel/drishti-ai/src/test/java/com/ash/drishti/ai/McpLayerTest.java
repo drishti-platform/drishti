@@ -24,10 +24,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The MCP client with no network: the mock, the policy, and the Streamable HTTP client against a local stub server. */
+@Tag("kernel")
 class McpLayerTest {
 
     @TempDir Path dir;

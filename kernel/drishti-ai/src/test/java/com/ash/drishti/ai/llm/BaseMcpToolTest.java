@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The tool base class: the same scenario as {@code test_a_tool_validates_runs_tracks_and_serves_itself_in_mcp_format} in the console's {@code tests/test_llm_contract.py}. */
+@Tag("kernel")
 class BaseMcpToolTest {
 
     static final class Echo extends BaseMcpTool {

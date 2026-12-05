@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.convert.DurationStyle;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -30,6 +31,7 @@ import org.springframework.core.io.ClassPathResource;
  * minutes: the server's async time limit, {@code spring.mvc.async.request-timeout} ({@code DRISHTI_ASYNC_TIMEOUT}), is 30 minutes by
  * default, not the servlet container's 30 seconds, which cut a large workbook short.
  */
+@Tag("kernel")
 class StreamedDownloadTimeoutTest {
 
     @Test

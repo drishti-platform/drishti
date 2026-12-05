@@ -24,12 +24,14 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The two source checks must not drift: every case of {@code genui/check_cases.json} (one file, from the Rachana kit's check tests) runs
  * through {@link GenUiCheck} and must give exactly the error problems (code, JSON Pointer) the kit gives.
  */
+@Tag("kernel")
 class GenUiCheckCasesTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

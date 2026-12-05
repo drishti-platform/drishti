@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -34,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * A fresh install is read-only (ADMIN_GUIDE.md › The design and its reasons, section 12): with write-back off, as shipped, every change is refused with
  * {@code 403 DRS-9301}, the console is told nobody may edit (no Submit is drawn), and no lane runs.
  */
+@Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.packs.enabled=trading", "drishti.edit.file=../../config/edit/edit.yaml"})
 @AutoConfigureMockMvc

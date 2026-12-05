@@ -95,3 +95,10 @@ def test_a_server_with_no_map_is_a_404_and_the_preflight_allows_the_conditional_
     pre = embed.options("/embed/v2/links", headers={"Origin": HOST, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization,if-none-match"})
     assert pre.status_code == 204 and "if-none-match" in pre.headers["access-control-allow-headers"]
     assert "ETag" in ask(embed).headers["access-control-expose-headers"]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

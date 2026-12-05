@@ -104,3 +104,10 @@ def test_the_shared_banner_shows_the_picture_and_the_proxy_rejects_a_bad_id():
     r = c.get(f"/api/share/{SID}/picture")
     assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.headers["cache-control"] == "no-store"
     assert c.get("/api/share/not-a-share/picture").status_code == 404
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

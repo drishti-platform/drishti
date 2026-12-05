@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -40,6 +41,8 @@ import org.junit.jupiter.api.Test;
  * economy module's public-sector packs, whose lakes worldlake and newslake are filled daily and never committed: WORLD_DATA_GUIDE.md
  * section 5); or by the pack's derived connector (the trading pack's pages). The demo connector never counts. Exempt: {@code us-equities/price-history}, live prices that are internal only and ship no data, and the inputs no demo data carries (EXEMPT).
  */
+@Tag("module")
+@Tag("module-banking")
 class PacksServedWithoutDemoTest {
 
     static final Path PACKS = Path.of(TestRoots.repo(), "config", "packs");

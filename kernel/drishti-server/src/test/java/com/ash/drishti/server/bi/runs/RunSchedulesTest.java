@@ -35,10 +35,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Scheduled runs (ARCHITECTURE §28 › BI runs, 9.2, 14.1): fired when due as the owner now, an owner who lost access gets a failure, the run object's {@code schedule}. */
+@Tag("kernel")
 class RunSchedulesTest {
 
     @TempDir Path data;

@@ -19,9 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** {@link ExposureHomesSideBySide}: the credit officer's Home tables and the netting-set and counterparty pages' exposure figures, equal on both paths. */
+@Tag("module")
+@Tag("module-banking")
 class ExposureHomesTablesSideBySideTest {
 
     @Test

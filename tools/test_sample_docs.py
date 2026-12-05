@@ -65,3 +65,10 @@ def test_an_example_names_no_release_and_folds_long_arrays():
     assert len(ex) >= 69
     pnl = ex["market-risk/pnl-vector"]["record"]
     assert any(isinstance(v, list) and v and isinstance(v[-1], str) and v[-1].startswith("… ") for v in pnl.values()), "a long vector is folded"
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

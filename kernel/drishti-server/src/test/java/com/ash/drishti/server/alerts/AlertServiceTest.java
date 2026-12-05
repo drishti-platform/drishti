@@ -46,6 +46,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -53,6 +54,7 @@ import org.junit.jupiter.api.io.TempDir;
  * The alert service with its sources, channels and clock replaced: who is judged on what, when an alert looks (a schedule, a data load, a live change after a
  * quiet time), what it remembers (active, last fired, the cooldown), what it tells and to whom, and that a number masked for a person is never judged or sent.
  */
+@Tag("kernel")
 class AlertServiceTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

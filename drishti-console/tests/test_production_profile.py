@@ -162,3 +162,10 @@ def test_r2_a_retired_name_refuses_the_start_and_names_its_replacement(monkeypat
     assert len(lines) == 1 and old in lines[0] and f"rename it to {new}" in lines[0]
     with pytest.raises(SystemExit):
         production.enforce(safe(profile=profile))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.Test;
  * on the same document. Equal means equal, or, for a total of fractional numbers, equal to 12 significant digits: the
  * engine's sum is compensated (Neumaier), so it may differ from Core's in the last binary digit, never in a figure shown.
  */
+@Tag("kernel")
 class SutraAggregateParityTest {
 
     static final Path PACKS = Path.of(TestRoots.repo(), "config", "packs");

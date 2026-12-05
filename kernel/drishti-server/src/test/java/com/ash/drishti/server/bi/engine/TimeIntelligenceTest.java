@@ -34,6 +34,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
  * book holds one trade per weekday for a year: every figure is checked against a brute-force sum over the same trades, with the plain weekend calendar
  * and with USNY, whose Independence Day (observed on Friday 3 July 2026) moves the prior period.
  */
+@Tag("kernel")
 class TimeIntelligenceTest {
 
     static final LocalDate EMPTY_DAY = LocalDate.of(2026, 7, 6);

@@ -22,9 +22,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The one visibility rule of a netting set (the list and a set's run): its trades, or its sensitivity records by position or trade. */
+@Tag("module")
+@Tag("module-banking")
 class SimmVisibilityTest {
 
     private static final SimmData.NettingSet NS = new SimmData.NettingSet("NS-1", "CP-1", null, null, List.of("1000001"));

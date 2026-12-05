@@ -463,3 +463,10 @@ def test_a_page_kept_by_name_in_2_7_becomes_a_flag_once(client, on, backend):
     client.app.state.designer_migrated.clear()
     client.get("/v/trade/IRS-47102")
     assert on["pages"] == {"trade": draft} and on["views"][-1] == draft
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_trading_systems']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

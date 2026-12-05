@@ -31,6 +31,7 @@ import com.ash.drishti.kernel.api.pivot.Kind;
 import com.ash.drishti.kernel.api.pivot.Viewer;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
  * Java path (the harness, the playground) and the SQL path (the tabular provider's GROUPING SETS) giving the same figures, totals made from
  * states, never from the figures shown.
  */
+@Tag("kernel")
 class FormulaFunctionTest {
 
     @Test

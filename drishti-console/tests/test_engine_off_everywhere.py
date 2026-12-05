@@ -177,3 +177,10 @@ def test_the_engines_page_draws_the_servers_answer_and_carries_the_batch(monkeyp
     # the switch is a ledger entry, no file: a file checksum the page may still send is not carried to the server
     assert ("POST", "/engines", {"reason": "capital on var-1", "node": "", "changes": [{"engine": "frtb-sa", "on": False}], "withNeeds": False,
                                  "withDependents": False}) in sent
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

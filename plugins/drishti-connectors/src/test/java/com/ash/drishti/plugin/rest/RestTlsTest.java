@@ -37,12 +37,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The REST connector over HTTPS against a JDK HTTPS server in the same process (no Docker): a private CA, mutual TLS, a wrong
  * CA, a host name the certificate does not carry, and the start-up errors.
  */
+@Tag("kernel")
 class RestTlsTest {
 
     private static TlsFixture pki;

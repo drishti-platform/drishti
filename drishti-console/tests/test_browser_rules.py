@@ -313,3 +313,10 @@ def test_the_rules_catch_what_they_name(tmp_path):
     h = tmp_path / "test_z.py"
     h.write_text("import pytest\nimport wb_live\npytestmark = pytest.mark.static\ndef test_a():\n    pass\n")
     assert len(static_violations(h)) == 1 and "imports" in static_violations(h)[0]
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

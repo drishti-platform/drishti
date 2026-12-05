@@ -27,6 +27,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.http.MediaType;
@@ -38,6 +39,7 @@ import org.springframework.http.MediaType;
  * figure, escapes what a sender typed, honours a person's opt-out, survives an SMTP outage by retrying, and the administrator sees
  * pending and dead letters and can send a test. Run on both stores.
  */
+@Tag("kernel")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class ShareMailContract extends ShareMailSupport {
 

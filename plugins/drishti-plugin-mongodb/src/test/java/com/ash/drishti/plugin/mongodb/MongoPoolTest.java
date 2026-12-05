@@ -27,11 +27,13 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.bson.Document;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 
 /** The Mongo driver's pool is sized by pool-size (default 20), and every operation gives its connection back. */
+@Tag("kernel")
 class MongoPoolTest {
 
     private static MongoClientSettings.Builder builder(String uri, MongoPool pool) {

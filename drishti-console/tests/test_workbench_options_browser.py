@@ -153,3 +153,10 @@ def test_markers_the_pivot_object_and_the_pivot_by_list_have_structured_editors(
     assert page.get_by_label("kind of the tab body", exact=True).input_value() == "kv"
     assert page.get_by_role("group", name="columns 1").count() == 1
     assert not page.errors
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

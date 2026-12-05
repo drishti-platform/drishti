@@ -195,3 +195,10 @@ def test_the_engines_area_lists_every_engine_file_key_and_the_old_names(tmp_path
     monkeypatch.setattr(module_layout, "resource_files", lambda kind, pattern="**/*.yaml", root=ROOT: sorted(site.glob("*.yaml")) if kind == "engines" else real(kind, pattern, root))
     _, problems = cat.engine_rows()
     assert any("pivot.yaml differs from its jar copy" in p for p in problems), problems
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

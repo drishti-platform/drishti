@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.TestFactory;
  * (the key tree equals the recorded one, additions allowed; status 200; the figures by name). The cases the engine is short for carry the cause
  * of section 3.1 and are reported expected-red until the lane that closes the cause lands; the rest are green now and stay green.
  */
+@Tag("kernel")
 class VarRouteShapeTest {
 
     static final String DATE = "2026-09-30";

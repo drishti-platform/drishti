@@ -239,3 +239,10 @@ def test_the_explain_panel_shows_tiers_layers_and_times(browser, made):
             json.dump(a["body"], f, indent=1)
     clean(page)
     page.context.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.io.TempDir;
  * positions', the trades' and the aggregates' matrices, each through {@code FileMaps}' reader counting. Requests reading while the date
  * leaves finish or are told to ask again, never crash; then the file is gone and nothing of it stays mapped.
  */
+@Tag("module")
+@Tag("module-banking")
 class VarEvictDeleteTest {
 
     static final ParallelSums SUMS = new ParallelSums(2, 4096);

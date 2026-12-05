@@ -344,3 +344,9 @@ def test_workspace_is_portable():
             assert t["windows"]["command"].startswith("py -3.13 tools/") or t["windows"]["command"].startswith("py -3.13 drishti-console/"), t["label"]
             assert "linux" in t and "osx" in t, t["label"]
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

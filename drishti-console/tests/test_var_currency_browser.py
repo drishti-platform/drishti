@@ -172,3 +172,10 @@ def test_a_trade_page_says_its_trade_currency(trade_stack, browser):
     assert "EUR, from its scenario PVs" in risk and "Base PV" in risk and "EUR " in risk, risk
     shot(pg, "trade-currency")
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

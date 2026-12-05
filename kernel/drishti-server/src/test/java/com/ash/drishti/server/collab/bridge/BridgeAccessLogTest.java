@@ -28,10 +28,12 @@ import com.ash.drishti.server.collab.RateLimits;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /** A bridge post writes an access-log row (who, what, where) beside its audit row; with access logging off, only the audit row. */
+@Tag("kernel")
 class BridgeAccessLogTest {
 
     private final Clock clock = Clock.fixed(Instant.parse("2026-10-05T09:00:00Z"), ZoneOffset.UTC);

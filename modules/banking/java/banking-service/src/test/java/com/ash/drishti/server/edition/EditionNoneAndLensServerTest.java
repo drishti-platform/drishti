@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -39,6 +40,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * {@code drishti.lenses=risk} the same instance offers the risk lens: a request that names it (the console's X-Drishti-Lens header for a
  * person who opened it) sees the edition's commands and BI datasets; a request that does not sees everything. Packs stay loaded.
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.lenses=risk", "drishti.packs.enabled=default", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.enabled=false",
         "drishti.var.official.enabled=false", "drishti.var.official.on-start=false", "drishti.ccr.exposure.official.enabled=false",
         "drishti.bi.dir=../../../../config/bi", "drishti.tables.root=../../../../config/tables", "drishti.bi.query.store-dir=${drishti.test.dir}/lens-bi-store/${random.uuid}",

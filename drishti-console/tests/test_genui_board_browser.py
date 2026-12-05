@@ -209,3 +209,10 @@ def test_a_board_that_is_not_theirs_is_the_consoles_not_found(browser, site):
     r = pg.goto(f"{base}/genui/boards/{STRANGERS}")
     assert r.status == 404 and "VaR by desk" not in pg.content() and "Generated; not reviewed" not in pg.content()
     pg.close()
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

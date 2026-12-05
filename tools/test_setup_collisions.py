@@ -271,3 +271,10 @@ def test_a_missing_tmp_dir_outside_the_checkout_is_never_made_by_any_command(tmp
     r = subprocess.run([sys.executable, str(TOOLS / "drishti.py"), "launchers", "--check"], capture_output=True, text=True, env=env,
                        timeout=120, cwd=str(ROOT))
     assert r.returncode == 0 and not tmp.exists() and "DRISHTI_TMP_DIR" in r.stderr and "ignored" in r.stderr, r.stdout + r.stderr
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

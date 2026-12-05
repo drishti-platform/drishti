@@ -18,8 +18,10 @@ package com.ash.drishti.server.bi.gov;
 import com.ash.drishti.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@Tag("kernel")
 class LineDiffTest {
 
     @Test

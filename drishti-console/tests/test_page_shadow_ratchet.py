@@ -166,3 +166,10 @@ def test_the_zoom_percent_joined_states_and_drill_links_are_normalised_but_real_
     gaps = C.diff(j, other)
     assert any(g.startswith("texts:6 · 5") for g in gaps) and any(g.startswith("states:") for g in gaps), gaps
     assert any(g.startswith("links:/x") for g in C.diff(_page(links=[["/x", "", ""]], a11y=a11y), s))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

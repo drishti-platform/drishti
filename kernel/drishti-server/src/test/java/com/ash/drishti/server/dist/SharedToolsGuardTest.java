@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
  * this repository writes an Excel workbook's parts by itself, and none carries a copy of what the tools hold (TLS and the proxy, the
  * settings file and the placeholders, single-flight, the load guard, the path rule).
  */
+@Tag("kernel")
 class SharedToolsGuardTest {
     private static final Set<String> COPIES = Set.of("TlsContexts.java", "TlsSettings.java", "TlsMaterial.java", "TlsHttp.java", "PemReader.java",
             "ProxySettings.java", "NoProxy.java", "SiteProxy.java", "Placeholders.java", "SettingsFile.java", "SingleFlight.java", "LoadGuard.java",

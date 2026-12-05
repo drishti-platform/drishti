@@ -22,6 +22,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.Test;
  * is a row of {@code drishti_override} (ConnectorOverrideApiTest). {@code ConnectorFiles} has no write, backup,
  * delete, keepBeside, keepTextBeside or importRevision; the empty violation list is the acceptance, there is no baseline.
  */
+@Tag("kernel")
 class ConnectorFilesWriteNothingTest {
 
     @Test

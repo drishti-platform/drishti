@@ -22,6 +22,7 @@ import com.ash.drishti.testkit.EngineFaultJar;
 import com.ash.engine.Answer;
 import com.ash.engine.EngineException;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>Written first; green since lane QUAR wired {@code EngineInstance.onQuarantine} in Drishti's {@code HostedEngine}.
  */
+@Tag("kernel")
 class QuarantineFreesSessionsTest {
 
     @Test

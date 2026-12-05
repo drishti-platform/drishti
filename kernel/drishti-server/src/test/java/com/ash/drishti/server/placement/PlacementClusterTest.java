@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
  * without a restart; heavy requests through every node compute only on the placed node; the singleton owner is agreed and fails over only
  * inside its placement; with no placed node up the part is unavailable, never run elsewhere. Today's in-process modules stay on every node.
  */
+@Tag("kernel")
 class PlacementClusterTest {
 
     static final ObjectMapper JSON = new ObjectMapper();

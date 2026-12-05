@@ -148,3 +148,10 @@ def test_the_embed_v2_preflight_answers_a_listed_origin_only(backend):
     assert ok.status_code == 204 and ok.headers["access-control-allow-origin"] == HOST and "POST" in ok.headers["access-control-allow-methods"]
     assert c.options("/embed/v2/channel/c-1", headers={"Origin": "http://evil.example"}).status_code == 403
     assert c.options("/embed/v2/views/trade/T-1", headers={"Origin": "null"}).status_code == 403
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

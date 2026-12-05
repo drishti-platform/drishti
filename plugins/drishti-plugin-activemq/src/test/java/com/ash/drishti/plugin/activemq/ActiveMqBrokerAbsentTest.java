@@ -28,11 +28,13 @@ import java.net.ServerSocket;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 
 /** An enabled ActiveMqSourcePlugin connector whose broker is not there is calm: waiting with the reason, no error, no stack trace; settings missing: not configured. */
+@Tag("kernel")
 class ActiveMqBrokerAbsentTest {
 
     @TempDir

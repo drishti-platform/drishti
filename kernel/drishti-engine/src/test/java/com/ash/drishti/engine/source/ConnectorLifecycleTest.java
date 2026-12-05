@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.Test;
  * answers 503 DRS-1037, the plugin stops pulling, the instance kept), resume (the same instance back, nothing restarted), shutdown (nothing
  * left registered), every transition heard, illegal ones refused.
  */
+@Tag("kernel")
 class ConnectorLifecycleTest {
 
     /** Counts its life; answers one entity; pulls until suspended. */

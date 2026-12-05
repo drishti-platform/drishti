@@ -36,6 +36,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
  * are keyed by the table version they were read from, so the cache only ever answers for the version asked. Also: the id-map TTL's
  * minimum is enforced at start, and a map replaced by a new version says so on Admin -> Caches.
  */
+@Tag("kernel")
 class DeltaDocStalenessTest {
 
     static final LocalDate D1 = LocalDate.of(2026, 10, 21);

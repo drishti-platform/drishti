@@ -162,3 +162,10 @@ def test_install_is_the_download_and_the_binding_proposal_refuses_what_is_not_re
     r = client.post(f"/build/pack/api/ws/{wid}/deploy/binding", json={"reason": "first"})
     assert r.status_code == 200 and "binding" in r.json()
     assert not [c for c in calls if "/modules/" in c[1]]                                              # nothing is deployed to the server
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

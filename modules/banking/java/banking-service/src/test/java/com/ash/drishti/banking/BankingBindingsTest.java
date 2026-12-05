@@ -23,6 +23,7 @@ import com.ash.drishti.registry.AccessRegistry;
 import com.ash.drishti.server.bindings.BindingService;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,6 +32,8 @@ import org.springframework.boot.test.context.SpringBootTest;
  * The shipped test server (the packs' demo samples on): every banking need is served, so the data gate switches
  * none of VaR, positions, exposure or the trades off, and the computed kinds resolve (KERNEL_AND_MODULES.md section 5).
  */
+@Tag("module")
+@Tag("module-banking")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:target/identity-${random.uuid}/identity.db"})
 class BankingBindingsTest {

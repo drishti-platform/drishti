@@ -53,3 +53,10 @@ def test_the_pages_are_shells_and_the_api_is_the_modules(backend, monkeypatch):
     assert "/m/banking/api/simm/playground/template" in page                   # the template workbook, through the module's API
     page = c.get("/play/simm?nettingSet=EXAMPLE").text
     assert 'data-mode="play"' in page and "data-sm-choices" in page and "Save recipe" in page and "Export to Excel" in page and "data-sm-side" in page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

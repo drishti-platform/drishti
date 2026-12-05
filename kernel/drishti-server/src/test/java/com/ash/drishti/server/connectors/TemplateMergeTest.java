@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -26,6 +27,8 @@ import org.junit.jupiter.api.Test;
  * overwritten (a different one is a conflict), lists appended with the file's order kept, a mapping item naming the same thing merged
  * into it; and a path set to the template's value.
  */
+@Tag("module")
+@Tag("module-banking")
 class TemplateMergeTest {
 
     private static final Map<String, Object> FILE = Map.of(

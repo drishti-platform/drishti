@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
  * in the override folder at the module's path; nothing is written beside the module's file by name, and with no override folder named it is
  * refused in words. A file of the kernel or the site, or a new one, stays an upload.
  */
+@Tag("kernel")
 class ArtifactPathsOverrideTest {
 
     @TempDir

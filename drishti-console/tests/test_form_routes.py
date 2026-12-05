@@ -181,3 +181,10 @@ def test_a_date_without_data_says_so_and_offers_the_newest_date(cl, be):
     page = cl.get("/form/trading", params=[("kind", "trade"), ("run", "1"), ("op.book", "in"), ("v.book", "BOOK-FI-1")]).text
     assert "data-no-data" in page and "No trade data is loaded for" in page and "2026-08-03" in page
     assert 'href="/asof?d=2026-10-16&amp;next=/form/trading%3Fkind%3Dtrade' in page and "Nothing matches" not in page and "Search on 2026-10-16" in page
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_banking']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

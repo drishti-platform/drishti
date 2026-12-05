@@ -25,9 +25,11 @@ import com.ash.drishti.kernel.api.pivot.Viewer;
 import java.util.List;
 import java.util.Map;
 import org.assertj.core.data.Offset;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** A split of the decomposition tree: an additive measure adds exactly, a holistic one states the gap, a path narrows the slice. */
+@Tag("kernel")
 class PivotDecompositionTest {
 
     final PivotFixture fx = new PivotFixture(500, StateCache.none(), PivotCore.Settings.defaults());

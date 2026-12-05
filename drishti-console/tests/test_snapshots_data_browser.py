@@ -26,3 +26,10 @@ pytestmark = pytest.mark.pristine
 
 def test_the_data_pages_look_as_approved(stack, browser, request, tmp_path):  # noqa: F811 - the fixtures imported above
     run_group("data", stack, browser, request, tmp_path)
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

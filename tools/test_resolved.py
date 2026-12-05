@@ -85,3 +85,10 @@ def test_the_module_resources_are_read_from_the_document():
     assert r.find("engines", "var.yaml").path == resolved.Path("/s/engines/var.yaml")
     assert r.off["feeds"] == {"clinvar.yaml": "genomics"} and r.upgrade and r.dirs["lenses"][0] == resolved.Path("/s/lenses")
     assert r.find("lenses", "none.yaml") is None
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

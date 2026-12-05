@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,6 +42,8 @@ import org.junit.jupiter.api.io.TempDir;
  * (ModulePack), dropped into a modules folder, booted by {@link ModuleBoot} (its inbox rules and its connector templates), then taken out
  * again and gone.
  */
+@Tag("module")
+@Tag("module-trading-systems")
 class SourceModuleInstallTest {
 
     @TempDir

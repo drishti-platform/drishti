@@ -256,3 +256,10 @@ def test_the_scripts_ask_only_on_a_gesture():
     assert "data-genui-auto" in ask and "data-genui-go" in ask and "addEventListener('click'" in ask
     command = (root / "static/js/drishti_command.js").read_text(encoding="utf-8")
     assert "/genui/ask" in command and "method = 'post'" in command
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

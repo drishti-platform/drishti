@@ -19,9 +19,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The behaviour diff of the VaR family ({@link BehaviourDiff}): every VaR route on the release default, and the goldens. */
+@Tag("kernel")
 class BehaviourDiffVarTest {
 
     static final String DATE = "2026-09-30";

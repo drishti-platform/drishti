@@ -127,3 +127,10 @@ def test_the_showcase_pages_host_elements_only_and_read_the_module_api(client, t
         assert go.headers["location"] == where, word
     script = (p.folder / "console" / "static" / "js" / "drishti_genomics-showcase.js").read_text(encoding="utf-8")
     assert "echarts" not in script and ".toFixed" not in script and "createElementNS" not in script
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['module', 'module_genomics']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

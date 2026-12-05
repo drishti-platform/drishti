@@ -24,12 +24,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
  * The two forms of an {@link OrdinalSet} (runs and bitmap) answer the same: every query, every operation in every pairing of forms,
  * {@code equals}, {@code hashCode}, {@code words} and {@code digest}, on seeded random sets.
  */
+@Tag("kernel")
 class OrdinalSetRunsTest {
 
     /** A random set of runs, as pairs (unsorted, some overlapping or touching). */

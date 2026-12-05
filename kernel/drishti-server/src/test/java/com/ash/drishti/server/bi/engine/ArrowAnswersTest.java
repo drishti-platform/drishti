@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
@@ -34,6 +35,7 @@ import org.springframework.http.MediaType;
  * 2.9.7 "Arrow where it pays": an answer sent as Arrow is the JSON answer, cell for cell (nulls, text with dates, decimals, integers past
  * 32 bits, a key left out of some records), and an answer that cannot be written as Arrow goes as JSON.
  */
+@Tag("kernel")
 class ArrowAnswersTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();

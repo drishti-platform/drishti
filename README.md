@@ -189,16 +189,16 @@ The main documents also come as PDFs: [Deploy and verify](docs/DEPLOYMENT_AND_QA
 |---|---|---|
 | Java, product | 445k | 2,226 |
 | Java, tests | 201k | 1,258 |
-| Python, product (console, tools, loaders, feeds) | 165k | 830 |
+| Python, product (console, tools, loaders, feeds) | 165k | 831 |
 | Python, tests | 127k | 781 |
 | JavaScript, product (console and its own Elements libraries) | 57k | 265 |
 | JavaScript, tests | 1.1k | 8 |
 | CSS | 11k | 98 |
 | HTML (templates and pages) | 42k | 378 |
 | YAML: configuration, Sutras, data contracts | 141k | 1,840 |
-| Markdown: guides, tutorials, design | 232k | 288 |
+| Markdown: guides, tutorials, design | 234k | 292 |
 
-About **719k lines of product code** and **329k lines of tests** (46% of the product code), with **232k lines of documentation**.
+About **719k lines of product code** and **329k lines of tests** (46% of the product code), with **234k lines of documentation**.
 
 | What | Count |
 |---|---|
@@ -215,7 +215,7 @@ About **719k lines of product code** and **329k lines of tests** (46% of the pro
 | Feeds | 15 |
 | Lake files | 10 |
 | Test files | 1,852: Java 1151, console 307, browser 190, tools 197, JavaScript 7 |
-| Documents under docs/ | 191 (24 guides, 21 tutorials) |
+| Documents under docs/ | 195 (25 guides, 21 tutorials) |
 
 <!-- code-volume:end -->
 

@@ -215,6 +215,7 @@ files:
   - {path: 'docs/guides/SIMM_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/USER_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/VAR_GUIDE.md', class: keep, lane: A}
+  - {path: 'docs/guides/VIEWS_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/WORLD_DATA_GUIDE.md', class: keep, lane: A}
   - {path: 'docs/guides/bi/CALC.md', class: keep, lane: A}
   - {path: 'docs/guides/bi/DISTRIBUTION_AND_ALERTS.md', class: keep, lane: A}
@@ -327,11 +328,14 @@ files:
   - {path: 'docs/products/elements/v3.6.0-dev/docs/EVENTS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.6.0-dev/docs/USING.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/elements/v3.6.0-dev/docs/VIEWS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/docs/FRAGMENT_LIBRARIES.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/docs/IN_YOUR_APP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/docs/PAGES_AT_LEVEL_1_4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/docs/PANEL_KINDS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/docs/ROADMAP.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/docs/TUTORIAL.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/docs/WRITING_SUTRAS.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
+  - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/spec/1/LEVEL-1.4.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/products/rachana/v1.5.0-i9d-SNAPSHOT/spec/1/SPEC.md', class: generate, lane: A, tool: 'tools/docs/product_docs.py'}
   - {path: 'docs/strategy/BI_AND_POWER_BI.md', class: merge, lane: A}
   - {path: 'docs/strategy/COMPETITIVE_ANALYSIS.md', class: keep, lane: A}

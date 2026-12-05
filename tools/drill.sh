@@ -532,12 +532,13 @@ tool_test_files() {   # lane (a or b): its test files and folders
   local f all=()
   # .venv here is an IGNORE pattern only: a user's own virtual environment inside the tree is never scanned
   mapfile -t all < <(find tools \( -name .venv -o -name cache -o -name node_modules \) -prune -o -name 'test_*.py' -print | grep -v '/tests/' | sort)
+  mapfile -t -O "${#all[@]}" all < <(compgen -G 'modules/*/tools/test_*.py' | sort)   # a module's own command-line tools (modules/banking/tools): lane a
   local gate; gate=" $(python3 "$PLAN" static --kind tools | tr '\n' ' ') "   # the quick file checks: the gate ran them
   for f in "${all[@]}"; do
     [[ $gate == *" $f "* ]] && continue
     case "$f" in
       tools/test_schemapack.py|tools/test_sample_docs.py|tools/test_generators_write_jsonl.py) [[ $1 == b ]] && echo "$f" ;;   # balancing the lanes
-      tools/test_*.py) [[ $1 == a ]] && echo "$f" ;;
+      tools/test_*.py|modules/*/tools/test_*.py) [[ $1 == a ]] && echo "$f" ;;   # N-tools is tools-a (drill_parts)
       *) [[ $1 == b ]] && echo "$f" ;;
     esac
   done

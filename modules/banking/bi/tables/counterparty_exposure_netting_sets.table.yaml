@@ -20,7 +20,7 @@ description: The netting_sets table of the model counterparty-exposure.
 sample: true
 endorsement: promoted
 tags: [sample, counterparty-risk, multi-dataset]
-from: { kind: netting-set, connector: credit-store }
+from: { kind: netting-set }
 columns:
   COUNTERPARTY: { path: "$.COUNTERPARTY", type: string }
   TRADE_COUNT:  { path: "$.TRADE_COUNT", type: integer }

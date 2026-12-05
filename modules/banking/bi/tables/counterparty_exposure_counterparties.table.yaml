@@ -20,7 +20,7 @@ description: The counterparties table of the model counterparty-exposure.
 sample: true
 endorsement: promoted
 tags: [sample, counterparty-risk, multi-dataset]
-from: { kind: counterparty, connector: reference-store }
+from: { kind: counterparty }
 columns:
   NAME:    { path: "$.NAME", type: string, masked: true }
   RATING:  { path: "$.RATING", type: string, masked: true }

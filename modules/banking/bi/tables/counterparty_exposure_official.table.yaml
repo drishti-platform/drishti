@@ -20,7 +20,7 @@ description: "The official end-of-day exposure (EPE, effective EPE, peak EE, pea
 sample: true
 endorsement: promoted
 tags: [sample, counterparty-risk, exposure]
-from: { kind: exposure-official-cpty, connector: exposure-results }
+from: { kind: exposure-official-cpty }
 columns:
   HIERARCHY:      { path: "$.HIERARCHY", type: string }
   NODE_ID:        { path: "$.NODE_ID", type: string }

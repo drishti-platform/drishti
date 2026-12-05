@@ -20,7 +20,7 @@ description: The desks table of the model trading-risk.
 sample: true
 endorsement: promoted
 tags: [sample, trading, counterparty-risk, cross-pack]
-from: { kind: desk, connector: reference-store }
+from: { kind: desk }
 columns:
   NAME: { path: "$.NAME", type: string }
   HEAD: { path: "$.HEAD", type: string }

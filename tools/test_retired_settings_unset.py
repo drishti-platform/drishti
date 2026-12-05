@@ -90,6 +90,45 @@ def offenders(root: Path = ROOT) -> list[str]:
     return bad
 
 
+#: history: it says what a release changed, so it names the old settings
+HISTORY = {"CHANGELOG.md", "RELEASE_NOTES.md"}
+DOC_SUFFIXES = (".md", ".yaml", ".yml", ".xml", ".txt", ".ini", ".properties", "Dockerfile", ".sh")
+
+
+def documented(root: Path = ROOT) -> list[str]:
+    """Where a document, a planner or a shipped example NAMES a retired setting (in any form, in prose too): what people read must tell them
+    the module key, never a name the server refuses. History (CHANGELOG, RELEASE_NOTES), a module's manifest (``retired:`` is where the old
+    name is declared) and the product's code and tests are not looked at."""
+    keys = retired_names(root)
+    if not keys:
+        return []
+    names = keys | {e for k in keys for e in env_forms(k)}
+    rx = re.compile(r"(?<![\w.-])(" + "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True)) + r")(?![\w-])")
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, text=True, check=True).stdout.split("\0")
+    bad = []
+    for rel in files:
+        if (not rel or rel in HISTORY or rel in REFUSAL_TESTS or not rel.endswith(DOC_SUFFIXES) or re.fullmatch(r"modules/[^/]+/module\.yaml", rel)
+                or "/src/test/" in rel or "/src/main/java/" in rel or rel.startswith("drishti-console/web/static/vendor/")):
+            continue
+        try:
+            text = (root / rel).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if not any(n in text for n in names):
+            continue
+        for i, line in enumerate(text.splitlines(), 1):
+            m = rx.search(line)
+            if m:
+                bad.append(f"{rel}:{i}: names {m.group(1)}")
+    return bad
+
+
+def test_no_document_or_planner_names_a_retired_setting():
+    bad = documented()
+    assert not bad, ("these files name a settings name a module retired (a server refuses to start on it); name the module key "
+                     "(drishti.module.<id>.<key>, DRISHTI_MODULE_<ID>_<KEY>) instead:\n" + "\n".join(bad))
+
+
 def test_the_names_and_their_environment_forms():
     assert env_forms("drishti.var.scenario-window") == {"DRISHTI_VAR_SCENARIO_WINDOW", "DRISHTI_VAR_SCENARIOWINDOW"}
     assert env_forms("drishti.var.rank-rule") == {"DRISHTI_VAR_RANK_RULE", "DRISHTI_VAR_RANKRULE"}

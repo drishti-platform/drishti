@@ -412,7 +412,7 @@ the same pre-existing failure kinds only, every law held incl. `image` 18/18; `P
 stopped unfinished at the hand-over.
 
 **PreparedDateTest diagnosis.** The start trigger's prepare ask failed: `the parameter window is not a int: For input string: "all"`
-(server log of `server-prepared-mapped`): the test servers set `DRISHTI_VAR_SCENARIO_WINDOW=all`, so the ask's
+(server log of `server-prepared-mapped`): the test servers set `DRISHTI_MODULE_BANKING_VAR_WINDOW=all`, so the ask's
 `window: ${drishti.module.banking.var.window:250}` resolved to `all`. Nothing was prepared; the first server became ready only by user
 asks, and after the restart no ask was made, so `awaitReady` timed out (600 s). Fix: give the prepare ask the window the engine path
 itself asks with (`VarEnginePath.dateWindow()` maps `all` to the whole set): a numeric property for the engine (0 = the whole set) or the

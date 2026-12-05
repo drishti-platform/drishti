@@ -99,6 +99,11 @@ public record ModuleSettingsSchema(String module, List<Item> items, List<String>
         return out;
     }
 
+    /** The environment variable of a module key: {@code DRISHTI_MODULE_<MODULE>_<KEY>}, dots and hyphens as underscores. */
+    public String environmentName(String key) {
+        return ("DRISHTI_MODULE_" + module + "_" + key).toUpperCase(java.util.Locale.ROOT).replace('.', '_').replace('-', '_');
+    }
+
     /**
      * The refusal lines of the retired names a site sets: one line per setting whose old key {@code whereSet} finds (it returns where, or null when
      * the site does not set it).
@@ -110,7 +115,8 @@ public record ModuleSettingsSchema(String module, List<Item> items, List<String>
                 String name = old.strip();
                 String where = name.isEmpty() ? null : whereSet.apply(name);
                 if (where != null) {
-                    out.add(RetiredNames.line(name, where, prefix(module) + i.key() + " (Admin -> Modules -> " + module + " -> Settings)"));
+                    out.add(RetiredNames.line(name, where, prefix(module) + i.key() + " (environment variable " + environmentName(i.key())
+                            + "; Admin -> Modules -> " + module + " -> Settings)"));
                 }
             }
         }

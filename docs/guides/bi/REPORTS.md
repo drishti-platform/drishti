@@ -1051,7 +1051,7 @@ the grouping record does not store exposure. Press the **Measures** tab.
 Scroll to the list. You should see `P&L 1d` (`sum(trades.PNL_1D)`), `Exposure (EE peak)` (`sum(set_exposure.PEAK_EE)`: the groupings'
 computed peaks), `Exposure (exposure-profile peak)` (`sum(cpty_exposure.PEAK_exposure-profile_95)`: each counterparty's own) and `P&L per exposure`,
 `measure('P&L 1d') / measure('Exposure (EE peak)')`: the ratio of the two sums, whatever the grouping. Now open the report **Desk P&L vs
-counterparty exposure** from the catalogue.
+Counterparty exposure** from the catalogue.
 
 ![The report: three cards, a Sector slicer, bars of P&L and exposure for the ten counterparties with the most exposure, a donut of exposure by sector, and a table](../../tutorials/img/t10/29-two-datasets-report.jpg)
 

@@ -8,13 +8,13 @@
   "NETTING_SETS": [
     {
       "ID": "NS-NB-RATES",
-      "AGREEMENT": "master agreement-NB-2002",
+      "AGREEMENT": "master-agreement-NB-2002",
       "TRADES": 14,
       "NET_MTM": 2150000
     },
     {
       "ID": "NS-NB-FX",
-      "AGREEMENT": "master agreement-NB-2002",
+      "AGREEMENT": "master-agreement-NB-2002",
       "TRADES": 6,
       "NET_MTM": -480000
     }
@@ -32,7 +32,7 @@
         "TYPE": "counterparty"
       },
       {
-        "ID": "master agreement-NB-2002",
+        "ID": "master-agreement-NB-2002",
         "LABEL": "master agreement 2002 Master",
         "TYPE": "agreement"
       },
@@ -60,27 +60,27 @@
       },
       {
         "FROM": "CP-NORTHBRIDGE",
-        "TO": "master agreement-NB-2002",
+        "TO": "master-agreement-NB-2002",
         "LABEL": "signed"
       },
       {
-        "FROM": "master agreement-NB-2002",
+        "FROM": "master-agreement-NB-2002",
         "TO": "CSA-NB-1",
         "LABEL": "supported by"
       },
       {
-        "FROM": "master agreement-NB-2002",
+        "FROM": "master-agreement-NB-2002",
         "TO": "NS-NB-RATES",
         "LABEL": "nets"
       },
       {
-        "FROM": "master agreement-NB-2002",
+        "FROM": "master-agreement-NB-2002",
         "TO": "NS-NB-FX",
         "LABEL": "nets"
       }
     ]
   },
-  "AGREEMENT": "master agreement-NB-2002",
+  "AGREEMENT": "master-agreement-NB-2002",
   "NETTING_SET": "NS-NB-RATES",
   "DESK": "DESK-RATES"
 }

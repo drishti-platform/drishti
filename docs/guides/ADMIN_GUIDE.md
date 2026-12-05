@@ -924,7 +924,7 @@ The lake tables are read by their symbolic names, never by a path (the site's bi
 
 ## 16. The shipped lenses
 
-### 16.1 the domain application
+### 16.1 The domain application
 
 **the domain application** (`risk`, domain module) is a one-stop shop to manage risk: risk measure and exposure first; liquidity, climate and more join as
 more lines in the same file.
@@ -936,12 +936,12 @@ more lines in the same file.
 
 The command line suggests
 `VAR BANK`, `MEASURE DESK:RATES`, `EXP CPTY:CP-ALDERSHOT`; the registry's chips add `VAR DESK RATES`, `EXP BANK`, `MEASURE` and `VOFF`, and its
-cards open the bank's and the rates desk's risk measure, risk measure results by desk and a counterparty's exposure.
+cards open the bank's and the rates desk's risk measure results by desk and a counterparty's exposure.
 
 **Its Home** is the risk manager's Home (`risk-manager`, `modules/<domain>/homes/risk-manager.home.yaml`): the lens file names it with `home: { home: risk-manager }`; it opens on `/home` (the person menu). The Home is built from the Home template over the home tables ([section 15.1](#151-configuring-role-homes)): risk measure and
 exposure against their limits, what needs you, what changed.
 
-### 16.2 Drishti Trading
+### 16.2 The trading lens
 
 **Drishti Trading** (`trading`, domain module) is for traders and desk heads: my books, my P&L today, my risk measure and limits, today's trades,
 my counterparties, and whether a new trade fits. It loads the same five packs as the domain application and shows the blotter, books and positions,
@@ -950,7 +950,7 @@ out.
 
 | Area | Put first | Left to the other menus (still there) |
 |---|---|---|
-| **Commands** | the blotter `TRD`, `CTRD`, `PTRD`, `LTRD`, `ITRD`; books and positions `BOOK`, `DESK`, `TRDR`, `POS`; risk on my book `MEASURE`, `MEASURE`, `TVAL`, `PNLV`, `PORT`, `DPNL`, `PNL`, `SENS`; counterparties `CPTY`, `GRP`, `grouping`, `NSMTM`, `CPMTM`, `LIM`, `EXP`; market data `CRV`, `REPO`, `FIX`, `IRV`, `CPV`, `FX`, `FXF`, `FXV`, `EQ`, `EQX`, `CMD`, `CMDC`, `BND`, `CDS`; the words `VAR`, `EXP`, `BI`, `FUNC`, `WHAT`, `DATA`, `matrix`, `PLAY` | regulatory (`SACCR`, `valuation-adjustment`), stress (`SCN`, `STR`, `SSPNL`), collateral operations (`COLL`, `MC`), the exposure engine's runs, paths and official records, risk measure's scenario inputs, macro economics; the words `DATAMAP`, `FORM`, `RUPAKA` |
+| **Commands** | the blotter `TRD`, `CTRD`, `PTRD`, `LTRD`, `ITRD`; books and positions `BOOK`, `DESK`, `TRDR`, `POS`; risk on my book `MEASURE`, `TVAL`, `PNLV`, `PORT`, `DPNL`, `PNL`, `SENS`; counterparties `CPTY`, `GRP`, `grouping`, `NSMTM`, `CPMTM`, `LIM`, `EXP`; market data `CRV`, `REPO`, `FIX`, `IRV`, `CPV`, `FX`, `FXF`, `FXV`, `EQ`, `EQX`, `CMD`, `CMDC`, `BND`, `CDS`; the words `VAR`, `EXP`, `BI`, `FUNC`, `WHAT`, `DATA`, `matrix`, `PLAY` | regulatory (`SACCR`, `valuation-adjustment`), stress (`SCN`, `STR`, `SSPNL`), collateral operations (`COLL`, `MC`), the exposure engine's runs, paths and official records, risk measure's scenario inputs, macro economics; the words `DATAMAP`, `FORM`, `RUPAKA` |
 | **Menus** | Views (Terminal, Search, Functions, Export data, Reports, Workspaces, Monitors, Alerts); Engines; one **Markets** menu (rates, vols, FX, credit, equities and commodities: `menus.markets`); Blotter, Positions, Risk (with the engines' pages), Counterparties; Help. BI and Admin by command only (`BI <GO>`; `ADMIN <GO>` for administrators) | Forms, Data map, Build; BI and Admin in the bar |
 
 `matrix BOOK BOOK-RATES-1 20` opens the scenario matrix: the book's scenarios across its last 20 business dates
@@ -1222,10 +1222,10 @@ How the engines are built is in [ARCHITECTURE.md section 27](../architecture/ARC
 | Id | Engine | Switch (environment variable) | As shipped | Brings to the screen |
 |---|---|---|---|---|
 | `var` | Risk measure, ES, stressed risk measure, the what-if, why it moved, parametric risk measure, regulatory risk measure (backtesting, report runs, sign-off) | `DRISHTI_VAR_ENABLED` | on | `VAR`, `VAR EXPLAIN`, `matrix`, `PLAY VAR`; its pages in the Risk menu; the risk measure figures of the Homes; the risk measure guide's Help pages; `drishti.py var`; BI `markets-pack-var-*` |
-| `exposure` | EE, ENE, exposure profile, exposure profile, EEPE, the exposure what-if, the pre-trade check and the playground | `DRISHTI_EXPOSURE_ENABLED` | on | `EXP`, `PLAY EXP`; its column and page; tiles; the exposure guide's Help pages; `drishti.py exposure`; BI `counterparty-exposure-*`, `live-exposure*` |
+| `exposure` | EE, ENE, exposure profile, EEPE, the exposure what-if, the pre-trade check and the playground | `DRISHTI_EXPOSURE_ENABLED` | on | `EXP`, `PLAY EXP`; its column and page; tiles; the exposure guide's Help pages; `drishti.py exposure`; BI `counterparty-exposure-*`, `live-exposure*` |
 | `sensitivities` | position sensitivities and the factor dictionary: load, checks, sums by bucket | `DRISHTI_SENSITIVITIES_ENABLED` | on | `SENS`, `RFAC`, the factor dictionary |
-| `regulatory-capital-sa` | Standardised-capital method: SBM, DRC, RRAO and its playground | `DRISHTI_regulatory-capital_ENABLED` | on | `MEASURE`, `PLAY regulatory-capital`; the capital page; the standardised-capital method guide's Help pages; `drishti.py regulatory-capital` |
-| `margin-model` | Master agreement margin model initial margin per grouping and regime, and its playground | `DRISHTI_margin-model_ENABLED` | on | `margin-model`, `PLAY margin-model`; the grouping page's IM panel |
+| `regulatory-capital-sa` | Standardised-capital method: SBM, DRC, RRAO and its playground | `DRISHTI_<ENGINE>_ENABLED` | on | `MEASURE`, `PLAY <engine>`; the capital page; the standardised-capital method guide's Help pages; `drishti.py <engine>` |
+| `margin-model` | Master agreement margin model initial margin per grouping and regime, and its playground | `DRISHTI_<ENGINE>_ENABLED` | on | `margin-model`, `PLAY margin-model`; the grouping page's IM panel |
 | `pivot` | the pivot engine ([PIVOT.md](bi/PIVOT.md)) | `DRISHTI_PIVOT_ENGINE_ENABLED` | on | `PIVOT`, Views → Pivot, Pivot on an Export data table, `drishti.py pivot` |
 | `cube` | the markets-pack cube on the pivot engine ([PIVOT_SCALE_AND_CUBES.md section 29](bi/PIVOT_SCALE_AND_CUBES.md#7-the-cube-preset)) | `DRISHTI_MR_CUBE_ENABLED` | on | `cube`, `/cube` |
 | `memory-lake` | Delta tables held in memory only, with their replenish jobs ([DATA_LAKE_GUIDE.md](DATA_LAKE_GUIDE.md)) | `DRISHTI_MEMORY_LAKE_ENABLED` | off (it needs stores configured) | Admin → Lakes' Memory tab, `drishti.py lake memory`, `mem://` stores |
@@ -1243,7 +1243,7 @@ config/engines/                 DRISHTI_ENGINES_DIR (default ./config/engines), 
 ├── var.yaml                    drishti.engines.<engine>.enabled, drishti.var.*, drishti.regulatory.*
 ├── exposure.yaml               drishti.engines.<engine>.enabled, drishti.counterparty-exposure.exposure.*
 ├── sensitivities.yaml          drishti.engines.sensitivities.enabled, drishti.regulatory-capital.sensitivity-kind, factor-kind, cache-minutes
-├── regulatory capital-sa.yaml                drishti.engines.regulatory-capital-sa.enabled, drishti.regulatory-capital.*
+├── standardised-capital method.yaml                drishti.engines.regulatory-capital-sa.enabled, drishti.regulatory-capital.*
 ├── margin-model.yaml                   drishti.engines.margin-model.enabled, drishti.margin-model.*
 ├── cube.yaml                drishti.engines.cube.enabled, drishti.cube.mr.*
 ├── pivot.yaml, dataload.yaml, flight.yaml, openblas.yaml   each engine's switch and settings
@@ -1257,10 +1257,10 @@ Every file has the same first block, `drishti.engines.<id>`, then the engine's o
 # The server never writes this file: a switch made in Admin -> Engines is an entry of the switch ledger. Every key is edited here by hand.
 drishti:
   engines:
-    regulatory capital-sa:
-      enabled: ${DRISHTI_regulatory-capital_ENABLED:true}   # run standardised-capital method on this node (live: on and off without a restart)
+    standardised-capital method:
+      enabled: ${DRISHTI_<ENGINE>_ENABLED:true}   # run standardised-capital method on this node (live: on and off without a restart)
   regulatory capital:
-    parameters-dir: ${DRISHTI_regulatory-capital_PARAMETERS:./modules/<domain>/packs/markets-pack/capital}
+    parameters-dir: ${DRISHTI_<ENGINE>_PARAMETERS:./modules/<domain>/packs/markets-pack/capital}
     max-factors: 2000
     # ... the engine's other settings
 ```
@@ -1269,11 +1269,11 @@ drishti:
 site's `config/engines/<id>.yaml`; the copy of the same file inside the server jar; `application.yaml` (which holds no engine keys). A setting an administrator changed in **Admin → Configuration** is an override row of the database that sits between `application.local.yaml` and the environment variables ([OPERATIONS_GUIDE.md 6.2](OPERATIONS_GUIDE.md#62-admin--configuration-the-configuration-editor)): Reset (a proposal a second administrator approves, like any change) puts the file's value back. A site
 that deletes a file gets the shipped values. A lens's feature presets (`var: off`) sit above the engine files.
 
-**Old switch names stop the start.** `drishti.var.enabled`, `drishti.counterparty-exposure.exposure.enabled`, `drishti.regulatory-capital.enabled`, `drishti.margin-model.enabled`
+**Old switch names stop the start.** `drishti.var.enabled`, `drishti.<engine>.<setting>`, `drishti.<engine>.<setting>`, `drishti.<engine>.<setting>`
 and `drishti.pivot.enabled` are not read: a site that still sets one gets a refusal naming the key to use instead
 (`drishti.engines.<id>.enabled`, in `config/engines/<id>.yaml`).
 
-`drishti.regulatory-capital.sensitivity-kind`, `factor-kind` and `cache-minutes` are the sensitivities engine's settings.
+`drishti.<engine>.<setting>`, `factor-kind` and `cache-minutes` are the sensitivities engine's settings.
 `drishti.py server engines show var --sources` says where each key comes from.
 
 ### 21.3 What "off" means
@@ -1284,7 +1284,7 @@ vectors, exposure paths, sensitivities) are not read ahead on a node where no ru
 counterparties are never affected). Its API answers `404` in words, never `403` (nothing is forbidden; the engine is not here):
 
 ```json
-{"status": 404, "code": "DRS-1020", "engine": "regulatory capital-sa",
+{"status": 404, "code": "DRS-1020", "engine": "standardised-capital method",
  "detail": "DRS-1020 standardised-capital method is not running on this server, and no other server of this cluster runs it. An administrator can turn it on in Admin → Engines."}
 ```
 
@@ -1394,15 +1394,15 @@ ENGINE         STATE           MEMORY    NEEDS                 FILE
 var            running         3.1 GB    -                     config/engines/var.yaml
 exposure       running         1.4 GB    -                     config/engines/exposure.yaml
 sensitivities  running         210 MB    -                     config/engines/sensitivities.yaml
-regulatory capital-sa        off             -         var, sensitivities    config/engines/regulatory-capital-sa.yaml
+standardised-capital method        off             -         var, sensitivities    config/engines/regulatory-capital-sa.yaml
 margin model           running         12 MB     sensitivities         config/engines/margin-model.yaml
 memory-lake    off             -         -                     config/engines/memory-lake.yaml (restart to turn on)
 
 $ python3 tools/drishti.py server engines off var --reason "a counterparty node"
 drishti: refused (DRS-1021): risk measure is needed by standardised-capital method on this server. Turn it off first, or both together.
 
-$ python3 tools/drishti.py server engines on regulatory capital-sa --with-needs --reason "capital desk asked"
-var already running; regulatory capital-sa on (live). Written to config/engines/regulatory-capital-sa.yaml.
+$ python3 tools/drishti.py server engines on standardised-capital method --with-needs --reason "capital desk asked"
+var already running; standardised-capital method on (live). Written to config/engines/regulatory-capital-sa.yaml.
 ```
 
 `list` (`--cluster`: every node side by side; `--json`), `show <id>` (state, memory, needs, used by, what it hides; `--sources`: where each
@@ -1582,8 +1582,8 @@ site still sets.
 ## 25. Modules
 
 **A module's settings.** A module describes its own settings in its manifest (`settings:`), and a site sets them as `drishti.module.<id>.<key>`. Domain's
-are the risk measure window and confidences, the hierarchies' labels, the system-basket seed and the settings of its risk engines (var, exposure, regulatory capital-sa, margin model,
-sensitivities, cube). The server keys they replaced (`drishti.module.<domain>.var.confidence`, `drishti.module.<domain>.var.window`, ...) are read for one release, the module's
+are the risk measure window and confidences, the hierarchies' labels, the system-basket seed and the settings of its risk engines (var, exposure, standardised-capital method, margin model,
+sensitivities, cube). The server keys they replaced (`drishti.module.<domain>.<setting>`, ...) are read for one release, the module's
 key winning; Health lists the old keys a site still sets. `GET /api/v1/admin/modules/<domain>/settings` gives each setting, its value and where the value
 comes from (the module's key, the old key, or the default). Domain also declares its parts (`api` light, `compute` heavy, `feeds`), so Placement can put
 the compute on its own nodes.
@@ -2493,7 +2493,7 @@ between them without the menu.
 | Collaboration | `/admin/collab` | Moderation of shares and threads, legal holds, export, the mail outbox and chat bridges ([ARCHITECTURE.md §31](../architecture/ARCHITECTURE.md#31-collaboration-write-back-and-approvals)) |
 | Embedding | `/admin/embedding` | Host applications that show Drishti views in their own pages ([INTEGRATION_GUIDE.md](../architecture/ARCHITECTURE.md#30-the-client-renderer-and-drishti-elements)) |
 | BI | `/admin/bi` | Powers per role and who creates workspaces (needs `bi-admin`; [README.md](bi/README.md)) |
-| Ad-hoc scopes | `/admin/scopes` | Every person's saved risk measure baskets (owner, name, scope, shared with, dates, size), filtered by owner; **Delete** any of them with an optional reason, audited and told to the owner ([OPERATIONS_GUIDE.md section 9b-2](OPERATIONS_GUIDE.md#126-deleting-peoples-var-baskets)) |
+| Ad-hoc scopes | `/admin/scopes` | Every person's saved risk measure baskets (owner, name, scope, shared with, dates, size), filtered by owner; **Delete** any of them with an optional reason, audited and told to the owner ([OPERATIONS_GUIDE.md section 9b-2](OPERATIONS_GUIDE.md#126-deleting-peoples-risk-measure-baskets)) |
 | Audit log | `/admin/audit` | Sign-ins, failures, lockouts, user, role and pack changes, Sutra proposals and approvals, cache purges |
 | Health | `/admin/health` | Every connector and pack: up or down, reads, timings. Refreshes every 5 seconds |
 | Caches | `/admin/caches` | Every cache with where it lives and its size against its limit; **Purge** one, **Purge a date**, or **Purge all**, on this server or the whole cluster (safe at any time) |

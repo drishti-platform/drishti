@@ -195,7 +195,7 @@ batch (step 3), the same through the API (step 4), the history and what is due (
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```
-$ python3 tools/drishti.py data landed --pack markets-pack --kind shock-scenario --date 2026-10-16 --rows 8 --batch eod-20261016-1
+$ python3 tools/drishti.py data landed --pack markets-pack --kind <kind> --date 2026-10-16 --rows 8 --batch eod-20261016-1
 shock-scenario for 2026-10-16 loaded: 8 rows; 0 alerts fired
   load mvczs759-1  status ready  verified verified  attempt 1
   record  ok      recorded
@@ -789,14 +789,14 @@ as the CSV's header**, values typed (numbers stay numbers, an empty cell is `nul
 |---|---|
 | Server API | `GET /api/v1/search/jsonl`; `POST /api/v1/bi/sql` `format: jsonl`; `GET /bi/runs/{id}/result?format=jsonl`, `POST /bi/runs/{id}/export {format: jsonl}`; `POST /api/v1/export/jsonl` (reports, visuals, views); statements `format: jsonl`; subscriptions `format: jsonl` (attached); scheduled reports `format: jsonl` (a webhook gets `application/jsonl`, a folder a `.jsonl` file); `exposure/scope/profile?format=jsonl`, `exposure/captures/{id}/jsonl`, `var/captures/{id}/jsonl`. The media type is `application/jsonl`; a cluster forwards `/search/jsonl` as it does `/search/csv` |
 | Console | the **E** export of a table's chart, Pivot, BI runs, a BI report's Export bar, the statement editor, a view's Export menu, a panel's **{}** icon, the history page's **E** menu, search and form results, the exposure explorer (profile and captures), the risk measure explorer (the path and captures), the Subscribe form's *Send as* and the scheduled report's *Format*; routes `/export/search.jsonl`, `/export/grid.jsonl`, `/export/compare/...jsonl`, `/export/<kind>/<id>/<panel>.jsonl`, `/export/history/...jsonl`, `/dist/bi/<id>.jsonl`, `/dist/view/<kind>/<id>.jsonl` |
-| Command line | `drishti.py history ... --jsonl`, `drishti.py exposure-profile ... --jsonl`, `bi runs result --format jsonl`, `bi runs export --format jsonl`, `bi sql --format jsonl`, `bi statement file --format jsonl` |
+| Command line | `drishti.py history ... --jsonl`, `drishti.py exposure ... --jsonl`, `bi runs result --format jsonl`, `bi runs export --format jsonl`, `bi sql --format jsonl`, `bi statement file --format jsonl` |
 
 The compliance export's files are `.jsonl` (they were JSON Lines named `.ndjson`).
 
 **Official results.** risk measure and exposure keep publishing their official end-of-day results to Delta (`risk-results/official-results`,
 `exposure-official`, `exposure-official-cpty`), and each published date is also written as JSON Lines beside them:
 `<root>/risk-results/jsonl/<table>/<date>/<table>-v<table version>.jsonl`, one row a line, one file per commit (a restatement is a new
-file). The setting is `drishti.var.official.jsonl` and `drishti.counterparty-exposure.exposure.official.jsonl`, on by default
+file). The setting is `drishti.var.official.jsonl` and `drishti.<engine>.<setting>`, on by default
 ([CONFIGURATION.md](../admin/CONFIGURATION.md)). In the content store the row lists are JSON Lines too: `var/official/<date>-membership-v<n>.jsonl`
 and `exposure/official/<date>-trades-v<n>.jsonl` (a header line, then a row a line). Records written as `.json` keep their `.json`
 and are read as they are: the store is append-only, nothing is rewritten. A single record or capture stays one JSON document.

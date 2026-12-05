@@ -50,14 +50,14 @@ The one grid for slicing and totalling any table: the View picker, nested rows, 
   - [21. What-if](#21-what-if)
   - [22. BI on the pivot engine](#22-bi-on-the-pivot-engine)
 - [Tutorial: Pivot, functions and explain](#tutorial-pivot-functions-and-explain)
-  - [Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk)
+  - [Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk)
   - [Part B · Custom functions, why did it move and what-if](#part-b--custom-functions-why-did-it-move-and-what-if)
 
 ## Guide
 
 The pivot engine turns any table of any pack, or the risk measure engine's trades, into a pivot: these measures, broken down by these fields on
 rows and columns, under these filters, on this business date. Every figure is computed by the server; every total is made from its own
-members, never from the figures on the screen. The hands-on walk-through is [the pivot tutorial, Part A](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk);
+members, never from the figures on the screen. The hands-on walk-through is [the pivot tutorial, Part A](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk);
 custom functions, explain and what-if are walked through in [the pivot tutorial, Part B](#part-b--custom-functions-why-did-it-move-and-what-if); the MR cube,
 market risk as a pivot, is [section 29](PIVOT_SCALE_AND_CUBES.md#7-the-cube-preset) and [the pivot tutorial, Part C](PIVOT_SCALE_AND_CUBES.md#part-c--the-cube-desks-by-risk-class-with-the-right-totals).
 
@@ -808,7 +808,7 @@ The pivot engine end to end. Part A pivots the demo trades, their legs and risk 
 
 **Part B · Custom functions, why did it move and what-if.**
 
-- [Part A](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk) done: `PIVOT trade <GO>` answers with the demo trades.
+- [Part A](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk) done: `PIVOT trade <GO>` answers with the demo trades.
 - Two users: you (an analyst) and a second user who may approve: an administrator, or a member of the role named by
   `drishti.pivot.functions.approver-role` (`pivot-approver`, one of the built-in roles as shipped: give it to the second user in
   Admin → Users). See [ADMIN_GUIDE.md](../../guides/ADMIN_GUIDE.md#3-roles).

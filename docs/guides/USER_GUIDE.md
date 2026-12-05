@@ -1172,7 +1172,7 @@ work only while the focus is inside the element ([Drishti Elements, keyboard](IN
 ## Pivot: slice a table your way
 
 A table or ladder whose Sutra says `pivot:`, and the results of a search whose kind's pack says `pivot:`, carry a **Pivot** button. It opens
-the **pivot screen** (`PIVOT <GO>`; [PIVOT.md](bi/PIVOT.md), [the pivot tutorial, Part A](bi/PIVOT.md#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk)) on the table's own
+the **pivot screen** (`PIVOT <GO>`; [PIVOT.md](bi/PIVOT.md), [the pivot tutorial, Part A](bi/PIVOT.md#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk)) on the table's own
 rows (the same document, Sutra and business date as the page) or on every row of the kind, with the Sutra's or the pack's arrangement as the
 view it opens with. It opens as the **View** picker in front of one compact line (Rows, Columns, Filters and Values, a picker behind each; a
 hierarchy is one chip with a level stepper), with the Fields and Build panes behind **Customize ›** (`\`). Everything is computed by the

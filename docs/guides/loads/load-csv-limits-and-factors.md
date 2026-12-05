@@ -49,7 +49,7 @@ Windows   cd C:\drishti
 ```
 
 `--dry-run` converts and checks and writes nothing. In place of `--load` use `--inbox` to hand the files to the running server (they are copied to `data/dataload/inbox`, files first and markers last, in dependency order, and the node that owns the data load loads them). **The business date is the `--date` you type**, never a date in a file name; a file with no rows for it, or rows with another date, is refused with the count. `risk-factor` is **on change**: mark it `optional: true` and drop it only on the days the dictionary changes; an absent optional file is skipped, not an error.
-**One kind only:** `python3.13 tools/loaders/mrloader/csv_load.py --kind measure-limit --csv FILE --date 2026-11-27 --load --lake demo` (`--template` prints a kind's header and an example row; `--kinds` lists every kind; `--limit N` is a trial).
+**One kind only:** `python3.13 tools/loaders/mrloader/csv_load.py --kind <kind> --csv FILE --date 2026-11-27 --load --lake demo` (`--template` prints a kind's header and an example row; `--kinds` lists every kind; `--limit N` is a trial).
 **The lake must describe the table.** A writer never creates a table the lake file does not describe: a load into a table with no entry stops with *lake X has no table for DOMAIN.TABLE: add its entry to config/lakes/X.yaml*. The shipped `demo` lake has the entries of the standard kinds; `examplelake` ships with the entries of the kinds this page loads (the worked example in DATA_LAKE_GUIDE.md section 2.1 shows how to tune one); keep the file with your site's settings, and point the connectors at the lake (`config/connectors/*.yaml`, `lake:`). The commands below say `--lake demo`; use your lake's name.
 
 **What you see** (real runs of this page's author on the shipped synthetic samples, date 2026-11-20, into a scratch data folder). The dry run:
@@ -125,7 +125,7 @@ The task's *Last Run Result* is the script's exit code. By hand: Task Scheduler 
   ```
 
 - **Replace (restate) a date:** run it with that `--date` and the corrected files; to change one row, send the whole file again. A kind with a `RESTATEMENT` field takes `--restatement 1`, `2`, ... in `csv_load.py`.
-- **Remove a date:** `python3.13 tools/drishti.py lake delete --lake demo --kind measure-limit --date 2026-11-24 --dry-run`, then without `--dry-run`; `mr_run.py --date D --from DIR --day FILE --delete-plan` prints every delete line of the day, vectors first. `python3.13 tools/drishti.py lake maintain` reclaims the space.
+- **Remove a date:** `python3.13 tools/drishti.py lake delete --lake demo --kind <kind> --date 2026-11-24 --dry-run`, then without `--dry-run`; `mr_run.py --date D --from DIR --day FILE --delete-plan` prints every delete line of the day, vectors first. `python3.13 tools/drishti.py lake maintain` reclaims the space.
 - **A master that skips a day** is answered from its last delivery; a row left out of today's file does **not** disappear: delete its earlier dates, or keep sending it with its status.
 - **A kind that was refused** (masters and limits refuse on any rejected row) loaded nothing: fix its file and run the day again; `--keep-going` delivers the kinds that do not depend on it.
 - A scheduler reads the exit code: **0** done, **1** refused or failed (one line says why), **2** loaded with rejected rows, **3** another load holds the lake's lock (wait and repeat).
@@ -147,7 +147,7 @@ Windows   py -3.13 tools\drishti.py lake status --lake demo
 
 ## Reference
 
-**What it writes.** Tables risk/risk-factor, risk/measure-limit in the lake you name, symbolic `<domain>/<kind>`. The column-by-column format of every kind, its mapping and a sample: [CSV_FORMATS.md](../../contracts/CSV_FORMATS.md) ([`risk-factor`](../../contracts/CSV_FORMATS.md#risk-factor-risk-factor-dictionary-from-csv), [`measure-limit`](../../contracts/CSV_FORMATS.md#measure-limit-measure-limit-of-a-hierarchy-node-from-csv) are its sections; the contracts are in the packs' contract pages). The files the loader writes are `<kind>.<date>.jsonl.gz` plus a `.ready` marker naming the lake.
+**What it writes.** Tables risk/risk-factor, risk/measure-limit in the lake you name, symbolic `<domain>/<kind>`. The column-by-column format of every kind, its mapping and a sample: [CSV_FORMATS.md](../../contracts/CSV_FORMATS.md) ([`risk-factor`](../../contracts/CSV_FORMATS.md#risk-factor-risk-factor-dictionary-from-csv), [`measure-limit`](../../contracts/CSV_FORMATS.md#measure-limit-risk-measure-limit-of-a-hierarchy-node-from-csv) are its sections; the contracts are in the packs' contract pages). The files the loader writes are `<kind>.<date>.jsonl.gz` plus a `.ready` marker naming the lake.
 **Input and file naming.** One CSV per kind (and one per child list), any name: the day file names them. Delimiter, encoding, decimal and thousands separators, date format and null words are **declared** in the mapping's `csv:` block over `kinds/shared/csv.yaml`, never guessed. A bank's own column names go in a mapping file of your own (a copy of `kinds/<kind>.yaml` with the `from:` columns renamed), named in the day file as `mapping: /site/mappings/<kind>.yaml`; never edit the shipped ones. Export from the source system; do not round-trip a file through Excel (long ids become `2.00001E+11`, dates are rewritten to the machine's locale): import every column as text if you must.
 
 **A real example** (the shipped synthetic samples in `tools/loaders/mrloader/samples/`):
@@ -163,7 +163,7 @@ MGMT,DESK-FX-OPTIONS-ZRH,,3900000,USD,1D,0.99,2026-01-02,
 `risk-factor.csv`:
 
 ```text
-RISK_FACTOR,FACTOR_TYPE,RISK_CLASS,QUALIFIER,CURVE,UNDERLYING,TENOR,regulatory-capital_BUCKET,margin-model_RISK_CLASS,margin-model_BUCKET,margin-model_LABEL1,LIQUIDITY_HORIZON,SOURCE_NAMES,VALID_FROM,SOURCE
+RISK_FACTOR,FACTOR_TYPE,RISK_CLASS,QUALIFIER,CURVE,UNDERLYING,TENOR,REGULATORY_CAPITAL_BUCKET,MARGIN_MODEL_RISK_CLASS,MARGIN_MODEL_BUCKET,MARGIN_MODEL_LABEL1,LIQUIDITY_HORIZON,SOURCE_NAMES,VALID_FROM,SOURCE
 IR/CURVE/USD/SOFR/2Y,CURVE,GIRR,USD,SOFR,,2Y,USD,InterestRate,1,2y,10,IR.CURVE.USD.SOFR.2Y,2026-01-02,synthetic-factor-master
 IR/CURVE/USD/SOFR/5Y,CURVE,GIRR,USD,SOFR,,5Y,USD,InterestRate,1,5y,10,IR.CURVE.USD.SOFR.5Y|USD-SOFR-5Y,2026-01-02,synthetic-factor-master
 ```

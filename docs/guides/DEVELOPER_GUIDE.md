@@ -3423,7 +3423,7 @@ the server's distribution.
 | its declaration | `compute: {engines: [{id: <id>, required: true, version: '>=1.0'}]}` in `module.yaml` | the distribution reader's list: a distribution without the module switches them off. `required` and `version` (the engine API's range, `''` for any) are both written: under production a required engine that is missing or outside its range refuses the start, an optional one only turns its feature off; the old ids-only entry refuses the module ([DEPLOYMENT_AND_QA_GUIDE.md › Install the engines](../DEPLOYMENT_AND_QA_GUIDE.md#14a-install-the-engines)) |
 
 **Admin → Engines** lists it like the kernel's own (switch, state, memory, needs, where the switch is set); `drishti.py admin engines
-list|show|on|off` does the same from a terminal. Domain's engines (`var`, `exposure`, `sensitivities`, `regulatory capital-sa`, `margin model`, `cube`) arrive
+list|show|on|off` does the same from a terminal. Domain's engines (`var`, `exposure`, `sensitivities`, `standardised-capital method`, `margin model`, `cube`) arrive
 exactly this way: the catalogue in its jar, the six settings files in its jar's `engines/`; its switch is a ledger entry and `config/engines/<id>.yaml` holds its settings ([SWITCHES.md](../architecture/SWITCHES.md)).
 When the module unloads, its engines leave the registry.
 

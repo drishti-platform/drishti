@@ -123,7 +123,7 @@ The browser column names the console page that runs the same engine; those pages
 | Keep a lake small and fast | | `drishti.py lake maintain` (on a timer) |
 | Load the demo data into Postgres, DuckDB, MongoDB, Redis, Aerospike, Cassandra, Iceberg, files or Delta | | `drishti.py data load` |
 | Check a machine before a demo | Admin → **Health** | `drishti.py doctor`, `drishti.py server smoke` |
-| Run the server's many-scope sums (the module's own risk measure path) on the bundled OpenBLAS or on the pure-Java path, live. The risk engines bind their own (`linear-algebra: auto\|java` in `config/engines/markets-pack.yaml`, once at start; [OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`; [OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)) |
+| Run the server's many-scope sums (the module's own risk measure path) on the bundled OpenBLAS or on the pure-Java path, live. The risk engines bind their own (`linear-algebra: auto\|java` in `config/engines/<engine>.yaml`, once at start; [OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)) | Admin → **Engines** → Linear algebra: OpenBLAS | `drishti.py server blas status`, `server blas java --reason ...`, `server blas native --reason ...` (also as `admin blas`; [OPERATIONS_GUIDE.md section 2.1](OPERATIONS_GUIDE.md#149-native-libraries-blas)) |
 | Make, check or remove the AWS side of the S3 Tables or Delta Lake on S3 connector (bucket, namespace or prefix, IAM policy) | | `deploy/aws/s3-tables/s3-tables.sh`, `deploy/aws/delta-s3/delta-s3.sh` (`.ps1` on Windows; [7.14](#714-the-aws-connectors-tool-scripts-s3-tables-and-delta-lake-on-s3)) |
 | See or check the shape of a command's data (its data contract), or draft the contract of a new kind | | `drishti.py contract list`, `contract show`, `contract check`, `contract docs`, `contract bootstrap` |
 | Pin the Python libraries code people write may use on the server's compute pool `python` (every file's sha256, for `pip --require-hashes`) | | `python tools/python_lock.py config/compute/locks/python.in --out config/compute/locks/python.lock` ([bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)) |
@@ -658,7 +658,7 @@ $ echo $?
 1
 
 $ python3 tools/drishti.py sutra test modules/<domain>/packs/markets-pack
-     regulatory capital-sensitivity: help coverage 9/9 (100%)
+     regulatory capital sensitivity: help coverage 9/9 (100%)
 ok   modules/<domain>/packs/markets-pack/sutras/markets-pack/regulatory-capital-sensitivity.v1.sutra.yaml (2 samples)
      pnl-explain: help coverage 4/4 (100%)
 ok   modules/<domain>/packs/markets-pack/sutras/markets-pack/pnl-explain.v1.sutra.yaml (2 samples)
@@ -3678,7 +3678,7 @@ picks the business date (default the newest with vectors); `--json` prints the s
   currency; the headline says the currency and where its FX came from (VAR_GUIDE.md section 15.10).
 - `var status` prints the engine's settings, its tiered memory (hot files on disk, dates open, how this JVM maps) and the dates loaded.
 - `var shards [--date D] [--json]`: risk measure sharding across Drishti*net: the settings, the members, the shards held here, and the
-  date's shard map with each shard's range, owners and the members ready for it ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built));
+  date's shard map with each shard's range, owners and the members ready for it ([DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built));
   `--drain` / `--undrain` (administrators) hand this member's shards over before it stops, or take shards again.
 - `var capture SCOPE [--note TEXT]`, `var captures [--scope SCOPE]`, `var compare A [B|now]`: captures (writing needs `risk:write`).
 - `var basket NAME SCOPE [--title] [--description] [--share USER|role:NAME ...]`, `var baskets`: saved baskets; `var baskets --all [--owner TEXT]`: every person's (administrators). `var baskets export [--scope system|mine]` writes the system baskets as the YAML import file (or your own baskets); `var baskets import FILE [--apply] [--date D]` shows the difference (add, change field by field, same, invalid with the reason) and writes it only with `--apply` (the permission `var:system-baskets`; exit 1 when an entry is invalid) (VAR_GUIDE.md section 5.7). `var basket-delete NAME [--owner USER] [--reason TEXT] [--version N]`: deletes your basket, or with `--owner` anyone's (administrators; the reason goes to the audit log and the owner's inbox); captures of it are kept (VAR_GUIDE.md section 3.5).
@@ -3771,10 +3771,10 @@ text (`BANK`, `LE:LE-NY`, `GROUP:GRP-ALDERSHOT`, `CPTY:CP-ALDERSHOT`, `grouping:
 paths), `--q Q` (the exposure profile confidence, default 0.95) and `--collateral lagged|current|none` (default `lagged`); every subcommand takes
 `--json` (the server's answer).
 - `exposure show SCOPE` prints the figures (peak exposure profile and its date, exposure profile, EEPE, CE, EAD under the internal model, informational), the
-  stored credit limit's use where one applies, and the profile (EE, ENE, EEE, exposure profile, exposure profile 99%, EE without collateral per primary date).
+  stored credit limit's use where one applies, and the profile (EE, ENE, EEE, exposure profile 99%, EE without collateral per primary date).
 - `exposure parts SCOPE [--by child|grouping|counterparty|legal-entity|trade|asset] [--figure exposure profile|EE|Exposure profile] [--at TENOR|DATE]
   [--top N]` prints the contributions (to the peak exposure profile they add up; EE at a date; exposure profile) with the incremental exposure profile of each part.
-- `exposure tree [--date] [--q]` prints the bank, legal entities, counterparties and groupings with peak exposure profile, exposure profile and limit use.
+- `exposure tree [--date] [--q]` prints the bank, legal entities, counterparties and groupings with peak exposure profile and limit use.
 - `exposure-profile SCOPE [--csv]` prints the profile at every primary date (`--csv`: `tenor,date,t,ee,ene,eee,exposure-profile,exposure-profile_99,ee_uncoll`).
 - `exposure distribution SCOPE [--at TENOR|DATE]` prints the exposure distribution at a primary date (the peak by default) and the
   path fan at every date.
@@ -3798,7 +3798,7 @@ paths), `--q Q` (the exposure profile confidence, default 0.95) and `--collatera
 Examples on the demo data:
 
 ```text
-drishti.py exposure show CPTY:CP-ALDERSHOT                           peak exposure profile, exposure profile, EEPE, CE, EAD, limit use and the profile
+drishti.py exposure show CPTY:CP-ALDERSHOT                           peak exposure profile, EEPE, CE, EAD, limit use and the profile
 drishti.py exposure show grouping:NS-ALDERSHOT-LDN --q 0.99 --date 2026-09-30
 drishti.py exposure parts CPTY:CP-ALDERSHOT                          contributions to the peak exposure profile by grouping (they add up)
 drishti.py exposure parts grouping:NS-ALDERSHOT-NY --by trade --figure EE --top 10
@@ -3815,8 +3815,8 @@ drishti.py exposure retention                                        what is kep
 drishti.py exposure reload [--date D]                                drop the loaded dates, or one date (administrators)
 drishti.py exposure whatif CPTY:CP-ALDERSHOT --like CLY-4003028 --factor -1 --set NS-ALDERSHOT-FRA   exact, the paths method
 drishti.py exposure whatif CPTY:CP-ALDERSHOT --candidates new-swap.json --method addon               the conservative proxy
-drishti.py exposure pre-trade "pre-trade CP-ALDERSHOT LIKE CLY-4003028 250M"   the pre-trade check: approve, refer or decline (EXPOSURE_GUIDE.md 18.9)
-drishti.py exposure pre-trade "pre-trade CP-ALDERSHOT RATES 250M 5Y"           described, the proxy: it only refers
+drishti.py exposure <check> "pre-trade CP-ALDERSHOT LIKE CLY-4003028 250M"   the pre-trade check: approve, refer or decline (EXPOSURE_GUIDE.md 18.9)
+drishti.py exposure <check> "pre-trade CP-ALDERSHOT RATES 250M 5Y"           described, the proxy: it only refers
 ```
 
 Exit codes: 0; 1 when the server said no (the code and its message on standard error); 2 for usage. Both what-if methods (`--method
@@ -3825,7 +3825,7 @@ The exposure tutorial walks through them with the test data.
 
 ### `sens`, `regulatory-capital` and `play regulatory-capital`
 
-Position sensitivities and standardised-capital method as the token's user sees them (`modules/<domain>/tools/frtbcli.py`; regulatory-capital_SA_GUIDE.md):
+Position sensitivities and standardised-capital method as the token's user sees them (`modules/<domain>/tools/frtbcli.py`; the regulatory capital guide):
 
 - `sens show SCOPE [--by RISK_FACTOR|BUCKET|RISK_CLASS|TENOR|MEASURE|<attribute>]`: a scope's sensitivities summed in the reporting currency;
   `sens factors [--q TEXT]`: the factor dictionary, its buckets and source names, and the load's refusals.
@@ -3837,14 +3837,14 @@ Position sensitivities and standardised-capital method as the token's user sees 
   workbook of live formulas, a recipe; `play regulatory-capital --recipe FR-...` replays a recipe and exits 1 when it does not reproduce to the cent.
 
 ```bash
-python3 tools/drishti.py regulatory capital sa DESK:DESK-RATES
-python3 tools/drishti.py play regulatory capital EXAMPLE --compare girr-correlation=exact
-python3 tools/drishti.py play regulatory capital EXAMPLE --xlsx regulatory capital-cases.xlsx
+python3 tools/drishti.py <engine> DESK:DESK-RATES
+python3 tools/drishti.py play <engine> EXAMPLE --compare girr-correlation=exact
+python3 tools/drishti.py play <engine> EXAMPLE --xlsx cases.xlsx
 ```
 
 ### `margin-model` and `play margin-model`
 
-Master agreement margin model as the token's user sees it (`modules/<domain>/tools/simmcli.py`; margin-model_GUIDE.md):
+Master agreement margin model as the token's user sees it (`modules/<domain>/tools/simmcli.py`; the margin model guide):
 
 - `margin-model show grouping`: IM to collect and post, by product class and by risk class (delta, vega, curvature), the binding regimes, the
   add-ons; `EXAMPLE` is the hand-built examples, any risk measure scope an analytic. `margin-model list [--counterparty CP-...]`: every grouping
@@ -3857,10 +3857,10 @@ Master agreement margin model as the token's user sees it (`modules/<domain>/too
   does not reproduce to the cent.
 
 ```bash
-python3 tools/drishti.py margin model versions
-python3 tools/drishti.py margin model show NS-ALDERSHOT-LDN
-python3 tools/drishti.py play margin model NS-ALDERSHOT-LDN --compare concentration=off
-python3 tools/drishti.py play margin model NS-ALDERSHOT-LDN --side post --xlsx aldershot.xlsx
+python3 tools/drishti.py <engine> versions
+python3 tools/drishti.py <engine> show NS-ALDERSHOT-LDN
+python3 tools/drishti.py play <engine> NS-ALDERSHOT-LDN --compare concentration=off
+python3 tools/drishti.py play <engine> NS-ALDERSHOT-LDN --side post --xlsx aldershot.xlsx
 ```
 
 ### `pivot`: the pivot engine
@@ -3909,7 +3909,7 @@ python3 tools/drishti.py pivot run --source trade --rows productType,counterpart
 python3 tools/drishti.py pivot run --source var --rows DESK --cols CURRENCY --values "var()" --values "es()"
 python3 tools/drishti.py pivot export --view asha/desk-risk --format xlsx -o desk-risk.xlsx
 python3 tools/drishti.py pivot run --source var --rows MGMT.DESK --cols RISK_CLASS --values "comp_var()" --option horizon=10d
-python3 tools/drishti.py pivot mr ladder --scope DESK:RATES --grid regulatory capital-GIRR
+python3 tools/drishti.py pivot mr ladder --scope DESK:RATES --grid regulatory capital GIRR
 python3 tools/drishti.py pivot functions test wret.yaml --sample rows.csv --group DESK
 python3 tools/drishti.py pivot live start --view asha/desk-risk
 python3 tools/drishti.py pivot comments asha/desk-risk --cell DESK=RATES --add "checked with the desk" --measure Notional
@@ -4076,7 +4076,7 @@ guides are listed in [DATA_GUIDE.md section 8](../guides/DATA_GUIDE.md#8-connect
 | `tools/packgen/world/make.py` (the halves `economics/make.py`, `politics/make.py`) with `tools/realdata/realdata.py` | the world-economy pack from real public data (World Bank, IMF; internal demos only) |
 | `tools/packgen/trades/make_trades.py` | **The trading pack's trades of three source systems** in the common schema (upper-snake, `LEGS` → `CASH_FLOWS` → `RESETS`, `EVENTS`): `--trades N` per system (ENDUR, CALYPSO, MUREX), `--days D` business days with about 6% amended each day, one `<out>/<system>/trade_<system>.<date>.jsonl.gz` a day; with `--lake <root>` each goes through `lake build --connector trade-<system>` into that system's table (`trade_endur`, `trade_calypso`, `trade_murex`). Deterministic; 10,000 trades or fewer on a laptop. `python3 tools/packgen/trades/make_trades.py --trades 50 --days 2 --out data/build/trades` prints `ENDUR: 50 trades x 2 days -> data/build/trades/endur` and the same for CALYPSO and MUREX. |
 | `tools/packgen/var/make_var_data.py` | **The risk measure engine's inputs** (VAR_GUIDE.md Part II) from the committed trades and desks, as an upstream risk batch delivers them: per position by default, each record a position's 509 scenario PVs (7,993 records of 9,572 live trades; `--position-systems ""` and `--pv-systems` give trade grain and P&L vectors) with the terms the server derives positions from (a synthetic `SECURITY_ID` shared by several trades for securities and listed products, by the markets-pack pack's `positions:` rules), the scenario set and the limits (of the nodes and the system baskets), written to `data/testdata/markets-pack/<kind>/` with their `testdata.yaml` entries, the pack's samples and Sutra tests, and the demo's 28 system baskets (a desk's, a legal entity's, rules and baskets, overlapping) as the pack's seed, `seeds/system-baskets.yaml` (not data: imported once into the basket store, VAR_GUIDE.md section 5.7). No position, risk measure or node history is written: the server derives and computes them. `--budget N` values at most N trades per book (default 0: every live trade), `--out` writes elsewhere, and `--check` fails when the committed files differ. The form is a choice per system: `--pv-systems ENDUR` (the default: trading system's trades as scenario PVs in their own currency, with the scenario FX), `--pnl-systems` (as P&L vectors), `--all-vectors` (every trade a P&L vector: the bank 112,035,906 / 160,132,107). `--position-systems MUREX` sends those systems per position (`GRAIN: POSITION`, naming their trades in `TRADE_IDS`); `--inputs-config` prints the `drishti.var.inputs` pins matching the data. Deterministic; `tools/packgen/var/test_var_data.py` checks the data. |
-| `tools/packgen/sensitivity/make_sensitivity_data.py` | **The demo position sensitivities and the factor dictionary** (the planned kinds `position-input` (contract) and `risk-factor` (contract), SENSITIVITIES_AND_regulatory-capital_SA.md) from the risk measure factor model, into `data/testdata/markets-pack/`; run by `tools/testdata/make_testdata.py` |
+| `tools/packgen/sensitivity/make_sensitivity_data.py` | **The demo position sensitivities and the factor dictionary** (the planned kinds `position-input` (contract) and `risk-factor` (contract), the sensitivities guide) from the risk measure factor model, into `data/testdata/markets-pack/`; run by `tools/testdata/make_testdata.py` |
 | `tools/pvgen/morning.py`, `intraday.py`, `publish_kafka.py`, `check.py` (each with a `.sh` beside it; the Python files run on every system with the console's Python) | **A stand-in pricing system** (VAR_GUIDE.md section 15.12): JSONL only, every line one row of its kind's contract. Every record leads with what it is (`VALUE_TYPE`, `GRAIN`, its id, `CURRENCY`, `SOURCE_SYSTEM`); `--grain position` (or `--position-systems SYS`) sends per position instead of per trade. `morning.py` writes a full day's `scenario-values` (contract), `result-vector` (contract) and `fx-scenario` (contract) (per-system forms as above, `--date`, `--lake`, `--server`); `intraday.py` N small batches of amended, new and cancelled trades (`--batches 20 --trades-per-batch 15`, `--seed`, `--first` for a second run, `--lake`, `--server`, `--every 30s`); `publish_kafka.py` the same to the PV topic, each message JSONL text of `--per-message` records, a cancel a cancel line (`--rate`, `--seconds`; kafka-python); `check.py` recomputes the bank's and the desks' risk measure and ES from the files and compares them with the server. Each has `--help` and `--dry-run`; `tools/pvgen/test_pvgen.py` checks them. `python3 tools/pvgen/morning.py --dry-run` prints `morning run of 2026-09-30: 1,339 trades as scenario PVs (ENDUR), 8,233 as P&L vectors, scenario FX for 6 currencies; computed at 2026-09-30T06:00:00Z`. |
 | `tools/packgen/counterparty-exposure/make_counterparty-exposure_data.py` | **The exposure engine's inputs** (EXPOSURE_GUIDE.md) from the committed groupings, as an upstream exposure simulator delivers them: a simulation run (`simulation-run` (contract): 200 paths, 13 primary dates 1W .. 10Y and their 10-business-day look-back dates) and every live member trade's MtM on every path at every grid date up to its maturity (`profile-path` (contract)) for eight groupings, written to `data/testdata/counterparties-pack/<kind>/` with their `testdata.yaml` entries, the pack's samples and `drishti-compute`'s parity reference (`ccrmath.py`'s figures). No exposure figure is written. `--check` fails when the committed files differ, `--full --out DIR` writes every grouping that fits in 10,000 trades with 500 paths (local benchmarks), `--demo --out DIR` writes the demo lake's run (whole counterparties within 9,500 trades, 200 paths: 74 groupings, 8,022 live trades on the data's date; what `lake demo --exposure demo` loads), `--reconcile I/N --stored DIR` compares stored profiles with the computed ones. Deterministic; `tools/packgen/counterparty-exposure/test_counterparty-exposure_data.py` checks the data. |
 | `tools/testdata/sample_docs.py` | **The data samples** ([docs/contracts/packs/README.md](../contracts/packs/README.md)): one page per data type of `data/testdata` (and per kind a bank or a public source produces that has only pack samples), each with a real record pretty-printed as JSON, long arrays folded, one record per sub-type (a trade's product type, a P&L or PV form, a curve type), every field explained from the kind's data contract, the fields only other rows have, and a checklist for the production query; the index groups them by what the bank produces and lists the kinds Drishti computes. Reads every row of the test data (four worker processes, about 25 s). `--check` fails when a page is stale; `audit` compares every contract with all its committed rows (fields missing from the contract, required fields null, types and enums that differ). `tools/test_sample_docs.py` runs both. |
@@ -4129,11 +4129,11 @@ of Parquet.
 | `tools/packreg/packreg.py` | the signed pack registry behind `pack publish`, `pack keygen` and `pack install` |
 | `tools/bench/trades.py` | synthetic trades of the real ENDUR, CALYPSO and MUREX shapes at scale (`--min`/`--max` a day per system, `--days`, `--counterparties`, with groupings), trades repeat across days and change like a full daily dump (about 5 % amended a day, a few cancelled), loaded day by day through `lake build`; `--parallel` loads a day's tables side by side, `--order random` loads the days in a shuffled order, `--skip`/`--start` resume a run; writes only under `--lake` and `--tmp`; `--dry-run` says the days and counts ([BENCHMARK.md section 2.3](../admin/BENCHMARK.md#23-trades-at-scale)) |
 | `tools/bench/users.py` | simultaneous users against a server's API (`--server`, `--token-file`) or a console's pages (`--console`, `--user`, `--password`) for `--seconds`: a mix of single trades, counterparty pages, groupings and searches, and with `--history-share` that share of histories (30 and 60 days, 3M, DIFF, now and then *known at*; `--equities` adds equities); one JSON line with requests a second, p50/p95/p99 and failures per kind of request, and the failures per 10 s (`failedBuckets`); with `--var-share` that share of risk measure questions of the standard mix (60% nodes, 20% the bank minus a desk, 10% 50,000-position baskets, 10% contributions and P&L paths) on a `vargen.py` lake; `--server` may name several servers (user n asks server n mod k) |
-| `tools/bench/vargen.py` | synthetic risk measure inputs at benchmark size (`--positions`, `--portfolios`, `--dates`): P&L vectors of 509 scenarios from a 40-factor model, the scenario set, the MGMT and LEGAL hierarchies' columns and limits, as JSON Lines outside the repository, and `system-baskets.yaml` (hierarchy, rule and basket system baskets, `--big-baskets` of `--basket-size` positions) to import with `drishti.py var baskets import … --apply` ([BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run)) |
-| `tools/bench/var_bench.py` | the risk measure benchmark with profiling: `load` times each kind into a lake with the Python path or the Java loader (peak memory of the loader's process tree); `run` starts one server or a three-node sharded cluster (`--mode`, `--java 21/25`, `--gc g1/zgc`, ports from 19480) with JFR, GC logs and NMT, takes heap histograms after a full GC at start, with one and two dates open, warm and at the end, times each date's first open under its own recording, measures log bytes at rest and under load, runs `users.py` at each `--users` level and records swap activity; one JSON line per measure ([BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run)) |
+| `tools/bench/vargen.py` | synthetic risk measure inputs at benchmark size (`--positions`, `--portfolios`, `--dates`): P&L vectors of 509 scenarios from a 40-factor model, the scenario set, the MGMT and LEGAL hierarchies' columns and limits, as JSON Lines outside the repository, and `system-baskets.yaml` (hierarchy, rule and basket system baskets, `--big-baskets` of `--basket-size` positions) to import with `drishti.py var baskets import … --apply` ([BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-risk-measure-and-cluster-run)) |
+| `tools/bench/var_bench.py` | the risk measure benchmark with profiling: `load` times each kind into a lake with the Python path or the Java loader (peak memory of the loader's process tree); `run` starts one server or a three-node sharded cluster (`--mode`, `--java 21/25`, `--gc g1/zgc`, ports from 19480) with JFR, GC logs and NMT, takes heap histograms after a full GC at start, with one and two dates open, warm and at the end, times each date's first open under its own recording, measures log bytes at rest and under load, runs `users.py` at each `--users` level and records swap activity; one JSON line per measure ([BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-risk-measure-and-cluster-run)) |
 | `tools/bench/jfr_summary.py` | what a benchmark's JFR recordings say: `stages` splits a risk measure date's first open into read, intake, sort, aggregate and write from its CPU samples (the lake read's own threads count as read); `views` writes the JDK's views (allocation by class and site, survivors, hot methods, GC pauses and CPU, pinned threads, contention) and counts pinned events and GC pauses |
 | `tools/bench/pivot_bench.py` | the pivot engine's benchmark ([BENCHMARK.md section 16](../admin/BENCHMARK.md#16-the-pivot-engine-at-scale)): `plan` (the run matrix and the disk it needs), `generate --data-dir D --gb N` (synthetic 40-column trades as JSON Lines loaded into Delta day by day; the lake grows by appending days; refuses /tmp, a tmpfs, the repository and a disk under 150 GB free), `run` (V1 to V5 against one server or a cluster, cold or warm, with or without a rollup; time to the first ≈ and the exact answer, the estimate against the reading; one JSON line each), `report` (the measured tables and 100 GB, 1 TB and 3 TB EXTRAPOLATED, labelled so), `clean`, `all` (5, 25 and 75 GB, every configuration, the data deleted at the end unless `--keep`); `test_pivot_bench.py` runs it small with the tool tests |
-| `tools/bench/charts.py` | the charts of [BENCHMARK.md](../admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run), drawn from the risk measure run's results files (`var_bench.py`'s JSON lines) as plain SVG into `docs/admin/images/benchmark/` (`--to` another folder): requests a second by users, p99 by request type, a first open by stage, heap against the sizing formulas, GC pauses, the hottest CPU frames, disk and load time; transparent background, readable on light and dark pages; only measured cells are drawn; standard library only, rerun after every run |
+| `tools/bench/charts.py` | the charts of [BENCHMARK.md](../admin/BENCHMARK.md#4-the-200000-position-risk-measure-and-cluster-run), drawn from the risk measure run's results files (`var_bench.py`'s JSON lines) as plain SVG into `docs/admin/images/benchmark/` (`--to` another folder): requests a second by users, p99 by request type, a first open by stage, heap against the sizing formulas, GC pauses, the hottest CPU frames, disk and load time; transparent background, readable on light and dark pages; only measured cells are drawn; standard library only, rerun after every run |
 | `tools/bench/net_soak.py` (with `tools/bench/soak_check.py`) | the Drishti\*net soak on real processes: three servers (each with only the packs and connectors its lake holds, the others off by connector file), a console, `users.py` load, a shard and the seed killed and restarted, every answer (views, searches, about 140 distinct histories with ten ranges as administrator and as viewer, whose `PRICE` or `NAME` must read masked on every row and in every diff) checked against one server holding all the data; samples memory, heap, open files and threads every minute (the console with all its worker processes, summed and one by one) and ends with a verdict (no wrong answers: each one kept with its time, request and the rule that failed, the first 200 with `partial`, `problems` and a compact diff; errors only in kill windows, p95/p99 per action, memory flat after warm-up: the slope in the steady spans outside the kill windows and `--settle` seconds after each, the whole-run slope reported beside it), exit `0` only when it passes ([CLUSTER_GUIDE.md › Drishti*net: many servers, one Drishti, section 17.1](../admin/BENCHMARK.md#215-drishtinet)) |
 | `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning comparison (Java 21 / 25); they start and stop their own servers by process id |
 | `tools/drishti.py setup`, `build jar`, `start`, `stop`, `status` | preparing the machine, building the server jar, and starting, stopping and showing the server, its cluster nodes and the console on Windows, Linux and macOS ([above](#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti); [DEPLOYMENT_AND_QA_GUIDE.md › section 7](../DEPLOYMENT_AND_QA_GUIDE.md#7-start-the-server-and-the-console)) |
@@ -4705,7 +4705,7 @@ limit and each tenor bucket **within**, **near the limit** (from 80% of it, a se
 with the trade, the increment and the headroom; exposure profile and EAD before and after; the profile with the trade over the profile before against
 the limit, the incremental exposure profile per tenor, and the table by tenor. **Explain ›** (or **E**, or a tile) shows how each number was made.
 Typed with its words the check is made at once: `pre-trade CP-ALDERSHOT LIKE MX-30001587 250M <GO>`; the same on the command line:
-`drishti.py exposure pre-trade "pre-trade CP-ALDERSHOT LIKE MX-30001587 250M"`. Every check is audited. On a phone the verdict comes first.
+`drishti.py exposure <check> "pre-trade CP-ALDERSHOT LIKE MX-30001587 250M"`. Every check is audited. On a phone the verdict comes first.
 Details: EXPOSURE_GUIDE.md section 7 and section 18.9.
 
 ### 20.5 The data map

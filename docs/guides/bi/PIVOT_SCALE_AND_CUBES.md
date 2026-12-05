@@ -34,11 +34,11 @@ Sketches, rollups, progressive answers and the cluster; the screen's switches, l
   - [5. Pivot data: the sources of the examples](#5-pivot-data-the-sources-of-the-examples)
   - [5.1 At a glance](#51-at-a-glance)
   - [5.2 The trades: the examples' table](#52-the-trades-the-examples-table)
-  - [5.3 `scenario-values`: the risk measure book's vectors](#53-scenario-values-the-var-books-vectors)
+  - [5.3 `scenario-values`: the risk measure book's vectors](#53-scenario-values-the-risk-measure-books-vectors)
   - [5.4 `position`: positions](#54-position-positions)
   - [5.5 `result-vector`: P&L vectors per trade](#55-result-vector-pl-vectors-per-trade)
   - [5.6 `scenario-set`: the scenario days](#56-scenario-set-the-scenario-days)
-  - [5.7 `measure-limit`: risk measure limits](#57-measure-limit-var-limits)
+  - [5.7 `measure-limit`: risk measure limits](#57-measure-limit-risk-measure-limits)
   - [5.8 `position-input`: the sensitivities](#58-position-input-the-sensitivities)
   - [5.9 `risk-factor`: the factor dictionary](#59-risk-factor-the-factor-dictionary)
   - [6. Presets: the risk cubes](#6-presets-the-risk-cubes)
@@ -299,12 +299,12 @@ Each dataset: what it is for, whether it is required and where its sample lives,
 | Dataset (kind) | What it is for | Required? | Sample files (`data/testdata/…`) | Guide |
 |---|---|---|---|---|
 | [The trades](#52-the-trades-the-examples-table) | the rows of the guide's examples (`"source": "trade"`) | for the table source `trade` | `trades/murex/trade_murex.*.jsonl.gz` | [3](PIVOT.md#3-sources-and-fields) |
-| [`scenario-values`](#53-scenario-values-the-var-books-vectors) | the positions' columns and vectors behind `var()`, `es()`, `pv()` | for the source `var` | `markets-pack/scenario-values/scenario-values-*.tar` | [3](PIVOT.md#3-sources-and-fields) |
+| [`scenario-values`](#53-scenario-values-the-risk-measure-books-vectors) | the positions' columns and vectors behind `var()`, `es()`, `pv()` | for the source `var` | `markets-pack/scenario-values/scenario-values-*.tar` | [3](PIVOT.md#3-sources-and-fields) |
 | [`position`](#54-position-positions) | a stored position table, when the bank delivers one | optional (a table source) | no sample in the demo data | [3](PIVOT.md#3-sources-and-fields) |
 | [`result-vector`](#55-result-vector-pl-vectors-per-trade) | the MR cube preset: every trade's vector; its columns as dimensions | **one of the two**, per trade | no sample in the demo data | [7.3](#73-the-inputs) |
 | [`scenario-set`](#56-scenario-set-the-scenario-days) | the scenario days of the histogram and the explain | for the MR cube | `markets-pack/scenario-set/scenario-set.tar` | — |
-| [`measure-limit`](#57-measure-limit-var-limits) | `limit()` and `limit_use()` | optional | `markets-pack/measure-limit/measure-limit.*.jsonl.gz` | — |
-| [`position-input`](#58-position-input-the-sensitivities) | `dv01()`, `cs01()`, the ladder and the heat map | for the sensitivity measures | `markets-pack/position-input/position-input.*.jsonl.gz` | Regulatory capital_SA_GUIDE.md 3 |
+| [`measure-limit`](#57-measure-limit-risk-measure-limits) | `limit()` and `limit_use()` | optional | `markets-pack/measure-limit/measure-limit.*.jsonl.gz` | — |
+| [`position-input`](#58-position-input-the-sensitivities) | `dv01()`, `cs01()`, the ladder and the heat map | for the sensitivity measures | `markets-pack/position-input/position-input.*.jsonl.gz` | the regulatory capital guide 3 |
 | [`risk-factor`](#59-risk-factor-the-factor-dictionary) | each factor's class, tenor and curve for the ladder | for the sensitivity measures | `markets-pack/risk-factor/risk-factor.*.jsonl.gz` | — |
 
 The pivot reads any stored kind through its connector ([section 3](PIVOT.md#3-sources-and-fields)); these are the sources the guide's examples
@@ -393,7 +393,7 @@ Exposure explorer (`EXP`).
 
 A preset whose engine runs on no server of the cluster (the MR cube needs `cube`) is refused in words (`DRS-1020`), like its word.
 
-### 7. The MR cube preset
+### 7. The cube preset
 
 The **MR cube** puts the risk measure engine's figures on any rows and columns: desks by risk class, books by currency, legal entities by product,
 a desk's positions by counterparty. It is the Pivot's preset `mr` ([section 28](#6-presets-the-risk-cubes)): the pivot engine on its
@@ -440,7 +440,7 @@ own trades, never by adding one cell's figure to another's.
 | `stressed-risk-measure()` | no | stressed risk measure: the cell's scope on the date's stress set (USD), computed scope by scope, for the first `stressed-max-cells` cells of a view |
 | `dv01()` | yes | the cell's GIRR delta sensitivities per basis point, from the position sensitivities |
 | `cs01()` | yes | the cell's credit-spread delta sensitivities |
-| `sbm()` | no | Standardised-capital method sensitivities-based capital of the cell's own scope (regulatory-capital_SA_GUIDE.md), for the first `sbm-max-cells` cells |
+| `sbm()` | no | Standardised-capital method sensitivities-based capital of the cell's own scope (the regulatory capital guide), for the first `sbm-max-cells` cells |
 
 **Always exact.** The cube's measures have one name each and no ≈ form: the pivot engine's sketches and its progressive first answer from
 a sample never apply to them; a large view waits for its exact figures, or is refused by the budget with its count.
@@ -470,7 +470,7 @@ engine's position sensitivities. Each input's fields are its data contract; the 
 | Scenario P&L vectors or scenario PVs | `result-vector`, `scenario-values` (+ `fx-scenario` (contract)) | every trade's vector; its columns (`LEGAL_ENTITY`, `DIVISION`, `DESK`, `TT_BOOK`, `PRODUCT_GROUP`, `PRODUCT_TYPE`, `CURRENCY`, `COUNTERPARTY`, …) as dimensions |
 | Scenario set | `scenario-set` | the scenario days of the histogram and the explain |
 | Hierarchies and risk measure limits | the trades' promoted columns, `measure-limit` | the hierarchy levels as dimensions (`MGMT.DESK`, `LEGAL.LEGAL-ENTITY`, `LL.LIMIT_LETTER`), `limit()` and `limit_use()` |
-| Position sensitivities and the factor dictionary | `position-input`, `risk-factor` | `dv01()`, `cs01()`, the ladder and the heat map (regulatory-capital_SA_GUIDE.md section 3) |
+| Position sensitivities and the factor dictionary | `position-input`, `risk-factor` | `dv01()`, `cs01()`, the ladder and the heat map (the regulatory capital guide section 3) |
 | Official captures and the open dates | the risk measure engine | the time-travel slider's stops and the sparklines |
 
 **Positions** are the risk measure engine's own (VAR_GUIDE.md). A dimension that is a column of the positions puts a **whole
@@ -593,16 +593,16 @@ for every other measure; a Provenance sheet), CSV, Arrow, the definition as YAML
 #### 7.9 Settings and switching the cube off
 
 The cell budget, busy protection and the cache are the pivot engine's ([section 16](PIVOT.md#16-settings)). The cube's own settings are in
-`config/engines/cube.yaml`; each key, its default and its environment variable are in [CONFIGURATION.md](../../admin/CONFIGURATION.md):
+`config/engines/<engine>.yaml`; each key, its default and its environment variable are in [CONFIGURATION.md](../../admin/CONFIGURATION.md):
 
 <!-- settings:begin cube -->
 | Setting | Default | Meaning |
 |---|---|---|
 | `drishti.engines.cube.enabled` | `true` | run the MR cube on this node: cube, /api/v1/pivot/mr, the risk measure source's hierarchy levels and MR measures; needs var and pivot |
 | `drishti.cube.mr.risk-classes` | `{}` | RISK\_CLASS: a class to its product groups, in column order; empty: IR, CR, FX, EQ, CM of the demo's groups (bi/README.md section 29.3) |
-| `drishti.cube.mr.grids` | `{}` | the ladders' bucket grids, each bucket label: from-to in years ({ BANK-IR-TENOR: { 0-2Y: "0-2", 10Y+: "10-" } }); empty: BANK-IR-TENOR and regulatory capital-GIRR |
+| `drishti.cube.mr.grids` | `{}` | the ladders' bucket grids, each bucket label: from-to in years ({ BANK-IR-TENOR: { 0-2Y: "0-2", 10Y+: "10-" } }); empty: BANK-IR-TENOR and regulatory capital GIRR |
 | `drishti.cube.mr.ladder-limits` | `{}` | two-sided DV01 limits per currency and bucket ({ "USD 2-5Y": 1500000 }); empty: no limit bars |
-| `drishti.module.<domain>.cube.sbm-max-cells` | `60` | the most cells whose standardised-capital method SBM one view computes (a run of the standardised-capital method engine per cell scope) |
+| `drishti.module.<domain>.<setting>` | `60` | the most cells whose standardised-capital method SBM one view computes (a run of the standardised-capital method engine per cell scope) |
 | `drishti.cube.mr.stressed-max-cells` | `100` | the most cells whose stressed risk measure one view computes, scope by scope |
 | `drishti.cube.mr.sparkline-dates` | `20` | the open business dates a sparkline reads (a date not open here is not opened for one) |
 | `drishti.cube.mr.sparkline-max-cells` | `600` | the most cells of a view that get a sparkline |
@@ -693,13 +693,13 @@ The environment and the token are those of [Pivot, Before you start](PIVOT.md#be
 - how components add up exactly where risk measure does not;
 - how the ladder and the what-if read the same view.
 
-#### Part C · The MR cube: desks by risk class, with the right totals
+#### Part C · The cube: desks by risk class, with the right totals
 
 The MR cube is the pivot engine on the risk measure source with the markets-pack lens around it. In this part you open the landing (desks by risk
 class), check its totals against `VAR BANK` and see the diversification, read a cell's tail and why it moved, change the lens (10 days,
 97.5%, stressed), re-pivot by currency and open a desk down to its trades, read the components and their waterfall, the DV01 ladder and a
 what-if side by side, and save, share and export a view. Each step shows the UI, the command line and the view's JSON. The guide is
-[BI_GUIDE.md section 29](#7-the-cube-preset); the pivot screen itself is [Part A](PIVOT.md#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-var-by-desk).
+[BI_GUIDE.md section 29](#7-the-cube-preset); the pivot screen itself is [Part A](PIVOT.md#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk).
 
 ### Step 20 · The landing: desks by risk class
 

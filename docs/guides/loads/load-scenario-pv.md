@@ -48,7 +48,7 @@ INFO summary: 300 positions in, 284 written, 16 excluded {'MISSING_BASE_PV': 16}
 INFO mapped 284 rows: 284 records, 0 audited {} (0.4s)
 INFO running: .../tools/drishti.py lake build --engine java --from <scratch>/pvf/mr-2026-11-27/scenario-set.2026-11-27.jsonl.gz --lake demo --kind scenario-set --mode overwrite-dates
 2026-11-27T19:44:55-05:00 lake-build ok exit=0 run=20261127T194451.786-3596980 domain=risk kind=scenario-set engine=java-loader mode=overwrite-dates rows=1 rejected=0 dates=1 partitions=1 seconds=3.503
-INFO running: .../tools/drishti.py lake build --engine java --from <scratch>/pvf/mr-2026-11-27/scenario-values.2026-11-27.jsonl.gz --lake demo --kind scenario-values --mode overwrite-dates
+INFO running: .../tools/drishti.py lake build --engine java --from <scratch>/pvf/mr-2026-11-27/scenario-values.2026-11-27.jsonl.gz --lake demo --kind <kind> --mode overwrite-dates
 business date  SCENARIO_SET_ID   GRAIN                  rows
 2026-11-27     HS-PVF-251        POSITION                284
 documents read: 284, rows written: 284, rejected: 0
@@ -118,7 +118,7 @@ The task's *Last Run Result* is the script's exit code. By hand: Task Scheduler 
   ```
 
 - **Replace (restate) a date:** run it with that `--date` and the corrected files. To change one row, send the whole file again. The date's set, FX and PVs are replaced whole.
-- **Remove a date:** `python3.13 tools/drishti.py lake delete --lake demo --kind scenario-values --date 2026-11-24 --dry-run`, then without `--dry-run`; the set and FX: `tools/loaders/mrloader/pvf_scenario_set.py --date D --remove --lake demo --dry-run` then `--yes` (same for `pvf_fx_scenario.py`). Reclaim the space: `python3.13 tools/drishti.py lake maintain`.
+- **Remove a date:** `python3.13 tools/drishti.py lake delete --lake demo --kind <kind> --date 2026-11-24 --dry-run`, then without `--dry-run`; the set and FX: `tools/loaders/mrloader/pvf_scenario_set.py --date D --remove --lake demo --dry-run` then `--yes` (same for `pvf_fx_scenario.py`). Reclaim the space: `python3.13 tools/drishti.py lake maintain`.
 - A scheduler reads the exit code: **0** done, **1** refused or failed (one line says why), **2** loaded with rejected rows, **3** another load holds the lake's lock (wait and repeat).
 
 ## Check it loaded

@@ -644,9 +644,9 @@ scattered to shard owners. Roles exist to size and isolate work (a whole-bank BI
 |---|---|---|---|---|
 | **Edge** | load balancer pair, TLS, optional OIDC pre-auth | no stickiness; health `GET /readyz` on the console | 2 / 2 / 2 | app servers |
 | **Console** | `drishti-console`, 4 workers | `DRISHTI_CONSOLE_WORKERS=4`, `backend.urls`, `discover: true`, the same `DRISHTI_SESSION_SECRET`, token secret and relay key | 2 / 3 / 4–6 | shard owners, loaders |
-| **risk measure coordinator** | full packs or the `risk` edition; sharding on, `coordinator-only: true` | `drishti.module.<domain>.var.threads` half the cores when BI also runs | 0 (all-in-one) / 2 / 3 | loaders |
+| **risk measure coordinator** | full packs or the `risk` edition; sharding on, `coordinator-only: true` | `drishti.module.<domain>.<setting>` half the cores when BI also runs | 0 (all-in-one) / 2 / 3 | loaders |
 | **risk measure shard owner** | `markets-pack` (and what it needs); `peer-only-packs: [markets-pack]` optional | the sharding block, `zone-tag: az`, `drishti.module.<domain>.var.threads: 0` (every core), BI off | 3 / 6 / 16 | BI, loaders, consoles |
-| **Exposure server** | `counterparties-pack` | `drishti.counterparty-exposure.exposure.*` | 1 / 1 / 1 (exposure runs on one server) | Risk measure owners (page cache) |
+| **Exposure server** | `counterparties-pack` | `drishti.<engine>.<setting>` | 1 / 1 / 1 (exposure runs on one server) | Risk measure owners (page cache) |
 | **BI and reporting** | Rūpaka, BI runs, scheduled reports | `config/runs/runs.yaml` workers, `drishti.bi.query.*` | 0 / 2 / 3 | Risk measure owners |
 | **Data-serving** | entity pages, search, type-ahead, data map, World, Market | connector caches, `index.max-disk` | 0 / 2 / 3 | Risk measure owners |
 | **Loader** | `lake-load` jobs, `lake maintain` | `memory.budget-mb`, `parallel.writers`, spill on NVMe | 1 / 1 + standby / 2 + standby | any server, during the load window |
@@ -829,7 +829,7 @@ drishti:
 # a coordinator: the same, plus  drishti.var.sharding.coordinator-only: true  and  drishti.module.<domain>.var.threads: <half the cores>
 ```
 
-Every key: [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtivarsharding--var-sharding-across-drishtinet).
+Every key: [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtivarsharding--risk-measure-sharding-across-drishtinet).
 
 ### 5.3 Placement, replicas and zones
 
@@ -978,7 +978,7 @@ restarted for it: container health checks use liveness, routing uses readiness. 
 
 A shard's partial goes to its first ready owner; the replica serves when the first refuses or fails, so the first owners carry the partial
 load. Ad-hoc whole-bank scopes ("the bank without desk X") from many people at once share every owner's memory bandwidth: about 10 to 25
-such scopes a second over 6 owners (estimate). Give coordinators that also serve BI half the cores for risk measure (`drishti.module.<domain>.var.threads`), and keep
+such scopes a second over 6 owners (estimate). Give coordinators that also serve BI half the cores for risk measure (`drishti.module.<domain>.<setting>`), and keep
 BI off the owners. BI queries are bounded on their own (`drishti.bi.query.max-concurrent`, `max-concurrent-per-user`).
 
 ### 7.4 No sticky sessions: the console relay
@@ -1080,7 +1080,7 @@ in HTTP/1.1. A release that needs every node on it at once says so in its releas
 /api/v1/packs/{pack}/loads`, or Admin → Packs → Data loads → **Announce a load**) to one member, which forwards it once to every live member;
 each builds the date in the background and swaps it in when complete, the previous date answering meanwhile. A **restatement** is a re-load:
 a new data version, rebuilt and swapped the same way; without a signal the **version watch** notices within `version-check` (30 s,
-`drishti.var.version-check`, `drishti.counterparty-exposure.exposure.version-check`; 0 off) and answers meanwhile with the warning "the lake's data of D
+`drishti.var.version-check`, `drishti.<engine>.<setting>`; 0 off) and answers meanwhile with the warning "the lake's data of D
 changed at T; a new version is loading". Official records keep every result version.
 
 | Change | Applies |
@@ -2080,7 +2080,7 @@ server: a sharded cluster divides the hot files, page cache and loads among memb
   other connectors' column caches (1 GB each), Parquet footers, Iceberg manifests and deletes, history answers, BI plan answers. Settings:
   [CONFIGURATION.md](../admin/CONFIGURATION.md#logs-the-cache-budget-heap-dumps-and-the-disk-guard-drishtilogging-drishtimemory-drishtidisk).
 - **Open dates.** risk measure and exposure keep `hot-dates` dates open, bounded in bytes by the safety net (section 15.4); a date over
-  `memory-budget-mb` is refused. Date loads run on pools of their own (`drishti.var.load-threads`, `drishti.counterparty-exposure.exposure.load-threads`, 2).
+  `memory-budget-mb` is refused. Date loads run on pools of their own (`drishti.var.load-threads`, `drishti.<engine>.<setting>`, 2).
 - **Busy protection.** One gate refuses new heavy work politely before the heap runs out: new sign-ins, risk measure and exposure date loads,
   exports, BI runs and bulk loads, judged on the heap after the last collection, loads in flight, open dates, requests in flight and free
   disk. Past a wait level new heavy work is answered `503` with `Retry-After` (`DRS-9501` to `DRS-9505`); past the highest level new sign-ins
@@ -2103,7 +2103,7 @@ server: a sharded cluster divides the hot files, page cache and loads among memb
 
 - **The console is the first limit.** One worker process serves about 40 pages a second; one console of 4 workers 69–70 pages a second at
   50 users, against 140–150 requests a second for one server. Two consoles of 4 vCPU carry 300 to 500 active people.
-- **risk measure sums** run on `drishti.module.<domain>.var.threads` (0: every core), split above `drishti.var.parallel-rows`; the whole bank from float32 rows runs at
+- **risk measure sums** run on `drishti.module.<domain>.<setting>` (0: every core), split above `drishti.var.parallel-rows`; the whole bank from float32 rows runs at
   memory bandwidth (about 55 to 70 GB/s on 24 threads). Any scope's bits are the same whatever the core count. On a shard owner give risk measure every
   core and turn BI off; on a coordinator that serves BI, half the cores.
 - **A date's first open** decodes its files on `drishti.var.read.threads` (half the cores, at most 8), bounded by `drishti.var.read.buffer-mb`
@@ -2119,7 +2119,7 @@ server: a sharded cluster divides the hot files, page cache and loads among memb
 | Folder (under the data folder) | Bound | At 2.3M positions (estimate) |
 |---|---|---|
 | `var/hot` (risk measure hot files, currencies, shard books, spills) | `drishti.var.tier.max-disk-gb` (0: half the disk); `disk-dates` 60 as a second bound | 1-day 443 GB, 1,518 values 1,183 GB on one server; 394 GB a shard owner |
-| `counterparty-exposure/hot` (exposure hot files) | `drishti.counterparty-exposure.exposure.max-disk-gb` (0: a quarter of the disk); the cap wins over the retention (a retained date beyond it is read from the lake) | 60 to 80 GB a date at 100,000 sets |
+| `counterparty-exposure/hot` (exposure hot files) | `drishti.<engine>.<setting>` (0: a quarter of the disk); the cap wins over the retention (a retained date beyond it is read from the lake) | 60 to 80 GB a date at 100,000 sets |
 | `cache/<connector>/idmaps` | `id-map-disk.max-gb` (5) a connector, idle release, optional TTL | about 15 bytes a trade a date |
 | `cache/<connector>/docs` (RocksDB) | `doc-disk-cache.max-gb` (1), 12 h, daily clear | 1 GB a connector |
 | `index` (type-ahead) | `index.max-disk` (2 GB) a connector | 2 GB a connector |

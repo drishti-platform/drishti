@@ -853,7 +853,7 @@ and secrets and embedded applications declared in configuration; Python and Java
   wins), and every module it needs is on. A module's lenses, functions and packs follow the switch at once; its code loads or leaves at the next start, and
   `GET /api/v1/admin/modules` says `restartNeeded: true` until then ([SWITCHES.md](../architecture/SWITCHES.md)). A module that is
   off is gone on the server and in the console: its API answers `404 DRS-1025`, its engines show *not installed*, its packs, connectors, BI
-  folders (`config/bi/reports/domain/`, `config/tables/<domain>/`), lenses, help, pages, menus, words and static files are not offered. A single
+  folders (`config/bi/reports/<domain>/`, `config/tables/<domain>/`), lenses, help, pages, menus, words and static files are not offered. A single
   function (command word) is turned off for everyone in Admin → Functions (`404 DRS-1026`). Check and switch:
 
   ```bash
@@ -897,7 +897,7 @@ installation: Admin → Engines shows each engine's JAR, state and card (session
   prepared an ask is told "preparing" (HTTP 503, `DRS-1024`) and the previous version answers until the new one is ready.
 - **Kept images.** The engine keeps each date's books as files under `<data>/engines/<engine>/kept`; `limits.disk-gb` (default 20; 0 is no
   limit) bounds them, least recently used first.
-- **Linear algebra.** `linear-algebra: auto|java` in `config/engines/markets-pack.yaml` (set from `drishti.native.blas.mode`) is bound once
+- **Linear algebra.** `linear-algebra: auto|java` in `config/engines/<engine>.yaml` (set from `drishti.native.blas.mode`) is bound once
   per engine instance at start: `auto` uses the server's OpenBLAS and falls back to Java when it does not load (reason on the engine's
   card); `java` never loads it. The two give the same figures.
 - **Python worker processes have one cap.** `drishti.python-workers-max` (64; 0: none) covers every compute pool, every hosted engine and the pivot
@@ -913,10 +913,10 @@ Four settings choose who answers; each is `engine` as shipped (the domain applic
 
 | Family | Setting | Environment variable (rollback value `in-tree`) |
 |---|---|---|
-| every `/api/v1/risk/var/*` route | `drishti.module.<domain>.<engine>.route` | `DRISHTI_VAR_ROUTE` |
-| what reads risk measure inside Drishti (role Homes, regulatory report runs, desk, legal-entity and position pages) | `drishti.module.<domain>.var.consumers.route` | `DRISHTI_VAR_CONSUMERS_ROUTE` |
-| `/api/v1/risk/exposure/*`, exposure Home panels | `drishti.module.<domain>.exposure.route` | `DRISHTI_EXPOSURE_ROUTE` |
-| `/api/v1/risk/margin-model` | `drishti.module.<domain>.margin-model.route` | `DRISHTI_margin-model_ROUTE` |
+| every `/api/v1/risk/var/*` route | `drishti.module.<domain>.<setting>` | `DRISHTI_VAR_ROUTE` |
+| what reads risk measure inside Drishti (role Homes, regulatory report runs, desk, legal-entity and position pages) | `drishti.module.<domain>.<setting>` | `DRISHTI_VAR_CONSUMERS_ROUTE` |
+| `/api/v1/risk/exposure/*`, exposure Home panels | `drishti.module.<domain>.<setting>` | `DRISHTI_EXPOSURE_ROUTE` |
+| `/api/v1/risk/margin-model` | `drishti.module.<domain>.<setting>` | `DRISHTI_<ENGINE>_ROUTE` |
 
 - **Rollback is per family and needs a restart, no JAR change:** set the variable to `in-tree` in the unit's environment file
   and restart the node; unset it to return to the engine. Both paths give the same figure to the last bit.
@@ -2440,7 +2440,7 @@ Java**, with the same results (within 1e-12; many-scope sums are exact), only sl
 
 **Off as shipped**: the engine `openblas` (`config/engines/openblas.yaml`) is off, so a server runs the pure-Java kernels and does not load OpenBLAS.
 Turn it on per node in Admin → Engines ([ADMIN_GUIDE.md](ADMIN_GUIDE.md)) or `DRISHTI_OPENBLAS_ENABLED=true` after measuring it on your hardware (the
-gain depends on how many overlapping scopes are summed at once, [BENCHMARK.md](../admin/BENCHMARK.md#17-many-var-scopes-at-once-blas)). OpenBLAS runs
+gain depends on how many overlapping scopes are summed at once, [BENCHMARK.md](../admin/BENCHMARK.md#17-many-risk-measure-scopes-at-once-blas)). OpenBLAS runs
 one thread per call (no `OPENBLAS_NUM_THREADS`). The settings: `drishti.native.blas.mode` (`auto`: native where it fits, else Java with a loud
 warning; `java`: Java, chosen, silent, and the switch cannot turn it on), `drishti.native.cache-dir` (`<data>/native-cache`, must be writable),
 `max-bytes-mb`, `blas.max-call-mb` and `blas.canary-interval` (the self-test against Java, `6h`) ([CONFIGURATION.md](../admin/CONFIGURATION.md)).
@@ -2455,7 +2455,7 @@ other fallback (the banner, the alert, Health). Nodes of one machine probe one a
 is a new key and is proved again; to prove again at once, delete `probe-verdict.json`. `probe: off` binds in the server's process, as before. Switching
 the engine on in Admin does the same check first when no verdict fits.
 
-The risk engines bind their own linear algebra (`linear-algebra: auto|java` in `config/engines/markets-pack.yaml`), once at start, and fall back to
+The risk engines bind their own linear algebra (`linear-algebra: auto|java` in `config/engines/<engine>.yaml`), once at start, and fall back to
 Java with the reason on the engine's card: [ENGINES_IN_DRISHTI.md](../architecture/ENGINES_IN_DRISHTI.md) and [section 6.5](#65-engines-modules-and-editions). Java is the
 same figures to the bit.
 
@@ -3417,12 +3417,12 @@ quote values with `{$.path}` so each reader sees their own.
 
 | You see | Cause and fix |
 |---|---|
-| "The server is very busy right now", or a panel counting down (`503 DRS-9501` to `DRS-9505`) | busy protection ([14.7](#147-busy-protection-refuse-politely-never-fall-over)): Health → Busy protection shows which reading is past its marker and the last refusals; the log says `busy protection: new ... waits: ...`. A short peak needs nothing; daily: more heap or another member, fewer `drishti.module.<domain>.var.hot-dates`, or move the levels; an urgent sign-off: the operator override |
+| "The server is very busy right now", or a panel counting down (`503 DRS-9501` to `DRS-9505`) | busy protection ([14.7](#147-busy-protection-refuse-politely-never-fall-over)): Health → Busy protection shows which reading is past its marker and the last refusals; the log says `busy protection: new ... waits: ...`. A short peak needs nothing; daily: more heap or another member, fewer `drishti.module.<domain>.<setting>`, or move the levels; an urgent sign-off: the operator override |
 | `DRS-1004 … timed out` opening a trade | one read over `drishti.sources.fetch-timeout` (10 s): the first read of a date on a large lake, large row groups, a network share, an antivirus scanning reads. Open it again (the id map is then held); load with `lake build`; a local SSD excluded from scanning; or raise the timeout, keeping the console's `backend.timeout_seconds` (15) longer |
 | A `CTRD`, `PTRD`, `LTRD` or `ITRD` page is slow or times out | its grouped pages are being built (after a load, or the first time: about 45 s a million trades); the log `derived pages trade-pages (…): reading every trade document in one pass` then `built in N s`. Wait; if every restart rebuilds, keep `<data>/derived/trade-pages` between runs |
 | Health `trade-pages DEGRADED: out of memory building the pages`, or `partial: … built from the first 100,000 of …` | `store: heap` did not fit or hit `max-stream`: `store: disk` (the trading pack's default), or more heap; then **Admin → Caches → Purge** the connector |
 | A page over many trades lists only 1,000 | not a fault: `max-members` (1,000); every total covers all; search for the rest |
-| Risk measure `OutOfMemoryError` with dates open, or `503 DRS-5204` opening a date | the heap is too small for the dates in use, or a date cannot be built for room (the mapped tier's disk under the guard, or the heap tier's `drishti.var.memory-budget-mb`). Size the heap ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); about 0.72 KB of heap a position per open date), lower `drishti.module.<domain>.var.hot-dates`, or free disk where `drishti.var.tier.dir` points (VAR_GUIDE.md) |
+| Risk measure `OutOfMemoryError` with dates open, or `503 DRS-5204` opening a date | the heap is too small for the dates in use, or a date cannot be built for room (the mapped tier's disk under the guard, or the heap tier's `drishti.var.memory-budget-mb`). Size the heap ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md); about 0.72 KB of heap a position per open date), lower `drishti.module.<domain>.<setting>`, or free disk where `drishti.var.tier.dir` points (VAR_GUIDE.md) |
 | `documents are not cached on disk (…): reads go on without it` | another process holds the document cache's lock: the previous server still stopping, or a second server on the same data folder. After a restart wait for *documents are cached on disk again*; otherwise give each server its own `DRISHTI_DATA_DIR`, or `doc-disk-cache.enabled: false` |
 | A page shows data from before the lake was restored or rewritten | a lake copied back with older versions: **Admin → Caches → Purge** all (`drishti.py server caches purge all`) |
 | A temp folder `drishti-<pid>` is left; the temp base fills during a big query | the process was killed: delete it when no such process runs; point `DRISHTI_TMP_DIR` at a disk with room ([14.2](#142-temporary-folders)) |
@@ -3554,9 +3554,9 @@ codes whose cause or fix needs more than the meaning.
 | `DRS-5220` | a system basket cannot be saved or imported as given (VAR_GUIDE.md section 5.7): the message names it and the reason; fix the field (an import's dry run lists every entry's reason) |
 | `DRS-5221` | no system basket of that id on the date: `PORT <GO>` lists them; a retired one is valid only until its `validTo` |
 | `DRS-5219` | the data is held in memory only by contract, and this would keep it (a scheduled report, a picture or e-mail of a share, a note copying its values, an Ask): download the rows instead ([7.6](#76-the-in-memory-lake-memory-only-feeds)) |
-| `DRS-5443` | the scope sums more groupings than an interactive answer may: read the official record (`GET /api/v1/risk/exposure/official`), narrow it, or raise `drishti.counterparty-exposure.exposure.max-scope-groupings` |
+| `DRS-5443` | the scope sums more groupings than an interactive answer may: read the official record (`GET /api/v1/risk/exposure/official`), narrow it, or raise `drishti.<engine>.<setting>` |
 | `DRS-5444` | a row of the date's exposure paths was rejected (another length than `PATHS`, NaN, a grid index outside): fix it upstream and reload the date |
-| `DRS-5445` | the date's grouping matrices exceed the exposure engine's budget: raise `drishti.counterparty-exposure.exposure.memory-budget-gb` or the heap, or lower `drishti.counterparty-exposure.exposure.hot-dates` |
+| `DRS-5445` | the date's grouping matrices exceed the exposure engine's budget: raise `drishti.<engine>.<setting>` or the heap, or lower `drishti.<engine>.<setting>` |
 | `DRS-5031` | a connector file or body is not valid (HTTP 422): bad name, unknown plugin or top-level key, a missing setting, a wrong type, a `name:` that is not the file name, or a literal credential (use `${ENV_VAR}` or `file:/path`) ([DATA_GUIDE.md section 9](DATA_GUIDE.md#912-health-and-problems)) |
 | `DRS-5032` | a connector change conflicts (HTTP 409): another edit landed since you read it (reload the connector and apply your edit again; the edit is sent with the `ETag` you read), or the change switches off or deletes a connector packs use (read who uses it, then repeat with `?confirm=true` or `--confirm`), or a load or an index reload of the same lake or connector is already running (wait for it) |
 | `DRS-5033` | no connector of that name (HTTP 404): `drishti.py connector list`; the file name is the name |

@@ -2694,7 +2694,7 @@ DRISHTI_PACKS=my-bank DRISHTI_DELTA_ROOT=$PWD/lake java -jar lib/drishti-server-
 Labels come from the field names in the house style (`TRADE_DATE` -> *Trade date*, with the packs' acronyms: *SSI ID*, *Our agent BIC*);
 formats from names and values: dates, amounts, signed amounts, rates as percentages (`pct4`), prices and rates above 1 to four places
 (`price4`). A field blank (`""`) in some records and a number or a date in others, or a decimal written as text (`"2332.9131"`), is typed
-by its values; a field blank in every sample is left out. `tools/test_sutragen_quality.py` generates trading system-, trading system- and trading system-like nested
+by its values; a field blank in every sample is left out. `tools/test_sutragen_quality.py` generates nested
 trades and scores the generated screens against the hand-built trading Sutras (panel kinds, sub-tables of the arrays, charts of the dated
 amounts, key strip, title, keys) with a bar of 90%, `sutra lint` and `sutra test` passing; what a screen cannot match is what its data
 does not carry (a quantity that is always null, resets that are always empty, a single cash flow is no chart).

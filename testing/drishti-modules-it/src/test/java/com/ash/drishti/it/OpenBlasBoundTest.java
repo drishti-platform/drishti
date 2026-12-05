@@ -54,7 +54,7 @@ class OpenBlasBoundTest {
         Path work = FOLDER.resolve("server-" + mode);
         RiskSideBySideTest.deleteTree(work);
         List<String> figures = new ArrayList<>();
-        // the system baskets asked (PORT:) are the market-risk pack's seed, which PackagedServer turns on (DRISHTI_VAR_SYSTEM_BASKETS_SEED):
+        // the system baskets asked (PORT:) are the market-risk pack's seed, which PackagedServer turns on (DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED):
         // without it the seed follows DRISHTI_DEMO_ENABLED (false here) and every PORT: scope is DRS-5221
         try (PackagedServer server = PackagedServer.start(work, lake, "2026-09-30", Map.of("DRISHTI_NATIVE_BLAS_MODE", mode))) {
             for (String scope : SCOPES) {

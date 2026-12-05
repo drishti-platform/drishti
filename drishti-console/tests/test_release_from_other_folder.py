@@ -152,7 +152,7 @@ class Server:
                               timeout=timeout, env=env or self.env())
 
     def env(self, **more: str) -> dict[str, str]:
-        return _env(DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_VAR_SYSTEM_BASKETS_SEED="true",
+        return _env(DRISHTI_DEMO_ENABLED="false", DRISHTI_OFFLINE="true", DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED="true",
                     DRISHTI_VAR_HOT_DIR=str(self.data / "var" / "hot"), DRISHTI_VAR_OFFICIAL_ROOT=str(self.data / "var" / "official"),
                     DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT=str(self.data / "ccr" / "official"), **more)
 

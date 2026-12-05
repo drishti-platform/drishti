@@ -30,7 +30,7 @@ import pytest
 import testenv  # noqa: E402 - the drill-aware skip (tools/testenv.py)
 
 ROOT = Path(__file__).resolve().parents[2]
-RISK = ("scenario-pv", "fx-scenario", "scenario-set")   # the system baskets are no data: seeded (DRISHTI_VAR_SYSTEM_BASKETS_SEED)
+RISK = ("scenario-pv", "fx-scenario", "scenario-set")   # the system baskets are no data: seeded (DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED)
 
 
 #: the trades every VaR browser file's lake holds, so one lake is built per run and shared by all of them
@@ -158,7 +158,7 @@ def var_server(tmp_path_factory, lake: Path, shared: bool = False, auth: bool = 
         _engine_ready(str(st), opener=signed_in(str(st)) if auth else None)
         _start_captures_done(st.server)
 
-    settings = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_VAR_SYSTEM_BASKETS_SEED": "true",
+    settings = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED": "true",
                 **SHARED_TODAY, **folders, **env}
     if own:
         from wb_live import own_stack

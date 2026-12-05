@@ -76,7 +76,7 @@ def stack(tmp_path_factory):
     for st in _stack(tmp_path_factory, {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true",
                                         **var_stack.own_folders(tmp_path_factory), "DRISHTI_SECURITY_ENABLED": "true", "DRISHTI_TOKEN_SECRET": TOKEN_SECRET,
                                         "DRISHTI_REGULATORY_SYNTHETICHISTORY": "true",
-                                        "DRISHTI_VAR_SCENARIO_WINDOW": "all"}, auth=True, heap="1536m"):   # the synthetic history is seeded from the days beyond a 250-day window: the whole set
+                                        "DRISHTI_MODULE_BANKING_VAR_WINDOW": "all"}, auth=True, heap="1536m"):   # the synthetic history is seeded from the days beyond a 250-day window: the whole set
         # 1.5 GB: a year of official VaR history, its backtests by desk and three report runs held 89-97% of a 768 MB heap after G1's own
         # full compactions, so busy protection rightly kept new sign-ins waiting 45 s (DRS-9501) and a sign-in here timed out (Drill A)
         # the engine answers once the Delta connector is up; the official record of the newest date is captured at start, in the

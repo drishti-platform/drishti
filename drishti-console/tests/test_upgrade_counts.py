@@ -187,7 +187,7 @@ def site(tmp_path_factory) -> Path:
 
 
 def test_every_demo_kind_keeps_its_record_count_after_the_upgrade(tmp_path_factory, lake, site):
-    env = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_VAR_SYSTEM_BASKETS_SEED": "true"}
+    env = {"DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED": "true"}
     gen = _stack(tmp_path_factory, env, heap=HEAP)
     st = next(gen)
     try:

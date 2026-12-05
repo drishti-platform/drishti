@@ -1,0 +1,114 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+"""No tracked file sets a retired settings name. A module's manifest names the server key each of its settings had before (``retired:`` in
+modules/*/module.yaml); a server that finds one set, as a property or as its environment variable, stops at start (RetiredNames). A test
+harness, a profile (config/profiles/*.ini), a tool or a guide's command that still sets one starts nothing: the lane servers of the goldens
+refused to start on DRISHTI_VAR_SCENARIO_WINDOW and DRISHTI_VAR_SYSTEM_BASKETS_SEED (i9e). Set the module key's own form instead
+(DRISHTI_MODULE_BANKING_VAR_WINDOW). A placeholder that only READS the old variable (``${DRISHTI_VAR_THREADS:0}`` in a module's engine file)
+sets nothing and is not looked at. Scope: what runs servers or tells a person what to set outside the product's own files: harnesses, profiles,
+tests, tools. Not looked at: documents (*.md; CONFIGURATION.md is generated from the engine files' placeholders), the product's own main code
+and resources (kernel/*/src/main, modules/: an engine file's ${DRISHTI_VAR_...} placeholder is the module's documented variable)."""
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+#: the tests whose subject is the refusal itself: they set a retired name on purpose and assert the start refuses it
+REFUSAL_TESTS = {
+    "kernel/drishti-packs/src/test/java/com/ash/drishti/packs/module/ModuleSettingsSiteSetsTest.java",
+    "testing/drishti-modules-it/src/test/java/com/ash/drishti/packs/module/ModuleSettingsTest.java",
+    "tools/test_retired_settings_unset.py",
+}
+TEXT = (".py", ".java", ".ini", ".properties", ".yaml", ".yml", ".sh", ".ps1", ".cmd", ".json", ".toml", ".js", ".env")
+
+
+def retired_names(root: Path = ROOT) -> set[str]:
+    out: set[str] = set()
+    for manifest in sorted(root.glob("modules/*/module.yaml")):
+        doc = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
+        for item in ((doc.get("settings") or {}).get("items") or []):
+            if isinstance(item, dict) and item.get("retired"):
+                out.add(str(item["retired"]))
+    return out
+
+
+def env_forms(key: str) -> set[str]:
+    """The environment variables Spring reads a key from, as RetiredNames.environment checks them."""
+    up = key.upper()
+    return {up.replace(".", "_").replace("-", "_"), up.replace("-", "").replace(".", "_")}
+
+
+def setters(names: set[str]) -> list[re.Pattern]:
+    """A line that SETS one of ``names``: NAME=, NAME: value, "NAME": / "NAME", (a map, env.put, a keyword), -e NAME=; never ${NAME...}."""
+    alt = "|".join(sorted(re.escape(n) for n in names))
+    return [re.compile(rf"(?<![\w.${{-])({alt})\s*=(?!=)"),
+            re.compile(rf"[\"']({alt})[\"']\s*[,:]"),
+            re.compile(rf"^\s*({alt})\s*:\s*\S")]
+
+
+def offenders(root: Path = ROOT) -> list[str]:
+    keys = retired_names(root)
+    if not keys:
+        return []
+    names = keys | {e for k in keys for e in env_forms(k)}
+    pats = setters(names)
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, text=True, check=True).stdout.split("\0")
+    bad = []
+    for rel in files:
+        if (not rel or rel in REFUSAL_TESTS or not rel.endswith(TEXT) or rel.endswith(".md")
+                or rel.startswith("modules/") or re.match(r"[^/]+/[^/]+/src/main/", rel)):
+            continue
+        p = root / rel
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if not any(n in text for n in names):
+            continue
+        for i, line in enumerate(text.splitlines(), 1):
+            for pat in pats:
+                m = pat.search(line)
+                if m:
+                    bad.append(f"{rel}:{i}: sets {m.group(1)}")
+                    break
+    return bad
+
+
+def test_the_names_and_their_environment_forms():
+    assert env_forms("drishti.var.scenario-window") == {"DRISHTI_VAR_SCENARIO_WINDOW", "DRISHTI_VAR_SCENARIOWINDOW"}
+    assert env_forms("drishti.var.rank-rule") == {"DRISHTI_VAR_RANK_RULE", "DRISHTI_VAR_RANKRULE"}
+    pats = setters({"DRISHTI_VAR_SCENARIO_WINDOW", "drishti.var.threads"})
+    hit = lambda s: any(p.search(s) for p in pats)  # noqa: E731
+    assert hit('env.put("DRISHTI_VAR_SCENARIO_WINDOW", "all");') and hit("DRISHTI_VAR_SCENARIO_WINDOW=all") and hit('{"DRISHTI_VAR_SCENARIO_WINDOW": "all"}')
+    assert hit("var_server(x, DRISHTI_VAR_SCENARIO_WINDOW=\"all\")") and hit("drishti.var.threads=4") and hit("drishti.var.threads: 4")
+    assert not hit("window: ${DRISHTI_VAR_SCENARIO_WINDOW:250}") and not hit("drishti.module.banking.var.threads=4")
+    assert not hit("(DRISHTI_VAR_SCENARIO_WINDOW) is retired") and not hit("x == DRISHTI_VAR_SCENARIO_WINDOW")
+
+
+def test_no_tracked_file_sets_a_retired_settings_name():
+    bad = offenders()
+    assert not bad, ("these files set a settings name a module retired (a server refuses to start on it); set the module key or its "
+                     "environment form instead (drishti.module.<id>.<key>, DRISHTI_MODULE_<ID>_<KEY>):\n" + "\n".join(bad))
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

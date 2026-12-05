@@ -1,0 +1,32 @@
+#
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+#
+# The capability modules of the framework (i9f W01 spec 1.1 and 1.2): module, the packages of com.ash.drishti.server it owns, and the
+# modules it may depend on (a dependency not listed is refused even when it is transitive). Read by CapabilityDependencyGuardTest.
+# Java package names do not change in the split; a package moves with its directory.
+modules:
+  entitlements: { packages: [security, edition, admission, profile, http], depends: [] }
+  cluster: { packages: [net, node, shard, placement, engines, switches, nativelib], depends: [entitlements] }
+  collab: { packages: [collab, approvals, notify], depends: [entitlements] }
+  links: { packages: [links, embed], depends: [entitlements] }
+  lake-access: { packages: [loads, lakes, memlake, dataload, datamap, feeds, data, caches, disk, connectors, metrics], depends: [entitlements, cluster, collab] }
+  module-host: { packages: [modules, enginehost, lifecycle, registry, sources, bindings], depends: [entitlements, cluster, lake-access] }
+  rachana-host: { packages: [design, layout, governance, deploy, cli, explain, facts, uikit, ai], depends: [entitlements, cluster, lake-access, module-host] }
+  live-tables: { packages: [live, edit], depends: [entitlements, cluster, collab, links, lake-access, module-host] }
+  bi: { packages: [bi, dist, reports, alerts, compute, calc, tables], depends: [entitlements, cluster, collab, lake-access, module-host, rachana-host, live-tables] }
+  pivot: { packages: [pivot, flight], depends: [entitlements, cluster, links, lake-access, module-host, rachana-host, live-tables, bi] }
+  genui: { packages: [genui], depends: [entitlements, links, lake-access, rachana-host, live-tables, bi] }
+  shell: { packages: [api, home, console, admin, capacity, settings, playground], depends: [entitlements, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui] }
+  assembly: { packages: [ROOT, kernelapi], depends: [entitlements, cluster, collab, links, lake-access, module-host, rachana-host, live-tables, bi, pivot, genui, shell] }

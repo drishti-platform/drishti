@@ -202,7 +202,7 @@ def _fixture_content(config: Path) -> None:
     """The model, its table and the report over test-valuations (copies of the shipped trades-basic and trades-overview, renamed)."""
     shipped_table = (ROOT / "modules" / "banking" / "bi" / "tables" / "trades_basic_trade.table.yaml").read_text(encoding="utf-8")
     table = (shipped_table.replace("table: banking.trades_basic_trade", f"table: {FIXTURE_TABLE}")
-             .replace("connector: risk-store", "connector: test-valuations"))
+             .replace("from: { kind: trade-valuation }", "from: { kind: trade-valuation, connector: test-valuations }"))
     assert FIXTURE_TABLE in table and "test-valuations" in table, "the shipped trades_basic_trade table changed: update lane_profile"
     model = (ROOT / "modules" / "banking" / "bi" / "tables" / "trades-basic.model.yaml").read_text(encoding="utf-8")
     model = model.replace("model: trades-basic", f"model: {FIXTURE_MODEL}").replace("table: banking.trades_basic_trade", f"table: {FIXTURE_TABLE}")

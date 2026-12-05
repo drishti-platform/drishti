@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server;
+package com.ash.drishti.server.lifecycle;
 
 import com.ash.drishti.ai.LlmRegistry;
 import com.ash.drishti.ai.McpRegistry;

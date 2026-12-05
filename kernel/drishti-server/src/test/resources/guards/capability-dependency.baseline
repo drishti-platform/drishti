@@ -1,12 +1,5 @@
 # Upward references between capability modules (CapabilityDependencyGuardTest): file source>target count. Only shrinks.
-admin/ArtifactCatalog.java shell>assembly 1
-admin/ArtifactConfiguration.java shell>assembly 2
-admin/ArtifactService.java shell>assembly 2
 admission/Signals.java entitlements>lake-access 3
-api/AiController.java shell>assembly 2
-api/HealthController.java shell>assembly 2
-api/PackAdminController.java shell>assembly 8
-api/RetryController.java shell>assembly 1
 bi/BiConfiguration.java bi>shell 2
 bi/ai/BiAiService.java bi>shell 1
 caches/CachesConfiguration.java lake-access>bi 2
@@ -28,14 +21,11 @@ engines/EngineAdminController.java cluster>module-host 1
 facts/HomeFactFetcher.java rachana-host>shell 2
 governance/SutraApprovals.java rachana-host>bi 1
 governance/SutraApprovals.java rachana-host>shell 1
-lifecycle/LifecycleConfiguration.java module-host>assembly 1
-lifecycle/PackLifecycleActions.java module-host>assembly 1
 live/DrishtiLiveTables.java live-tables>shell 2
 live/FormResults.java live-tables>pivot 1
 live/FormResults.java live-tables>shell 2
-modules/ModuleHostConfiguration.java module-host>assembly 2
 modules/host/ModuleBridge.java module-host>pivot 1
-modules/host/ModuleWiring.java module-host>assembly 4
+modules/host/ModuleWiring.java module-host>assembly 1
 net/DigestService.java cluster>lake-access 1
 net/DigestService.java cluster>shell 1
 net/NetConfiguration.java cluster>bi 7

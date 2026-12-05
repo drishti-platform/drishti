@@ -108,10 +108,10 @@ public final class ModuleWiring {
         return this;
     }
 
-    private volatile Supplier<com.ash.drishti.server.PackReloader> packs = () -> null;
+    private volatile Supplier<com.ash.drishti.server.lifecycle.PackReloader> packs = () -> null;
 
     /** The pack loader a site's content module's packs load through when it starts (its manifest's {@code packs: {list}}). */
-    public ModuleWiring packs(Supplier<com.ash.drishti.server.PackReloader> reloader) {
+    public ModuleWiring packs(Supplier<com.ash.drishti.server.lifecycle.PackReloader> reloader) {
         this.packs = reloader == null ? () -> null : reloader;
         return this;
     }
@@ -296,7 +296,7 @@ public final class ModuleWiring {
 
     /** A site's content module brings its packs: loaded now if not yet (at start the pack loader enabled them already). */
     private void packs(LoadedModule module) {
-        com.ash.drishti.server.PackReloader reloader = packs.get();
+        com.ash.drishti.server.lifecycle.PackReloader reloader = packs.get();
         if (reloader == null || module.manifest() == null || module.manifest().firstPartyClaim()
                 || !(module.manifest().section("packs") instanceof Map<?, ?> p) || !(p.get("list") instanceof List<?> list)) {
             return;

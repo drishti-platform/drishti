@@ -73,10 +73,10 @@ public class AiController {
     private final Entitlements entitlements;
     private final AuditLog audit;
 
-    private final com.ash.drishti.server.RetryService retry;
+    private final com.ash.drishti.server.lifecycle.RetryService retry;
 
     public AiController(AiProperties ai, McpProperties mcp, LlmGateway gateway, McpGateway mcpGateway, Entitlements entitlements, AuditLog audit,
-            com.ash.drishti.server.RetryService retry) {
+            com.ash.drishti.server.lifecycle.RetryService retry) {
         this.retry = retry;
         this.ai = ai;
         this.mcp = mcp;

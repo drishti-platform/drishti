@@ -80,7 +80,7 @@ class ModuleCliTest {
     }
 
     @Test
-    void aGoodPackagePassesTheFifteenChecksAndTheJsonAnswersBoth() throws Exception {
+    void aGoodPackagePassesTheSeventeenChecksAndTheJsonAnswersBoth() throws Exception {
         Path project = generate("hello");
         Path dmod = pack(project, "hello");
         assertThat(dmod.getFileName()).hasToString("hello-0.1.0.dmod");
@@ -95,7 +95,7 @@ class ModuleCliTest {
         JsonNode j = new ObjectMapper().readTree(out.toString());
         assertThat(j.path("verified").asBoolean()).isTrue();
         assertThat(j.path("module").asText()).isEqualTo("hello");
-        assertThat(j.path("checks")).hasSize(15);
+        assertThat(j.path("checks")).hasSize(17);
 
         assertThat(cli("module", "inspect", dmod.toString())).as(said()).isZero();
         assertThat(out.toString()).contains("hello 0.1.0", "every file matches META-INF/DMOD.MF");

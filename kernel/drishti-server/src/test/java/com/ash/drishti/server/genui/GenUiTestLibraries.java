@@ -29,8 +29,8 @@ final class GenUiTestLibraries {
     private GenUiTestLibraries() {
     }
 
-    /** The bundled libraries these tests use: {@code core} and {@code finance}. */
-    static final List<String> USED = List.of("core", "finance");
+    /** The bundled libraries these tests use: {@code core}, {@code ai}, {@code ops} and {@code finance}. */
+    static final List<String> USED = List.of("core", "ai", "ops", "finance");
 
     /** Offers {@link #USED} to Rachana; the returned action restores the instance as it was. */
     static Runnable open() {

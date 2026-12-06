@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /** {@code drishti.genui.enabled=true} on a whole server: the routes answer to a signed-in user only; the bundled library fragments are found. */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.genui.enabled=true", "drishti.security.enabled=true",
-        "drishti.rachana.libraries.bundled-names=core,finance",
+        "drishti.rachana.libraries.bundled-names=core,ai,ops,finance",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.sources.plugins.demo.settings.ticking=false", "drishti.identity.iterations=1000",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db"})

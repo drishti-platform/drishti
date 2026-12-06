@@ -26,6 +26,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import module_layout  # noqa: E402  (the lake files of a module: resource_files)
+
 
 def _load(p: Path) -> dict:
     try:

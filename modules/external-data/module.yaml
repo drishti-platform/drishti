@@ -136,7 +136,7 @@ console:
         requires:
         - cmd:REGE
   - id: companies
-    domain: banking
+    domain: external-data
     label: Companies
     icon: building
     subject: true

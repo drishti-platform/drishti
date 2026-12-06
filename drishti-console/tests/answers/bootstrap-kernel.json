@@ -22,10 +22,8 @@
       "datamap" : [ "features.datamap" ],
       "designer" : [ "ui.designer" ],
       "embed" : [ "embed.enabled" ],
-      "exposure" : [ ],
       "facts" : [ "ui.facts.enabled" ],
       "forms" : [ "features.forms" ],
-      "frtb-sa" : [ ],
       "governance" : [ ],
       "internal-only-data" : [ ],
       "lakes" : [ "features.lakes" ],
@@ -35,8 +33,6 @@
       "pivot" : [ ],
       "python" : [ ],
       "reports" : [ "features.reports" ],
-      "simm" : [ ],
-      "var" : [ ],
       "workspaces" : [ "features.workspaces" ]
     },
     "filter" : {
@@ -47,7 +43,6 @@
       "commands" : {
         "allow" : [ ],
         "words" : {
-          "AGR" : "off",
           "BND" : "off",
           "BOOK" : "off",
           "CAL" : "off",
@@ -55,27 +50,20 @@
           "CBNK" : "off",
           "CBSER" : "off",
           "CCP" : "off",
-          "CCUBE" : "off",
           "CDS" : "off",
           "CLR" : "off",
           "CMD" : "off",
           "CMDC" : "off",
           "CMDV" : "off",
           "CO" : "off",
-          "COLL" : "off",
           "CORE" : "off",
           "CORR" : "off",
           "CORRC" : "off",
-          "CPMTM" : "off",
           "CPTY" : "off",
           "CPV" : "off",
           "CRV" : "off",
-          "CSA" : "off",
-          "CTRD" : "off",
-          "CVA" : "off",
           "DESK" : "off",
           "DIV" : "off",
-          "DPNL" : "off",
           "ECG" : "off",
           "ECON" : "off",
           "EDGAR" : "off",
@@ -84,19 +72,15 @@
           "EQB" : "off",
           "EQV" : "off",
           "EQX" : "off",
-          "EXP" : "off",
           "FACT" : "off",
           "FCST" : "off",
           "FILING" : "off",
           "FISC" : "off",
           "FIX" : "off",
-          "FRSA" : "off",
-          "FRTB" : "off",
           "FUND" : "off",
           "FUNDS" : "off",
           "FX" : "off",
           "FXF" : "off",
-          "FXS" : "off",
           "FXV" : "off",
           "GDELT" : "off",
           "GDLT" : "off",
@@ -108,7 +92,6 @@
           "INFC" : "off",
           "IRV" : "off",
           "ISS" : "off",
-          "ITRD" : "off",
           "JUR" : "off",
           "LABR" : "off",
           "LE" : "off",
@@ -117,15 +100,9 @@
           "LEIG" : "off",
           "LEIM" : "off",
           "LEIR" : "off",
-          "LIM" : "off",
-          "LTRD" : "off",
           "MACRO" : "off",
-          "MC" : "off",
-          "MCUBE" : "off",
           "MKT" : "off",
           "NEWS" : "off",
-          "NSET" : "off",
-          "NSMTM" : "off",
           "NSTAT" : "off",
           "NWMK" : "off",
           "OECD" : "off",
@@ -134,67 +111,30 @@
           "OFFC" : "off",
           "ONEWS" : "off",
           "PARTY" : "off",
-          "PLAY" : "off",
-          "PNL" : "off",
-          "PNLH" : "off",
-          "PNLV" : "off",
-          "PORT" : "off",
-          "POS" : "off",
-          "PREDEAL" : "off",
           "PREL" : "off",
           "PRESS" : "off",
-          "PTRD" : "off",
-          "PVAR" : "off",
           "PXH" : "off",
           "QUOTE" : "off",
           "REGE" : "off",
           "REGN" : "off",
           "REPO" : "off",
-          "RFAC" : "off",
-          "SACCR" : "off",
-          "SCN" : "off",
-          "SENS" : "off",
           "SIC" : "off",
-          "SIMM" : "off",
-          "SMAT" : "off",
           "SOCI" : "off",
-          "SPV" : "off",
-          "SSET" : "off",
-          "SSPNL" : "off",
           "STCAN" : "off",
-          "STR" : "off",
-          "SWIN" : "off",
           "TOPIC" : "off",
           "TRACK" : "off",
-          "TRD" : "off",
           "TRDR" : "off",
-          "TVAL" : "off",
           "USEQ" : "off",
           "USEQS" : "off",
-          "VAR" : "off",
-          "VLIM" : "off",
-          "VOFF" : "off",
-          "VOFS" : "off",
-          "VRES" : "off",
           "WDEV" : "off",
           "WDI" : "off",
           "WDIS" : "off",
-          "WRLD" : "off",
-          "XOFC" : "off",
-          "XPATH" : "off",
-          "XRUN" : "off"
+          "WRLD" : "off"
         }
       },
       "distribution" : true,
       "edition" : "drishti.kernel",
-      "features" : {
-        "exposure" : "off",
-        "frtb-sa" : "off",
-        "mr-cube" : "off",
-        "sensitivities" : "off",
-        "simm" : "off",
-        "var" : "off"
-      },
+      "features" : { },
       "help" : {
         "domains" : [ ],
         "knowledge" : [ ],
@@ -252,73 +192,6 @@
           },
           "offered-by-default" : false,
           "title" : "Drishti Markets"
-        },
-        "risk" : {
-          "description" : "VaR and counterparty exposure, from your own pricing data, in one place",
-          "edition" : "risk",
-          "home" : {
-            "home" : "risk-manager",
-            "sections" : {
-              "capabilities" : false,
-              "grammar" : false,
-              "pipeline" : false,
-              "stats" : false,
-              "views" : false
-            }
-          },
-          "menus" : {
-            "counterparties" : [ "cpty", "nset", "lim", "predeal", "exp" ],
-            "footer" : [ "help", "about", "release-notes" ],
-            "help" : [ "help-centre", "knowledge", "install", "about" ],
-            "placeholder" : "VAR BANK, VAR DESK RATES, EXP CPTY:CP-ALDERSHOT, VRES DESK:RATES …  then <GO>",
-            "risk" : [ "my-var", "vlim", "pnlv", "var-explorer", "var-explain", "play-var", "smat", "var-reports", "backtesting", "stress-window", "var-results", "var-official", "exp-explorer", "exp-cpty", "exp-nset" ],
-            "top" : [ "views", "risk", "counterparties", "bi", "admin", "help" ],
-            "views" : [ "terminal", "search", "functions", "datamap", "data", "reports", "workspaces", "monitors", "alerts" ]
-          },
-          "phone" : {
-            "pages" : { },
-            "rules" : [ {
-              "tier" : "more",
-              "title" : "*contribution*"
-            } ]
-          },
-          "title" : "Drishti Risk"
-        },
-        "trading" : {
-          "description" : "Your books, P&L, VaR and limits, today's trades and your counterparties, for traders and desk heads",
-          "edition" : "trading",
-          "home" : {
-            "home" : "trader",
-            "sections" : {
-              "capabilities" : false,
-              "grammar" : false,
-              "pipeline" : false,
-              "stats" : false,
-              "views" : false
-            }
-          },
-          "menus" : {
-            "footer" : [ "help", "about", "release-notes" ],
-            "help" : [ "help-centre", "knowledge", "install", "about" ],
-            "markets" : [ "crv", "repo", "fix", "irv", "cpv", "fxv", "fx-spot", "fxf", "cds", "bnd", "eq", "eqx", "cmd", "cmdc" ],
-            "placeholder" : "TRD 1000001, BOOK BOOK-RATES-1, VAR BOOK BOOK-RATES-1, EXP CPTY:CP-ALDERSHOT, CTRD CP-ALDERSHOT …  then <GO>",
-            "risk" : [ "my-var", "vlim", "tval", "pnlv", "dpnl", "pnl", "sens", "var-explorer", "var-explain", "play-var", "smat", "var-reports", "backtesting", "stress-window", "var-results", "exp-explorer", "exp-cpty", "exp-nset", "frsa", "play-frtb", "simm", "play-simm" ],
-            "top" : [ "views", "markets", "blotter", "positions", "risk", "counterparties", "help" ],
-            "views" : [ "terminal", "search", "functions", "data", "reports", "workspaces", "monitors", "alerts" ]
-          },
-          "title" : "Drishti Trading",
-          "trading" : {
-            "limit-days" : 5,
-            "live-statuses" : [ "NEW", "VALIDATED", "AMENDED" ],
-            "match-records" : true,
-            "max-rows" : 20000,
-            "people" : {
-              "drishti-dev-admin" : {
-                "trader" : "TRDR-ASHAH"
-              }
-            },
-            "pnl-var-days" : 60
-          }
         },
         "world" : {
           "description" : "Economies, markets, companies, legal entities and funds, from public data, in one place",
@@ -475,59 +348,14 @@
   "modules" : [ ],
   "schema" : 1,
   "under-construction" : [ {
-    "help" : [ "docs-plans-contracts-saccr" ],
-    "id" : "sa-ccr-figures",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ "docs-plans-contracts-cva" ],
-    "id" : "cva-figures",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "credit-limit-usage",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
     "help" : [ ],
     "id" : "counterparty-stored-net-mtm",
     "menus" : [ ],
     "treatment" : "under-construction"
   }, {
     "help" : [ ],
-    "id" : "pre-deal-limit-decision",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "pnl-explain-waterfall",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ "docs-plans-contracts-wwr" ],
-    "id" : "wwr-contract",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ "docs-plans-contracts-coll" ],
-    "id" : "collateral-contract",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ "docs-plans-contracts-mc" ],
-    "id" : "margin-call-contract",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
     "id" : "flight-cluster-end-to-end",
     "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "ccr-cube-preset",
-    "menus" : [ "ccr-cube" ],
     "treatment" : "under-construction"
   }, {
     "help" : [ ],
@@ -542,26 +370,6 @@
   }, {
     "help" : [ ],
     "id" : "platform-alert-lifecycle-shared",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "explain-why-es-parametric",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "explain-official-check",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "explain-exposure-why",
-    "menus" : [ ],
-    "treatment" : "under-construction"
-  }, {
-    "help" : [ ],
-    "id" : "explain-exposure-workbook",
     "menus" : [ ],
     "treatment" : "under-construction"
   }, {

@@ -132,14 +132,6 @@ def test_the_hub_passes_the_tables_msg_and_gap_events():
     assert "'msg'" in types and "'gap'" in types
 
 
-def test_the_trading_modules_menu_opens_the_blotter():
-    import yaml
-    plugin = yaml.safe_load((CONSOLE.parent / "modules" / "trading-systems" / "console" / "plugin.yaml").read_text(encoding="utf-8"))
-    manifest = yaml.safe_load((CONSOLE.parent / "modules" / "trading-systems" / "module.yaml").read_text(encoding="utf-8"))
-    assert str(plugin["format"]) == "2" and manifest["console"]["plugin"] == "console/plugin.yaml"
-    assert [(m["label"], m["href"]) for m in plugin["menus"]] == [("Trade blotter", "/live/trade")]
-
-
 def test_the_pivot_takes_the_layout_a_live_grid_hands_over(client, backend):
     lay = {"rows": ["PORTFOLIO"], "columns": [], "values": [{"measure": "sum(QUANTITY)", "as": "QUANTITY"}], "filters": {"PORTFOLIO": {"in": ["BOOK-A"]}}, "evil": 1}
     page = client.get("/pivot", params={"source": "trade", "lay": json.dumps(lay), "live": "1"})

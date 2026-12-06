@@ -885,7 +885,7 @@ breakdown)**, ticking `trade.DESK` and `trade.PORTFOLIO`; and `metric`, kind **f
 $ drishti.py bi item new me docs/tutorials/data/desk-params.model.yaml
 ```
 
-**The YAML** (desk-params.model.yaml):
+**The YAML** ([desk-params.model.yaml](../../tutorials/data/desk-params.model.yaml)):
 
 ```yaml
 model: fp-desk

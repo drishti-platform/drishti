@@ -30,7 +30,7 @@
 #   engine:<id>          the compute engine runs on a server of the cluster
 #   module:<id>          the domain module is on for the person (KERNEL_AND_MODULES.md)
 # Visibility tags, on an item, a column or a menu (the innermost wins): domain: the domain module it belongs to (core when not said;
-# banking, economy: drawn while the module is on for the person, as the server says: core/modules.py). What a person sees follows
+# external-data, market-data: drawn while the module is on for the person, as the server says: core/modules.py). What a person sees follows
 # their role (requires:), per request: nothing is kept per person; a lens arranges the menus and hides nothing.
 # also: [ids] on a menu draws items listed elsewhere in it (the Admin strip's BI settings and Commands, the BI rail's Pivot) without
 # listing them twice. rail: false on a BI item keeps it out of the BI rail (the top bar's BI menu only).
@@ -47,7 +47,7 @@ menus:
       - title: Look up
         items:
           - { id: terminal, href: /t, icon: terminal, label: Terminal, desc: "Type a command or an id, then <GO>", match: /t }
-          - { id: search, href: /s, icon: search, label: "Search & pick lists", desc: "TRD MX-200000, TRD PRODUCT_TYPE=FX_QUANTO, TRD where …", match: /s }
+          - { id: search, href: /s, icon: search, label: "Search & pick lists", desc: "CPTY north, USEQ SECTOR=Technology, CRV where …", match: /s }
           - { id: forms, href: /forms, icon: card-checklist, label: Forms, desc: "Query by form: every pack with a search form, your recent forms and saved searches. Also: FORM <GO>", match: /form, requires: [feature:forms, word:FORM] }
           - { id: functions, href: /func, icon: list-ul, label: Functions, desc: "Every command you can use, what it does · also FUNC <GO>", match: /func, requires: [word:FUNC] }
           - { id: datamap, href: /datamap, icon: diagram-3, label: Data map, desc: "Every kind of data, how it joins and how much there is · also DATAMAP <GO>", match: /datamap, requires: [feature:datamap, word:DATAMAP] }
@@ -139,7 +139,6 @@ menus:
           - { id: tokens, href: /admin/tokens, icon: key, label: API tokens, desc: "Every person's tokens for programs and the command line; revoke", match: /admin/tokens, requires: [admin, admin-page:tokens] }
           - { id: access, href: /admin/access, icon: eye, label: Who looked at what, desc: "Every view of sensitive data, by person and page", match: /admin/access, requires: [admin, admin-page:access] }
           - { id: audit, href: /admin/audit, icon: journal-text, label: Audit log, desc: "Every sign-in and change, by whom", match: /admin/audit, requires: [admin, admin-page:audit] }
-          - { id: scopes, href: /admin/scopes, icon: basket, label: Saved VaR baskets, desc: "Everyone's saved VaR baskets: filter by owner, delete with a reason", match: /admin/scopes, domain: banking, requires: [admin, admin-page:scopes, word:VAR] }
       - title: Data
         items:
           - { id: packs, href: /admin/packs, icon: box-seam, label: Packs, desc: "Switch domain packs on and off; deploy archives; the connectors each uses", match: /admin/packs, requires: [admin, admin-page:packs] }
@@ -192,7 +191,7 @@ footer:
   - { id: release-notes, item: release-notes, label: Release notes }
 
 # The command line's placeholder (an edition's menus.placeholder, or ui.placeholder, wins)
-placeholder: "TRD MX-20000001, CPTY north, TRD PRODUCT_TYPE=FX_QUANTO …  then <GO>"
+placeholder: "CRV CRV-USD-OIS, CPTY north, USEQ AAPL, ECON CAN …  then <GO>"
 
 # Help's sections, in order: a tile each on the help centre's front door, opening /help/section/<id>; their pages are listed in
 # config/help.yaml (sections[].groups, by the section's id). roles: only those people (and administrators) see the section; domain: as
@@ -235,9 +234,7 @@ in-context:
   /reports/all: "Reports"
   /reports/subscribe: "Reports"
   /servers: "the server button of the top bar"
-  /var/statistics: "VaR explorer"
   /w/new: "Workspaces"
-  /mcube: "Engines → VaR → Market-risk cube (MCUBE)"
   /explain: "Explain › Open as a page, on any explained number (the one Explain's drawer)"
 
 # Addresses that are not pages: data for a page's script, redirects of old addresses, sign-in, health and files.

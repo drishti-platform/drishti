@@ -1554,8 +1554,8 @@ retires) at the grain and with the ids of the risk measure inputs and a sparse l
 Regulatory capital.md section 3.2); Drishti's slash-separated **risk-factor naming standard** with a mapping from the bank's names (an unmapped name
 refused, never guessed) and the factor dictionary `risk-factor`; **both** the regulatory capital buckets and the bank's own limit grids, each limit
 naming its grid; an intraday record replaces a position's record whole. The contract and its load checks:
-[PIVOT_GUIDE section 27.9](../guides/bi/PIVOT_SCALE_AND_CUBES.md#58-position-input-the-sensitivities) and
-[14.8](../guides/bi/PIVOT_SCALE_AND_CUBES.md#59-risk-factor-the-factor-dictionary), regulatory-capital.md section 3.2;
+PIVOT_GUIDE section 27.9 and
+14.8, regulatory-capital.md section 3.2;
 the data-contract design (D8, D9) is in the [MR cube lens](../architecture/LENSES.md#6-cube-lens).
 
 | Risk type | Measure | Granularity oversight needs |

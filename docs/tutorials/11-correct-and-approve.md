@@ -87,7 +87,7 @@ form:
     - { id: notional, label: Notional, bind: NOTIONAL, type: money, currency: currency, min: 0, required: true }
 ```
 
-**You should see**, when you open the book desk (`PTRD BOOK-RATES-2 <GO>`, then the Book desk screen) and click a trade, the form
+**You should see**, when you open the book desk (`/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk`) and click a trade, the form
 beside the table with **Save draft**, **Submit…** and the note *Submit keeps a correction over the source after one approver*. Without
 `save:` a form keeps drafts only, and says so.
 

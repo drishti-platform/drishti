@@ -315,7 +315,7 @@ Every command that moves to the compute model retires its stored version **in th
 2. **The stored kind is removed:** its samples, test data, Sutra, connector routes, about texts and generators.
 3. **The numbers are reconciled first.** The computed figures are compared with the last stored ones on the test data, and the release
    notes explain every difference (for example, the stored `VAR-COMM` read 446.9m while the engine computed 1.97m on a sample and 17.5m on every live trade: VAR_GUIDE.md section 21.2).
-4. **A guard test** (`tools/test_contracts.py`, `TheRetiredStoredVersions` for risk measure) fails the build when a retired kind returns, or when an input table or a fundamental kind carries a column a compute
+4. **A guard test** (the domain application's contract tests) fails the build when a retired kind returns, or when an input table or a fundamental kind carries a column a compute
    engine produces (`VAR_99`, `ES_975`, `COMPONENT_VAR`, `EAD`, `exposure-profile_PEAK`, `UTILISATION` …).
 5. **Docs and CHANGELOG** say what was retired, what replaced it, and how old links behave.
 
@@ -383,7 +383,7 @@ are the contracts.
   retirement differs from the policy, or the contract no longer matches the pack and its data (a field added or gone, a required field
   empty, a value outside an enum, a changed type, link or id pattern). A planned contract is checked against the schema, its file and
   pack and the commands' mnemonics, not against data. `contract docs` writes the pages; `--check` fails when they are stale.
-- Tests: `tools/test_contracts.py` (every contract against its data) and `drishti-console/tests/test_data_contracts.py` (one contract per
+- Tests: `drishti-console/tests/test_data_contracts.py` (one contract per
   command, valid, pages current).
 
 **The guides' data sections.** Each measure or feature guide (risk measure, exposure, standardised-capital method, margin model, the markets-pack cube, funds, groupings and

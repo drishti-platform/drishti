@@ -16,6 +16,8 @@
 the command the way the real one does for the simple cases, and a search over three trades. The real compiler is tested in Java."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from conftest import BackendError, FakeBackend
 
 FIELDS = [
@@ -47,6 +49,10 @@ SYSTEM_ROWS = [("1000001", "ENDUR", "ComSwap"), ("1000003", "ENDUR", "ComSwap"),
 ROWS = [("IRS-48213", "Meridian Bank", "BOOK-FI-1", -412580.5), ("IRS-47102", "Northbridge", "BOOK-FI-2", 1250000.0), ("CFT-77120", "Meridian Bank", "BOOK-CREDIT-1", 99000.0)]
 
 
+#: the stand-in pack's folder (a pack.yaml only): the person's answer lists a pack with a folder
+PACK = Path(__file__).resolve().parent / "fixtures" / "packs" / "trading"
+
+
 class FormBackend(FakeBackend):
     """The server's forms API and a search, for the console's tests."""
 
@@ -60,7 +66,8 @@ class FormBackend(FakeBackend):
         self.systems = False               # the production-shaped trade form (SYSTEM_FIELDS) instead of FIELDS
 
     async def packs(self, ident=None):
-        return [{"name": "trading", "version": "1.0.0", "title": "Trading", "description": "Trades.", "assigned": True, "active": True, "kinds": ["trade", "desk-pnl"]},
+        return [{"name": "trading", "version": "1.0.0", "title": "Trading", "description": "Trades.", "assigned": True, "active": True, "kinds": ["trade", "desk-pnl"],
+                 "dir": str(PACK)},
                 {"name": "empty", "version": "1.0.0", "title": "Empty", "description": "", "assigned": True, "active": True, "kinds": []}]
 
     async def form(self, pack, kind="", ident=None, kinds_only=False):

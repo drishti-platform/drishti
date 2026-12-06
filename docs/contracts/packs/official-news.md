@@ -133,14 +133,14 @@ A real record, the most complete of the first rows (the one with the most non-em
   "LAST_PULL": "ok",
   "LATEST": [
     {
-      "CATEGORY": "Domain and Consumer Regulatory Policy",
+      "CATEGORY": "Banking and Consumer Regulatory Policy",
       "PRESS_RELEASE": "PREL-FED-F0784A636C",
       "PUBLISHED": "2026-11-25T20:00:00Z",
       "TITLE": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
       "URL": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm"
     },
     {
-      "CATEGORY": "Domain and Consumer Regulatory Policy",
+      "CATEGORY": "Banking and Consumer Regulatory Policy",
       "PRESS_RELEASE": "PREL-FED-7486B0F513",
       "PUBLISHED": "2026-11-25T20:00:00Z",
       "TITLE": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
@@ -238,7 +238,7 @@ A real record, the most complete of the first rows (the one with the most non-em
 
 ```json
 {
-  "CATEGORY": "Domain and Consumer Regulatory Policy",
+  "CATEGORY": "Banking and Consumer Regulatory Policy",
   "COUNTRY": "USA",
   "DATE": "2026-11-25",
   "INTERNAL_ONLY": false,

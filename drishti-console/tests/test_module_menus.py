@@ -76,7 +76,9 @@ def test_a_modules_menu_is_in_the_bar_only_while_the_module_is_active(backend, m
     assert ECONOMIES not in c.get("/t").text
     eds.follow(whole)
     assert ECONOMIES in c.get("/t").text
-    # unloaded on the server (its about answer stops listing it), then loaded again
+    # unloaded on the server (its about answer stops listing it), then loaded again; a console part the server hosts answers for itself
+    # (core/modules.module_on), so this step is the about answer's alone
+    monkeypatch.setattr(app.state.editions.modules, "parts", None)
     app.state.editions.learn(EXTERNAL_OFF)
     assert ECONOMIES not in c.get("/t").text
     app.state.editions.learn(ALL_ON)

@@ -987,7 +987,7 @@ measure call). Full detail per form: [part 2](#2-data-out-drishtis-data-to-any-c
 | `lake` | `{"lake": "feeds", "kind": "news.headlines", "cursor": "SEQ"}` | the lake configuration ([DATA_LAKE_GUIDE.md section 2](DATA_LAKE_GUIDE.md#2-the-lake-file-every-key)), then the kind's reader | the table's rows; appends live |
 
 **risk measure's numbers are the engine's.** A scope's vector is float64, as the engine sums; a position's or trade's row is float32, as the hot
-file keeps it (VAR_GUIDE.md, section 26), and the schema's metadata says which (`drishti.pnl.precision`). The vectors are
+file keeps it (VAR_GUIDE.md, section 26), and the schema's metadata says which (its precision key). The vectors are
 computed when asked and never stored (VAR_GUIDE.md, section 2). A client that sums the position rows gets the scope's
 vector within the parity rule; it is never a substitute for the scope's own risk measure, which is a quantile, not a sum.
 
@@ -1134,7 +1134,7 @@ have that memory beside the heap. Changing `memory.total-mb` needs a restart (th
 
 Measured on one node (the test data of 2026-09-30, the defaults): `memory_caps.py` prints 4864 with Flight on (`--arrow-only` 4608);
 the server's log says `Arrow memory cap 4294967296 bytes`. A desk's `var.scenarios` (509 rows) holds about 52 kB of Arrow memory
-while it streams. The bank's `var.parts` by position (5,000 rows, the `drishti.var.max-parts` limit, of 509 float32 each: 10.7 MB in
+while it streams. The bank's `var.parts` by position (5,000 rows, the engine's parts limit, of 509 float32 each: 10.7 MB in
 the client) peaked at 17.8 MB of Arrow memory on the node (`health()`'s `arrowBytes`, sampled during the read) and took 0.1 s;
 `arrowBytes` is back at 0 when the read ends.
 
@@ -1300,7 +1300,7 @@ one utf8 field per dimension, `MEASURE`, `VALUE` (float64), `MEMBERS` (int64); m
 | `var.parts` | one per part (`by`: child, node, position, trade, desk, book) | `KEY`, `SCOPE`, `LABEL`, `KIND` utf8; `PNL` fixed-size list of one value per scenario: float32 for positions and trades (as stored), float64 for nodes |
 
 Metadata: `drishti.measure`, `drishti.scope` (canonical), `drishti.date`, `drishti.currency`, `drishti.var`, `drishti.es`,
-`drishti.intraday` (the date's intraday stamp); for parts also `drishti.pnl.precision` and `drishti.scenario.dates`. Scope: `data:read`
+`drishti.intraday` (the date's intraday stamp); for a domain engine's parts also their precision and scenario dates. Scope: `data:read`
 or `data:read:var`. A stream (`var.scenarios` only) sends the vector again after each intraday batch; the sequence is the intraday stamp.
 
 ##### 2.14.3.5 `lake`

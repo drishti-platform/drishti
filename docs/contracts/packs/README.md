@@ -19,7 +19,7 @@
 
 Every command (mnemonic) of every pack has a data contract: a YAML file beside its pack (`modules/<module>/packs/<pack>/contracts/<kind>.contract.yaml`, checked against `tools/contracts.schema.json`) and a section of its pack's page here. The shared rules are in [the contracts README](../README.md); the computed measures that replace the retiring kinds have their own contracts there.
 
-115 contracts, 390 points still to review. Check them with `drishti.py contract check`; draft a new one with `drishti.py contract bootstrap KIND --write`.
+74 contracts, 270 points still to review. Check them with `drishti.py contract check`; draft a new one with `drishti.py contract bootstrap KIND --write`.
 
 | Command | Kind | Pack | Class | Status | Replaced by | To review |
 |---|---|---|---|---|---|---|
@@ -35,22 +35,6 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `TRDR` | `trader` | [core](core.md#trdr-trader-trader) | fundamental | active |  | 3 |
 | `CAL` | `calendar` | [core](core.md#cal-holiday-calendar-calendar) | fundamental | active |  | 4 |
 | `CLR` | `clearing-account` | [core](core.md#clr-clearing-account-clearing-account) | fundamental | active |  | 6 |
-| `AGR` | `agreement` | counterparties-pack | fundamental | active |  | 4 |
-| `CSA` | `csa` | counterparties-pack | fundamental | active |  | 5 |
-| `grouping` | `grouping` | counterparties-pack | fundamental | active |  | 9 |
-| `LIM` | `credit-limit` | counterparties-pack | fundamental | active |  | 5 |
-| `valuation-adjustment` | `valuation-adjustment` | counterparties-pack | fundamental | active |  | 6 |
-| `SACCR` | `standardised-exposure-method` | counterparties-pack | fundamental | active |  | 8 |
-| `COLL` | `pledge-balance` | counterparties-pack | fundamental | active |  | 5 |
-| `MC` | `call-notice` | counterparties-pack | fundamental | active |  | 6 |
-| `margin-model` | `margin-model` | counterparties-pack | fundamental | active |  | 4 |
-| `SIMMP` | `margin-model-parameters` | counterparties-pack | input | active |  | 1 |
-| `XRUN` | `simulation-run` | counterparties-pack | input | active |  | 3 |
-| `XPATH` | `profile-path` | counterparties-pack | input | active |  | 6 |
-| `EXP` | `profile-result` | counterparties-pack | computed | active |  | 0 |
-| `XOFC` | `exposure-official-cpty` | counterparties-pack | computed | active |  | 0 |
-| `NSMTM` | `grouping-mtm` | counterparties-pack | computed | active |  | 0 |
-| `CPMTM` | `cpty-mtm` | counterparties-pack | computed | active |  | 0 |
 | `FUND` | `fund` | [funds](funds.md#fund-fund-or-etf-fund) | fundamental | active |  | 0 |
 | `HELD` | `fund-holder` | [funds](funds.md#held-funds-holding-a-company-fund-holder) | fundamental | active |  | 0 |
 | `TRACK` | `index-funds` | [funds](funds.md#track-funds-tracking-an-index-index-funds) | fundamental | active |  | 0 |
@@ -82,26 +66,6 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `CORR` | `correlation-matrix` | [market-data](market-data.md#corr-correlation-matrix-correlation-matrix) | fundamental | active |  | 4 |
 | `CORRC` | `correlation-result` | [market-data](market-data.md#corrc-correlations-of-a-factor-set-computed-from-price-history-correlation-result) | computed | active |  | 0 |
 | `EQB` | `equity-beta` | [market-data](market-data.md#eqb-an-equitys-beta-against-its-index-computed-from-price-history-equity-beta) | computed | active |  | 0 |
-| `SCN` | `shock-scenario` | markets-pack | fundamental | active |  | 4 |
-| `STR` | `stress-result` | markets-pack | fundamental | active |  | 4 |
-| `regulatory-capital` | `regulatory-capital-sensitivity` | markets-pack | fundamental | active |  | 5 |
-| `PNL` | `pnl-explain` | markets-pack | fundamental | active |  | 5 |
-| `TVAL` | `trade-valuation` | markets-pack | fundamental | active |  | 6 |
-| `POS` | `position` | markets-pack | drishti-owned | active |  | 5 |
-| `PORT` | `system-basket` | markets-pack | drishti-owned | active |  | 0 |
-| `PNLV` | `result-vector` | markets-pack | input | active |  | 5 |
-| `SPV` | `scenario-values` | markets-pack | input | active |  | 5 |
-| `FXS` | `fx-scenario` | markets-pack | input | active |  | 3 |
-| `SSET` | `scenario-set` | markets-pack | input | active |  | 3 |
-| `MEASURE` | `measure-limit` | markets-pack | input | active |  | 0 |
-| `DPNL` | `desk-pnl` | markets-pack | input | active |  | 0 |
-| `PNLH` | `pnl-history` | markets-pack | input | active |  | 0 |
-| `SENS` | `position-input` | markets-pack | input | active |  | 1 |
-| `RFAC` | `risk-factor` | markets-pack | fundamental | active |  | 1 |
-| `MEASURE` | `measure-result` | markets-pack | computed | active |  | 0 |
-| `VOFF` | `official-results` | markets-pack | computed | active |  | 0 |
-| `VOFS` | `official-results-synthetic` | markets-pack | computed | active |  | 0 |
-| `SSPNL` | `shock-scenario-pnl` | markets-pack | computed | active |  | 0 |
 | `NSTAT` | `statistics-series` | [national-statistics](national-statistics.md#nstat-national-statistic-statistics-series) | fundamental | active |  | 0 |
 | `TOPIC` | `news-topic` | [news-and-markets](news-and-markets.md#topic-news-topic-news-topic) | fundamental | active |  | 6 |
 | `NEWS` | `news` | [news-and-markets](news-and-markets.md#news-headlines-news) | fundamental | active |  | 3 |
@@ -111,11 +75,6 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `OECDS` | `oecd-series` | [oecd](oecd.md#oecds-oecd-series-oecd-series) | fundamental | active |  | 0 |
 | `PRESS` | `release-source` | [official-news](official-news.md#press-official-press-releases-release-source) | fundamental | active |  | 0 |
 | `PREL` | `press-release` | [official-news](official-news.md#prel-press-release-press-release) | fundamental | active |  | 0 |
-| `TRD` | `trade` | trading | fundamental | active |  | 7 |
-| `CTRD` | `counterparty-trades` | trading | computed | active |  | 1 |
-| `PTRD` | `portfolio-trades` | trading | computed | active |  | 1 |
-| `LTRD` | `legal-entity-trades` | trading | computed | active |  | 1 |
-| `ITRD` | `index-trades` | trading | computed | active |  | 1 |
 | `USEQ` | `us-company` | [us-equities](us-equities.md#useq-us-company-us-company) | fundamental | active |  | 4 |
 | `IDX` | `index-membership` | [us-equities](us-equities.md#idx-index-members-index-membership) | fundamental | active |  | 3 |
 | `SIC` | `sic-sector` | [us-equities](us-equities.md#sic-sic-sector-sic-sector) | computed | active |  | 0 |
@@ -138,11 +97,3 @@ Every command (mnemonic) of every pack has a data contract: a YAML file beside i
 | `ELEC` | `election` | [world-economy](world-economy.md#elec-election-election) | fundamental | active |  | 4 |
 | `REGN` | `region` | [world-economy](world-economy.md#regn-world-region-region) | fundamental | active |  | 4 |
 | `SOCI` | `social-indicator` | [world-economy](world-economy.md#soci-social-indicator-social-indicator) | fundamental | active |  | 6 |
-| `CAPI` (proposed) | `capital-input` | markets-pack | input | planned: no command or data yet |  | 1 |
-| `DRCI` (proposed) | `default-risk` | markets-pack | input | planned: no command or data yet |  | 1 |
-| `FPNL` (proposed) | `finance-pnl` | markets-pack | input | planned: no command or data yet |  | 1 |
-| `RDSK` (proposed) | `regulatory-desk` | markets-pack | input | planned: no command or data yet |  | 1 |
-| `RRAI` (proposed) | `residual-risk` | markets-pack | input | planned: no command or data yet |  | 1 |
-| `RTYP` (proposed) | `risk-type-map` | markets-pack | input | planned: no command or data yet |  | 1 |
-| `TCF` (proposed) | `trade-cash-flow` | markets-pack | input | planned: no command or data yet |  | 2 |
-| `VTRD` (proposed) | `volcker-trade` | markets-pack | input | planned: no command or data yet |  | 1 |

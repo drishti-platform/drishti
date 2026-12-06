@@ -620,7 +620,7 @@ correlation sets' factors only. `tools/testdata/publicsnap.py` lists the kinds i
 
 ### 23. The retirement guard
 
-`tools/contracts.policy.yaml` records the decision, and `tools/test_contracts.py` fails the build if it is undone:
+`tools/contracts.policy.yaml` records the decision, and the domain application's contract tests fail its build if it is undone:
 
 - `computed-in-place:` `lei-group`, `lei-country`, `sic-sector`, `country-group`: each is routed to a derived connector, no Delta
   connector serves or lays it out, no sample, test data or test-data folder holds it, no public-data generator writes it, and its contract
@@ -1227,7 +1227,6 @@ Further: [guide sections 8, 17 and 21](#17-the-pxh-analytics).
 
 ```bash
 python3 tools/drishti.py contract show LEIG
-python3 -m unittest -q tools/test_contracts.py
 ```
 
 **In YAML.** `tools/contracts.policy.yaml` records the decision:

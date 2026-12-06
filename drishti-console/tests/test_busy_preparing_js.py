@@ -14,11 +14,9 @@
 
 """The one "preparing" behaviour of the console (static/js/drishti_busy.js under Node): an engine still preparing the date asked (503 with
 DRS-1024 from the server, ENG-5025 from an engine) is waited for with a calm note and asked again with a growing wait, up to a bound, then
-the last answer goes back to the page (its words); any other answer goes back at once. Every page that asks risk routes fetches through
-Drishti.Busy.fetch, so no page keeps its own copy (i9a product defect 6: the backtest and the reports showed a raw 503 and never asked
-again)."""
+the last answer goes back to the page (its words); any other answer goes back at once (that every risk page of the banking application
+fetches through Drishti.Busy.fetch is its own test)."""
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -96,15 +94,6 @@ def test_a_busy_refusal_or_another_error_goes_back_at_once():
     assert run([{"status": 404, "body": {"code": "DRS-1001"}}])["calls"] == 1
     kinds = run([OK])["kinds"]
     assert kinds == [[True, 2], [True, 2], [False, 30], None]
-
-
-def test_every_risk_page_fetches_through_the_one_helper():
-    pages = CONSOLE / "plugins" / "banking" / "static" / "js"
-    for name in ("drishti_var-backtesting.js", "drishti_var-reports.js", "drishti_simm.js", "drishti_frtb-sa.js", "drishti_var-explorer.js",
-                 "drishti_exposure-explorer.js"):
-        text = (pages / name).read_text(encoding="utf-8")
-        assert "Drishti.Busy.fetch(" in text, name
-        assert not re.search(r"(?<![.\w])fetch\(drishti_url\(\"/api/(var|exposure|simm|frtb)", text), name + " asks a risk route with a bare fetch"
 
 
 # --- test tags (tools/test_tags.py) ---

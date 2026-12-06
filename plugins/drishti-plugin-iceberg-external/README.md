@@ -177,7 +177,7 @@ settings:
 ```
 
 `tables:` sits under `settings:` (flattened to `tables.trade.table`, `tables.trade.links.COUNTERPARTY`, … as in every connector
-file). A ready-made file is [`config/connectors.examples/other/iceberg-external-risk-mart.yaml`](../../config/connectors.examples/other/iceberg-external-risk-mart.yaml).
+file). A domain application ships its own ready-made files of this form.
 More kinds in the same file:
 
 ```yaml

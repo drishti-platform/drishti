@@ -180,38 +180,42 @@ def test_the_phone_display_can_be_turned_off(client, monkeypatch):
 # ---- the lens menus' phone form ---------------------------------------------------------------------------------------------------
 
 
-# ---- beyond Sutra pages: the VaR and exposure pages and the landings (docs/guides/BUILD_GUIDE.md section 8) --------------------------------
+# ---- beyond Sutra pages: a page with named parts (a module registers them, core/plugins.phone_pages; docs/guides/BUILD_GUIDE.md section 8) -----
 
-def _tier(html: str, part: str) -> str | None:
-    m = re.search(r'data-phone-part="%s" data-phone-tier="([a-z]+)"' % re.escape(part), html)
-    return m.group(1) if m else None
-
-
-def test_the_var_page_on_a_phone_headline_must_path_glance_contributions_more_whatif_desk(client):
-    html = _page(client, "/var?scope=BANK", PHONE).text
-    assert _tier(html, "tiles") == "must" and _tier(html, "path-dist") == "glance"
-    assert _tier(html, "contrib") == "more" and _tier(html, "hist") == "more" and _tier(html, "whatif") == "desk"
-    assert 'data-phone-reveal="contrib"' in html and "On desktop" in html
-    desk = _page(client, "/var?scope=BANK").text
-    assert "data-phone-tier" not in desk and "ph-parts" not in desk                  # the desktop is unchanged
+#: a module's page and its parts, as an application's plugin registers them (the banking application's VaR page is its own test)
+REPORT = {"report": {"tiles": ("must", "Headline figures"), "path": ("glance", "The path"), "contrib": ("more", "Contributions"),
+                     "whatif": ("desk", "What-if")}}
 
 
-def test_the_exposure_page_on_a_phone(client):
-    html = _page(client, "/exposure?scope=BANK", PHONE).text
-    assert _tier(html, "tiles") == "must" and _tier(html, "chart") == "glance" and _tier(html, "tabs") == "more" and _tier(html, "fan") == "desk"
+def _request(device: str | None = None, phone: dict | None = None):
+    from types import SimpleNamespace
+    settings = SimpleNamespace(get=lambda k, d=None: (phone or {}) if k == "ui.phone" else d)
+    return SimpleNamespace(headers={"X-Drishti-Device": device} if device else {}, cookies={}, state=SimpleNamespace(edition=None),
+                           app=SimpleNamespace(state=SimpleNamespace(settings=settings, editions=None)))
 
 
-def test_a_tablet_shows_more_parts_and_keeps_desk_ones_under_more(client):
-    html = _page(client, "/var?scope=BANK", {"drishti-device": "tablet"}).text
-    assert _tier(html, "contrib") == "must" and _tier(html, "whatif") == "more"
+def test_a_modules_page_on_a_phone_keeps_its_parts_tiers_and_the_desktop_is_unchanged(monkeypatch):
+    from core import phone, plugins
+    monkeypatch.setattr(plugins, "phone_pages", lambda: REPORT)
+    pp = phone.page_parts(_request("phone"), "report")
+    assert pp["tiers"] == {"tiles": "must", "path": "glance", "contrib": "more", "whatif": "desk"}
+    assert pp["more"] == ["contrib"] and pp["desk"] == ["whatif"] and pp["labels"]["contrib"] == "Contributions"
+    assert phone.page_parts(_request(), "report") is None                       # the desktop is unchanged
+    assert phone.page_parts(_request("phone"), "no-such-page") is None
 
 
-def test_the_site_and_the_edition_set_and_cap_a_pages_parts(client, monkeypatch):
-    s = client.app.state.settings
-    real = s.get
-    monkeypatch.setattr(s, "get", lambda k, d=None: {"pages": {"var": {"contrib": "glance", "tiles": {"max": "glance"}}}} if k == "ui.phone" else real(k, d))
-    html = _page(client, "/var?scope=BANK", PHONE).text
-    assert _tier(html, "contrib") == "glance" and _tier(html, "tiles") == "glance"
+def test_a_tablet_shows_more_parts_and_keeps_desk_ones_under_more(monkeypatch):
+    from core import phone, plugins
+    monkeypatch.setattr(plugins, "phone_pages", lambda: REPORT)
+    tiers = phone.page_parts(_request("tablet"), "report")["tiers"]
+    assert tiers["contrib"] == "must" and tiers["whatif"] == "more"
+
+
+def test_the_site_sets_and_caps_a_pages_parts(monkeypatch):
+    from core import phone, plugins
+    monkeypatch.setattr(plugins, "phone_pages", lambda: REPORT)
+    tiers = phone.page_parts(_request("phone", {"pages": {"report": {"contrib": "glance", "tiles": {"max": "glance"}}}}), "report")["tiers"]
+    assert tiers["contrib"] == "glance" and tiers["tiles"] == "glance"
 
 
 # --- test tags (tools/test_tags.py) ---

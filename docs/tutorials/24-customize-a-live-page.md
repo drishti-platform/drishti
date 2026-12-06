@@ -39,7 +39,7 @@ About 35 minutes.
 
 ## Step 1 · Open the page and press Customize
 
-**In the UI.** Type `PTRD BOOK-RATES-2 <GO>`: the trades of book `BOOK-RATES-2`. Press **Customize** in the page header. A yellow bar
+**In the UI.** Open `/v/portfolio-trades/BOOK-RATES-2`: the trades of book `BOOK-RATES-2`. Press **Customize** in the page header. A yellow bar
 says *Customizing · only you see changes until you share*, with **Cancel** and **Done**; every panel gets a dashed outline, a handle
 and its tools; the side panel on the right lists what you can do. The data stays live and is read as you (your roles and masks).
 

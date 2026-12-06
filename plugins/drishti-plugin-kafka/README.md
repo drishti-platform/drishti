@@ -540,8 +540,8 @@ system's **PV topic** the same way (every partition from the beginning, no consu
   (markets-pack contracts); the key is not read. A cancel is a line with `TRADE_STATUS:
   CANCELLED` and a null vector; a tombstone is ignored; a malformed line is rejected (`DRS-5201`, with partition, offset and line) and
   the message's other lines applied.
-- **The window:** records collect for `drishti.var.intraday.kafka.window` (`5m`), the latest per trade (by `COMPUTED_AT`, then
-  partition, offset, line), flushed early at `drishti.var.intraday.kafka.max-trades` (`500`) or on **Apply now**
+- **The window:** records collect for the stream's window (`5m`, a setting of the module that declares the stream), the latest per trade (by `COMPUTED_AT`, then
+  partition, offset, line), flushed early at its maximum count (`500`) or on **Apply now**
   (`POST /api/v1/var/intraday/streams/pv-updates/apply`). A window is one intraday batch (`RUN_KIND: INTRADAY`,
   `BATCH_ID: K-<date>-<time>-<n>`) written by Drishti's lake writer and announced as a data load.
 - **The guards:** another business date, a record computed before the morning run or not later than what the day holds (a redelivery,
@@ -550,15 +550,8 @@ system's **PV topic** the same way (every partition from the beginning, no consu
 - **Sizing:** a record is 4–8 KB; 10,000 updates a day are 40–80 MB on the topic.
 - **Settings:** `broker` (`default`: the `[broker.default]` section of the settings file, a Kafka at localhost:9092 when none), `topic` (`${DRISHTI_VAR_PV_TOPIC:drishti.<app>.pv-updates}`),
   `lake` (`${DRISHTI_DELTA_ROOT:./data/delta/demo}`, tables `<lake>/risk/scenario-values` and `<lake>/risk/result-vector`), `poll-ms` (`200`).
-- **The publisher:** `python3.13 tools/pvgen/publish_kafka.py` (`tools/pvgen/publish_kafka.py` with the console's Python on any system) sends amended, new and cancelled trades of
-  the demo's date (`--per-message`, `--rate`, `--seconds`, `--seed`, `--pv-systems`, `--pnl-systems`, `--all-vectors`, `--dry-run`);
-  `--save` writes the rows for `python3.13 tools/pvgen/check.py`, which recomputes the answer and compares it with the server's
-  (VAR_GUIDE.md, Producing P&L vectors).
-
-```bash
-DRISHTI_VAR_PV_STREAM=true BROKER_DEFAULT_BOOTSTRAP_SERVERS=localhost:9092 python3.13 tools/drishti.py start server
-python3.13 tools/pvgen/publish_kafka.py --bootstrap localhost:9092 --rate 20 --seconds 60 --save pv-sent.jsonl
-```
+- **The publisher:** the domain application that declares the stream ships its own publisher of test records and the switch that turns
+  the stream on.
 
 ## Troubleshooting
 

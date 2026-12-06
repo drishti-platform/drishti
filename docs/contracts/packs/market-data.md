@@ -1225,7 +1225,7 @@ CDS par spreads by tenor, recovery and implied default probabilities.
 | `SPREAD_5Y` | rate | required | bp | The 5-year CDS par spread, in basis points. | `9` |  |
 | `RECOVERY` | rate | required | fraction | The assumed recovery rate, as a fraction (0.25 is 25%). | `0.25` |  |
 | `SENIORITY` | text | required |  | The seniority of the reference obligations (Senior unsecured). | `Senior unsecured` |  |
-| `DOC_CLAUSE` | text | required |  | The master agreement restructuring clause of the CDS contracts: CR14 (North America) or MM14 (Europe and the rest). | `CR14`, `MM14` |  |
+| `DOC_CLAUSE` | text | required |  | The ISDA restructuring clause of the CDS contracts: CR14 (North America) or MM14 (Europe and the rest). | `CR14`, `MM14` |  |
 | `PD_1Y` | rate | required | fraction | The one-year default probability implied by the curve (one minus the 1Y survival), as a fraction. | `0.000666` |  |
 | `POINTS` | record list | required |  | The term structure: one object per CDS tenor, shortest first (6M to 10Y). |  |  |
 | `ISSUER` | id | required |  | The reference entity: an ISSUER_ID of the core pack's issuer kind (ISS-…). | `ISS-BUND` (pattern `^ISS-`) | `issuer` |
@@ -2121,7 +2121,7 @@ The pairwise correlations of a correlation set's factors, computed when asked fr
 | Contract | [correlation-result.contract.yaml](../../../modules/market-data/packs/market-data/contracts/correlation-result.contract.yaml) · version 1.0 |
 | Class | computed |
 | Status | active |
-| Source | computed by Drishti: the reactive connector correlation-engine (java engine com.ash.drishti.<domain>.compute.analytics.CorrelationEngine) |
+| Source | computed by Drishti: the reactive connector correlation-engine (java engine com.ash.drishti.banking.compute.analytics.CorrelationEngine) |
 | Grain | One answer per question (the correlation set asked for, its window and estimator, and the business date), computed when asked. |
 | Key | — |
 | Id pattern | — |
@@ -2183,7 +2183,7 @@ An equity's beta, alpha, correlation and R squared against its index (EQUITY_IND
 | Contract | [equity-beta.contract.yaml](../../../modules/market-data/packs/market-data/contracts/equity-beta.contract.yaml) · version 1.0 |
 | Class | computed |
 | Status | active |
-| Source | computed by Drishti: the reactive connector equity-analytics (java engine com.ash.drishti.<domain>.compute.analytics.BetaEngine) |
+| Source | computed by Drishti: the reactive connector equity-analytics (java engine com.ash.drishti.banking.compute.analytics.BetaEngine) |
 | Grain | One answer per question (the equity asked for, its window and the business date), computed when asked. |
 | Key | — |
 | Id pattern | — |

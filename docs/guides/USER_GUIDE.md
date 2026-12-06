@@ -2658,8 +2658,7 @@ role with the **edit** power ([Switching write-back on](ADMIN_GUIDE.md#281-switc
 
 #### A form beside the table
 
-The trading pack's book desk carries a form on its trades. Open `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk` (or
-`PTRD BOOK-RATES-2 <GO>`, then the Book desk screen) and click a trade:
+The trading pack's book desk carries a form on its trades. Open `/v/portfolio-trades/BOOK-RATES-2?sutra=book-desk` and click a trade:
 
 ![The form beside the book desk's trades: the counterparty locked, a warning under the notional and the Draft · not saved badge](img/designer/form-beside.jpg)
 

@@ -34,7 +34,7 @@ What the profile holds, in one place:
 - ``prepare(work)``: the server's own config folders: ``config/bi`` and ``config/tables`` are copies of the committed ones (a test adds its own
   named items there; the folder is watched), with the read-only test fixtures beside the shipped content: the connectors ``test-trades`` (60
   trades x 2 days under the tests' lower-case names, kind trade) and ``test-valuations`` (the same trades as market-risk valuations, kind
-  trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (the shipped trades-basic and trades-overview over
+  trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (tools/lanefixture: the lane's own, over
   ``test-valuations``). No fixture connector is a route of its kind (config/bindings.yaml is not touched): a kind reads the shared lake.
 - ``ROLES`` and ``USERS``: the cast, seeded once when a sign-in server starts (wb_live): the BI people of the BI tests and one user per
   lane and worker, ``t-<lane>-<n>`` (an administrator, as the one desk user of sign-in off was), as whom a worker's browsers and API calls
@@ -45,7 +45,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -79,8 +78,7 @@ ROLES = {
     "risk": {"kinds": ["*"], "raw": True, "bi": ["bi"]},
     "bi-writer": {"kinds": ["*"], "raw": True, "bi": ["bi", "bi-author"]},
     "bi-analyst": {"kinds": ["*"], "raw": False, "bi": ["bi"]},      # "analyst" is a built-in role of the default distribution
-    # reads the trading-risk rows with the raw values (counterparty names) MASKED: the built-in "analyst" the shipped row rules name has the raw power
-    # and cannot be redefined, so the lane's copy of those rules names this role too (:data:`MASKED_READER_RULES`)
+    # a reader without the raw power (masked columns stay masked)
     "risk-reader": {"kinds": ["*"], "raw": False, "bi": ["bi"]},
     "desk-head": {"kinds": ["*"], "raw": True, "bi": ["bi"]},
     "bi-none": {"kinds": ["*"], "raw": False, "bi": []},
@@ -90,7 +88,7 @@ ROLES = {
     "bi-stew": {"kinds": ["*"], "bi": ["bi", "bi-steward"]},
     "risk-manager": {"kinds": ["*"], "raw": False, "bi": []},        # the Home's restricted person: opens the risk manager's Home, sees masked columns masked
 }
-PACKS = ["trading", "counterparty-risk", "market-risk"]
+PACKS = ["core", "market-data"]
 #: user -> (roles, desk); the desk users are added by :func:`users`
 CAST = {
     "wes": (["bi-writer"], ""), "rita": (["risk"], ""), "hana": (["desk-head"], "DESK-FX"), "ann": (["bi-analyst"], ""), "nobi": (["bi-none"], ""),
@@ -99,9 +97,6 @@ CAST = {
     "ana": (["risk-reader"], ""),
 }
 
-
-#: the lane's copy of the trading-risk tables' row rules (modules/banking/bi/tables/trading_risk_*.table.yaml) also names the masked reader
-MASKED_READER_RULES = ("role: [risk, analyst, admin", "role: [risk, analyst, risk-reader, admin")
 
 
 def lane() -> str:
@@ -198,22 +193,17 @@ FIXTURE_TABLE = "bi.test_trades_basic_trade"
 FIXTURE_REPORT = "test-trades-overview"
 
 
+#: the fixtures' own model, table and report (read-only test content, never shipped)
+FIXTURE_DIR = ROOT / "tools" / "lanefixture"
+
+
 def _fixture_content(config: Path) -> None:
-    """The model, its table and the report over test-valuations (copies of the shipped trades-basic and trades-overview, renamed)."""
-    shipped_table = (ROOT / "modules" / "banking" / "bi" / "tables" / "trades_basic_trade.table.yaml").read_text(encoding="utf-8")
-    table = (shipped_table.replace("table: banking.trades_basic_trade", f"table: {FIXTURE_TABLE}")
-             .replace("from: { kind: trade-valuation }", "from: { kind: trade-valuation, connector: test-valuations }"))
-    assert FIXTURE_TABLE in table and "test-valuations" in table, "the shipped trades_basic_trade table changed: update lane_profile"
-    model = (ROOT / "modules" / "banking" / "bi" / "tables" / "trades-basic.model.yaml").read_text(encoding="utf-8")
-    model = model.replace("model: trades-basic", f"model: {FIXTURE_MODEL}").replace("table: banking.trades_basic_trade", f"table: {FIXTURE_TABLE}")
-    assert f"table: {FIXTURE_TABLE}" in model, "the shipped trades-basic model changed: update lane_profile"
-    report = (ROOT / "modules" / "banking" / "bi" / "reports" / "trades-overview.report.yaml").read_text(encoding="utf-8")
-    report = re.sub(r"^report: trades-overview\b", f"report: {FIXTURE_REPORT}", report, flags=re.M).replace("model: trades-basic@", f"model: {FIXTURE_MODEL}@")
-    assert f"report: {FIXTURE_REPORT}" in report and f"model: {FIXTURE_MODEL}@" in report, "the shipped trades-overview report changed: update lane_profile"
-    for rel, text in ((f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", table), (f"tables/bi/{FIXTURE_MODEL}.model.yaml", model),
-                      (f"bi/reports/{FIXTURE_REPORT}.report.yaml", report)):
+    """The model, its table and the report over test-valuations (tools/lanefixture: the lane's own, never shipped)."""
+    for rel, name in ((f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", f"{FIXTURE_TABLE.split('.')[1]}.table.yaml"),
+                      (f"tables/bi/{FIXTURE_MODEL}.model.yaml", f"{FIXTURE_MODEL}.model.yaml"),
+                      (f"bi/reports/{FIXTURE_REPORT}.report.yaml", f"{FIXTURE_REPORT}.report.yaml")):
         (config / rel).parent.mkdir(parents=True, exist_ok=True)
-        (config / rel).write_text(text, encoding="utf-8")
+        (config / rel).write_bytes((FIXTURE_DIR / name).read_bytes())
 
 
 #: the shared lake's lakes of their own beside its ``delta/`` (config/lakes: ${drishti.data.dir}/delta/<name>)
@@ -251,14 +241,6 @@ def prepare(work: Path, lake: Path | None = None) -> None:
         if not dst.exists():
             shutil.copytree(ROOT / "config" / name, dst, symlinks=False)
     _fixture_content(config)
-    # the lane's masked reader: the banking module's own trading-risk tables, changed in the override folder at the module's path
-    # (KERNEL_AND_MODULES.md 18.10; the one rule: a site copy under the module's file name would be a clash and not read)
-    over = work / "overrides" / "banking" / "bi" / "tables"
-    over.mkdir(parents=True, exist_ok=True)
-    for f in sorted((ROOT / "modules" / "banking" / "bi" / "tables").glob("trading_risk_*.table.yaml")):
-        text = f.read_text(encoding="utf-8")
-        assert MASKED_READER_RULES[0] in text, f"the shipped row rules of {f.name} changed: update lane_profile"
-        (over / f.name).write_text(text.replace(*MASKED_READER_RULES), encoding="utf-8")
     lake = work / "test-lake"
     write_lake(lake)
     connectors = config / "connectors"
@@ -335,7 +317,7 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
         # the page walk's and the snapshots' set-up (the pristine phase): the data inbox on over an empty folder of the server's own (Admin ->
         # Data loads -> Inbox and Upload are its pages; nothing is dropped there), the Markets lens beside the four default ones
         "DRISHTI_DATALOAD_ENABLED": "true", "DRISHTI_DATALOAD_DIR": str(work / "dataload"),
-        "DRISHTI_LENSES": "risk,world,market,trading,markets",
+        "DRISHTI_LENSES": "world,market,markets",
         # a share may carry a picture of the view (the share dialog's Include a picture: test_share_picture_browser.py)
         "DRISHTI_COLLAB_SNAPSHOTS_ENABLED": "true",
     }

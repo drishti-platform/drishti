@@ -359,30 +359,6 @@ class DemoPackWalksTest {
         });
     }
 
-    // ---- trading ---------------------------------------------------------------------------------------------
-    /** A trade is a booking (it does not tick); its valuation does: the MTM walks and the day's P&L is the MTM less the opening MTM. */
-    @Test
-    void tradeValuationMtmWalksAndItsDayPnlFollows() {
-        eachSample("trade-valuation", (before, after) -> {
-            double opening = num(before, "MTM") - num(before, "PNL_1D");
-            closeTo(num(after, "PNL_1D"), num(after, "MTM") - opening, 1, "day P&L is the MTM less the opening MTM");
-            assertThat(moved(before, "MTM")).as("MTM moved").isTrue();
-        });
-    }
-
-    /** A netting set's net MTM walks with its trades and asset totals. Its exposure is computed by the exposure engine from the lake's
-     *  paths since 2.9.0 (EXPOSURE_GUIDE.md section 22): the record holds no exposure figure for the walker to move. */
-    @Test
-    void nettingSetNetMtmAssetTotalsAndTradesMoveTogether() {
-        eachSample("netting-set", (before, after) -> {
-            double hidden = num(before, "NET_MTM") - nums(before, "TRADES.*.MTM").stream().mapToDouble(Double::doubleValue).sum();
-            closeTo(num(after, "NET_MTM"), hidden + nums(after, "TRADES.*.MTM").stream().mapToDouble(Double::doubleValue).sum(), 1, "net MTM is the trades");
-            closeTo(num(after, "NET_MTM"), nums(after, "BY_ASSET.*.MTM").stream().mapToDouble(Double::doubleValue).sum(), values(after, "BY_ASSET.*.MTM").size(), "net MTM is the asset totals");
-            assertThat(moved(before, "NET_MTM")).as("netMtm" + " moved").isTrue();
-            assertThat(after.containsKey("EE_PEAK") || after.containsKey("PFE_PEAK") || after.containsKey("PROFILE")).as("no stored exposure figure").isFalse();
-        });
-    }
-
     @Test
     void bookMtmIsItsListedTradesPlusTheRestAndMoves() {
         eachSample("book", (before, after) -> {

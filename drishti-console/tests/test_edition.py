@@ -35,9 +35,9 @@ TODAY = ["/t", "/s", "/forms", "/func", "/datamap", "/reports", "/w", "/m", "/al
          "/approvals", "/what", "/help/tutorials", "/help/build-guide", "/admin/users", "/admin/roles",
          "/admin/audit", "/admin/packs", "/admin/connectors", "/admin/artifacts", "/admin/loads", "/admin/lakes", "/admin/collab",
          "/admin/embedding", "/admin/net", "/admin/health", "/admin/caches", "/help", "/help/operations-start#2-install-and-run-on-one-machine", "/about"]
-RISK_ABOUT = {"product": "Drishti Risk", "tagline": "VaR and exposure from your own pricing data",
-              "edition": {"name": "drishti.risk", "title": "Drishti Risk"}, "lenses": ["risk", "trading", "market"]}   # its default lens: risk
-FULL_ABOUT = {"product": "Drishti", "edition": None, "lenses": ["risk", "world", "market", "trading"]}
+FINANCE_ABOUT = {"product": "Drishti Finance", "tagline": "Companies, funds and markets",
+                 "edition": {"name": "drishti.finance", "title": "Drishti Finance"}, "lenses": ["markets", "world"]}   # its default lens: markets
+FULL_ABOUT = {"product": "Drishti", "edition": None, "lenses": ["world", "market", "markets"]}
 
 
 def _opens_home(c) -> bool:
@@ -100,11 +100,8 @@ def test_without_an_edition_the_console_is_the_full_product(backend, monkeypatch
     links = _menu_links(t)
     for href in TODAY:
         assert href in links, href
-    assert "/lens/risk" not in links
-    assert "/var" in links and "/exposure" in links and "data-engines-menu" not in t   # VaR and Exposure under Risk (the Engines menu removed)
-    views = t[t.index('<span class="tbar-menu-l">Views</span>'):t.index('<span class="tbar-menu-l">Domains</span>')]
-    assert 'href="/var"' not in views and 'href="/exposure"' not in views             # not in Views: one place each
-    assert 'placeholder="TRD MX-20000001, CPTY north, TRD PRODUCT_TYPE=FX_QUANTO …  then &lt;GO&gt;"' in t
+    assert not [h for h in links if h.startswith("/lens/")] and "data-engines-menu" not in t    # no lens offered; the Engines menu removed
+    assert 'placeholder="CRV CRV-USD-OIS, CPTY north, USEQ AAPL, ECON CAN …  then &lt;GO&gt;"' in t
     assert c.get("/admin/compute").status_code == 200
     home = c.get("/?home=none").text                                                   # the product's Home (signed in, / opens /home)
     assert 'id="grammar"' in home and 'id="pipeline"' in home and "data-risk-landing" not in home
@@ -113,37 +110,33 @@ def test_without_an_edition_the_console_is_the_full_product(backend, monkeypatch
     assert "/help/release-notes" in footer and "competitive" not in footer   # the competitive analysis is in the Help menu, administrators only
 
 
-def test_drishti_risk_starts_everyone_in_the_risk_workspace_which_hides_nothing_it_has(backend, monkeypatch):
+def test_drishti_finance_starts_everyone_in_its_default_workspace_which_hides_nothing_it_has(backend, monkeypatch):
     app = _app(backend, monkeypatch)
-    assert server_answers.follow(app, RISK_ABOUT)
+    assert server_answers.follow(app, FINANCE_ABOUT)
     c = _client(app)
     t = c.get("/t").text
     links = _menu_links(t)
-    assert "/var" in links and "/exposure" in links and "/func" in links and "/datamap" in links and "/forms" in links
-    assert "Drishti Risk" in t and "VAR BANK, VAR DESK RATES" in t                     # the brand; the lens's placeholder
-    assert c.get("/", follow_redirects=False).headers["location"] == "/home"           # the Risk lens opens the risk manager's role Home
-    for path in ("/admin/compute", "/admin/users", "/admin/packs", "/smat"):
+    assert "/func" in links and "/datamap" in links and "/forms" in links
+    assert "Drishti Finance" in t                                                       # the brand
+    assert c.get("/", follow_redirects=False).headers["location"] == "/home"           # the default lens opens its role Home
+    for path in ("/admin/compute", "/admin/users", "/admin/packs", "/datamap"):
         assert c.get(path).status_code == 200, path                                     # the lens hides nothing
-    r = c.get("/go", params={"q": "SMAT DESK RATES 30 <GO>"}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/smat?id=DESK%3ARATES&days=30"
-    r = c.get("/go", params={"q": "ECON CAN <GO>"}, follow_redirects=False)            # what Drishti Risk leaves out does not exist
-    assert r.status_code == 303 and "DRS-4023" in r.headers["location"]
     centre = help_pages(c)
-    assert 'href="/help/knowledge-risk"' in centre and 'href="/help/bi-guide"' in centre
-    assert 'href="/help/knowledge-world"' in centre      # its gleif pack is on by default in Drishti Risk's reference-data (owner 2026-11-28: every pack on)
+    assert 'href="/help/bi-guide"' in centre and 'href="/help/knowledge-world"' in centre
     assert "competitive" not in t[t.index('class="site-footer"'):]
+
 
 def test_a_lens_arranges_one_persons_workspace_and_hides_nothing(backend, monkeypatch):
     app = _app(backend, monkeypatch)
-    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk"]})
+    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["world"]})
     alice, bob = _client(app, "alice"), _client(app, "bob")
     before = alice.get("/t").text
-    assert "/lens/risk" in _menu_links(before)                                         # the link, in Views
-    assert alice.post("/lens/risk", follow_redirects=False).status_code == 303
-    assert app.state.store["alice"]["lens"] == "risk"
+    assert "/lens/world" in _menu_links(before)                                         # the link, in Views
+    assert alice.post("/lens/world", follow_redirects=False).status_code == 303
+    assert app.state.store["alice"]["lens"] == "world"
     page = alice.get("/t").text                                                         # every page keeps it (a refresh too)
     assert "/lens/leave" in _menu_links(page)
-    assert set(_menu_links(before)) - {"/lens/risk"} <= set(_menu_links(page))         # nothing left out
+    assert set(_menu_links(before)) - {"/lens/world"} <= set(_menu_links(page))        # nothing left out
     assert alice.get("/admin/compute").status_code == 200
     assert _opens_home(alice) and "data-risk-landing" not in bob.get("/").text
     said = [alice.get("/api/search", params={"in": "command", "q": "FO"}).json()["items"] for alice in (alice, bob)]
@@ -154,12 +147,12 @@ def test_a_lens_arranges_one_persons_workspace_and_hides_nothing(backend, monkey
 
 def test_a_distribution_offers_its_lenses_and_leaving_one_returns_to_its_default(backend, monkeypatch):
     app = _app(backend, monkeypatch)
-    server_answers.follow(app, RISK_ABOUT)
+    server_answers.follow(app, FINANCE_ABOUT)
     c = _client(app)
     links = _menu_links(c.get("/t").text)
-    assert "/lens/trading" in links and "/lens/market" in links and "/lens/leave" not in links   # the default lens: nothing to leave
-    assert c.post("/lens/trading", follow_redirects=False).status_code == 303 and app.state.store["alice"]["lens"] == "trading"
-    assert "/lens/leave" in _menu_links(c.get("/t").text) and _opens_home(c)            # the Trading lens opens the trader's Home
+    assert "/lens/world" in links and "/lens/leave" not in links                        # the default lens: nothing to leave
+    assert c.post("/lens/world", follow_redirects=False).status_code == 303 and app.state.store["alice"]["lens"] == "world"
+    assert "/lens/leave" in _menu_links(c.get("/t").text) and _opens_home(c)            # the World lens opens the economist's Home
     c.post("/lens/leave")
     assert _opens_home(c)                                                               # back in the distribution's starting workspace
     r = c.post("/lens/nope", follow_redirects=False)
@@ -170,7 +163,7 @@ def test_a_distribution_offers_its_lenses_and_leaving_one_returns_to_its_default
 def test_logo_and_icons_come_from_configuration(backend, monkeypatch, key):
     app = create_app(load_settings(CONSOLE / "config", [f"--{key}=/static/img/acme.svg"]))
     app.state.backend = backend
-    app.state.editions.follow(server_answers.branded(product="Acme Risk"))      # the server's answer for a site's own distribution file
+    app.state.editions.follow(server_answers.branded(product="Acme Markets"))      # the server's answer for a site's own distribution file
     c = TestClient(app)
     page = c.get("/").text
     if key == "ui.logo":
@@ -178,13 +171,13 @@ def test_logo_and_icons_come_from_configuration(backend, monkeypatch, key):
     else:
         assert '<link rel="icon" href="/static/img/acme.svg">' in page
     m = c.get("/manifest.webmanifest").json()
-    assert m["name"] == "Acme Risk" and m["icons"][0]["src"] in ("/static/img/acme.svg", "/static/img/icons/drishti_icon-192.png")
+    assert m["name"] == "Acme Markets" and m["icons"][0]["src"] in ("/static/img/acme.svg", "/static/img/icons/drishti_icon-192.png")
 
 
 # ---- Drishti World (2.9.7): the second edition, its landings, and two lenses side by side --------------------------------------------
 
 
-@pytest.mark.parametrize("lens", ["risk", "world", "market", "trading"])
+@pytest.mark.parametrize("lens", ["world", "market", "markets"])
 def test_each_lens_arranges_and_hides_nothing(backend, monkeypatch, lens):
     """The same pages, menu items, help and words inside a lens as outside it; only the order, Home and the placeholder change."""
     app = _app(backend, monkeypatch)
@@ -192,9 +185,9 @@ def test_each_lens_arranges_and_hides_nothing(backend, monkeypatch, lens):
     alice, bob = _client(app, "alice"), _client(app, "bob")
     mine, theirs = alice.get("/t").text, bob.get("/t").text
     assert {h for h in _menu_links(theirs) if not h.startswith("/lens/")} <= set(_menu_links(mine)), lens
-    for path in ("/var", "/exposure", "/datamap", "/build/new", "/admin/compute", "/admin/users", "/smat"):
+    for path in ("/datamap", "/build/new", "/admin/compute", "/admin/users"):
         assert alice.get(path).status_code == bob.get(path).status_code, (lens, path)
-    for typed in ("VAR BANK <GO>", "RUPAKA <GO>", "FORM trading <GO>", "ECON CAN <GO>", "DATAMAP <GO>"):
+    for typed in ("CRV <GO>", "RUPAKA <GO>", "ECON CAN <GO>", "DATAMAP <GO>"):
         a = alice.get("/go", params={"q": typed}, follow_redirects=False).headers.get("location", "")
         assert "DRS-4023" not in a, (lens, typed)
     assert set(re.findall(r'href="(/help/[^"#]+)', help_pages(alice))) == set(re.findall(r'href="(/help/[^"#]+)', help_pages(bob))), lens
@@ -205,37 +198,37 @@ def test_each_lens_arranges_and_hides_nothing(backend, monkeypatch, lens):
 
 def test_two_lenses_each_person_opens_either_and_switches_between_them(backend, monkeypatch):
     app = _app(backend, monkeypatch)
-    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk", "world"]})
+    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["market", "world"]})
     alice, bob = _client(app, "alice"), _client(app, "bob")
     page = alice.get("/t").text
     links = _menu_links(page)
-    assert "/lens/risk" in links and "/lens/world" in links and "/lens/leave" not in links
-    assert "Open Drishti Risk" in page and "Open Drishti World" in page
+    assert "/lens/market" in links and "/lens/world" in links and "/lens/leave" not in links
+    assert "Open Drishti Market" in page and "Open Drishti World" in page
     home = alice.get("/?home=none").text                                                # on the product's Home too
-    assert 'data-lens-link="risk"' in home and 'data-lens-link="world"' in home
-    alice.post("/lens/risk")
-    assert app.state.store["alice"]["lens"] == "risk"
+    assert 'data-lens-link="market"' in home and 'data-lens-link="world"' in home
+    alice.post("/lens/market")
+    assert app.state.store["alice"]["lens"] == "market"
     page = alice.get("/t").text
-    assert 'data-product="Drishti"' in page and "/var" in _menu_links(page)                 # a lens never renames the product
-    assert "Leave Drishti Risk" in page and "Switch to Drishti World" in page and "Open Drishti Risk" not in page
+    assert 'data-product="Drishti"' in page and "/datamap" in _menu_links(page)                 # a lens never renames the product
+    assert "Leave Drishti Market" in page and "Switch to Drishti World" in page and "Open Drishti Market" not in page
     assert _menu_links(page).index("/lens/leave") < _menu_links(page).index("/lens/world")
-    assert _opens_home(alice)                                                           # the Risk lens opens the risk manager's Home
+    assert _opens_home(alice)                                                           # the Market lens opens the market-data Home
     alice.post("/lens/world")                                                            # ... switching: no need to leave first
     assert app.state.store["alice"]["lens"] == "world"
     page = alice.get("/t").text
-    assert "/var" in _menu_links(page) and "/forms" in _menu_links(page)                  # World hides nothing
-    assert "Leave Drishti World" in page and "Switch to Drishti Risk" in page
+    assert "/datamap" in _menu_links(page) and "/forms" in _menu_links(page)                  # World hides nothing
+    assert "Leave Drishti World" in page and "Switch to Drishti Market" in page
     assert _opens_home(alice)                                                           # World's landing is retired too: signed in, / opens the Home
-    assert alice.get("/var").status_code == 200
-    alice.post("/lens/risk")
-    assert _opens_home(alice)                                                           # back in Risk: its Home
+    assert alice.get("/datamap").status_code == 200
+    alice.post("/lens/market")
+    assert _opens_home(alice)                                                           # back in Market: its Home
     # bob, at the same time, sees the full product with both links
     other = bob.get("/t").text
-    assert 'data-product="Drishti"' in other and "/lens/risk" in _menu_links(other) and "/lens/world" in _menu_links(other)
+    assert 'data-product="Drishti"' in other and "/lens/market" in _menu_links(other) and "/lens/world" in _menu_links(other)
     alice.post("/lens/leave")
     assert "lens" not in app.state.store["alice"]
     back = alice.get("/t").text
-    assert "/lens/risk" in _menu_links(back) and "/lens/world" in _menu_links(back) and 'data-product="Drishti"' in back
+    assert "/lens/market" in _menu_links(back) and "/lens/world" in _menu_links(back) and 'data-product="Drishti"' in back
 
 
 # ---- Drishti Market (2.9.7): the third edition, its landings (desk, explorer, quality), and three lenses -------------------------------
@@ -247,47 +240,28 @@ def market():
     yield MarketBackend()
 
 
-def test_the_market_figures_are_read_inside_a_workspace(market, monkeypatch):
-    app = _app(market, monkeypatch)
-    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk", "world", "market"]})
-    c = _client(app)
-    for part in ("desk", "moves", "quality"):                                          # no lens: not a landing's
-        r = c.get(f"/api/home/market/{part}")
-        assert r.status_code == 404 and r.json()["code"] == "DRS-4023", part
-    c.post("/lens/market")
-    q = c.get("/api/home/market/quality").json()
-    assert len(q["critical"]) == 3 and len(q["warnings"]) == 4 and q["cleanPct"] == pytest.approx(57.1)
-    d = c.get("/api/home/market/desk").json()
-    assert {t["id"] for t in d["tiles"]} == {"ois10y", "slope", "fxvol", "cds"}
-    assert c.get("/api/home/market/moves").json()["mode"] == "sigma"
-    assert c.get("/api/home/market/nope").status_code == 404
-    assert c.get("/api/home/search", params={"q": "CRV limit 1"}).json()["matched"] == 28
-
-
 def test_three_lenses_each_person_opens_any_and_switches_between_them(market, monkeypatch):
     app = _app(market, monkeypatch)
-    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk", "world", "market"]})
+    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["world", "market", "markets"]})
     alice = _client(app, "alice")
     page = alice.get("/t").text
     links = _menu_links(page)
-    assert "/lens/risk" in links and "/lens/world" in links and "/lens/market" in links
-    assert "Open Drishti Risk" in page and "Open Drishti World" in page and "Open Drishti Market" in page
+    assert "/lens/world" in links and "/lens/market" in links and "/lens/markets" in links
+    assert "Open Drishti World" in page and "Open Drishti Market" in page and "Open Drishti Markets" in page
     assert 'data-lens-link="market"' in alice.get("/?home=none").text
     alice.post("/lens/market")
     assert app.state.store["alice"]["lens"] == "market"
     page = alice.get("/t").text
-    assert "/var" in _menu_links(page) and "/forms" in _menu_links(page)                  # Market hides nothing
-    assert "Leave Drishti Market" in page and "Switch to Drishti Risk" in page and "Switch to Drishti World" in page
-    assert "Open Drishti Market" not in page and "Switch to Drishti Market" not in page
+    assert "/datamap" in _menu_links(page) and "/forms" in _menu_links(page)              # Market hides nothing
+    assert "Leave Drishti Market" in page and "Switch to Drishti World" in page and "Switch to Drishti Markets" in page
     assert _opens_home(alice)                                                           # the Market landing is retired: the Home
     alice.post("/lens/world")                                                           # switching: no need to leave first
     assert _opens_home(alice)
-    assert "Switch to Drishti Market" in alice.get("/t").text
-    alice.post("/lens/risk")
-    assert _opens_home(alice)                                                           # the Risk lens opens the risk manager's Home
+    alice.post("/lens/markets")
+    assert app.state.store["alice"]["lens"] == "markets"
     alice.post("/lens/market")
     assert _opens_home(alice)
-    assert alice.get("/var").status_code == 200
+    assert alice.get("/datamap").status_code == 200
     alice.post("/lens/leave")
     assert "lens" not in app.state.store["alice"]
 
@@ -313,20 +287,13 @@ def test_inside_a_lens_the_sutra_keeps_its_design_link(backend, monkeypatch):
     server_answers.follow(app, FULL_ABOUT)
     full = _provenance_html(app, None)
     assert "data-prov-sutra" in full and "/studio?sutra=irs-vanilla%403" in full                  # the full product: the designer link
-    for lens in ("risk", "world", "market", "trading"):
+    for lens in ("world", "market", "markets"):
         inside = _provenance_html(app, lens)
         assert "data-prov-sutra" in inside and "/studio?sutra=irs-vanilla%403" in inside, lens        # a lens hides nothing
         assert "data-prov-source" in inside, lens
 
 
-# ---- Drishti Trading (LENSES.md › The design): its surfaces, its three landings, "my" scoping (mapped, a trader record, View as, the role's
-# landing) that never widens access, the combined check, and the gating of its routes; four lenses --------------------------------------
-
-
-@pytest.fixture
-def trading():
-    from trading_fake import TradingBackend
-    yield TradingBackend()
+# ---- people with their own roles (test_shell_model.py) ------------------------------------------------------------------------------
 
 
 def _people(app, monkeypatch, roles: dict):
@@ -337,30 +304,6 @@ def _people(app, monkeypatch, roles: dict):
                         admin=bool({"*", "admin"} & set(roles.get(user, ()))))
 
     monkeypatch.setattr(app.state.auth, "current", current)
-
-def test_four_lenses_each_person_opens_any_and_switches_between_them(trading, monkeypatch):
-    app = _app(trading, monkeypatch)
-    server_answers.follow(app, {"product": "Drishti", "edition": None, "lenses": ["risk", "world", "market", "trading"]})
-    alice = _client(app, "alice")
-    page = alice.get("/t").text
-    for name in ("Risk", "World", "Market", "Trading"):
-        assert f"/lens/{name.lower()}" in _menu_links(page) and f"Open Drishti {name}" in page, name
-    assert 'data-lens-link="trading"' in alice.get("/?home=none").text                 # on the product's Home too
-    alice.post("/lens/trading")
-    assert app.state.store["alice"]["lens"] == "trading"
-    page = alice.get("/t").text
-    assert "/var" in _menu_links(page) and "/forms" in _menu_links(page)                  # Trading hides nothing
-    assert "Leave Drishti Trading" in page and all(f"Switch to Drishti {n}" in page for n in ("Risk", "World", "Market"))
-    assert _opens_home(alice)                                                           # the Trading lens opens the trader's Home
-    alice.post("/lens/market")
-    assert _opens_home(alice)
-    assert "Switch to Drishti Trading" in alice.get("/t").text
-    alice.post("/lens/world")
-    assert _opens_home(alice)
-    alice.post("/lens/trading")
-    assert _opens_home(alice)
-    alice.post("/lens/leave")
-    assert "lens" not in app.state.store["alice"]
 
 
 # --- test tags (tools/test_tags.py) ---

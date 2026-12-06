@@ -40,15 +40,6 @@ items:
     treatment: under-construction
     contracts: ["docs/guides/INTEGRATION_GUIDE.md#213-testing"]
 
-  - id: ccr-cube-preset
-    what: menu item
-    about: "The CCR cube, the Pivot's preset ccr (Counterparties → CCR cube, /pivot?preset=ccr): the preset, its door and its landing are defined; its source, the CCR provider (each netting set's exposure paths netted and collateralised first, then summed per cell), comes with the counterparty engines"
-    release: 2.9.14
-    treatment: under-construction
-    menus: [ccr-cube]
-    contracts: ["docs/guides/bi/PIVOT_SCALE_AND_CUBES.md#6-presets-the-risk-cubes", "docs/architecture/ARCHITECTURE.md#264-the-providers"]
-
-
   - id: approvals-access-kinds
     what: decision
     about: "The Approvals queue's access kinds: users and roles, API keys, captures, pack changes and admin configuration as four-eyes items (today each takes effect at once, by an administrator, audited); the queue and its API take a new kind as one more ApprovalSource"

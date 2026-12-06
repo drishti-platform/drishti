@@ -22,7 +22,7 @@ picks one from the links on Home and the choice is kept in their settings (``hom
 later; Drishti Trading's ``trading.landing-by-role`` (the same shape, for the person's trading role) picks the first landing below their
 choice. ``/api/home/search`` is the landings' one read: the server's search grammar, for a command the edition shows; Drishti Market's
 figures and Drishti Trading's are the market-data and trading modules' (worked out on the server, /api/v1/market-data/landing and
-/api/v1/trading/landing; passed on by plugins/banking/routes/trading_routes.py, with its landing rule registered in core/plugins.py).
+/api/v1/trading/landing; passed on by the application's plugin that serves them, with its landing rule registered in core/plugins.py).
 
 The lens: ``/lens/<name>`` opens an edition the server offers as a lens (``drishti.lenses``, one or more) for this person; opening another
 while in one switches; ``/lens/leave`` closes it. Kept in the person's settings (``lens``), so every server of a cluster and every console

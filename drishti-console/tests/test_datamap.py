@@ -45,10 +45,10 @@ def test_the_model_links_each_kind_to_its_command_contract_guide_and_what(client
     trade = next(k for k in m["kinds"] if k["kind"] == "trade")
     assert trade["commands"][0] == {"text": "TRD T-1", "href": "/go?q=TRD%20T-1"}, "the command registry's example"
     assert trade["open"] == "/go?q=TRD%20T-1"
-    labels = {l["label"]: l["href"] for l in trade["links"]}
-    assert labels["Data contract"].startswith("/help/docs-contracts-packs-trading#trd-trade"), labels
-    assert any(h.startswith("/help/bank-data-guide") for h in labels.values()), "the pack's guide (merged into the bank data guide; help.yaml moved: names it)"
-    assert any(l.get("what") for l in trade["links"]), "a WHAT link: the glossary knows trade"
+    cpty = next(k for k in m["kinds"] if k["kind"] == "counterparty")      # a kind of a shipped pack (core): its contract is in Help
+    labels = {l["label"]: l["href"] for l in cpty["links"]}
+    assert labels["Data contract"].startswith("/help/docs-contracts-packs-core#cpty-counterparty"), labels
+    assert cpty["commands"][0]["text"] == "FORM core counterparty", "a kind with no example: its form"
     cp = next(j for j in m["joins"] if j["field"] == "COUNTERPARTY")
     assert cp["text"] == "15,000 of 15,000 ids match (100%)" and not cp["low"] and cp["cross"]
     exp = next(j for j in m["joins"] if j["from"] == "exposure-result")

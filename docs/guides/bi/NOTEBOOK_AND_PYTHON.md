@@ -1060,7 +1060,7 @@ About 60 minutes (step 12: 15 minutes).
   the browser. **Calc** (the step that asks a BI model from a view, Alt+C) is the one exception: it is Python on the screen you are on, in your browser, so its
   runtime must be installed once on the console with `python tools/drishti.py calc install` ([OPERATIONS_GUIDE.md](../OPERATIONS_GUIDE.md#2-install-and-run-on-one-machine)); without it Calc says
   *Python runtime not installed* and Run stays disabled.
-- Two small files in [data/](../../tutorials/data): notional-by-desk.python.yaml (a Python visual) and desk-python.report.yaml (a report on the model `trades-basic@1` that uses it).
+- Two small files in [data/](../../tutorials/data): [notional-by-desk.python.yaml](../../tutorials/data/notional-by-desk.python.yaml) (a Python visual) and [desk-python.report.yaml](../../tutorials/data/desk-python.report.yaml) (a report on the model `trades-basic@1` that uses it).
 - The personal API token of [tutorial 1, step 9](../../tutorials/01-first-15-minutes.md#step-9--make-a-token-for-the-command-line) in `DRISHTI_TOKEN` (with `bi:write`),
   and `DRISHTI_SERVER`. The Notebook and Calc calls quoted below are the console's, made with your session: a personal token does not reach them.
 
@@ -1220,7 +1220,7 @@ $ python3 tools/drishti.py bi catalogue publish bi-9f1278b922 --note "my first P
 published Notional by desk chart as version 1
 ```
 
-Now the report, data/desk-python.report.yaml: it reads the model (`model: trades-basic@1`), a slicer, a `python` visual
+Now the report, [data/desk-python.report.yaml](../../tutorials/data/desk-python.report.yaml): it reads the model (`model: trades-basic@1`), a slicer, a `python` visual
 that names your item, and one that uses the shipped measure.
 
 ```yaml
@@ -1569,7 +1569,7 @@ a step, ↑ ↓ move it, × removes it. Under **4. Save**, tick `PORTFOLIO` and 
 section 13](#4-transforms-a-table-in-a-table-out)).
 
 **The YAML** was written for you; open *YAML: what is saved* to read it (and edit it, then **Read the YAML back**, if you like). The Python item
-(data/endur-trades-cleaned.python.yaml) holds the steps after their `# step:` comments:
+([data/endur-trades-cleaned.python.yaml](../../tutorials/data/endur-trades-cleaned.python.yaml)) holds the steps after their `# step:` comments:
 
 ```python
 def run(trades, params):
@@ -1586,7 +1586,7 @@ def run(trades, params):
     return df
 ```
 
-and the Python dataset (data/endur-trades-cleaned.dataset.yaml) reads the kind straight through the connector:
+and the Python dataset ([data/endur-trades-cleaned.dataset.yaml](../../tutorials/data/endur-trades-cleaned.dataset.yaml)) reads the kind straight through the connector:
 
 ```yaml
 source:

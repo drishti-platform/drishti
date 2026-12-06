@@ -197,7 +197,7 @@ class EngineSlicesTest {
      * share 0.25) = a quarter) at 1024m and at 1536m, so the host never writes its scaling line for the shipped files.
      */
     @Test
-    void theSixShippedEngineFilesFitTheEnginesPoolAtOneAndAHalfGigabytesAndAt1024m() throws IOException {
+    void theShippedEngineFilesFitTheEnginesPoolAtOneAndAHalfGigabytesAndAt1024m() throws IOException {
         String root = System.getProperty("lake.repo.root");       // anchored on lake.repo.root (TestPathsGuardTest), never the working folder
         if (root == null) {
             throw new IllegalStateException("lake.repo.root is not set: run the test through Maven (the root pom names it)");
@@ -213,8 +213,8 @@ class EngineSlicesTest {
                 }
             }
         }
-        assertThat(shares.keySet()).as("every file of the shipped engines that names a floor").containsExactly("capacity", "ccr",
-                "indicators", "market-risk", "python", "query");
+        assertThat(shares.keySet()).as("every file of the shipped engines that names a floor").containsExactly("capacity",
+                "indicators", "python", "query");   // the platform engines (a domain application ships its own engine files)
         double sum = shares.values().stream().mapToDouble(Double::doubleValue).sum();
         for (long heapMb : new long[] {1024, 1536}) {
             long heap = heapMb * MB;

@@ -211,7 +211,7 @@ for seq, batch in f.stream(req):
 ```
 
 In another window apply an intraday batch (risk measure → Intraday → Apply, `POST /api/v1/risk/var/intraday/streams/{name}/apply`, or, without a PV
-topic, the stand-in pricing system `tools/pvgen/intraday.py --batches 1 --lake … --server …`): a new batch arrives with a higher sequence.
+topic, the domain application's stand-in pricing system): a new batch arrives with a higher sequence.
 Stop the loop, then `f.stream(req, resume=seq)`.
 
 ```text

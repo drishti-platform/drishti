@@ -1,0 +1,32 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The reports tutorial, step 36: a report on the model trades-daily that says the figures it must show (tests:). Check runs them; a publish is refused while one
+# fails. The third test is wrong on purpose.
+rachana: 2
+report: desk-check
+version: 1
+title: Desk check
+model: trades-daily@1
+pages:
+  - id: main
+    title: Main
+    visuals:
+      - { id: trades, type: card, title: Trades, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }
+      - { id: by-desk, type: bar, title: Trades by desk, at: { x: 3, y: 0, w: 6, h: 4 }, wells: { axis: [trade.DESK], values: [Trades] } }
+tests:
+  - { name: The book holds 15000 trades, measure: Trades, expect: 15000 }
+  - { name: Trades within a range, measure: Trades, expect: { min: 14900, max: 15100 } }
+  - { name: Close to 100 trades, measure: Trades, expect: 100, tolerance: 1% }
+  - { name: The FX desk, visual: by-desk, row: { trade.DESK: DESK-FX }, expect: 1428 }

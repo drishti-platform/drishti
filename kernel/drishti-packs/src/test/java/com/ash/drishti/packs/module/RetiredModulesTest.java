@@ -48,11 +48,11 @@ class RetiredModulesTest {
 
     @Test
     void theTradingModuleAndTheSixSourceModulesAreRetiredForTheModuleAndPacksOfTradingSystems(@TempDir Path dir) throws Exception {
-        for (String id : java.util.List.of("trading", "source-alpha", "source-ici")) {
+        for (String id : java.util.List.of("trading", "source-endur", "source-ici")) {
             Files.writeString(dir.resolve(id + ".yaml"), "enabled: true\n");
         }
         var lines = RetiredModules.lines(dir, k -> null);
         assertThat(lines).hasSize(3);
-        assertThat(String.join("\n", lines)).contains("sample-systems").contains("the pack alpha").contains("the pack ici");
+        assertThat(String.join("\n", lines)).contains("trading-systems").contains("the pack endur").contains("the pack ici");
     }
 }

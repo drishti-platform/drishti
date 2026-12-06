@@ -107,10 +107,10 @@ def test_home_draws_the_quick_cards_of_the_packs_on(client, with_packs):
     red there on develop, which is the test's missing prerequisite, not a fault of the page."""
     if not list((Path(__file__).resolve().parents[2] / "modules").glob("*.dmod")):
         pytest.skip("needs the built module packages: python tools/drishti.py build modules")
-    with_packs("market-risk", "funds")
+    with_packs("market-data", "funds")
     html = client.get("/?home=none").text
-    assert 'data-home-card="VAR BANK"' in html and 'data-home-card="FUND SPY"' in html and 'data-home-card="DATAMAP"' in html
-    assert 'data-home-card="EXP BANK"' not in html                        # counterparty-risk is off
+    assert 'data-home-card="CRV CRV-USD-OIS"' in html and 'data-home-card="FUND SPY"' in html and 'data-home-card="DATAMAP"' in html
+    assert 'data-home-card="USEQ AAPL"' not in html                       # us-equities is off
 
 
 # --- test tags (tools/test_tags.py) ---

@@ -17,15 +17,16 @@
 # names first, nothing left out) and default screens. It never hides anything: what exists is the distribution's
 # (config/distributions/drishti.<name>.yaml), what runs where is the module and engine switches'.
 edition: market
-title: Drishti Market
-description: Curves, surfaces, fixings and prices, the market data that feeds risk and valuations, in one place
+title: Drishti Market  # the lens's name, in the lens menu and on Home
+description: Curves, surfaces, fixings and prices, the market data that feeds risk and valuations, in one place  # one line on what the lens is for (the lens menu)
 
 menus:                                   # by id, per menu: the order this lens puts first; nothing is left out
   top: [views, markets, bi, admin, help]  # the top menus it puts first, in order; the others follow
+  # the Views menu's items by id, in order (drishti-console/config/sitemap.yaml)
   views: [terminal, search, forms, functions, datamap, data, reports, workspaces, monitors, alerts]
-  help: [help-centre, knowledge, install, about]
-  footer: [help, about, release-notes]
-  placeholder: "CRV CRV-USD-OIS, FXV FXV-EURUSD, IRV IRV-USD, CDS where SPREAD_5Y > 100 …  then <GO>"
+  help: [help-centre, knowledge, install, about]  # the Help menu's items by id
+  footer: [help, about, release-notes]  # the footer's links by id
+  placeholder: "CRV CRV-USD-OIS, FXV FXV-EURUSD, IRV IRV-USD, CDS where SPREAD_5Y > 100 …  then <GO>"  # the command line's placeholder text
 
 home:
   home: market-data                     # the role Home this lens opens (docs/architecture/ROLE_HOME_SUTRAS.md): Home is the one Home machinery (2026-12-01); its landings are retired

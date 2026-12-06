@@ -1314,7 +1314,7 @@ The environment, the sign-in and the token are those of [Reports, Before you sta
   2026-10-26 and the exposure run `lake demo` generates (all 76 groupings of the 24 counterparties), whose official end-of-day results the
   server publishes when it starts, each day a snapshot, so a question asks **one business date** (the latest, unless you pick another) and a sum is one day's, never the days added up. `lake demo`
   moves the days to end on *your* business date.
-- Files in [data/](../../tutorials/data): cp-risk.model.yaml (the model of step 16, for the command-line path), cp-risk-view.report.yaml, cp-risk-extracts.notebook.yaml, cp-table.python.yaml and cp-table.dataset.yaml.
+- Files in [data/](../../tutorials/data): cp-risk.model.yaml (the model of step 16, for the command-line path), [cp-risk-view.report.yaml](../../tutorials/data/cp-risk-view.report.yaml), cp-risk-extracts.notebook.yaml, [cp-table.python.yaml](../../tutorials/data/cp-table.python.yaml) and [cp-table.dataset.yaml](../../tutorials/data/cp-table.dataset.yaml).
 
 #### What you will learn
 
@@ -1489,7 +1489,7 @@ The warning `DRS-9131` is Check naming the readers no rule matches: they get no 
 
 #### Step 17 · MTM and exposure in one visual
 
-On the model's page press **New report on this model**, or create the report cp-risk-view.report.yaml in the workspace and publish it. Its bar puts `MTM` (a trades measure) and `Exposure (EE peak)` (a grouping measure) on one axis, `counterparty.SECTOR`:
+On the model's page press **New report on this model**, or create the report [cp-risk-view.report.yaml](../../tutorials/data/cp-risk-view.report.yaml) in the workspace and publish it. Its bar puts `MTM` (a trades measure) and `Exposure (EE peak)` (a grouping measure) on one axis, `counterparty.SECTOR`:
 
 ![The report as published: cards MTM +3,210,381,877, Exposure 2,663,018,256 and MTM per exposure +1.21, a Sector slicer, MTM and exposure by sector in one bar chart, and the counterparties table](../../tutorials/img/t18/10-report.jpg)
 
@@ -1636,7 +1636,7 @@ Group by a field they all reach (counterparty.COUNTERPARTY_ID, counterparty.NAME
 
 #### Step 20 · A dataset made by a Python Transform
 
-When the combination is more than sums and a ratio (a rank, a clean-up, a model), write it in Python. A **Transform** is a Python item with `interface: transform`: a function `run(pnl, exposure, params)` that gets each **input's answer** as a pandas frame, **already masked for the reader**, and returns a table. Create cp-table.python.yaml as a *python* item (**New item**, kind *python*, **What does it make? A table**) and publish it:
+When the combination is more than sums and a ratio (a rank, a clean-up, a model), write it in Python. A **Transform** is a Python item with `interface: transform`: a function `run(pnl, exposure, params)` that gets each **input's answer** as a pandas frame, **already masked for the reader**, and returns a table. Create [cp-table.python.yaml](../../tutorials/data/cp-table.python.yaml) as a *python* item (**New item**, kind *python*, **What does it make? A table**) and publish it:
 
 ```python
 def run(pnl, exposure, params):
@@ -1651,7 +1651,7 @@ def run(pnl, exposure, params):
     return m[["COUNTERPARTY", "NAME", "SECTOR", "MTM", "TRADES", "EE_PEAK", "MTM_PER_EXPOSURE", "EXPOSURE_RANK"]]
 ```
 
-The dataset cp-table.dataset.yaml names the Transform (by its title or catalogue id), asks **two model queries** of `cp-risk` as its inputs, each **already at the counterparty grain** (so the join in Python is one row to one row), and declares the columns it returns:
+The dataset [cp-table.dataset.yaml](../../tutorials/data/cp-table.dataset.yaml) names the Transform (by its title or catalogue id), asks **two model queries** of `cp-risk` as its inputs, each **already at the counterparty grain** (so the join in Python is one row to one row), and declares the columns it returns:
 
 ```yaml
 rachana: 2

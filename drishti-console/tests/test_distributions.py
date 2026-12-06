@@ -13,9 +13,9 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """Distributions on the console (docs/architecture/KERNEL_AND_MODULES.md): the server compiles each distribution and the console draws its
-installation answer (THIN_CONSOLE_DESIGN.md 3.2, step S2; the answers recorded by the server's own code in tests/answers): Finance has no
-VaR command, menu, Help page or AI tool; Risk has no economy command; market data is in both; All matches today; the old keys still work;
-two consoles over one server show two distributions. The compile itself is the server's (DistributionsTest, ConsoleAnswersServerTest)."""
+installation answer (THIN_CONSOLE_DESIGN.md 3.2, step S2; the answers recorded by the server's own code in tests/answers): the Public
+Sector has no market-data command, menu or Help page; Finance has market data; the economy is in both; All matches today; the old keys
+still work; two consoles over one server show two distributions. The compile itself is the server's (DistributionsTest, ConsoleAnswersServerTest)."""
 from __future__ import annotations
 
 import re
@@ -30,7 +30,7 @@ from core.edition import refuse_retired
 from core.auth import Identity
 from core.config import load_settings
 
-ALL_ABOUT = {"product": "Drishti", "tagline": "Any data. Any domain. One grammar.", "edition": None, "lenses": ["risk", "world", "market", "trading"]}
+ALL_ABOUT = {"product": "Drishti", "tagline": "Any data. Any domain. One grammar.", "edition": None, "lenses": ["world", "market"]}
 
 
 def _app(backend, monkeypatch, *argv):
@@ -65,7 +65,8 @@ def _commands(client, q: str) -> list[str]:
     return [s.get("mnemonic") for s in client.get("/api/search", params={"in": "command", "q": q}).json()["items"]]
 
 
-@pytest.mark.parametrize("name,product", [("all", "Drishti"), ("risk", "Drishti Risk"), ("finance", "Drishti Finance")])
+@pytest.mark.parametrize("name,product", [("all", "Drishti"), ("public-sector", "Drishti Public Sector"), ("finance", "Drishti Finance"),
+                                          ("kernel", "Drishti Kernel")])
 def test_each_distribution_is_drawn_from_the_servers_answer_alone(backend, monkeypatch, name, product):
     app = _app(backend, monkeypatch)
     app.state.editions.follow(server_answers.bootstrap(name))
@@ -74,32 +75,27 @@ def test_each_distribution_is_drawn_from_the_servers_answer_alone(backend, monke
     assert app.state.settings.get("ui.product") == product                # the pinned names and notices come with the answer
 
 
-def test_finance_has_no_var_commands_menus_help_or_ai_tools(backend, monkeypatch):
-    app = _app(backend, monkeypatch, "--distribution=finance")
-    app.state.editions.learn(ALL_ABOUT)                           # the cluster runs Drishti All: this console stays Finance
+def test_the_public_sector_has_no_market_data_commands_menus_or_help(backend, monkeypatch):
+    app = _app(backend, monkeypatch, "--distribution=public-sector")
+    app.state.editions.learn(ALL_ABOUT)                           # the cluster runs Drishti All: this console stays the Public Sector
     e = app.state.editions.instance
-    assert e.distribution and e.title == "Drishti Finance" and app.state.settings.get("ui.product") == "Drishti Finance"
-    for c in ("VRES", "VOFF", "PNLV", "EXP", "XPATH", "FRTB", "SACCR", "TRD"):
+    assert e.distribution and e.title == "Drishti Public Sector" and app.state.settings.get("ui.product") == "Drishti Public Sector"
+    for c in ("CRV", "FX", "FXV", "CDS", "BND"):
         assert not e.command_shown(c), c
-    for typed in ("VAR BANK", "EXP CPTY:CP-ALDERSHOT", "PLAY VAR", "SMAT DESK RATES", "FRSA BANK"):
+    for typed in ("CRV USD-SOFR", "FX EURUSD"):
         assert not e.typed_shown(typed), typed
-    assert e.command_shown("USEQ") and e.command_shown("ECON") and e.typed_shown("PIVOT")
+    assert e.command_shown("ECON") and e.typed_shown("PIVOT")
     c = _client(app)
     t = c.get("/t").text
-    links = _menu_links(t)
-    assert "/var" not in links and "/exposure" not in links and "/frtb" not in links
-    assert "Drishti Finance" in t
-    r = c.get("/go", params={"q": "VRES DESK:RATES <GO>"}, follow_redirects=False)
+    assert '<div class="mega-title">Markets · Rates</div>' not in t and '<div class="mega-title">Economies</div>' in t
+    assert "Drishti Public Sector" in t
+    r = c.get("/go", params={"q": "CRV USD-SOFR <GO>"}, follow_redirects=False)
     assert r.status_code == 303 and "DRS-4023" in r.headers["location"]
-    assert not {"VRES", "PNLV", "VLIM"} & set(_commands(c, "V"))   # the type-ahead (and the AI, which reads the same catalogue)
-    centre = help_pages(c)
-    assert "Drishti Finance Help" in c.get("/help").text
-    for slug in ("var-guide", "docs-guides-var-guide", "exposure-guide", "frtb-sa-guide"):
-        assert f'href="/help/{slug}"' not in centre, slug
-    assert c.get("/help/var-guide").status_code == 404
+    assert "CRV" not in _commands(c, "CR")                        # the type-ahead (and the AI, which reads the same catalogue)
+    assert "Drishti Public Sector Help" in c.get("/help").text
 
 
-def test_finance_has_the_markets_lens_and_market_data_and_no_risk_number(backend, monkeypatch):
+def test_finance_has_the_markets_lens_and_market_data(backend, monkeypatch):
     app = _app(backend, monkeypatch, "--distribution=finance")
     app.state.editions.learn(ALL_ABOUT)
     eds = app.state.editions
@@ -107,32 +103,25 @@ def test_finance_has_the_markets_lens_and_market_data_and_no_risk_number(backend
     markets = eds.for_request("markets")
     for c in ("USEQ", "FUND", "IDX", "CRV", "FX", "FXV", "CDS"):
         assert markets.command_shown(c), c
-    for typed in ("VAR BANK", "VRES DESK:RATES", "EXP CPTY:CP-ALDERSHOT", "PLAY VAR", "FRTB", "SIMM", "SENS"):
-        assert not markets.typed_shown(typed) and not eds.instance.typed_shown(typed), typed
     d = eds.distribution
     assert {"external-data", "news-and-events", "market-data"} <= set(d.modules) and "banking" not in d.modules
-    off = {k for k, v in (d.filter or {}).get("features", {}).items() if str(v) == "off"}
-    assert {"var", "exposure", "frtb-sa", "simm", "sensitivities", "mr-cube"} <= off
-    assert "market-data" in d.packs and "market-risk" not in d.packs
+    assert "market-data" in d.packs
 
 
-def test_risk_has_no_economy_commands_and_market_data_is_in_both(backend, monkeypatch):
-    risk = _app(backend, monkeypatch, "--distribution=risk")
-    e = risk.state.editions.instance
-    assert e.title == "Drishti Risk"
-    for c in ("ECON", "MACRO", "NEWS", "USEQ", "FUND", "GDELT"):
-        assert not e.command_shown(c), c
-    assert e.command_shown("VRES") and e.typed_shown("VAR BANK")
+def test_the_public_sector_has_no_market_data_and_the_economy_is_in_both(backend, monkeypatch):
+    ps = _app(backend, monkeypatch, "--distribution=public-sector")
+    e = ps.state.editions.instance
+    assert e.title == "Drishti Public Sector"
     finance = _app(backend, monkeypatch, "--distribution=finance").state.editions.instance
     for c in ("CRV", "FX", "FXV", "EQ", "CDS", "BND"):
+        assert not e.command_shown(c) and finance.command_shown(c), c
+    for c in ("ECON", "NEWS"):
         assert e.command_shown(c) and finance.command_shown(c), c
-    assert set(risk.state.editions.lenses) == {"risk", "trading", "market"}
-    trading = risk.state.editions.for_request("trading")
-    assert trading.lens and trading.outer is e and not trading.command_shown("ECON")   # a lens answers what exists as its distribution
-    assert trading.command_shown("VRES") and trading.word_on("FORM")                    # and hides nothing of it
-    start = risk.state.editions.for_request(None)
-    assert start.lens and start.name == "risk" and start.outer is e     # the distribution's default lens: everyone's starting workspace
-    assert risk.state.settings.get("ui.default_theme") == "terminal-blue" and risk.state.settings.get("ui.default_density") == "compact"
+    assert "world" in ps.state.editions.lenses and "market" not in ps.state.editions.lenses
+    world = ps.state.editions.for_request("world")
+    assert world.lens and world.outer is e and not world.command_shown("CRV")     # a lens answers what exists as its distribution
+    start = ps.state.editions.for_request(None)
+    assert start.lens and start.name == "world" and start.outer is e     # the distribution's default lens: everyone's starting workspace
 
 
 def test_all_matches_today(backend, monkeypatch):
@@ -142,13 +131,13 @@ def test_all_matches_today(backend, monkeypatch):
     assert app.state.settings.get("ui.product") == "Drishti" and app.state.settings.get("ui.default_theme") == "terminal"
     assert app.state.settings.get("ui.help_title") is None
     c = _client(app)
-    assert "/var" in _menu_links(c.get("/t").text)
+    assert '<div class="mega-title">Markets · Rates</div>' in c.get("/t").text          # every module's menus: market data among them
     assert "<h1>Help</h1>" in c.get("/help").text
 
 
 def test_a_retired_brand_key_stops_the_start_and_names_the_new_one(backend, monkeypatch):
     with pytest.raises(SystemExit) as stop:
-        _app(backend, monkeypatch, "--distribution=risk", "--ui.product=Acme Risk")
+        _app(backend, monkeypatch, "--distribution=finance", "--ui.product=Acme Finance")
     assert "ui.product is retired: set brand: in the distribution file" in str(stop.value)
 
 
@@ -156,28 +145,29 @@ def test_a_console_without_its_own_distribution_follows_the_servers(backend, mon
     app = _app(backend, monkeypatch)
     server_answers.follow(app, {"product": "Drishti Finance", "edition": {"name": "drishti.finance", "title": "Drishti Finance"}, "lenses": ["world"]})
     e = app.state.editions.instance
-    assert e.distribution and not e.command_shown("VRES") and set(app.state.editions.lenses) == {"world"}
+    assert e.distribution and e.title == "Drishti Finance" and set(app.state.editions.lenses) == {"world"}
 
 
 def test_two_consoles_over_one_server_show_two_distributions(backend, monkeypatch):
-    risk = _app(backend, monkeypatch, "--distribution=risk")
+    ps = _app(backend, monkeypatch, "--distribution=public-sector")
     finance = _app(backend, monkeypatch, "--distribution=finance")
-    for app in (risk, finance):
+    for app in (ps, finance):
         app.state.editions.learn(ALL_ABOUT)                           # one cluster, Drishti All on every kernel
-    r, f = _client(risk).get("/t").text, _client(finance).get("/t").text
-    assert "Drishti Risk" in r and "Drishti Finance" not in r
-    assert "Drishti Finance" in f and "Drishti Risk" not in f
-    assert "/var" in _menu_links(r) and "/var" not in _menu_links(f)
-    assert risk.state.editions.instance.command_shown("VRES") and not finance.state.editions.instance.command_shown("VRES")
+    p, f = _client(ps).get("/t").text, _client(finance).get("/t").text
+    assert "Drishti Public Sector" in p and "Drishti Finance" not in p
+    assert "Drishti Finance" in f and "Drishti Public Sector" not in f
+    rates = '<div class="mega-title">Markets · Rates</div>'
+    assert rates in f and rates not in p
+    assert finance.state.editions.instance.command_shown("CRV") and not ps.state.editions.instance.command_shown("CRV")
 
 
 def test_the_tab_title_is_the_distributions_tagline(backend, monkeypatch):
-    """The landing page's tab title names the distribution's own tagline, never the generic headline (Drishti Risk: its own line)."""
-    risk = _app(backend, monkeypatch, "--distribution=risk")
-    risk.state.editions.learn(ALL_ABOUT)
-    html = TestClient(risk).get("/").text
+    """The landing page's tab title names the distribution's own tagline, never the generic headline (the Public Sector: its own line)."""
+    ps = _app(backend, monkeypatch, "--distribution=public-sector")
+    ps.state.editions.learn(ALL_ABOUT)
+    html = TestClient(ps).get("/").text
     title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
-    assert title.strip() == "Drishti Risk — VaR, exposure and limits from your own pricing data", title
+    assert title.strip() == "Drishti Public Sector — Economies, governments and their statistics. One grammar.", title
 
 
 def test_admin_white_label_shows_the_distributions_side_by_side(backend, monkeypatch):
@@ -185,22 +175,22 @@ def test_admin_white_label_shows_the_distributions_side_by_side(backend, monkeyp
     page = _client(app).get("/admin/white-label")
     assert page.status_code == 200, page.text[:300]
     t = page.text
-    for d in ("drishti.all", "drishti.risk", "drishti.finance"):
+    for d in ("drishti.all", "drishti.public-sector", "drishti.finance"):
         assert f'data-distribution="{d}"' in t, d
-    assert t.index('data-distribution="drishti.finance"') < t.index('data-distribution="drishti.risk"')   # the running one first
+    assert t.index('data-distribution="drishti.finance"') < t.index('data-distribution="drishti.public-sector"')   # the running one first
     assert "data-white-label-running" in t and "Drishti Finance Help" in t and "python tools/drishti.py start all --distribution finance" in t
 
 
-def test_a_stack_file_runs_a_risk_and_a_finance_console_over_one_cluster():
+def test_a_stack_file_runs_a_public_sector_and_a_finance_console_over_one_cluster():
     import importlib.util
     spec = importlib.util.spec_from_file_location("drishti_cluster", CONSOLE.parent / "tools" / "launch" / "clusterctl.py")
     cluster = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cluster)
     stack = {"nodes": [{"name": "n1", "port": 18480}], "console": {"port": 17480, "servers": ["n1"], "settings": {"A": "1"}},
-             "consoles": [{"name": "risk", "port": 17480, "distribution": "risk"}, {"name": "finance", "port": 17481, "distribution": "finance"}]}
+             "consoles": [{"name": "public", "port": 17480, "distribution": "public-sector"}, {"name": "finance", "port": 17481, "distribution": "finance"}]}
     cs = cluster.consoles(stack)
     assert [(c["process"], c["port"], c["distribution"], c["servers"]) for c in cs] == [
-        ("console-risk", 17480, "risk", ["n1"]), ("console-finance", 17481, "finance", ["n1"])]
+        ("console-public", 17480, "public-sector", ["n1"]), ("console-finance", 17481, "finance", ["n1"])]
     assert cs[1]["settings"] == {"A": "1"}
     assert [c["process"] for c in cluster.consoles({"nodes": [], "console": {"port": 17480}})] == ["console"]   # the one console, as before
 

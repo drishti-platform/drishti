@@ -165,7 +165,7 @@ aws --endpoint-url http://localhost:9000 s3 cp STR-CLIMATE-2026Q3.json \
 DRISHTI_<APP>_DOCS=true java -jar lib/drishti-server-*-exec.jar
 ```
 
-Then `STR STR-CLIMATE-2026Q3 <GO>` in the terminal, dated by folder; the generation is the object's last-modified time.
+Then the kind's command and the object's id (`<command> <id> <GO>`) in the terminal, dated by folder; the generation is the object's last-modified time.
 
 ## Dates
 

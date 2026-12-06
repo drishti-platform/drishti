@@ -228,7 +228,7 @@ curl -u guest:guest -H 'content-type: application/json' -X POST \
        "payload":"{\"CALL_ID\":\"MC-ALDERSHOT-FRA-2\",\"AMOUNT\":250000.0,\"STATUS\":\"Issued\",\"NETTING_SET\":\"NS-ALDERSHOT-FRA\"}"}'
 ```
 
-The publish answers `{"routed":true}` when the binding matched. `MC MC-ALDERSHOT-FRA-2 <GO>` shows provenance `margin-mq`, live;
+The publish answers `{"routed":true}` when the binding matched. opening the entity (`<command> <id> <GO>`) shows provenance `margin-mq`, live;
 publish again with `"STATUS":"Agreed"` and the view updates. On the default exchange publish to `amq.default` with the queue name as
 routing key.
 
@@ -298,7 +298,7 @@ store's size again). Plan about twice `state.max-gb` of disk per connector.
 
 | Read | Supported | How |
 |---|---|---|
-| one entity (`MC MC-CORAL-FRA-2 <GO>`) | yes | memory cache (Caffeine, `cache-mb`; an entry weighs twice its JSON size plus 64 bytes), else one RocksDB get and a parse; never received is "not held" |
+| one entity (`<command> <id> <GO>`) | yes | memory cache (Caffeine, `cache-mb`; an entry weighs twice its JSON size plus 64 bytes), else one RocksDB get and a parse; never received is "not held" |
 | type-ahead | yes | in memory, prefix then substring then title, subtitle `<kind> · <source-name>`; new ids and deletes folded in every 4,096 |
 | a picked business date | no (undated) | dated connectors are asked first |
 | reverse lookups | no | other connectors answer |

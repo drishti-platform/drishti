@@ -1271,8 +1271,7 @@ terms, its notional profile, its fixings and its cash flows opening to their res
 leg, filtered by leg and by dates (the header's controls); **F6 PAY** the netted payment ladder and payments by month; **F7** the counterparty's
 trades; **F8** impact; **F9** the raw document. **Pages over many trades** (`CTRD <counterparty>`, `PTRD <book>`, `LTRD <legal entity>`,
 `ITRD <index>`) show the live trades (at most 1,000 listed; counts and totals cover all), payments in the next 7, 30 and 90 days, notional by product
-type, by index, the maturity ladder and payments by month. On the demo lakes the pack overview (`TRDS <GO>`) counts 15,000 trades, 24
-counterparties, 30 portfolios, 4 legal entities and 57 indexes. **Values are the risk engine's**: a booking carries no mark-to-market;
+type, by index, the maturity ladder and payments by month. **Values are the risk engine's**: a booking carries no mark-to-market;
 `markets-pack`'s trade valuation (`TVAL TVAL-<trade id>`) carries each trade's MTM, P&L 1d and DV01.
 
 ### 5.3 Derived kinds: entities computed from other kinds

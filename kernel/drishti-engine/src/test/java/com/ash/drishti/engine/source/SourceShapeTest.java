@@ -376,7 +376,7 @@ class SourceShapeTest {
         String fresh = r.dataVersion("trade", AsOf.LATEST).orElse("");
         systems.installed(List.of(new SourceSystems.System("ALPHA", "source-alpha", Set.of("trade"), true),
                 new SourceSystems.System("BETA", "source-beta", Set.of("trade"), true)));
-        assertThat(systems.allowed()).containsExactly("BETA", "ALPHA");
+        assertThat(systems.allowed()).containsExactly("ALPHA", "BETA");   // in name order
         assertThat(r.dataVersion("trade", AsOf.LATEST).orElse("")).as("the systems registered at start, every one on: no version moved "
                 + "(an engine's session opened before is not stale)").isEqualTo(fresh);
         List<String> got = new CopyOnWriteArrayList<>();

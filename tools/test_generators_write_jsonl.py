@@ -17,7 +17,7 @@ else as data. Generating and loading are separate steps, so a generator never wr
 
 Two checks:
 * run the cheap generators into a temporary folder and look at every file they write (comswap_synth, note_synth, make_trades,
-  bulk_trades --no-lake, the file connector's sample feed (tools/lake/samplefeed.py), samplegen/lake.py --no-load, the samples and
+  the file connector's sample feed (tools/lake/samplefeed.py), samplegen/lake.py --no-load, the samples and
   Sutra-case writers): every data file is .jsonl or .jsonl.gz and every line one JSON object;
 * read the source of every generator (the GENERATORS globs) for what a data write would look like: a Delta or Parquet writer, a CSV
   writer, or a file written under a .csv, .tsv, .parquet, .ndjson or .json name that is not on the allow-list below.
@@ -149,11 +149,7 @@ class RunTheGenerators(unittest.TestCase):
 
     def test_the_trade_books(self):
         self.run_tool("tools/packgen/trades/make_trades.py", "--trades", "3", "--days", "1", "--systems", "ENDUR", "--out", self.d / "trades")
-        self.run_tool("tools/samplegen/bulk_trades.py", "--trades", "20", "--days", "1", "--workers", "1", "--no-lake", "--out", self.d / "bulk",
-                      "--root", self.d / "lake")
         self.assert_jsonl(self.d / "trades")
-        self.assert_jsonl(self.d / "bulk")
-        self.assertFalse((self.d / "lake").exists(), "bulk_trades --no-lake loaded the lake")
 
     def test_the_sample_feed_and_the_sample_history_are_rows_then_loaded(self):
         self.run_tool("-c", "import sys; sys.path.insert(0, 'tools/lake'); import samplefeed; samplefeed.write_feeds(samplefeed.data_dir() / 'feeds')")
@@ -166,20 +162,18 @@ class RunTheGenerators(unittest.TestCase):
     def test_the_store_loaders_rows_are_tars_of_kind_and_date_folders(self):
         """The load rules (docs/guides/DATA_LAKE_GUIDE.md): rows of several kinds or days go in a tar of <kind>/<YYYY-MM-DD>/
         folders, each row in its own date's folder; a plain file is one kind and one day."""
-        (self.d / "store").mkdir()
-        self.run_tool("tools/samplegen/bulk_trades.py", "--trades", "20", "--days", "2", "--workers", "1", "--jsonl", self.d / "store" / "bulk.tar")
+        self.run_tool("tools/samplegen/lake.py", "--samples", "examples/packs/finance/samples", "--root", self.d / "delta", "--domain", "finance",
+                      "--days", "2", "--as-of", "2026-09-30", "--no-load", "--rows", self.d / "store")
         self.assert_jsonl(self.d / "store", 1)
-        for tar in ("bulk.tar",):
-            with tarfile.open(self.d / "store" / tar) as t:
+        tars = sorted((self.d / "store").glob("*.tar"))
+        self.assertTrue(tars)
+        for tar in tars:
+            with tarfile.open(tar) as t:
                 for m in t.getmembers():
                     kind, day, _ = m.name.split("/")
                     for line in t.extractfile(m).read().decode().splitlines():
                         row = json.loads(line)
-                        self.assertEqual((row["kind"], row["date"][:10]), (kind, day), f"{tar}!/{m.name}")
-        r = subprocess.run([PY, "tools/samplegen/bulk_trades.py", "--trades", "5", "--days", "2", "--jsonl", str(self.d / "two.jsonl")],
-                           cwd=ROOT, capture_output=True, text=True, timeout=300)
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("tar", r.stderr)
+                        self.assertEqual((row["kind"], row["date"][:10]), (kind, day), f"{tar.name}!/{m.name}")
 
     def test_the_writers_of_samples_and_cases(self):
         sys.path.insert(0, str(ROOT / "tools" / "packgen" / "common"))

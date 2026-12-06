@@ -1,0 +1,39 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The reports tutorial, Part B: a Python Transform, a table in and a table out. It receives the answers of two model queries (asked as the reader: their rules and masks)
+# as pandas frames, named as the dataset's inputs, and returns one row per counterparty.
+rachana: 1
+python: cp-table
+title: Counterparty table
+description: Joins the MTM answer to the exposure answer on the counterparty and adds MTM per unit of exposure and the rank of the exposure.
+version: 1
+interface: transform
+inputs: [pnl, exposure]
+packages: [pandas]
+target: server
+timeout: 20
+memory: 512
+params: { floor: 1.0 }
+source: |
+  def run(pnl, exposure, params):
+      """pnl: id, NAME, SECTOR, MTM, Trades (the counterparty's fields, without their alias).  exposure: id, Exposure (EE peak)."""
+      short = lambda f: f.rename(columns=lambda c: c.split(".")[-1])          # counterparty.id and id are the same column
+      p = short(pnl).rename(columns={"id": "COUNTERPARTY", "Trades": "TRADES"})
+      e = short(exposure).rename(columns={"id": "COUNTERPARTY", "Exposure (EE peak)": "EE_PEAK"})
+      m = p.merge(e, on="COUNTERPARTY", how="left")
+      floor = float(params.get("floor", 1.0))
+      m["MTM_PER_EXPOSURE"] = m["MTM"] / m["EE_PEAK"].clip(lower=floor)
+      m["EXPOSURE_RANK"] = m["EE_PEAK"].rank(ascending=False, method="min")
+      return m[["COUNTERPARTY", "NAME", "SECTOR", "MTM", "TRADES", "EE_PEAK", "MTM_PER_EXPOSURE", "EXPOSURE_RANK"]]

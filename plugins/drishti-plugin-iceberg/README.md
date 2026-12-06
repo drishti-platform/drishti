@@ -431,7 +431,7 @@ The connector answers what the Delta connector answers on the same rows (`Iceber
   [OPERATIONS_GUIDE.md section 12.3](../../docs/guides/OPERATIONS_GUIDE.md#145-disk-caches-per-connector).
 - **risk measure and exposure on an Iceberg risk lake** (`lake demo-all --store risk=iceberg`) give risk measure, ES, contributions, limit letters,
   EE, exposure profile equal to the cent to Delta; intraday batches and the Kafka PV stream are Iceberg appends.
-- **Official results in Iceberg**: `drishti.var.official.format: iceberg` (and `drishti.<engine>.<setting>`) write append-only
+- **Official results in Iceberg**: an engine's `official.format: iceberg` setting (`drishti.<engine>.official.format`) writes append-only
   official tables kept seven years, read back through this connector over `domain: risk-results`
   (VAR_GUIDE.md section 19).
 

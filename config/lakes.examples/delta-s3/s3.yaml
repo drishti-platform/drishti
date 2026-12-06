@@ -19,41 +19,23 @@ format: delta
 root: s3://${DRISHTI_DELTA_S3_BUCKET:drishti-lake}/${DRISHTI_DELTA_S3_PREFIX:delta}
 storage: {region: '${AWS_REGION:us-east-1}'}
 tables:
-  risk.stress-scenario: null
-  risk.stress-result: null
-  risk.frtb-sensitivity: null
-  risk.pnl-explain: null
-  risk.trade-valuation:
-    promote: [VALUATION_ID, TRADE_ID, SOURCE_SYSTEM, PRODUCT_TYPE, PRODUCT_GROUP, PORTFOLIO, DESK, COUNTERPARTY, NETTING_SET, TRADER_ID, BUY_SELL_CODE,
-      TRADE_STATUS, CURRENCY, NOTIONAL, MTM, MTM_CURRENCY, PNL_1D, DV01, TRADE_DATE, MATURITY_DATE, VALUATION_DATE]
-    sort-by: [id]
-    file-rows: 250000
-    row-group-rows: 1000
-  risk.pnl-vector:
-    promote: [VALUE_TYPE, GRAIN, TRADE_ID, POSITION_ID, CURRENCY, SOURCE_SYSTEM, SECURITY_ID, INSTRUMENT, LEGAL_ENTITY, DIVISION, DESK, TT_BOOK,
-      LIMIT_LETTER, PORTFOLIO, STRATEGY, PRODUCT_GROUP, PRODUCT_TYPE, COUNTERPARTY, DIRECTION, QUANTITY, PV, TAGS, TRADE_STATUS, MATURITY_DATE,
-      STATUS, REPORTING_CCY, SCENARIO_SET_ID, BATCH_ID, RUN_KIND, COMPUTED_AT, TRADE_IDS, TRADE_CURRENCY]
-    vectors: [PNL]
-  risk.scenario-pv:
-    promote: [VALUE_TYPE, GRAIN, TRADE_ID, POSITION_ID, CURRENCY, SOURCE_SYSTEM, SECURITY_ID, INSTRUMENT, LEGAL_ENTITY, DIVISION, DESK, TT_BOOK,
-      LIMIT_LETTER, PORTFOLIO, STRATEGY, PRODUCT_GROUP, PRODUCT_TYPE, COUNTERPARTY, DIRECTION, QUANTITY, BASE_PV, VALUATION_DATE, BASE_VALUATION_DATE,
-      TAGS, TRADE_STATUS, MATURITY_DATE, STATUS, SCENARIO_SET_ID, BATCH_ID, RUN_KIND, COMPUTED_AT, TRADE_IDS]
-    vectors: [SCENARIO_PV]
-  risk.fx-scenario:
-    promote: [CURRENCY, RATE, SCENARIO_SET_ID]
-  risk.scenario-set: null
-  risk.var-limit:
-    promote: [LIMIT_ID, HIERARCHY, NODE_ID, LIMIT_VAR, CURRENCY]
-  risk.desk-pnl:
-    promote: [DESK_PNL_ID, DESK_ID, LEGAL_ENTITY, ACTUAL_PNL, HYPOTHETICAL_PNL, FEES_AND_COMMISSIONS, CURRENCY, SOURCE, AS_OF]
-  risk.pnl-history:
-    promote: [HIERARCHY, NODE_ID, LEVEL, CURRENCY, FIRST_DAY, LAST_DAY, DAY_COUNT]
-    vectors: [PNL]
-  trading.trade_endur:
-    kind: trade
-    promote: [TRADE_ID, SOURCE_SYSTEM, PRODUCT_TYPE, PRODUCT_SUB_TYPE, PRODUCT_GROUP, TRADE_STATUS, TRADE_VERSION, BUY_SELL_CODE, CURRENCY, QUANTITY,
-      TRADE_DATE, MATURITY_DATE, COUNTERPARTY, LEGAL_ENTITY, PORTFOLIO, TRADER_ID, NOTIONAL, INDEX_NAME]
-    sort-by: [id]
-    file-rows: 250000
-    row-group-rows: 1000
-    partition-by: [PRODUCT_TYPE]
+  market.ir-curve: null
+  market.repo-curve: null
+  market.fx-spot: null
+  market.fx-forward-curve: null
+  market.fx-vol-surface: null
+  market.ir-vol-cube: null
+  market.cap-vol-surface: null
+  market.equity: null
+  market.equity-index: null
+  market.dividend-curve: null
+  market.equity-vol-surface: null
+  market.credit-curve: null
+  market.inflation-index: null
+  market.inflation-curve: null
+  market.commodity: null
+  market.commodity-curve: null
+  market.commodity-vol-surface: null
+  market.rate-fixing: null
+  market.bond: null
+  market.correlation-matrix: null

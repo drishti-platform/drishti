@@ -181,7 +181,9 @@ def render(m: dict) -> str:
 
 def figures(text: str) -> list[int]:
     block = text[text.index(BEGIN):text.index(END)]
-    return [round(float(x.replace(",", "")) * 1000) for x in re.findall(r"\| ([\d,]+(?:\.\d)?)k \|", block)]
+    # the Lines column of each language row: thousands as "370k" / "9.7k", a small count (under a thousand) as it is
+    return [round(float(x.replace(",", "")) * (1000 if k else 1))
+            for x, k in re.findall(r"^\|[^|\n]+\| ([\d,]+(?:\.\d)?)(k?) \| [\d,]+ \|$", block, re.M)]
 
 
 def web_split(ref: str | None) -> dict[str, int]:

@@ -203,7 +203,6 @@ terms:
     synonyms: [computed, derived, computed kind, on demand]
     domain: data
     meaning: "Figures Drishti works out from fundamental data when asked (risk measure, exposure, ownership groups, correlations), never stored, so they never drift from their inputs."
-    command: MEASURE BANK
   - term: Input data
     synonyms: [upstream input, engine input]
     domain: data

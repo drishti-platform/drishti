@@ -161,12 +161,6 @@ generators:
               what: "sixty business days of every dataset of the seven packs into data/testdata/<pack>/<kind>/ (the universe: tools/testdata/universe.py; deterministic, fictitious names)" }
   banking-samples: { run: "python3 tools/packgen/banking/make_data.py", check: "python3 tools/packgen/banking/make_data.py --check",
                      what: "the pack's few reference documents in samples/ (from the taxonomy, tools/packgen/banking/taxonomy.py)" }
-  trades: { run: "python3 tools/testdata/make_testdata.py", check: "python3 tools/testdata/make_testdata.py --check",
-            what: "5,000 trades a booking system into data/testdata/trades/{endur,calypso,murex}/ in the common 47-attribute UPPER_SNAKE schema (tools/packgen/trades/schema.py)" }
-  var: { run: "python3 tools/packgen/var/make_var_data.py", check: "python3 -m pytest -q tools/packgen/var/test_var_data.py",
-         what: "the VaR engine's inputs into data/testdata/market-risk/<kind>/, as an upstream risk batch would deliver them, from the committed trades (VAR_GUIDE.md)" }
-  ccr: { run: "python3 tools/packgen/ccr/make_ccr_data.py", check: "python3 -m pytest -q tools/packgen/ccr/test_ccr_data.py",
-         what: "the exposure engine's inputs into data/testdata/counterparty-risk/<kind>/, as an upstream exposure simulator would deliver them, from the committed netting sets (EXPOSURE_GUIDE.md)" }
   news-reference: { run: "python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py", label: "hand-written reference data",
                     what: "hand-written reference data (topics and listed companies) into the pack's samples/" }
   compute-demo: { run: "python3 examples/packs/compute-demo/tools/make_samples.py",
@@ -174,17 +168,11 @@ generators:
 
 # The guide that explains each engine (by the connector named in a computed kind's contract).
 engines:
-  var-engine: "the [VaR guide](../../../../../modules/banking/guides/VAR_GUIDE.md)"
-  var-results: "the [VaR guide](../../../../../modules/banking/guides/VAR_GUIDE.md) (official results)"
-  var-positions: "the [VaR guide](../../../../../modules/banking/guides/VAR_GUIDE.md) (positions)"
-  exposure-engine: "the [Exposure guide](../../../../../modules/banking/guides/EXPOSURE_GUIDE.md)"
-  exposure-results: "the [Exposure guide](../../../../../modules/banking/guides/EXPOSURE_GUIDE.md) (official results)"
   correlation-engine: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   equity-analytics: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   gleif-groupings: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   us-equities-groupings: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
   macro-groupings: "the [Groupings and analytics guide](../../../../../docs/guides/bi/README.md)"
-  trade-pages: "the derived connector's settings in the trading pack's pack.yaml (`trade-pages`)"
   path-sum-python: "the [reactive connectors](../../../../../docs/architecture/DATA_ARCHITECTURE.md#4-reactive-connectors)"
   path-sum-java: "the [reactive connectors](../../../../../docs/architecture/DATA_ARCHITECTURE.md#4-reactive-connectors)"
 
@@ -199,23 +187,6 @@ packs:
       fx-spot: { generator: testdata, also: banking-samples, official: [ecb-fx] }
       ir-curve: { generator: testdata, also: banking-samples, official: [us-treasury] }
       rate-fixing: { generator: testdata, also: banking-samples, official: [sofr, estr] }
-  trading:
-    default: { generator: trades }
-  market-risk:
-    default: { generator: testdata, also: banking-samples }
-    kinds:
-      pnl-vector: { generator: var }
-      scenario-pv: { generator: var }
-      fx-scenario: { generator: var }
-      scenario-set: { generator: var }
-      portfolio: { generator: var }
-      var-limit: { generator: var }
-      pnl-history: { generator: var }
-  counterparty-risk:
-    default: { generator: testdata, also: banking-samples }
-    kinds:
-      exposure-path: { generator: ccr }
-      simulation-run: { generator: ccr }
   world-economy:
     kinds:
       economy: { external: [wdi, worldbank, imf] }

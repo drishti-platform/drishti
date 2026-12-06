@@ -118,7 +118,7 @@ run, how long it took, split into **packages** (loading libraries the code impor
 
 ## 4. A first session: risk measure from the scenarios
 
-1. Open a trade's P&L vector, `PNLV PNL-MX-20000274-HS-509 <GO>` (a short warrant position's trade: its P&L under the 509 scenario
+1. Open a trade's P&L vector in the domain application, `PNLV PNL-MX-20000274-HS-509` (a short warrant position's trade: its P&L under the 509 scenario
    days the risk measure engine uses), and press `Alt+C`. Wait for *Python ready*.
 2. Type in the editor:
 

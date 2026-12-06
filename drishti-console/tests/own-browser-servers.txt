@@ -2,7 +2,7 @@
 # One line a file: the file, then why. "own:" = a setting fixed at start or a server-wide change that forces a server of its own (stays,
 # allow-listed); "not yet converted:" = a file still to move onto the lane's common server (the replan's group in brackets). The guard fails
 # a file that starts its own server and is not here, a stale entry, and more entries than the ceiling; the ceiling only goes down.
-ceiling: 39
+ceiling: 29
 test_admin_artifacts_browser.py own: disables and uninstalls packs, connectors and BI files (artifact_stack)
 test_admin_net_stack_browser.py own: a Drishti*net cluster of three servers, drain and undrain (NetStack)
 test_alerts_browser.py own: SMTP mail host fixed at start, alert tick 1 s, connector rescan 1 s, trades appended to the lake (AlertsStack)
@@ -22,21 +22,13 @@ test_dist_browser.py own (group own-mail, one server with test_wave_d): the SMTP
 test_editors_browser.py own: it counts, lists, copies, saves and deletes objects of the WHOLE tables root (two tables and one model are its fixture; the profile's config/tables holds the shipped banking tables) and checks their impact: a root of its own (DRISHTI_TABLES_ROOT)
 test_embed_frameworks_browser.py own: a LiveStack with embedding, the public and console URLs fixed at start, an embed app and a host process (no other file shares that set-up)
 test_engines_browser.py own: its own engines folder (DRISHTI_ENGINES_DIR), switched live
-test_exposure_explorer_engine_browser.py not yet converted (group 5): engine_stack (the risk engine's own process)
 test_news_browser.py own: news feeds fixed at start (news_stack)
 test_pack_designer_browser.py own: deploys packs into its server's config (work=, sign-in); a deployed pack is a pack every file would see
 test_public_sector_browser.py own: the public-sector feeds run on recorded fixtures into a scratch worldlake and newslake (decided own)
 test_reactive_panels_browser.py not yet converted (group 5 decide): DRISHTI_LAKE_ENABLED=false
 test_render_sign_in_browser.py own: single sign-on (OIDC) with a stand-in provider fixed at start
-test_role_home_engine.py own: DRISHTI_SYNTHETIC_HISTORY=true changes the VaR figures (engine_stack)
 test_server_watch_browser.py own: starts and stops the server under a running console (start order)
-test_simm_engine_browser.py not yet converted (group 5 decide): engine_stack (common if the shipped SIMM parameters file, else own)
 test_upgrade_counts.py own: two starts, a fresh and an upgraded site
-test_var_currency_browser.py own (group own-trade-grain, one server with test_var_explorer): the trade-grain lake copy no profile reads (its other tests on the lane's common server)
-test_var_explorer_browser.py own (group own-trade-grain, one server with test_var_currency): the trade-grain lake copy no profile reads (its other tests on the lane's var-all server)
-test_var_explorer_engine_browser.py not yet converted (group 5): engine_stack (the risk engine's own process)
-test_var_parts_shown_browser.py own: DRISHTI_VAR_MAXPARTS=3 at start, a server-wide limit every VaR page would see
-test_var_regulatory_browser.py own: the regulatory synthetic history seeded at start changes the VaR figures every other file reads
 test_w1_model_designer_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
 test_wave_d_browser.py own (group own-mail, one server with test_dist): the SMTP host, webhook and text gateway fixed at start
 test_write_back_browser.py not yet converted (group 5 decide): write-back changes lake rows -> the profile's writable table test-edit

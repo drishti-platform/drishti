@@ -39,10 +39,10 @@ tiers:
     - console:features.lakes
     - console:features.reports
     - console:features.collaboration
-  expert: ["*pool*", "*cache*", "*buffer*", "*timeout*", "*shard*", "*native*", "*admission*", "*.threads", "*-threads",
+  expert: ["*pool*", "*cache*", "*timeout*", "*shard*", "*native*", "*admission*", "*.threads", "*-threads",
            "*threads.virtual*", "*worker*", "*batch*", "*queue*", "*concurren*", "*memory*", "*heap*", "*prefetch*", "*chunk*",
            "*parallel*", "*spill*", "*retry*", "*backoff*", "*blas*", "*-ms", "*latency*",
-           "*warm*", "*squeeze*", "*pinned*", "*page-size*", "*bytes*", "*-mb", "*_mb", "*max-rows*", "*interval*",
+           "*warm*", "*squeeze*", "*page-size*", "*bytes*", "*-mb", "*_mb", "*max-rows*", "*interval*",
            "*poll*", "*debounce*", "*coalesce*", "*jvm*", "*duckdb*", "*kafka.*"]
   expert-in: [server, engines, console, connectors, store, runs, edit, compute, net, ai, dataload]
   areas: { server: admin, engines: admin, modules: admin, console: admin, console-files: admin, connectors: admin, packs: admin, editions: admin,

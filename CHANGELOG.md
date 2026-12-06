@@ -2582,7 +2582,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   shows the new picture (the old flow diagram is deleted) and links the page; the PDF is generated and
   checked with the other guides' (`tools/docs/md_to_pdf.py`).
 - **Banking is a module** (2.9.11.i2 + i3, wave 2, option A; [KERNEL_AND_MODULES.md section 3.3](docs/architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml),
-  [DEVELOPER_GUIDE.md section 1.7](docs/guides/DEVELOPER_GUIDE.md#17-what-a-module-can-contribute), [DISTRIBUTIONS.md section 10](docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works)).
+  [DEVELOPER_GUIDE.md section 1.7](docs/guides/DEVELOPER_GUIDE.md#17-what-a-module-can-contribute), DISTRIBUTIONS.md section 10).
   First-party modules: `origin: first-party` is verified against the `first-party.yaml` the build ships (ids and hash-list hashes); only
   such a module may declare a `kernel-internals:` allowance, honoured by conformance check C1 and the module class loader, and a module
   with one loads only on the exact kernel build stamped into it ("built for kernel X, this is Y: install the matching module"). One
@@ -2595,8 +2595,8 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   initialiser (unmodifiable constants pass) and honours `@EngineWide` (kernel API 0.4, `module.EngineWide`). Its API-token scopes are read from its package while it is
   loaded. Removing banking from a running server answers 410 (*needs module
   banking*) for its API (old prefixes too) and pages, installing it again brings back the same VaR, and its class loader is collected (leak-free).
-- **The genomics sample module and Drishti Genomics** (2.9.11.i2 + i3, wave 3; [DEVELOPER_GUIDE.md section 1.9](docs/guides/DEVELOPER_GUIDE.md#19-the-genomics-sample-step-by-step),
-  [DISTRIBUTIONS.md section 4](docs/architecture/KERNEL_AND_MODULES.md#204-drishti-genomics-sample)). `modules/genomics`, a third party's module
+- **The genomics sample module and Drishti Genomics** (2.9.11.i2 + i3, wave 3; DEVELOPER_GUIDE.md section 1.9,
+  DISTRIBUTIONS.md section 4). `modules/genomics`, a third party's module
   made from the archetype and finished by hand on the kernel API and the plugin API only: a VCF reader as a connector extension inside
   the module (a module's `SourcePlugin` is routed while it is loaded, started with its folders), the kinds `variant`, `sample`, `gene`,
   `cohort`, the functions `VARIANT`, `GENE`, `COHORT` on one page folder, synthetic samples (a seeded generator), its `.dmod` built in the
@@ -3065,7 +3065,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   CONNECTOR_DEVELOPER_GUIDE, API_GUIDE's how-to), [API_REFERENCE](docs/guides/API_REFERENCE.md) (API_GUIDE's endpoints and error codes),
   [EMBED_GUIDE](docs/guides/INTEGRATION_GUIDE.md) (CLIENT_RENDERER, ELEMENTS_IN_YOUR_APP), [AI_GUIDE](docs/guides/ADMIN_GUIDE.md) (admin/AI moved);
   [DATA_GUIDE](docs/guides/DATA_GUIDE.md) now holds CONNECTORS, CONNECTOR_FILES, TLS and DEMO_DATA (sections 8 to 11); the MR cube guide is
-  [PIVOT_GUIDE section 29](docs/guides/bi/PIVOT_SCALE_AND_CUBES.md#7-the-mr-cube-preset).
+  PIVOT_GUIDE section 29.
 - **Design notes folded, one home per fact**: PIVOT_ENGINE, COMPUTE_ENGINES, BI_DESIGN, PYTHON_COMPUTE, CLIENT_RENDERER, COLLABORATION and
   the cluster internals into [ARCHITECTURE](docs/architecture/ARCHITECTURE.md) sections 26 to 32; COMPUTED_ATTRIBUTES and VAR_SHARDING into
   [DATA_ARCHITECTURE](docs/architecture/DATA_ARCHITECTURE.md) sections 12 to 14 (open steps into IMPLEMENTATION_PLAN); the lens product
@@ -4818,7 +4818,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
 - **Many scopes in one pass** (`MultiSums`, behind `VarBook.vectors`: a cube's cells, ad-hoc baskets, many portfolios): on Java the
   same bits as one set at a time, the rows read once per cache-sized tile for every set; on OpenBLAS dense tiles of many sets are one
   `dgemm`. At 1M positions x 509 scenarios: 100 overlapping portfolios 3.1x faster, 100 cube cells 2.4x, 100 desks 3.2x
-  ([BENCHMARK.md section 17](docs/admin/BENCHMARK.md#17-many-var-scopes-at-once-blas)). FRTB's bucket sums and exposure's means were
+  (BENCHMARK.md section 17). FRTB's bucket sums and exposure's means were
   measured on BLAS and stay on Java (faster there).
 - **Linear algebra switch, live**: Admin → Engines has a row **Linear algebra: OpenBLAS** (engine `openblas`,
   `config/engines/openblas.yaml`): off chooses the pure-Java path at once (`java (chosen by admin: ...)`, a notice, never the DEGRADED
@@ -6228,7 +6228,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   stop, stop, upgrade, start, wait until ready, on VMs (shell commands) or ECS (a service update per node), with `--dry-run`, `--from` and
   `--only`; any failure stops the run. Tests: `NodeReadinessTest`, `NodeApiTest`, `VarShardSingleNodeTest` and `VarShardClusterTest` (a
   drained owner hands its shards over, every answer unchanged, and is safe to stop), `tools/test_rolling.py`, `test_admin_net.py`.
-- **The 2.9.7 baseline benchmark with profiling (Drill B, B1)** ([BENCHMARK.md section 4](docs/admin/BENCHMARK.md#4-the-200000-position-var-and-cluster-run), [`tools/bench/results/2.9.7-baseline.jsonl`](tools/bench/results/2.9.7-baseline.jsonl)): 200,000 positions and 1,500 portfolios, one server against a three-node sharded cluster, 50, 100 and 200 users of the VaR and trades mixes, Java 21 and 25, G1 and generational ZGC, JFR, heap histograms, NMT and GC logs, the Python path against the Java loader (68 s against 7.7 s; the Python path needs `DRISHTI_LAKE_HEAP` above 1 GB). No product code changed. The profile finds the server CPU-bound at about 30 requests a second by the parts path (`VarViews.positionSize`: about 60% of CPU, 93% of allocation) and puts it before D1; the first open is single-threaded and read-bound (D8); a sharding bug is reported (a lake without `scenario-pv` is never cut). Harness: `tools/bench/vargen.py`, `var_bench.py` and `jfr_summary.py` (new), `users.py --var-share` and several servers, `report.py` skips other benchmarks' lines, `VarTierBenchmark` takes its histogram in process (an external `jcmd` hung on Java 25); TOOLS.md lists them.
+- **The 2.9.7 baseline benchmark with profiling (Drill B, B1)** (BENCHMARK.md section 4, [`tools/bench/results/2.9.7-baseline.jsonl`](tools/bench/results/2.9.7-baseline.jsonl)): 200,000 positions and 1,500 portfolios, one server against a three-node sharded cluster, 50, 100 and 200 users of the VaR and trades mixes, Java 21 and 25, G1 and generational ZGC, JFR, heap histograms, NMT and GC logs, the Python path against the Java loader (68 s against 7.7 s; the Python path needs `DRISHTI_LAKE_HEAP` above 1 GB). No product code changed. The profile finds the server CPU-bound at about 30 requests a second by the parts path (`VarViews.positionSize`: about 60% of CPU, 93% of allocation) and puts it before D1; the first open is single-threaded and read-bound (D8); a sharding bug is reported (a lake without `scenario-pv` is never cut). Harness: `tools/bench/vargen.py`, `var_bench.py` and `jfr_summary.py` (new), `users.py --var-share` and several servers, `report.py` skips other benchmarks' lines, `VarTierBenchmark` takes its histogram in process (an external `jcmd` hung on Java 25); TOOLS.md lists them.
 - **Plan: themed releases 2.9.8 to 2.9.14 and release rules; decisions of 2026-10-31 recorded; VaR Playground designed**
   (IMPLEMENTATION_PLAN.md, VAR_PLAYGROUND.md). The
   release rules (one theme per release, at most two large items, Drill A for features and Drill B for hardening, docs and screenshots
@@ -6282,8 +6282,8 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   emissions, breaches, breach actions, temporary limit requests and the governance calendar; the lens and edition design (lens `cro`,
   `CRO`); a proof of concept after the cube POCs; rows CRO1 to CRO13 in the plan's "CRO lens" section, every release a proposal. Linked
   from the lenses page, the Lenses help page, EDITIONS and the documentation map.
-- **Risk cubes, designed (not built): the MR Cube and the CCR Cube** ([MR_CUBE_LENS.md](docs/architecture/LENSES.md#6-mr-cube-lens),
-  [CCR_CUBE_LENS.md](docs/architecture/LENSES.md#7-ccr-cube-lens)): what it takes to build a risk cube like FIS Adaptiv's artiQ in Drishti, better, as two
+- **Risk cubes, designed (not built): the MR Cube and the CCR Cube** (MR_CUBE_LENS.md,
+  CCR_CUBE_LENS.md): what it takes to build a risk cube like FIS Adaptiv's artiQ in Drishti, better, as two
   lens documents on one shared cube core (pivot over any dimensions with non-additive totals re-aggregated from vectors, drill-through,
   saved views, provenance per cell, explain, corrections through write-back, streaming, export, embedding and phone tiers, sharded
   scatter-gather equal to the bit). Each has an exhaustive data and contracts chapter (every existing contract read and what the cube adds,
@@ -6870,7 +6870,7 @@ The product owner's decisions on [COMPUTED_ATTRIBUTES.md](docs/architecture/DATA
   official record) on three members in USD and EUR on Delta and Iceberg (`VarShardClusterTest`); `ShardMapTest`, `ShardOwnersTest`,
   `ShardGatherTest`, `ShardAssemblyTest`, `VarShardHandoverTest`, `VarShardingSettingsTest`, `VarShardSingleNodeTest`. The machinery
   (shard map, ownership, handover, gather with its completeness check, readiness) is measure-agnostic (`compute.shard`, `server.shard`,
-  `ShardedMeasure`), VaR its first measure. Docs: [VAR_SHARDING.md](docs/architecture/DATA_ARCHITECTURE.md#13-var-sharding-how-it-is-built), VAR_GUIDE.md section 28,
+  `ShardedMeasure`), VaR its first measure. Docs: VAR_SHARDING.md, VAR_GUIDE.md section 28,
   DRISHTI_NET.md, NET.md, CONFIGURATION.md, TROUBLESHOOTING.md, TOOLS.md, CLI_GUIDE.md. Open: an Admin → Health "Shards" panel (mock-ups
   first).
 - **Fixed (drill): a reporting currency could keep answering without the day's intraday updates.** The official capture reads every

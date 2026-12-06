@@ -45,7 +45,7 @@ def test_every_registered_place_exists_and_the_document_is_current():
     assert tool.problems(items) == []
     assert tool.DOC.read_text(encoding="utf-8") == tool.render(items), "stale: run python3 tools/under_construction.py"
     ids = {i["id"] for i in items}
-    assert {"sa-ccr-figures", "cva-figures", "credit-limit-usage", "counterparty-stored-net-mtm", "pre-deal-limit-decision"} <= ids
+    assert {"counterparty-stored-net-mtm", "approvals-access-kinds", "explain-pivot-workbook", "config-editor-cluster"} <= ids
 
 
 def test_a_help_page_under_construction_carries_the_chip(backend, monkeypatch):

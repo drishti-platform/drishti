@@ -18,8 +18,3 @@ blocks:
     file: docs/guides/USER_GUIDE.md
     keys: [drishti.live-sets.flush-ms, drishti.live-sets.window-capacity, drishti.live-sets.dir, drishti.live-sets.edits-off,
            drishti.live-sets.default-max-rows, drishti.live-sets.store-timeout-seconds]
-  - id: mr-cube
-    file: docs/guides/bi/PIVOT_SCALE_AND_CUBES.md
-    keys: [drishti.engines.mr-cube.enabled, drishti.cube.mr.risk-classes, drishti.cube.mr.grids, drishti.cube.mr.ladder-limits,
-           drishti.module.banking.mr-cube.sbm-max-cells, drishti.cube.mr.stressed-max-cells, drishti.cube.mr.sparkline-dates, drishti.cube.mr.sparkline-max-cells,
-           drishti.cube.mr.what-if-rows]

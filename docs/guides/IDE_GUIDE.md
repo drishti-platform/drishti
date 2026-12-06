@@ -234,10 +234,6 @@ one your team already uses. Drishti needs only its packages installed in it.
    compute environments run with `drishti.python` as it is, and a missing library is an error naming it and the pip command. In PyCharm: the launcher **Drishti: setup**.
 3. Choose it in PyCharm (section 2.3, step 2). Every Python launcher then uses it: they store no interpreter path of their own.
 
-The command-line tools in `tools/loaders/mrloader/` use Polars; the one Python may not carry it: either
-`python3 -m pip install -r drishti-console/requirements-polars.txt` into it, or give those scripts another interpreter (Python 3.13
-or later with Polars, NumPy and PyYAML) in their own run configuration. The details are in `tools/loaders/mrloader/README.md`.
-
 ### 2.3 PyCharm: open `drishti\drishti-console`
 
 1. **File → Open**, choose the `drishti-console` folder of the clone (`C:\Users\you\IdeaProjects\drishti-platform\drishti\drishti-console`):

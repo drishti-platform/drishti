@@ -65,12 +65,12 @@ class DeltaOnAwsS3Test extends DatedSourceContract {
     static Map<String, String> template(Map<String, String> vars) throws Exception {
         Map<String, String> own = connectorSettings(vars);
         Lake lake = Lakes.parse(Files.readString(Path.of(TestRoots.repo(), "config", "lakes.examples", "delta-s3", "s3.yaml")), "s3", vars::get);
-        return new HashMap<>(ConnectorLake.expand("risk-store", "delta", List.of(), own, () -> Lakes.of(lake), w -> { }));
+        return new HashMap<>(ConnectorLake.expand("market-store", "delta", List.of(), own, () -> Lakes.of(lake), w -> { }));
     }
 
     /** The connector file's own settings, {@code ${VAR:default}} resolved from {@code vars} (else the default). */
     static Map<String, String> connectorSettings(Map<String, String> vars) throws Exception {
-        Path file = Path.of(TestRoots.repo(), "config", "connectors.examples", "delta-s3", "risk-store.yaml");
+        Path file = Path.of(TestRoots.repo(), "config", "connectors.examples", "delta-s3", "market-store.yaml");
         Map<String, String> out = new HashMap<>();
         boolean in = false;
         for (String line : Files.readAllLines(file)) {
@@ -99,7 +99,7 @@ class DeltaOnAwsS3Test extends DatedSourceContract {
     void theTemplateNamesAnS3RootAndNoKeys() throws Exception {
         Map<String, String> s = template(Map.of());
         assertThat(s.get("root")).isEqualTo("s3://drishti-lake/delta");
-        assertThat(s).doesNotContainKey("engine").containsEntry("domain", "risk").containsKey("s3.region");
+        assertThat(s).doesNotContainKey("engine").containsEntry("domain", "market").containsKey("s3.region");
         assertThat(s.keySet()).noneMatch(k -> k.contains("access-key") || k.contains("secret"));
         assertThat(connectorSettings(Map.of())).containsEntry("lake", "s3").doesNotContainKey("root");   // the lake file holds the root
         assertThat(template(Map.of("DRISHTI_DELTA_S3_BUCKET", "acme-lake", "DRISHTI_DELTA_S3_PREFIX", "lake/delta")).get("root"))
@@ -130,10 +130,10 @@ class DeltaOnAwsS3Test extends DatedSourceContract {
         System.setProperty("aws.accessKeyId", e.accessKey());              // the default chain, as a task role would give them
         System.setProperty("aws.secretAccessKey", e.secretKey());
         Map<String, String> s = template(Map.of("AWS_REGION", "us-east-1"));
-        s.keySet().removeIf(k -> k.startsWith("layout."));                 // the risk kinds' layouts: the fixture lake has its own tables
+        s.keySet().removeIf(k -> k.startsWith("layout."));                 // the market kinds' layouts: the fixture lake has its own tables
         s.put("layout.trade.search", "true");
         s.put("layout.counterparty.search", "true");
-        s.put("domain", "desk");                                            // the fixture's domain in place of the risk one
+        s.put("domain", "desk");                                            // the fixture's domain in place of the market one
         s.put("mode.counterparty", "effective");
         s.put("source-name", "delta-s3");
         s.put("s3.endpoint", e.endpoint());                                 // the stand-in's address: the only setting not from the template

@@ -645,7 +645,7 @@ scattered to shard owners. Roles exist to size and isolate work (a whole-bank BI
 | **Edge** | load balancer pair, TLS, optional OIDC pre-auth | no stickiness; health `GET /readyz` on the console | 2 / 2 / 2 | app servers |
 | **Console** | `drishti-console`, 4 workers | `DRISHTI_CONSOLE_WORKERS=4`, `backend.urls`, `discover: true`, the same `DRISHTI_SESSION_SECRET`, token secret and relay key | 2 / 3 / 4–6 | shard owners, loaders |
 | **risk measure coordinator** | full packs or the `risk` edition; sharding on, `coordinator-only: true` | `drishti.module.<domain>.<setting>` half the cores when BI also runs | 0 (all-in-one) / 2 / 3 | loaders |
-| **risk measure shard owner** | `markets-pack` (and what it needs); `peer-only-packs: [markets-pack]` optional | the sharding block, `zone-tag: az`, `drishti.module.<domain>.var.threads: 0` (every core), BI off | 3 / 6 / 16 | BI, loaders, consoles |
+| **risk measure shard owner** | `markets-pack` (and what it needs); `peer-only-packs: [markets-pack]` optional | the sharding block, `zone-tag: az`, the engine's `threads: 0` (every core), BI off | 3 / 6 / 16 | BI, loaders, consoles |
 | **Exposure server** | `counterparties-pack` | `drishti.<engine>.<setting>` | 1 / 1 / 1 (exposure runs on one server) | Risk measure owners (page cache) |
 | **BI and reporting** | Rūpaka, BI runs, scheduled reports | `config/runs/runs.yaml` workers, `drishti.bi.query.*` | 0 / 2 / 3 | Risk measure owners |
 | **Data-serving** | entity pages, search, type-ahead, data map, World, Market | connector caches, `index.max-disk` | 0 / 2 / 3 | Risk measure owners |
@@ -726,8 +726,8 @@ set both). The free-space guard and every cap: section 15.8.
 |---|---|---|---|
 | `lb-1`, `lb-2` | 2 | 4 / 8 GB | HAProxy + keepalived VIP, TLS, health `GET /readyz` on 17480, no stickiness |
 | `con-1..3` | 3 | 4 / 8 GB / 20 GB | `DRISHTI_CONSOLE_WORKERS=4`, `DRISHTI_SERVERS=https://coord-1:18480,https://coord-2:18480`, `DRISHTI_CONSOLE_RELAY_ACROSS_HOSTS=true`, one `DRISHTI_CONSOLE_RELAY_KEY`, ports 17490–17493 open between the consoles |
-| `coord-1..2` | 2 | 16 / 64 GB / 100 GB | `-Xmx36g`, `drishti.var.sharding.coordinator-only=true`, tags `az:dc1-a` / `az:dc1-b` |
-| `var-1..6` | 6 | 16 / 128 GB / 800 GB NVMe | `-Xmx36g`, `drishti.module.<domain>.var.threads=0`, tags split over two racks or halls |
+| `coord-1..2` | 2 | 16 / 64 GB / 100 GB | `-Xmx36g`, the engine's `sharding.coordinator-only=true`, tags `az:dc1-a` / `az:dc1-b` |
+| `var-1..6` | 6 | 16 / 128 GB / 800 GB NVMe | `-Xmx36g`, the engine's `threads=0`, tags split over two racks or halls |
 | `exp-1` | 1 | 16 / 128 GB / 2 TB NVMe | counterparties-pack |
 | `bi-1..2` | 2 | 16 / 64 GB / 500 GB | Rūpaka, `config/runs/runs.yaml` workers 2–4 |
 | `data-1..2` | 2 | 16 / 64 GB / 1 TB NVMe | entity pages, search, World, Market |
@@ -804,7 +804,7 @@ answer fails the scope with `503 DRS-5215` naming it.
 
 - **Owners** are members with sharding on that are not `coordinator-only`: every member of a three-machine cluster; the `var-*` servers
   of a larger estate.
-- **Coordinators** set `drishti.var.sharding.coordinator-only: true`: they take questions, gather partials and hold the skeleton, never
+- **Coordinators** set the engine's `sharding.coordinator-only: true`: they take questions, gather partials and hold the skeleton, never
   rows. Point the consoles at the coordinators (`backend.urls`), never at owners; owners are never behind the load balancer.
 - **Every member must set the same sharding block**: a member reading another cut, or another version of the lake, refuses partials
   (`409 DRS-5216`). The settings are read at start: a change is a rolling restart.
@@ -829,7 +829,7 @@ drishti:
 # a coordinator: the same, plus  drishti.var.sharding.coordinator-only: true  and  drishti.module.<domain>.var.threads: <half the cores>
 ```
 
-Every key: [CONFIGURATION.md](../admin/CONFIGURATION.md#drishtivarsharding--risk-measure-sharding-across-drishtinet).
+Every key: the engine's settings, in its domain application's configuration reference.
 
 ### 5.3 Placement, replicas and zones
 
@@ -851,11 +851,10 @@ builds about 4 GB of shard books; each owner's page cache falls from 26.1 to 22.
 
 **Removing an owner.** **Drain for a stop** first (section 8.1): its shards' next owners build them and it reports `safeToStop`; then stop
 it. A member removed without a drain is handled as a failure: its shards' other holders answer at once and new owners build the copies after
-35–40 s. A member started with `drishti.var.sharding.drain: true` takes no shard. `drishti.py var shards --drain` drains the shards alone
+35–40 s. A member started with the engine's `sharding.drain: true` takes no shard. `POST /api/v1/risk/var/shards/drain` drains the shards alone
 (`POST /api/v1/risk/var/shards/drain`; the flag is in memory, so a restart takes shards again).
 
-**Commands.** `drishti.py var shards --date D` lists the date's shards, their owners and the members ready for each; `GET
-/api/v1/risk/var/shards` the same as JSON, with `safeToStop`. A member that owns shards is not ready (readiness `DOWN`) until the shards it owns
+**Commands.** `GET /api/v1/risk/var/shards?asOf=D` lists the date's shards, their owners and the members ready for each, with `safeToStop`. A member that owns shards is not ready (readiness `DOWN`) until the shards it owns
 of the dates in use are built. Disk: each member keeps its shards' hot files under `<data folder>/var/hot/<date>-shard-<i>/` (and
 `<date>-<CCY>-shard-<i>/`); a book of a date nobody has open for `release-after-seconds` (900) is unmapped and left to the disk cap.
 
@@ -917,7 +916,7 @@ Defaults throughout (gossip 1 s / 5 s / 30 s; `stable-seconds` 30, `grace-second
 | **A coordinator down** | console: 2 failures in a row (≤ 10 s) | the console moves to the next healthy server; reads retried once | a page may reload; screen selections reset (`DRS-5052` with words) | restart; writes in flight are never retried |
 | **Seed nodes down** | — | running members keep gossiping; restarting members rejoin from `peers.json` | nothing | name 2–3 seeds in different zones |
 | **A bad data version on one node** | per call | partials at another version refused (`409 DRS-5216`); dates put together again at the new version | brief 409s | announce the load (forwarded to every member) |
-| **A stale shard book** | the version watch (30 s) or the signal | owners build the newer version; the old goes after the grace | old figures with a warning until swapped | `drishti.py var reload --date D` |
+| **A stale shard book** | the version watch (30 s) or the signal | owners build the newer version; the old goes after the grace | old figures with a warning until swapped | `POST /api/v1/risk/var/reload?date=D` |
 | **Disk full** | before the write | least recently used hot files freed first; else the build refused `503 DRS-5218` naming free and needed space | the new date refused with the reason | free disk or raise the cap; Health → Disk is red |
 | **Clock skew** | at the first signed call | none: calls outside 60 s refused; the skewed member becomes suspect, then dead | as one node down | NTP everywhere; Admin → Cluster → Security lists refusals |
 | **Lake outage** | at the next read | open dates answer from hot files; new loads and rebuilds fail | figures of open dates only | restore the lake |
@@ -1149,7 +1148,7 @@ skeletons are available. A whole-cluster stop: in reverse.
 | Role | Look at | Alert |
 |---|---|---|
 | every server | Admin → Health (net, disk, direct memory), Admin → Caches, `/actuator/prometheus` | heap after GC > 85% for 10 min; disk red; direct > 80% |
-| owners | `drishti.py var shards` (shards held and ready, refusals) | any `DRS-5215` in 5 min; a shard with one ready owner for more than 10 min |
+| owners | `GET /api/v1/risk/var/shards` (shards held and ready, refusals) | any `DRS-5215` in 5 min; a shard with one ready owner for more than 10 min |
 | cluster | Admin → Cluster; `drishti_net_members{state}`, `drishti_net_gossip_rounds_total`, `drishti_net_forwarded_total{peer,kind,outcome}`, `drishti_net_peer_latency_seconds{peer}` | `drishti_net_members{state="suspect"} > 0` for 5 min; `dead` > 0; the share of `outcome!="ok"` among forwarded requests |
 | consoles | `/readyz`, CPU, pages a second | p95 page > 300 ms |
 | loader | job exit code, the manifest | missed expectation (Data loads page) |
@@ -1199,7 +1198,7 @@ Exercise the failover twice a year. On AWS: section 12.10.
 | The console moves between servers often | Admin → Health, *Console servers*; the console's log | the server it leaves; raise `backend.fail_after` on a flaky network |
 | Links say *pending* on one node and not another | the holding peer's latency on Admin → Cluster | the peer's health; raise routing.yaml's `link-budget` |
 | A view is answered by an older pack | Admin → Cluster → Capability map | the newest is served only from reachable, undrained nodes |
-| `503 DRS-5215` naming a shard | `drishti.py var shards --date D` | restore an owner; the shard is rebuilt after `stable-seconds` |
+| `503 DRS-5215` naming a shard | `GET /api/v1/risk/var/shards?asOf=D` | restore an owner; the shard is rebuilt after `stable-seconds` |
 | `409 DRS-5216` | members reading different lake versions | announce the load; every member reads the same lake |
 
 More in [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#2112-drishtinet). The measured soak of a three-node cluster on real processes (kills, failover
@@ -2103,7 +2102,7 @@ server: a sharded cluster divides the hot files, page cache and loads among memb
 
 - **The console is the first limit.** One worker process serves about 40 pages a second; one console of 4 workers 69–70 pages a second at
   50 users, against 140–150 requests a second for one server. Two consoles of 4 vCPU carry 300 to 500 active people.
-- **risk measure sums** run on `drishti.module.<domain>.<setting>` (0: every core), split above `drishti.var.parallel-rows`; the whole bank from float32 rows runs at
+- **risk measure sums** run on `drishti.module.<domain>.<setting>` (0: every core), split above the engine's `parallel-rows`; the whole bank from float32 rows runs at
   memory bandwidth (about 55 to 70 GB/s on 24 threads). Any scope's bits are the same whatever the core count. On a shard owner give risk measure every
   core and turn BI off; on a coordinator that serves BI, half the cores.
 - **A date's first open** decodes its files on `drishti.var.read.threads` (half the cores, at most 8), bounded by `drishti.var.read.buffer-mb`
@@ -2148,8 +2147,7 @@ holds, how it learns of new data, the last purge (when, by whom, which date). A 
 size, data versions and digest, built, last used). Actions: **Purge**, **Purge a date**, **Dates**, and the **whole cluster** switch (by
 default a purge acts on this server; with the switch it is forwarded once to every live member). Every purge is audited (`cache-purged`).
 API `GET /api/v1/admin/caches`, `GET …/{name}/dates`, `POST …/{name}/purge[?date=D][&scope=cluster]`; CLI `drishti.py server caches [--dates
-NAME] [purge NAME [--date D] [--cluster]]`. **Reload one date:** `drishti.py var reload --date D`, `drishti.py exposure reload --date D`
-(`POST /api/v1/risk/var/reload?date=D`). The console's own caches are per worker and not on the page.
+NAME] [purge NAME [--date D] [--cluster]]`. **Reload one date:** `POST /api/v1/risk/var/reload?date=D`. The console's own caches are per worker and not on the page.
 
 **Admin → Health → Disk** lists every folder with its size, cap and oldest item, and free space against the guard (amber, red; red makes the
 server `DEGRADED`; the alert goes to the `admin` role).

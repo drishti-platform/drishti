@@ -17,11 +17,11 @@
 
 # The command catalog
 
-Every command of the command line: its own words and forms, the 16 packs' codes, and the 115 mnemonics the packs define, each with what it does and an example. A pack's mnemonics work when the pack is switched on ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)); how to type them is in [USER_GUIDE.md](USER_GUIDE.md).
+Every command of the command line: its own words and forms, the 13 packs' codes, and the 74 mnemonics the packs define, each with what it does and an example. A pack's mnemonics work when the pack is switched on ([BUILD_GUIDE.md](BUILD_GUIDE.md#31-the-packs-that-ship-turning-them-on-who-sees-which)); how to type them is in [USER_GUIDE.md](USER_GUIDE.md).
 
 **Data** says what kind of data a command shows ([the data contracts](../contracts/README.md#3-four-kinds-of-data)): *fundamental* (masters, terms, market and public data, kept as delivered), *engine input* (what upstream engines deliver for the computed measures), *Drishti's own* (made by Drishti) and *computed* (worked out when asked). **Change** says when a command moves to the compute model, or when the figures on a record start to be computed instead of stored. Each mnemonic's fields are in its data contract ([every command's contract](../contracts/packs/README.md)).
 
-In numbers: 98 fundamental, 11 engine input, 2 Drishti's own and 18 computed; 0 move to the compute model and 0 keep their record while its figures become computed.
+In numbers: 68 fundamental, 0 engine input, 0 Drishti's own and 6 computed; 0 move to the compute model and 0 keep their record while its figures become computed.
 
 ## Contents
 
@@ -30,17 +30,14 @@ In numbers: 98 fundamental, 11 engine input, 2 Drishti's own and 18 computed; 0 
 - [Pack codes](#pack-codes)
 - [Central banks (`central-banks`)](#central-banks-central-banks)
 - [Core (`core`)](#core-core)
-- [Counterparty credit risk (`counterparties-pack`)](#counterparty-credit-risk-counterparties-pack)
 - [Funds and ETFs (`funds`)](#funds-and-etfs-funds)
 - [GDELT events (`gdelt-events`)](#gdelt-events-gdelt-events)
 - [GLEIF legal entities (`gleif`)](#gleif-legal-entities-gleif)
 - [Market data (`market-data`)](#market-data-market-data)
-- [Market risk (`markets-pack`)](#markets-markets-pack)
 - [National statistics (`national-statistics`)](#national-statistics-national-statistics)
 - [News and markets (`news-and-markets`)](#news-and-markets-news-and-markets)
 - [OECD (`oecd`)](#oecd-oecd)
 - [Official news (`official-news`)](#official-news-official-news)
-- [Trading (`trading`)](#trading-trading)
 - [US equities (`us-equities`)](#us-equities-us-equities)
 - [World development (`world-development`)](#world-development-world-development)
 - [World economy (`world-economy`)](#world-economy-world-economy)
@@ -68,9 +65,9 @@ No pack may define a mnemonic with these names; they work in any case.
 | `FUNC` | `FUNC exposure` | Functions: every command you can use, by pack, with what it does and an example; FUNC <words> opens it filtered (a command, a word of what it does, a pack). Administrators also switch commands on or off there. |
 | `DATAMAP` | `DATAMAP counterparty` | The data map: every kind of data your packs hold, how much of it there is today, and how the kinds join, each join checked against the data. DATAMAP <domain or kind> opens it focused (DATAMAP trade); Map and Cards views. |
 | `EXPORT` | `EXPORT trade-valuation 2026-09-30` | Export data (EXPORT, the older word, works too): every dataset you may open, its source, format and the dates it holds; pick one and a date, choose the columns and filter lines (joined by AND, not SQL), see the row count, and download the day as JSON Lines, gzip-compressed. Download only, not a viewer. EXPORT <dataset> [date] opens it on that dataset. |
-| `WHAT` | `WHAT grouping` | Knowledge: what the words of your data mean. WHAT alone opens the Knowledge home; WHAT <term> opens the term's glossary entry (its long name or a synonym works too, any case: WHAT exposure profile, WHAT risk measure); other words search the Knowledge pages. |
-| `pre-trade` | `pre-trade CP-ALDERSHOT LIKE 1000001 250M` | The pre-trade check (the exposure engine's): does a new trade fit the counterparty's credit limit and its tenor buckets? LIKE <trade> copies a booked trade's paths, scaled to the notional (REVERSE: the other side; IN <grouping>); or <asset class> <notional> <maturity> describes it (the proxy, which only refers). Opens Counterparties → pre-trade check: approve, refer or decline, the limit and each tenor bucket within, near or over (with the headroom), the exposure current and with the trade (exposure profile, EEPE, peak exposure profile, EAD), the method and the template shown; audited. Pre-trade alone opens the empty form. |
-| `VAR` | `VAR DESK DESK-RATES` | The risk measure explorer. After it: BANK, LE, DIV, DESK, BOOK, NODE, POS, TRD (TRADE), PORT (PORTFOLIO), BASKET, WHERE, SCOPE (a saved basket, a portfolio or scope text) or CAPTURE <id>. |
+| `WHAT` | `WHAT netting set` | Knowledge: what the words of your data mean. WHAT alone opens the Knowledge home; WHAT <term> opens the term's glossary entry (its long name or a synonym works too, any case: WHAT PFE, WHAT value at risk); other words search the Knowledge pages. |
+| `PREDEAL` | `PREDEAL CP-ALDERSHOT LIKE 1000001 250M` | The pre-deal check (the exposure engine's): does a new trade fit the counterparty's credit limit and its tenor buckets? LIKE <trade> copies a booked trade's paths, scaled to the notional (REVERSE: the other side; IN <netting set>); or <asset class> <notional> <maturity> describes it (the proxy, which only refers). Opens Counterparties → Pre-deal check: approve, refer or decline, the limit and each tenor bucket within, near or over (with the headroom), the exposure current and with the trade (EPE, EEPE, peak PFE, EAD), the method and the template shown; audited. PREDEAL alone opens the empty form. |
+| `VAR` | `VAR DESK DESK-RATES` | The VaR explorer. After it: BANK, LE, DIV, DESK, BOOK, NODE, POS, TRD (TRADE), PORT (PORTFOLIO), BASKET, WHERE, SCOPE (a saved basket, a portfolio or scope text) or CAPTURE <id>. |
 
 ## Pack codes
 
@@ -80,17 +77,14 @@ A pack's code typed alone opens the pack's overview.
 |---|---|---|
 | `CBNK` | `central-banks` | Policy rates and the market series around them: the Federal Reserve's target range and effective rate, Treasury yields, the curve's slope, US inflation, unemployment and the Fed's balance sheet (FRED, Federal Reserve Bank of St. Louis), and the Bank of Canada's target rate, CORRA, Government of Canada yields and USD/CAD (Bank of Canada Valet). A bank's page shows its policy rate, its last move and its series; each series shows two years of history. Filled daily by the central-banks feed into the worldlake lake; FRED needs a free key in DRISHTI_FRED_API_KEY. |
 | `CORE` | `core` | The parties and organisation every pack builds on: counterparties (with country of risk and UEN), groups, issuers, CCPs, legal entities, books and portfolios, desks, traders and holiday calendars. |
-| `counterparty-exposure` | `counterparties-pack` | Master agreements and CSAs, groupings, exposure and its profile, valuation-adjustment/XVA, standardised exposure method, credit limits, collateral, margin calls and margin model. |
 | `FUNDS` | `funds` | The 200 largest US mutual funds and ETFs by net assets with their holdings, from SEC public data: Form N-PORT holdings, derivatives and counterparties, flows and monthly returns; Form N-CEN census facts; prospectus fees, turnover and calendar-year returns. A holding opens its company (us-equities), a company lists the funds that hold it, an index the funds that track it. |
 | `GDLT` | `gdelt-events` | What the world's news reported about each country yesterday, from the GDELT Project's daily event files: the number of events whose first actor is the country, how widely they were reported, their average tone and Goldstein scale, the share of conflict and of cooperation, the events by CAMEO category, thirty days of history and the most-mentioned stories, each a link to the original. The world map is shaded by tone. Free and open with a citation (GDELT terms). Filled daily by the gdelt-events feed into the newslake lake. |
 | `GLEIF` | `gleif` | Legal Entity Identifiers from GLEIF (CC0): the legal entities of the us-equities companies' ownership groups and of the large banks (the FSB's G-SIBs and others), insurers, asset managers and market infrastructures, with their parents and children, addresses, registration and renewal, BICs and ISINs. Off by default; with us-equities on, a company and its LEI record link both ways. |
 | `MKT` | `market-data` | Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds. |
-| `MRSK` | `markets-pack` | Risk measure, stress testing, regulatory capital sensitivities and P&L explain. |
 | `STCAN` | `national-statistics` | Statistics Canada's headline statistics by vector from its Web Data Service (Statistics Canada Open Licence): the consumer price index, unemployment, monthly GDP, population, housing starts and the overnight money market rate. Each series shows its latest value, the change on the period and on the year, and its history. Filled daily by the national-statistics feed into the worldlake lake; more vectors are a line each in the feed's YAML. |
 | `NWMK` | `news-and-markets` | Sample pack: fifteen news topics (central banks, countries, companies, themes) and twenty listed companies, with headlines (Google News) and quotes and price history (Yahoo Finance) fetched on demand. Internal demonstration only: Yahoo's endpoint is unofficial and its terms restrict use; names leave the network when the connectors are on. Off until the connectors are enabled; offline (DRISHTI_OFFLINE=true, or the connectors off) the demo lake serves a captured snapshot of the same quotes and headlines. |
 | `OECDP` | `oecd` | The OECD members' business cycle, jobs, prices and growth from the OECD Data Explorer's SDMX API: the composite leading indicator, the harmonised unemployment rate, consumer price inflation and real GDP growth. A country's page shows the latest of each measure and the members on a map shaded by inflation; each series shows its monthly or quarterly history. Filled daily by the oecd feed into the worldlake lake. |
 | `ONEWS` | `official-news` | Press releases and notices from the publishers' own feeds: the Federal Reserve, the European Central Bank, the Bank of Canada, the Bank of England, the SEC, OSFI, the US Federal Register and the Canada Gazette. A publisher's page lists its latest releases newest first, each a link to the original, with its terms; a release's page gives its title, date, summary and link. Each publisher's terms are recorded: the Bank of England, OSFI and the Canada Gazette allow no commercial reuse, so their releases are internal only. Filled daily by the official-news feed into the newslake lake. |
-| `TRDS` | `trading` | Trades in 125 products across rates, FX, credit, equity, commodities, inflation, fixed income, securities financing, money markets and structured products. |
 | `USEQS` | `us-equities` | Public data on the companies of the Dow 30, the Nasdaq-100 and the S&P 500, and on major US, Canadian and UK banks that file with the SEC: SEC EDGAR companies, SIC sectors, filings and ten years of annual XBRL financials, LEIs from GLEIF and index membership from the tracking ETFs' SEC filings (SPY, QQQ, DIA, IWM). Prices are not shipped: the price-history kind is read live by a connector that is off by default and for internal use only. |
 | `WDEV` | `world-development` | World Bank World Development Indicators by country and year: population, GDP per head and growth, inflation, unemployment, life expectancy, poverty, access to electricity, internet use and central government debt for every economy, from the World Bank's API (CC BY 4.0). A country's profile shows the latest of each indicator and the world map shaded by GDP per head; each series shows its history by year. Filled daily by the world-development feed into the worldlake lake. |
 | `WRLD` | `world-economy` | Real public economic data for about 200 economies: output, growth, prices, jobs, debt and external balance (World Bank, IMF, CIA World Factbook), IMF forecasts, and World Bank regions and income groups; and governments and societies: government type, office holders, elections, parties with seats, and social and governance indicators (CIA World Factbook, World Bank, UNDP). |
@@ -120,29 +114,6 @@ The parties and organisation every pack builds on: counterparties (with country 
 | `TRDR` | Trader | A trader and their books. | `TRDR TRDR-ASHAH` | fundamental |  |
 | `CAL` | Holiday calendar | Business-day calendar (USNY, TARGET, GBLO, JPTO…). | `CAL CAL-EUTA` | fundamental |  |
 | `CLR` | Clearing account | An account at a CCP holding cleared trades and margin. | `CLR CLR-CME-1` | fundamental |  |
-
-## Counterparty credit risk (`counterparties-pack`)
-
-Master agreements and CSAs, groupings, exposure and its profile, valuation-adjustment/XVA, standardised exposure method, credit limits, collateral, margin calls and margin model.
-
-| Command | Opens | What it does | Example | Data | Change |
-|---|---|---|---|---|---|
-| `AGR` | Master agreement | Master agreement, GMRA or GMSLA master agreement with its key elections. | `AGR AGR-NORTHBRIDGE-master-agreement` | fundamental |  |
-| `CSA` | Credit support annex | Collateral terms: thresholds, minimum transfer, eligible collateral and haircuts. | `CSA CSA-ALDERSHOT-FRA` | fundamental |  |
-| `grouping` | Grouping | Trades that net on close-out under one agreement and CSA, with exposure and collateral. | `grouping NS-ALDERSHOT-NY` | fundamental |  |
-| `LIM` | Credit limit | Exposure profile limit by tenor bucket for a counterparty, with utilisation. | `LIM LIM-SUMMIT` | fundamental |  |
-| `valuation-adjustment` | Valuation adjustment / XVA | Credit, debit and funding valuation adjustments with sensitivities. | `valuation-adjustment valuation-adjustment-SUMMIT-NY` | fundamental |  |
-| `SACCR` | Standardised exposure method exposure | Regulatory EAD: replacement cost, exposure profile add-ons by asset class, multiplier. | `SACCR SACCR-SUMMIT-NY` | fundamental |  |
-| `COLL` | Collateral balance | Collateral held and posted under a CSA, by asset, after haircuts. | `COLL COLL-ALDERSHOT-FRA` | fundamental |  |
-| `MC` | Margin call | A variation or initial margin call and its settlement status. | `MC MC-ALDERSHOT-FRA-1` | fundamental |  |
-| `margin-model` | Master agreement margin model initial margin | Initial margin by risk class and product class. | `margin-model margin-model-ALDERSHOT` | fundamental |  |
-| `SIMMP` | Master agreement margin model parameter files | The bank's licensed master agreement margin model parameter files, one row a version, the file as delivered; the counterparty exposure engine reads them as a lake table (R2), never from a host folder. | `SIMMP TOY-1` | engine input |  |
-| `XRUN` | Exposure simulation run | An upstream exposure simulation of a business date: its paths, its grid of future dates (primary and look-back), its model and seed; the exposure engine reads it beside the paths (EXPOSURE_GUIDE.md section 15.2). | `XRUN XR-2026-09-30-01` | engine input |  |
-| `XPATH` | Exposure path (a trade's MtM on every path at a grid date) | One trade's mark to market on every path of a simulation run at one grid date, in USD (the vector column MTM); the grain every exposure is netted, collateralised and counted from (EXPOSURE_GUIDE.md section 15.3). | `XPATH XR-2026-09-30-01~CLY-3000280~0` | engine input |  |
-| `EXP` | Exposure profile of a scope (computed) | The exposure profile (EE, ENE, EEE, exposure profile at 95% and 99%, EE without collateral) and the figures (CE, exposure profile, EEPE, peak EE and exposure profile, EAD under the internal model) of any counterparty scope (the scope grammar of EXPOSURE_GUIDE.md section 4), computed when asked by the server's exposure engine from the simulated paths, as the person asking; never stored. | `EXP grouping:NS-ALDERSHOT-FRA` | computed |  |
-| `XOFC` | Exposure official results by grouping and counterparty (published) | The official end-of-day exposure (current exposure, exposure profile, effective exposure profile, peak EE, peak exposure profile at 95% and 99%) of every grouping, counterparty and connected group, as the server captured and published it (one row per scope, business date and result version); read only, for BI and other readers, never an engine's input. | `XOFC grouping:NS-ALDERSHOT-FRA` | computed |  |
-| `NSMTM` | Grouping MtM totals (derived from the trade valuations) | A grouping's MtM totals derived from the trade valuations of its live trades, once per business date, shown beside the grouping's stored figures (docs/architecture/DATA_ARCHITECTURE.md section 12, until the grouping engine computes them). |  | computed |  |
-| `CPMTM` | Counterparty MtM totals (derived from the trade valuations) | A counterparty's MtM totals derived from the trade valuations of its live trades in groupings, once per business date, shown beside the counterparty's stored NET_MTM (docs/architecture/DATA_ARCHITECTURE.md#12-computed-and-derived-attributes). |  | computed |  |
 
 ## Funds and ETFs (`funds`)
 
@@ -203,33 +174,6 @@ Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixin
 | `CORRC` | Correlations of a factor set (computed from price history) | The pairwise correlations of a correlation set's factors, computed when asked from their daily closes in the lake (log returns over a window, Pearson or Ledoit-Wolf) by the server's Java engine, as the person asking; never stored. | `CORRC CORR-G10FX~estimator=ledoit-wolf` | computed |  |
 | `EQB` | An equity's beta against its index (computed from price history) | An equity's beta, alpha, correlation and R squared against its index (EQUITY_INDEX), the regression of their daily log returns over a window, computed when asked from both price histories by the server's Java engine, as the person asking; never stored. It replaces the security master's stored BETA (retired). | `EQB EQ-NVTK` | computed |  |
 
-## Markets (`markets-pack`)
-
-Risk measure, stress testing, regulatory capital sensitivities and P&L explain.
-
-| Command | Opens | What it does | Example | Data | Change |
-|---|---|---|---|---|---|
-| `SCN` | Stress scenario | A named historical or hypothetical shock set. | `SCN SCN-COVID2020` | fundamental |  |
-| `STR` | Stress result | P&L of a desk under a scenario, by book. | `STR STR-GFC2008-RATES` | fundamental |  |
-| `regulatory-capital` | Regulatory capital sensitivities | Delta, vega and curvature by risk class and bucket (SBM). | `regulatory-capital regulatory-capital-RATES-1` | fundamental |  |
-| `PNL` | P&L explain | Daily P&L attributed to risk factors, new trades and residual. | `PNL PNL-RATES-1` | fundamental |  |
-| `TVAL` | Trade valuation | A trade's valuation from the risk engine, for every source system: MTM, one-day P&L and DV01, with what it values (source system, portfolio, desk, product). | `TVAL TVAL-1000001` | fundamental |  |
-| `POS` | Position | A position: one security held in one book (or one OTC trade), the trades that build or reduce it, and its risk measure computed as the page opens. | `POS POS-BOOK-EQD-2~SEC-WARRANT-USD-01` | Drishti's own |  |
-| `PORT` | System basket (the bank's baskets, kept in Drishti) | A system basket in terms of the positions inside it: longs and shorts, market value, risk measure, ES and each position's contribution. | `PORT PF-RATES-DESK` | Drishti's own |  |
-| `PNLV` | P&L vector (one P&L per scenario) | One trade's (or one position's) P&L under every scenario of the date's scenario set, gain positive, in CURRENCY, with the terms the risk measure engine places it by. | `PNLV PNL-MX-20000274-HS-509` | engine input |  |
-| `SPV` | Scenario PVs of a position or trade (one PV per scenario, its currency) | A position's or trade's present value under each historical scenario and its base PV of the same run, in its own currency: the form of a position's or trade's scenario P&L a bank may send instead of a P&L vector (VAR_GUIDE.md section 15.9). The risk measure engine turns it into the USD P&L when it loads the date: P&L(s) = PV(s) x FX(s) - PV(base) x FX(base). | `SPV SPV-POS-BOOK-COMM-1~1000054-HS-509` | engine input |  |
-| `FXS` | Scenario FX of a currency (one rate per scenario) | A currency's rate against USD today and under each historical scenario, as the risk batch supplies it (VAR_GUIDE.md section 15.9): the risk measure engine converts scenario PVs and reporting currencies with it. A currency the batch does not supply is derived from the FX history (fx-spot). | `FXS FXS-EUR-HS-509` | engine input |  |
-| `SSET` | Scenario set | The historical scenario days of a business date, oldest first: index i of every P&L vector, scenario-value vector and FX scenario of the date is SCENARIO_DATES[i]. A date has one normal set and may have one stress set (SET_TYPE STRESS, for stressed risk measure: today's trades revalued under the moves of a 12-month stress period, VAR_GUIDE.md section 18.8), whose rows carry its own SCENARIO_SET_ID in the same tables. | `SSET HS-509` | engine input |  |
-| `MEASURE` | Risk measure limit of a hierarchy node | The risk measure limit of one node of a hierarchy, keyed by the hierarchy and the node's id, in USD; 1-day 99% unless the row's HORIZON and CONFIDENCE say otherwise | `MEASURE VL-LL~LL-0003` | engine input |  |
-| `DPNL` | Desk P&L: actual and hypothetical (daily) | The bank's daily P&L of each desk for regulatory backtesting (VAR_GUIDE.md section 15.16): the actual P&L from finance (clean: fees, commissions, reserves, net interest income and intraday trading left out) and the hypothetical P&L from front office (yesterday's positions revalued on today's market), in USD. Never an input of the risk measure engine: the backtest compares the official risk measure of the day before with them. Drishti's own risk-theoretical P&L (the official record's hypoPnl) is not this kind. | `DPNL DPNL-DESK-COMM-2026-09-30` | engine input |  |
-| `PNLH` | Long-history P&L of a hierarchy node (stress window selection) | Today's portfolio at one hierarchy node revalued over every business day of a long history (2007 to the day before the business date in the demo), one P&L per day in USD; the stress window selection values every 12-month window of it as a stressed risk measure (VAR_GUIDE.md section 18.9) | `PNLH PNLH-MGMT~BANK` | engine input |  |
-| `SENS` | Position sensitivities (delta, vega, curvature by risk factor) | The first-order and curvature sensitivities of each position (or trade) to the standard risk factors, as the bank's pricing or risk system computes them after the close: rate, inflation and credit-spread sensitivities per basis point, spot and price deltas per one per cent, vegas per volatility point, and the curvature results of the regulatory shocks. One table feeds the regulatory capital standardised approach (the sensitivities-based method, regulatory MAR21), master agreement margin model, the MR cube's ladders and heat maps, sensitivity limits and P&L explain. Read by the server's standardised-capital method engine (the regulatory capital guide); SENS <scope> sums it by factor or bucket. | `SENS SENS-POS-BOOK-RATES-1~MX-20000002-B-SENS-2026-09-30-01` | engine input |  |
-| `RFAC` | Risk factor (the factor dictionary: regulatory capital and margin model mapping, source names) | Every risk factor the bank's sensitivities use, named by the factor naming standard, with its parts (class, qualifier, curve, underlying, tenor), its regulatory capital standardised mapping (risk class and bucket, regulatory MAR21), its master agreement margin model mapping (risk class, bucket and labels), its liquidity horizon (MAR33.12) and the names the source systems give it. A sensitivity whose factor is not here, or whose source name maps to no factor, is refused. Read by the server's standardised-capital method engine with the sensitivities (the regulatory capital guide). | `RFAC IR/CURVE/USD/SOFR/10Y` | fundamental |  |
-| `MEASURE` | Risk measure of a scope (computed) | The risk measure, ES, decomposition, worst scenarios and P&L vector of any scope (the scope grammar of VAR_GUIDE.md section 5), computed when asked by the server's risk measure engine as the person asking; never stored. | `MEASURE DESK:RATES` | computed |  |
-| `VOFF` | Risk measure official results (published) | The official end-of-day risk measure and ES of every node of the MGMT and LEGAL hierarchies, as the server captured and published them (one row per node, business date and result version); read only, for BI and other readers, never an engine's input. | `VOFF MGMT~DESK-RATES` | computed |  |
-| `VOFS` | Risk measure synthetic demo history (published; demo servers only) | The synthetic demo history a demo server seeds before its oldest official record (drishti.regulatory.synthetic-history), published beside the official results in their own table, one row per node, business date and result version, every row SYNTHETIC true; read by BI and, on a demo server only, by the markets-pack engine's var-history input as its second kind. A bank's server never has it. | `VOFS MGMT~DESK-RATES` | computed |  |
-| `SSPNL` | Stress P&L of a scenario across desks (derived from the stress results) | The bank's stress P&L under one scenario: the desks' stored stress results added (additive), with each desk's limit use and breach, once per business date (docs/architecture/DATA_ARCHITECTURE.md section 12, until the stress engine STR). |  | computed |  |
-
 ## National statistics (`national-statistics`)
 
 Statistics Canada's headline statistics by vector from its Web Data Service (Statistics Canada Open Licence): the consumer price index, unemployment, monthly GDP, population, housing starts and the overnight money market rate. Each series shows its latest value, the change on the period and on the year, and its history. Filled daily by the national-statistics feed into the worldlake lake; more vectors are a line each in the feed's YAML.
@@ -266,19 +210,6 @@ Press releases and notices from the publishers' own feeds: the Federal Reserve, 
 |---|---|---|---|---|---|
 | `PRESS` | Official press releases | One publisher of official news (a central bank, a regulator, a government): its latest releases newest first, each a link, and its terms. | `PRESS PRESS-FED` | fundamental |  |
 | `PREL` | Press release | One official press release: its title, publisher, date, summary and the link to the original. | `PREL PREL-FED-0224349908` | fundamental |  |
-
-
-## Trading (`trading`)
-
-Trades in 125 products across rates, FX, credit, equity, commodities, inflation, fixed income, securities financing, money markets and structured products.
-
-| Command | Opens | What it does | Example | Data | Change |
-|---|---|---|---|---|---|
-| `TRD` | Trade | A booked trade as its source system (ENDUR, CALYPSO, MUREX, WSS, SWAPONE or ICI) extracts it in the common schema: the deal, its legs with their cash flows and resets, and its events. | `TRD MX-20000001` | fundamental |  |
-| `CTRD` | Counterparty trades (derived from trades) | Every trade with a counterparty, from every source system: its trades (every status, a status filter), upcoming payments, notional by product type and index, maturities, payments by month. | `CTRD CP-ALDERSHOT` | computed |  |
-| `PTRD` | Portfolio trades (derived from trades) | Every trade of a portfolio (book), from every source system: its trades (every status, a status filter), upcoming payments, notional by product type and index, maturities, payments by month. |  | computed |  |
-| `LTRD` | Legal entity trades (derived from trades) | Every trade a legal entity of the bank booked, from every source system: its trades (every status, a status filter), upcoming payments, notional by product type and index, maturities, payments by month. |  | computed |  |
-| `ITRD` | Index trades (derived from trades) | Every trade with a leg on an index (the first leg that names one): its trades (every status, a status filter), upcoming payments, notional by product type and index, maturities, payments by month. |  | computed |  |
 
 ## US equities (`us-equities`)
 

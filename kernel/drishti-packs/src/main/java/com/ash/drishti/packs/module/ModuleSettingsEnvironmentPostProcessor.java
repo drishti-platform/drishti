@@ -50,6 +50,19 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication app) {
+        Map<String, ModuleSettingsSchema> schemas = refuseRetired(env);
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put(INFO + ".modules", String.join(",", schemas.keySet()));
+        env.getPropertySources().addLast(new MapPropertySource(SOURCE + "-info", info));
+    }
+
+    /**
+     * Stops the start when a site sets a retired name of a module (its manifest's) or a retired module's switch. Run here, over the settings
+     * known at this point, and again once the engine files are in the environment (PackEnvironmentPostProcessor, after EngineFileSources):
+     * a site's {@code config/engines/<engine>.yaml} holding a retired key (an upgraded site with its edited engine file) is refused too.
+     * Answers the modules' settings schemas.
+     */
+    public static Map<String, ModuleSettingsSchema> refuseRetired(ConfigurableEnvironment env) {
         Map<String, ModuleSettingsSchema> schemas = schemas(env);   // a manifest that cannot be read stops the start: its retired names would go unchecked
         List<Path> dirs = Distributions.homes(env).homes().values().stream().map(com.ash.drishti.api.resolution.ModuleHomes.Home::dir).toList();
         RetiredNames.Check check = RetiredNames.in(env, dirs);
@@ -61,9 +74,7 @@ public final class ModuleSettingsEnvironmentPostProcessor implements Environment
         retired.addAll(RetiredModules.lines(com.ash.drishti.api.Roots.anchored(modulesDir == null || modulesDir.isBlank() ? com.ash.drishti.api.Roots.config("modules") : modulesDir.strip()),
                 check::whereSet));
         RetiredNames.refuse(retired);
-        Map<String, Object> info = new LinkedHashMap<>();
-        info.put(INFO + ".modules", String.join(",", schemas.keySet()));
-        env.getPropertySources().addLast(new MapPropertySource(SOURCE + "-info", info));
+        return schemas;
     }
 
     /**

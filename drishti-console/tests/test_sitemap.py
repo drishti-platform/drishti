@@ -33,9 +33,6 @@ import server_answers
 
 SPEC = menus.spec_of(CONSOLE, server_answers.installed())   # the kernel's pages (config/sitemap.yaml) with the modules' menus from the server's installation answer
 HELP = yaml.safe_load((CONSOLE / "config" / "help.yaml").read_text(encoding="utf-8"))
-BANKING_WORDS = {"VAR", "EXP", "FRSA", "SIMM", "SMAT", "MCUBE", "SWIN", "VRES", "VOFF", "VLIM", "TVAL", "PNLV", "DPNL", "PNL",
-                 "SENS", "CPTY", "NSET", "LIM", "XWIF", "CCUBE", "TRD", "CTRD", "PTRD", "LTRD", "BOOK", "DESK", "TRDR", "POS"}
-
 
 def _items():
     """(menu, column, item) for every item, with the domain it inherits."""
@@ -128,19 +125,20 @@ def test_every_item_links_to_a_page_the_console_answers(pages):
     assert not dead, f"items whose page the console does not answer: {dead}"
 
 
-def test_banking_entries_are_tagged_for_the_domain_split():
-    for m, c, it in _items():
-        needs = {str(r).split(":", 1)[1] for r in it.get("requires") or [] if str(r).startswith(("word:", "cmd:"))}
-        if needs & BANKING_WORDS or c.get("engine"):
-            assert _domain(m, c, it) == "banking", f"{it['id']}: a banking entry without domain: banking"
-    assert "risk" not in {s["id"] for s in SPEC["help-sections"]}, "the risk section is the banking module's (plugins/banking/help.yaml)"
-    assert next(s for s in menus.help_sections(CONSOLE) if s["id"] == "risk").get("domain") == "banking"
+def test_the_kernels_sitemap_names_no_domain_modules_entry():
+    """The banking application's entries (its pages, its risk Help section) come with its module, never from the kernel's sitemap."""
+    kernel = yaml.safe_load((CONSOLE / "config" / "sitemap.yaml").read_text(encoding="utf-8"))
+    for m in kernel["menus"]:
+        for c in m.get("columns") or []:
+            for it in c.get("items") or []:
+                assert _domain(m, c, it) != "banking", f"{it['id']}: a banking entry in the kernel's sitemap"
+    assert "risk" not in {s["id"] for s in SPEC["help-sections"]}, "the risk section is the banking application's"
 
 
 def test_the_build_registry_is_one_list_by_domain(pages):
     reg = loaded()
     assert len({t.id for t in reg.types()}) == len(reg.types())
-    assert reg.domains()["banking"] == ["var-baskets"] and "banking" not in {t.domain for t in reg.types() if t.id != "var-baskets"}
+    assert "banking" not in reg.domains() and "banking" not in {t.domain for t in reg.types()}
     for t in reg.types():
         if t.new:
             assert urlsplit(t.new).path in pages, (t.id, t.new)

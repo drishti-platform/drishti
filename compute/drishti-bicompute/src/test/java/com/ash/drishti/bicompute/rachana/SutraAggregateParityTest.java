@@ -104,8 +104,9 @@ class SutraAggregateParityTest {
                 calls, comparisons, figures, lastDigit.size(), skipped);
         lastDigit.forEach(l -> System.out.println("  last binary digit: " + l));
         assertThat(mismatches).as("figures that differ between Rachana Core's aggregates and the engine's").isEmpty();
-        assertThat(calls).as("the shipped Sutras' aggregate calls").isGreaterThan(30);
-        assertThat(figures).as("comparisons with a figure (not empty, not 0)").isGreaterThan(50);
+        // the stock modules' Sutras (the domain applications prove their own): a handful of aggregate calls, each compared
+        assertThat(calls).as("the shipped Sutras' aggregate calls").isGreaterThanOrEqualTo(5);
+        assertThat(figures).as("comparisons with a figure (not empty, not 0)").isPositive();
     }
 
     /** Every aggregate call written in the folder's YAML: its text, its arguments' texts. */

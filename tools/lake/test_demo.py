@@ -179,7 +179,7 @@ class LakeDemo(unittest.TestCase):
                     with contextlib.redirect_stdout(io.StringIO()) as out:
                         self.assertEqual(demo.run(a), 0)
                     # no server: the stamp the server reads at its next start, in its BI store
-                    b = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "core/counterparty",
+                    b = demo.build_parser().parse_args(["--testdata", str(td), "--lake", str(lake), "--connectors-dir", str(conn), "--only", "market-data/fx-spot",
                                                         "--as-of", "2026-10-30", "-q", "--server", "http://127.0.0.1:9"])
                     with contextlib.redirect_stdout(io.StringIO()) as out2:
                         self.assertEqual(demo.run(b), 0)
@@ -215,7 +215,7 @@ class LakeDemo(unittest.TestCase):
             self.assertEqual(len(server.got), 3 * 7, sorted(told))
             self.assertIn("data-load signals", out.getvalue())
             stamp = data / "bi-store" / "lake-rebuilt.json"
-            self.assertEqual(json.loads(stamp.read_text())["tables"], ["reference/counterparty"])
+            self.assertEqual(json.loads(stamp.read_text())["tables"], ["market/fx-spot"])
             self.assertIn("no server at http://127.0.0.1:9", out2.getvalue())
 
     def test_exposure_committed_loads_the_committed_files_alone(self):

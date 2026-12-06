@@ -179,8 +179,8 @@ loads a day's tables side by side, `--order random` loads the days shuffled (dat
 resume an interrupted run. Run it while the server and console are up to watch Drishti as Delta versions move under it: each load is
 picked up within the connector's `refresh-seconds`, grouped pages rebuild after it, and Admin → Health → Activity and Pages show the
 requests and per-kind times meanwhile. `users.py` prints one JSON line: requests a second and, for single trades, counterparty pages,
-groupings and searches, p50/p95/p99 and failures; `--var-share` mixes in the risk measure questions of [4.1](#41-method). `tools/bench/test_bench_trades.py`
-runs a small version with the tool tests.
+groupings and searches, p50/p95/p99 and failures; `--var-share` mixes in the risk measure questions of [4.1](#41-method). A small version runs with the domain
+application's tool tests.
 
 ### 2.4 The risk measure run
 
@@ -2118,9 +2118,30 @@ Lines of code at each release and now, **measured** from git by `python3 tools/c
 <!-- code-volume:begin (tools/code_volume.py --write) -->
 | Release | Date | Java main | Java test | Console python | Console js |
 |---|---|---:|---:|---:|---:|
-| v2.9.11.d | 2026-11-07 | 421,661 | 160,177 | 43,438 | 56,384 |
-| v2.9.11.g | 2026-11-08 | 431,422 | 164,993 | 46,531 | 119,031 |
-| current | 2026-11-09 | 436,337 | 167,731 | 46,788 | 122,291 |
+| v2.9.11.d | 2026-11-07 | 421,661 | 160,177 | 43,438 | 61,550 |
+| v2.9.11.g | 2026-11-08 | 431,422 | 164,993 | 46,531 | 124,209 |
+| v2.9.11.i_2_3 | 2026-11-11 | 449,794 | 172,560 | 48,306 | 129,525 |
+| v2.9.11.i_4 | 2026-11-15 | 462,880 | 182,173 | 50,385 | 132,165 |
+| v2.9.11.i_4_1 | 2026-11-15 | 462,880 | 182,173 | 50,385 | 132,195 |
+| v2.9.11.i_5 | 2026-11-16 | 463,695 | 182,607 | 50,617 | 132,218 |
+| v2.9.11.i_6 | 2026-11-17 | 470,687 | 184,918 | 43,137 | 65,520 |
+| v2.9.11.i_7a | 2026-11-17 | 473,064 | 188,861 | 43,037 | 65,314 |
+| v2.9.11.i_7b | 2026-11-22 | 396,751 | 165,223 | 42,343 | 55,885 |
+| v2.9.11.i_7f | 2026-11-23 | 396,860 | 165,357 | 42,383 | 55,885 |
+| v2.9.11.i_7g | 2026-11-23 | 396,891 | 165,385 | 42,598 | 55,885 |
+| v2.9.11.i_7h | 2026-11-24 | 396,942 | 165,457 | 42,598 | 55,885 |
+| v2.9.11.i_7i | 2026-11-24 | 396,942 | 165,457 | 42,598 | 55,885 |
+| v2.9.11.i_7j | 2026-11-24 | 396,942 | 165,457 | 42,598 | 55,885 |
+| v2.9.11.i_7k | 2026-11-24 | 397,276 | 165,866 | 42,642 | 55,885 |
+| v2.9.11.i_7l | 2026-11-25 | 397,276 | 165,866 | 42,642 | 55,885 |
+| v2.9.11.i_7m | 2026-11-25 | 397,276 | 165,866 | 42,674 | 55,885 |
+| v2.9.11.i_7n | 2026-11-25 | 397,276 | 165,866 | 42,680 | 55,885 |
+| v2.9.11.i_8 | 2026-11-29 | 418,889 | 177,506 | 42,657 | 55,830 |
+| v2.9.11.i_9a | 2026-12-01 | 424,623 | 181,928 | 42,670 | 55,902 |
+| v2.9.11.i_9b | 2026-12-02 | 432,951 | 189,957 | 42,793 | 55,070 |
+| v2.9.11.i_9c | 2026-12-04 | 442,515 | 198,800 | 41,822 | 55,572 |
+| v2.9.11.i_9d | 2026-12-05 | 443,856 | 201,652 | 42,230 | 55,931 |
+| current | 2026-12-05 | 368,723 | 159,020 | 40,447 | 47,717 |
 <!-- code-volume:end -->
 
 ## 23. The domain application's engine path against in-tree (R2, 100,000 positions)

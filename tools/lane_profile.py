@@ -86,14 +86,14 @@ ROLES = {
     "bi-reviewer": {"kinds": ["*"], "raw": True, "approve": True, "bi": ["bi", "bi-author"]},
     "bi-steward": {"kinds": ["*"], "raw": True, "bi": ["bi", "bi-steward"]},
     "bi-stew": {"kinds": ["*"], "bi": ["bi", "bi-steward"]},
-    "risk-manager": {"kinds": ["*"], "raw": False, "bi": []},        # the Home's restricted person: opens the risk manager's Home, sees masked columns masked
+    "operations": {"kinds": ["*"], "raw": False, "bi": []},          # the Home's restricted person: opens the operations Home, sees masked columns masked
 }
 PACKS = ["core", "market-data"]
 #: user -> (roles, desk); the desk users are added by :func:`users`
 CAST = {
     "wes": (["bi-writer"], ""), "rita": (["risk"], ""), "hana": (["desk-head"], "DESK-FX"), "ann": (["bi-analyst"], ""), "nobi": (["bi-none"], ""),
     "bob": (["bi-reviewer"], ""), "cat": (["bi-reader"], ""), "sue": (["bi-steward"], ""), "rex": (["risk", "bi-writer"], ""),
-    "stew": (["bi-stew"], ""), "ada": (["admin"], ""), "root": (["admin"], ""), "rik": (["risk-manager"], ""),
+    "stew": (["bi-stew"], ""), "ada": (["admin"], ""), "root": (["admin"], ""), "rik": (["operations"], ""),
     "ana": (["risk-reader"], ""),
 }
 

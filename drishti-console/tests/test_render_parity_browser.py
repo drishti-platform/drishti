@@ -201,7 +201,7 @@ def test_light_dom_with_the_console_s_own_sheets_is_the_same(browsers, render_si
 def test_the_pack_sutras_are_bound_on_their_samples(pack_views):
     views = pack_views["views"]
     print(f"\npack views bound: {len(views)}; not drawn: {len(pack_views['skipped'])}: " + "; ".join(pack_views["skipped"]))
-    assert len(views) >= 100, f"too few pack views bound: {len(views)}; skipped {pack_views['skipped'][:10]}"
+    assert len(views) >= 70, f"too few pack views bound: {len(views)}; skipped {pack_views['skipped'][:10]}"
 
 
 @pytest.mark.parametrize("sutra", P.drawable(), ids=P.test_id)

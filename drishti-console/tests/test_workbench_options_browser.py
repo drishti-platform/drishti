@@ -132,7 +132,7 @@ def test_markers_the_pivot_object_and_the_pivot_by_list_have_structured_editors(
     page.get_by_role("group", name="markers 2").get_by_label("Label", exact=True).fill("ES 97.5")
     type_formula(page, "opt.markers[1].value", "-$.VAR975")                    # a formula: drishti-inputs' one-line code editor
     settle(page, rev)
-    assert [m.get("label") for m in option_value(page, "scenarios", "markers")] == ["VaR 99%", "ES 97.5"]
+    assert [m.get("label") for m in option_value(page, "scenarios", "markers")] == ["risk measure 99%", "ES 97.5"]
     pick(page, "grid")
     rev = state(page, "rev")
     page.get_by_role("button", name="Add by").click()

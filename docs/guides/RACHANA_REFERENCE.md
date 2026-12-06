@@ -889,16 +889,16 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 ```yaml
   - id: sets
     kind: tabs
-    title: "10 · tabs: indicators, one tab each"
+    title: "10 · tabs: groupings, one tab each"
     span: 6
-    each: $.INDICATORS
+    each: $.NETTING_SETS
     tabTitle: "@.ID"
     body:
       kind: kv
       columns:
-        - { label: Indicator, bind: "@.NAME" }
-        - { label: Unit, bind: "@.UNIT" }
-        - { label: Latest, bind: "@.LATEST", fmt: amount0 }
+        - { label: Agreement, bind: "@.AGREEMENT" }
+        - { label: Trades, bind: "@.TRADES" }
+        - { label: Net MTM, bind: "@.NET_MTM", fmt: signed0, tone: sign }
 ```
 
 A tab per element, each with a field block and a table that opens to its children (the [Rachana reference](#tabs) lists every option):
@@ -1103,7 +1103,7 @@ Points along an axis: a series by year or by tenor. With `source` the points are
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: growth, kind: line, title: "4 · line: real growth (%)", span: 6, height: 9, rows: $.GROWTH_PATH, x: YEAR, y: GROWTH, fmt: pc2 }
+  - { id: pnl, kind: line, title: "4 · line: daily P&L (USD)", span: 6, height: 9, rows: $.PNL_HISTORY, x: DATE, y: PNL, fmt: signed0 }
 ```
 
 A `line` panel when it is empty, error, phone:
@@ -1158,9 +1158,9 @@ Several bands over one axis against a limit, which is drawn dashed.
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: bands, kind: area, title: "12 · area: forecast band", span: 6,
-      rows: $.BAND, x: YEAR, limit: $.TARGET,
-      series: [ { label: Central, value: CENTRAL, tone: link }, { label: Upper, value: UPPER, tone: accent } ] }
+  - { id: exposure, kind: area, title: "12 · area: exposure profile (USD)", span: 6,
+      rows: $.PROFILE, x: TENOR, limit: $.LIMIT,
+      series: [ { label: EE, value: EE, tone: link }, { label: Peak 95, value: PEAK, tone: accent } ] }
 ```
 
 **The keys of `area`.**
@@ -1202,7 +1202,7 @@ Horizontal bars for a few labelled amounts, scaled to the largest absolute value
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: sectors, kind: hbar, title: "5 · hbar: output by sector (% of GDP)", span: 8, rows: $.SECTORS, label: SECTOR, value: SHARE, fmt: pc1 }
+  - { id: dv01, kind: hbar, title: "5 · hbar: DV01 by bucket (USD)", span: 8, rows: $.SENSITIVITIES, label: BUCKET, value: DV01, fmt: signed0, tone: sign }
 ```
 
 **The keys of `hbar`.**
@@ -1241,9 +1241,9 @@ A table that shows every row and lights the one that matters: a schedule with th
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - id: schedule
+  - id: coupons
     kind: ladder
-    title: "7 · ladder: schedule"
+    title: "7 · ladder: coupon schedule"
     height: 8
     rows: $.SCHEDULE
     highlight: "#index == $.NEXT_INDEX"
@@ -1334,12 +1334,12 @@ From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 ```yaml
   - id: ops
     kind: status
-    title: "2 · status: workflow"
+    title: "2 · status: operations"
     span: 4
     fields:
-      - { label: Load, bind: $.LOAD.STATUS, tone: status }
-      - { label: Review, bind: $.REVIEW.STATUS, tone: status }
-      - { label: Publication, bind: $.PUBLICATION.STATUS, tone: status }
+      - { label: Confirmation, bind: $.CONFIRMATION.STATUS, tone: status }
+      - { label: Clearing, bind: $.CLEARING.STATUS, tone: status }
+      - { label: Reporting, bind: $.REGULATORY.REPORTING_STATUS, tone: status }
 ```
 
 **The keys of `status`.**
@@ -1449,7 +1449,7 @@ One number against a maximum, as a filled bar with its percentage.
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: used, kind: gauge, title: "6 · gauge: debt used of a 100 guideline", span: 4, value: "abs($.DEBT_TO_GDP)", max: "100" }
+  - { id: dv01use, kind: gauge, title: "6 · gauge: DV01 of a 250k guideline", span: 4, value: "abs($.RISK.DV01)", max: "250000" }
 ```
 
 **The keys of `gauge`.**
@@ -1534,8 +1534,8 @@ Ordered signed steps as floating bars: opening level, moves, closing level (a br
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: bridge, kind: waterfall, title: "3 · waterfall: GDP bridge (USD bn)", span: 6, height: 9,
-      rows: $.BRIDGE, label: STEP, value: CHANGE, sum: Closing GDP, fmt: signed0 }
+  - { id: explain, kind: waterfall, title: "3 · waterfall: P&L explain (USD)", span: 6, height: 9,
+      rows: $.PNL_EXPLAIN, label: STEP, value: PNL, sum: Closing MTM, fmt: signed0 }
 ```
 
 **The keys of `waterfall`.**
@@ -1576,8 +1576,8 @@ The distribution of many numbers, binned on the server, with optional marker lin
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: spread, kind: histogram, title: "15 · histogram: growth across economies (%)", span: 6, height: 9, rows: $.GROWTH_VALUES, fmt: pc2,
-      markers: [ { label: median, value: "$.MEDIAN", tone: neg } ] }
+  - { id: scenarios, kind: histogram, title: "15 · histogram: scenario P&L (USD)", span: 6, height: 9, rows: $.SCENARIO_PNL, fmt: compact,
+      markers: [ { label: risk measure 99%, value: "-$.VAR99", tone: neg } ] }
 ```
 
 **The keys of `histogram`.**
@@ -1618,8 +1618,8 @@ Two measures per row as points, optionally sized and grouped (coloured).
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: econ, kind: scatter, title: "14 · scatter: GDP per capita vs growth", span: 6, height: 9,
-      rows: $.ECONOMIES, x: GDP_PER_CAPITA, y: GROWTH, label: ID, xFmt: compact, xLabel: GDP per capita (USD), yLabel: Growth (%) }
+  - { id: books, kind: scatter, title: "14 · scatter: books, MTM vs trades", span: 6, height: 9,
+      rows: $.BOOKS, x: MTM, y: TRADES, label: ID, xFmt: compact, xLabel: MTM (USD), yLabel: Trades }
 ```
 
 **The keys of `scatter`.**
@@ -1655,7 +1655,7 @@ Open, high, low and close by date, with optional volume bars; up days and down d
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: bars, kind: candlestick, title: "16 · candlestick: daily bars", height: 10, rows: $.OHLC, volume: VOLUME, fmt: price2 }
+  - { id: bars, kind: candlestick, title: "16 · candlestick: front month (USD/bbl)", height: 10, rows: $.OHLC, volume: VOLUME, fmt: price2 }
 ```
 
 **The keys of `candlestick`.**
@@ -1689,7 +1689,7 @@ Entities and the relations between them (an organisation hierarchy); a node that
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: group, kind: graph, title: "11 · graph: the group", height: 12, nodes: $.HIERARCHY.NODES, edges: $.HIERARCHY.EDGES }
+  - { id: group, kind: graph, title: "11 · graph: the counterparty's group", height: 12, nodes: $.HIERARCHY.NODES, edges: $.HIERARCHY.EDGES }
 ```
 
 **The keys of `graph`.**
@@ -1731,7 +1731,7 @@ Dated events in order, each with a status tone and a short description, sorted b
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: life, kind: timeline, title: "8 · timeline: events", span: 7, rows: $.EVENTS, label: EVENT, detail: DESCRIPTION }
+  - { id: life, kind: timeline, title: "8 · timeline: lifecycle", span: 7, rows: $.LIFECYCLE.TIMELINE, label: EVENT, detail: DESCRIPTION }
 ```
 
 **The keys of `timeline`.**
@@ -1777,8 +1777,8 @@ The two pivots are told apart in [the reference](#pivot-pivot-on-a-table-or-ladd
 From [all-panels-showcase](examples/all-panels-showcase.sutra.yaml):
 
 ```yaml
-  - { id: grid, kind: pivot, title: "13 · pivot: output by region and sector (USD bn)", rows: $.OUTPUT, by: [REGION, SECTOR], across: YEAR,
-      value: GDP, fmt: compact }
+  - { id: grid, kind: pivot, title: "13 · pivot: MTM by book and family (USD)", rows: $.POSITIONS, by: [BOOK, FAMILY], across: CURRENCY,
+      value: MTM, fmt: compact, tone: sign }
 ```
 
 **The keys of `pivot`.**
@@ -1818,8 +1818,8 @@ One big headline figure, a KPI tile: the value formatted and toned, with an opti
 From [metric](examples/metric.sutra.yaml):
 
 ```yaml
-  - { id: gdp, kind: metric, title: GDP, span: 3, value: $.GDP_USD_BN, fmt: amount0, tone: sign, label: GDP,
-      unit: USD bn, delta: "$.GDP_USD_BN - $.GDP_PREVIOUS", deltaFmt: signed0, caption: "versus last year" }
+  - { id: headline, kind: metric, title: "21 · metric: mark to market (USD)", area: right, value: $.MTM, fmt: signed0, tone: sign,
+      label: Mark to market, unit: USD, delta: $.PNL1D, deltaFmt: signed0, caption: "change over the last day" }
 ```
 
 The states of a tile, and the same panel in the dark theme and at phone width:

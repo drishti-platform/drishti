@@ -757,6 +757,7 @@ Calc needs the `calc` power and `drishti.calc.enabled` (the Labs switch, off as 
 | `GET` | `/calc/settings` | `{enabled, allowed, maxColumnRows, maxSnippetChars}`: whether Calc is on and whether the caller may use it |
 | `GET` | `/me/calc-snippets` | your saved snippets `[{name, description, kind, code, updatedAt}]` |
 | `PUT` · `DELETE` | `/me/calc-snippets/{name}` | save `{code, description?, kind?}` (the name is 1 to 80 letters, digits, spaces and `. _ ( ) -`; `code` at most the server's `drishti.calc.max-snippet-chars`, 50,000) → the snippet; delete → `204`, `404 DRS-1001` when there is none |
+| `POST` | `/calc/stats/{fn}` | one risk statistic, computed on the server, over the numbers in the JSON body. `fn` is `max-drawdown` (`{values}` → `{drawdown, peak, trough, series}`), `sharpe` (`{pnl, periods?}`, 252 by default), `hhi` (`{amounts}`), or one of the two standardised-approach aggregation formulas (`{ws, rho?}` for a bucket's charge; `{kb, sb, gamma?}` across buckets, `kb` and `sb` of one length; their names are the ones the `400` answer lists); the single-number statistics answer `{value}`. `403` when Calc is off or the caller lacks the `calc` power; `400` for an unknown `fn` or a bad body |
 | `GET` | `/search/columns/{kind}?paths=GROWTH,REGION_NAME&limit=` | as-of. Whole columns of a kind on the business date, as the source that keeps the fields as columns holds them, masked as a search is; without `paths`, the fields kept as columns. `400 DRS-5001` when no source of the kind keeps columns. Needs Calc and the kind |
 | `GET` · `PUT` | `/me/studio-tests/{sutra}` | the entities you test a Sutra against in Studio, `[{kind, id}]` (at most 30; `PUT` replaces the list; `400 DRS-5001` for an entry without a kind or id) |
 
@@ -927,7 +928,7 @@ field is for. It is open to every signed-in user (designing is not saving; savin
 
 ```bash
 curl -s -X POST $B/builder/shape -H 'Content-Type: application/json' \
-  -d "{\"samples\":[{\"name\":\"pnl-explain.json\",\"document\":$(cat docs/guides/examples/pnl-explain.json)}]}" \
+  -d '{"samples":[{"name":"quote.json","document":{"id":"EURUSD-2026-12-04","symbol":"EURUSD","bid":1.0841,"ask":1.0843,"asOf":"2026-12-04"}}]}' \
   | jq -c '.roles'
 ```
 

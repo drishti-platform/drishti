@@ -1045,7 +1045,7 @@ Doing it once with a worked example: [tutorial 15](../tutorials/15-connect-your-
 A connector is a **site** resource: one YAML file in `config/connectors/`, and **the file name is the connector's name**
 (`config/connectors/macro-store.yaml` is the connector `macro-store`). A pack does not carry connection settings; it **names** the
 connectors it reads through (`connectors:` and `routes:` in its `pack.yaml`) and may **suggest** a template for each, which
-the server writes to the file once, at the first start, and never overwrites.
+the server reads in memory as the connector's base layer: it never writes a connector file (connectors are read only), and your own `config/connectors/<name>.yaml` or an Admin override sits over the template.
 
 ```yaml
 # config/connectors/macro-store.yaml

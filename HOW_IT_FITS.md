@@ -331,7 +331,7 @@ Who writes it, when it is read, what it decides and where an administrator sees 
 | `config/bindings.yaml` | the data administrator (four eyes) | at start, then re-read (`drishti.bindings.refresh-seconds`, 30) | which connectors or lake table serve each kind | Data bindings |
 | `config/placement.yaml` | the cluster administrator (plan, then a second applies) | at start; at once on apply, on every member | which nodes run each part of each module | Cluster → Modules |
 | `config/modules/<id>.yaml` | the administrator | at start | the module's on/off switch (`drishti.modules.<id>.enabled` wins over it) | Modules (switch off / on) |
-| `config/connectors/*.yaml` | the data administrator; pack templates write first copies | watched; a change applies without a restart | a source: plugin, settings, lake; credentials only as secret references | Connectors |
+| `config/connectors/*.yaml` | the data administrator; pack templates are the base layer, read in memory (the server writes no connector file) | watched; a change applies without a restart | a source: plugin, settings, lake; credentials only as secret references | Connectors |
 | `config/lakes/*.yaml` | the data administrator | with the connectors that use the lake | a lake's format, root and tables | Lakes |
 | `config/engines/*.yaml` | the product's defaults; the administrator | at start; the switch from the Admin page | each compute engine on or off, and its settings | Engines |
 | `config/net/node.yaml` | the administrator of each node | watched | this node's name, real address, tags (the `roles:` placement matches) | Cluster → Files |
@@ -367,7 +367,7 @@ Every file the request touches, from start to answer:
 | 8 | external-data's `data/needs.yaml` | the kinds it reads, among them `development-profile` |
 | 9 | `packs/world-development/contracts/development-profile.contract.yaml` | the kind's key, cadence and `binding-hint` |
 | 10 | `config/bindings.yaml`, else the pack's `routes:` | `development-profile` → the connector `development-store` |
-| 11 | the pack's `connectors:` template, as `config/connectors/development-store.yaml` | plugin `delta`, lake `worldlake` |
+| 11 | the pack's `connectors:` template, read in memory (no file is written; `config/connectors/development-store.yaml` would override it) | plugin `delta`, lake `worldlake` |
 | 12 | `config/lakes/worldlake.yaml` | format `delta`, root `<data folder>/delta/worldlake`, the tables |
 | 13 | `config/placement.yaml` | external-data is first-party: not named, so it runs on every node; named, only where placed (others forward) |
 

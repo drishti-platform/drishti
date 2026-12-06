@@ -14,7 +14,7 @@
 
 """Home's house in a real browser (HOW_IT_FITS.md "The house"): below today's hero (unchanged: the headline, the tagline, the animation),
 the kernel with the running distribution's loaded modules as rooms and empty .dmod sockets for the rest. Drishti All shows every
-module its server loaded; Drishti Risk only its own two, with sockets beside them; the product name and tagline come from the
+module its server loaded; Drishti Public Sector only its own two, with sockets beside them; the product name and tagline come from the
 distribution's brand; the How it fits link; no sideways scroll or overlap on a desktop or a phone, in the dark and light themes. One
 console per distribution on the stand-in server (ports 17945 and 17946); skipped when Playwright or its Chromium is missing."""
 from __future__ import annotations
@@ -31,8 +31,8 @@ from page_walk import layout_faults  # noqa: E402
 from scratch_ports import worker_port  # noqa: E402
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 
-LOADED = {"all": ("banking", "market-data", "capitalmarkets", "economy"), "risk": ("banking", "market-data")}
-PORTS = {"all": worker_port(17945), "risk": worker_port(17946)}
+LOADED = {"all": ("external-data", "news-and-events", "market-data", "reference-data"), "public-sector": ("external-data", "news-and-events")}
+PORTS = {"all": worker_port(17945), "public-sector": worker_port(17946)}
 
 
 class Stand(FakeBackend):
@@ -44,11 +44,11 @@ class Stand(FakeBackend):
 
     async def modules(self, ident=None):
         answer = await super().modules(ident)
-        titles = {"banking": "Banking and risk", "market-data": "Market data", "capitalmarkets": "Capital markets", "economy": "Economy"}
+        titles = {"external-data": "External data", "news-and-events": "News and events", "market-data": "Market data", "reference-data": "Reference data"}
         return {**answer, "modules": [{"id": m, "title": titles.get(m, m), "domain": m} for m in ("core",) + self.loaded]}
 
 
-@pytest.fixture(scope="module", params=["all", "risk"])
+@pytest.fixture(scope="module", params=["all", "public-sector"])
 def site(request):
     import uvicorn
 
@@ -74,7 +74,7 @@ def _open(browser, base, width, height, theme):  # noqa: F811
     ctx = browser.new_context(viewport={"width": width, "height": height})
     ctx.add_init_script(f"try {{ localStorage.setItem('drishti.theme', '{theme}'); }} catch (e) {{}}")
     pg = ctx.new_page()
-    pg.goto(base + "/?landing=today", wait_until="load")   # the product's Home: Drishti Risk starts in its risk workspace (lenses.default)
+    pg.goto(base + "/?landing=today", wait_until="load")   # the product's Home: a distribution may start in its own lens (lenses.default)
     return ctx, pg
 
 
@@ -89,9 +89,9 @@ def test_the_house_shows_the_distributions_loaded_modules(browser, site):  # noq
         rooms = house.locator("[data-house-room]").evaluate_all("els => els.map(e => e.dataset.houseRoom)")
         assert sorted(rooms) == sorted(LOADED[name]), rooms
         sockets = house.locator("[data-house-socket]").count()
-        assert sockets == max(4, len(rooms)) - len(rooms)                      # Risk: two empty sockets; All: none
+        assert sockets == max(4, len(rooms)) - len(rooms)                      # Public Sector: two empty sockets; All: none
         product = app.state.settings.get("ui.product")
-        assert product == ("Drishti Risk" if name == "risk" else "Drishti")
+        assert product == ("Drishti Public Sector" if name == "public-sector" else "Drishti")
         lead = house.locator(".lp-lead").inner_text()
         assert lead.startswith(product + " is one kernel with " + str(len(rooms)) + " modules"), lead
         assert app.state.settings.get("ui.tagline") in house.locator("figcaption").inner_text()

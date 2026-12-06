@@ -37,7 +37,7 @@ One setting names the profile of a server and of its console: `drishti.profile` 
 | Profile | For | What it does |
 |---|---|---|
 | `production` | a customer's servers | safe defaults (below); **refuses to start** while any rule is broken |
-| `demo` | a demonstration or a developer's machine, never a shared server | today's open defaults, the development administrator and a demo user (below) |
+| `demo` | a demonstration or a developer's machine, never a shared server | today's open defaults, the development administrator and two demo users (below) |
 | none (blank) | development | the open defaults, no demo users |
 
 The names are one list, `config/profiles/profile-names.json` (`development` or blank, `demo`, `production` or `prod`), which the server,
@@ -86,17 +86,18 @@ Rules that need a place to look (a licence file, the cluster folder) read the fo
 ### 1.3 The demo profile
 
 `drishti.profile=demo` (the committed `config/profiles/demo.ini` sets it) keeps today's behaviour and, on the start that creates the
-first administrator (an empty user store), also creates one demo user with its role and packs, each with a published password:
+first administrator (an empty user store), also creates two demo users, each with its role and packs and a published password:
 
 | User | Password | Role (kinds of) | Packs | Home |
 |---|---|---|---|---|
 | `drishti-dev-admin` | `drishti-dev-admin123` | `admin` | all | every Home |
-| `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` (market-data) | `market-data` | none |
+| `drishti-dev-analyst` | `drishti-dev-analyst123` | `data-analyst` (reference data, market data and news) | `core`, `gleif`, `market-data`, `news-and-markets`; and the BI pack `bi` | no Home of its own |
+| `drishti-dev-market` | `drishti-dev-market123` | `market-data-reader` (market-data) | `market-data` | `market-data` (`config/homes/market-data/market-data.home.yaml`) |
 
 Admin shows the same red *default password* warning, naming every account that still signs in with a published password, until each is
 changed. A pack that is not installed is left out of its role and user; a user none of whose packs is installed is not created.
-`DRISHTI_SEED_DEMO_USERS=false` turns the demo user off under the demo profile; `true` turns it on without it. Never in production (P4).
-How to make the same users by hand: [ADMIN_GUIDE.md, The demo user](../guides/ADMIN_GUIDE.md#27-the-demo-user).
+`DRISHTI_SEED_DEMO_USERS=false` turns the demo users off under the demo profile; `true` turns it on without it. Never in production (P4).
+How to make the same users by hand: [ADMIN_GUIDE.md, The demo user](../guides/ADMIN_GUIDE.md#27-the-demo-users).
 
 ### 1.4 Not yet in this section
 

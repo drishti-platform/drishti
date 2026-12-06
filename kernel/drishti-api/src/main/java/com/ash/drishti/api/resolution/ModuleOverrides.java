@@ -43,7 +43,7 @@ import java.util.stream.Stream;
  * {@code capital-markets/...}). Never overridden: a module's {@code module.yaml} (its identity), its connector templates
  * ({@code <module>/connectors/}: a site changes a connector in {@code config/connectors/<name>.yaml}, merged over the template, section
  * 18.5), what only builds it ({@code pom.xml}, {@code target/}, {@code tools/}) and its <b>code</b>: {@link #CODE} ({@code java/},
- * {@code lib/}, {@code python/}, {@code engines/}), any file of a {@link #CODE_TYPES code type} wherever it sits, and a symbolic link (never
+ * {@code lib/}, {@code python/}, {@code cli/}, {@code engines/}), any file of a {@link #CODE_TYPES code type} wherever it sits, and a symbolic link (never
  * followed): an override folder changes what a module says, never what it runs. Such a file is refused in words and not used.
  *
  * <p>The rule is applied once, at launch, before any reader. A module the boot took from a package gets a <b>view</b> of its own
@@ -70,7 +70,7 @@ public final class ModuleOverrides {
     }
 
     /** The top folders of a module that hold code (jars, Python, compute engines): copied into the view as shipped, never overridden. */
-    public static final Set<String> CODE = Set.of("java", "lib", "python", "engines");
+    public static final Set<String> CODE = Set.of("java", "lib", "python", "cli", "engines");
     /** The file types that are code wherever they sit in a module: never taken from an override folder. */
     public static final List<String> CODE_TYPES = List.of(".jar", ".class", ".py", ".pyc", ".pyd", ".so", ".dll", ".dylib", ".exe", ".sh", ".bat",
             ".cmd", ".ps1");

@@ -222,7 +222,7 @@ class ModuleCatalogueKeysTest {
     @Test
     void realModulesOfTheModulesRepositoryParse() throws IOException {
         for (String id : List.of("geography", "energy_markets", "energy_analytics_py")) {
-            Path folder = Path.of("src/test/resources/modules").resolve(id);
+            Path folder = Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/modules").resolve(id);
             DmodManifest m;
             try (InputStream in = Files.newInputStream(folder.resolve("module.yaml"))) {
                 m = DmodManifest.read(in, id);

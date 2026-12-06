@@ -17,7 +17,6 @@
 # tools audit (docs/architecture/TEST_HARNESS.md 3.35). One repository path a line, then why. A tests folder is listed as the folder.
 # The drill runs these as a filler beside the server parts; the guard (test_drill_parts.py) fails an entry that names no tools test.
 tools/test_lake_tools_e2e.py the lake tools end to end: build, append, delete on a tiny lake
-tools/test_lake_tools_e2e_load.py the loader into a tiny lake
 tools/test_child_parity.py the child datasets written and compared
 tools/test_generators_write_jsonl.py the generators' JSONL loaded into a lake
 tools/lake/test_demo.py lake demo, 27 datasets one loader JVM after another

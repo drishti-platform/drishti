@@ -37,7 +37,7 @@ What the profile holds, in one place:
   trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (tools/lanefixture: the lane's own, over
   ``test-valuations``). The fixture kind ``trade`` (pack ``test-trades``) is the one kind a lane test reads that no stock pack holds: a
   record with a masked non-key field (TRADER_ID) and a quantity, on two more days (PIN_DAYS); ``prepare`` writes the pack and a route
-  for it (config/bindings.yaml: trade reads ``test-trades``). Every other kind reads the shared lake.
+  for it (config/bindings.yaml: trade reads ``test-trades-pin``, the same 60 trades on the two PIN_DAYS; ``test-trades`` keeps the October days). Every other kind reads the shared lake.
 - ``ROLES`` and ``USERS``: the cast, seeded once when a sign-in server starts (wb_live): the BI people of the BI tests and one user per
   lane and worker, ``t-<lane>-<n>`` (an administrator, as the one desk user of sign-in off was), as whom a worker's browsers and API calls
   are signed in (the lane: DRILL_LANE, ``browser`` outside a drill).
@@ -164,16 +164,21 @@ def valuation(t: dict) -> dict:
 
 
 def write_lake(root: Path, days=DAYS, rows=ROWS, trade_days=PIN_DAYS) -> None:
-    """``root/risk`` the valuations, ``root/trade`` the trades (JSON lines, one folder a business day; the trades also on ``trade_days``)."""
-    for day in (*days, *(d for d in trade_days if d not in days)):
+    """``root/risk`` the valuations, ``root/trade`` the trades (JSON lines, one folder a business day); ``root/pin/<day>`` the SAME trades
+    (those of ``trade_days[0]``: same ids, same tradeDate) on every day of ``trade_days`` (the connector test-trades-pin: the collab files)."""
+    for day in days:
         for sub, name, row in (("risk", "trade-valuation.jsonl", valuation), ("trade", "trade.jsonl", lambda t: t)):
-            if sub == "risk" and day not in days:
-                continue
             folder = root / sub / day
             folder.mkdir(parents=True, exist_ok=True)
             with open(folder / name, "w", encoding="utf-8") as f:
                 for i in range(rows):
                     f.write(json.dumps(row(trade(day, i))) + "\n")
+    for day in trade_days:
+        folder = root / "pin" / day
+        folder.mkdir(parents=True, exist_ok=True)
+        with open(folder / "trade.jsonl", "w", encoding="utf-8") as f:
+            for i in range(rows):
+                f.write(json.dumps(trade(trade_days[0], i)) + "\n")
 
 
 VALUATION_CONNECTOR = """plugin: file
@@ -234,10 +239,10 @@ def fixture_pack(config: Path) -> None:
 
 
 def fixture_route(config: Path) -> None:
-    """``config/bindings.yaml``: the fixture kind ``trade`` reads the connector ``test-trades`` (a site's own file, written once; an existing one is kept)."""
+    """``config/bindings.yaml``: the fixture kind ``trade`` reads the connector ``test-trades-pin`` (a site's own file, written once; an existing one is kept)."""
     f = config / "bindings.yaml"
     if not f.exists():
-        f.write_text("format: 1\nbindings:\n  trade: { read: [test-trades] }\n", encoding="utf-8")
+        f.write_text("format: 1\nbindings:\n  trade: { read: [test-trades-pin] }\n", encoding="utf-8")
 
 
 #: the shared lake's lakes of their own beside its ``delta/`` (config/lakes: ${drishti.data.dir}/delta/<name>)
@@ -281,6 +286,7 @@ def prepare(work: Path, lake: Path | None = None) -> None:
     connectors.mkdir(parents=True, exist_ok=True)
     (connectors / "test-valuations.yaml").write_text(VALUATION_CONNECTOR.format(root=lake / "risk"), encoding="utf-8")
     (connectors / "test-trades.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "trade"), encoding="utf-8")
+    (connectors / "test-trades-pin.yaml").write_text(TRADE_CONNECTOR.format(root=lake / "pin"), encoding="utf-8")
     fixture_pack(config)                                       # the pack of the fixture kinds, and the route of ``trade``
     fixture_route(config)
     if _tls_possible():

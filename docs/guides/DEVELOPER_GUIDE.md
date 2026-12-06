@@ -51,9 +51,8 @@ Drishti has two programs. The **server** is one Spring Boot 3.5 application on J
 (`drishti-server`), built from a Maven reactor of internal modules; it reads every source, lays out every screen, answers every BI
 question and pushes every live change. The **console** is a FastAPI and Jinja2 web application in `drishti-console/` that renders the
 server's JSON; the browser draws what it is sent and computes no number of its own (the BI rule *the servers compute, the browser
-draws*, [ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)). Industries are **packs** (`config/packs/`),
-which are content and configuration, not code: seven ship (`core`, `market-data`, `trading`, `counterparties-pack`, `markets-pack`,
-`world-economy`, `news-and-markets`), every attribute of their documents in UPPER_SNAKE.
+draws*, [ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)). Domains are **packs** (`config/packs/`),
+which are content and configuration, not code: thirteen ship, in four modules (`ls modules/*/packs` lists them), every attribute of their documents in UPPER_SNAKE.
 
 ### 1.1 Java modules
 
@@ -72,10 +71,10 @@ artifact id (`./mvnw -pl :drishti-server -am ...`), which works wherever its fol
 | `lake/` | `drishti-lake-host` | Drishti's side of Drishti Lake: the shipped lake files, the catalog, the one runtime of the process, the loader and checker started with it, the connectors' read helper. Drishti Lake itself (the lake files, the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox, the read API) is a product with its own repository, used as jars |
 | `net/` | `drishti-net`, `drishti-flight` | between machines: Drishti\*net membership and routing, and Arrow Flight |
 | `plugins/` | `drishti-connectors` and the thirteen `drishti-plugin-*` | the connectors: the light ones built in, one module; each with a driver or a native library a plugin of its own ([§1.2](#12-source-plugins)) |
-| `modules/` | `domain`, `external-data`, `market-data`, `news-and-events`, `reference-data`, `source-systems` | the domain modules, each packed into a `.dmod` |
+| `modules/` | `external-data`, `market-data`, `news-and-events`, `reference-data` | the stock modules, each packed into a `.dmod` (`market-data` has Java of its own, `market-data-service`) |
 | `drishti-sdk/` | `drishti-module-parent`, `drishti-module-archetype` | the Module SDK ([§1.6](#16-the-module-sdk)) |
-| `packaging/` | `drishti-app`, `dist` (`drishti-modules`) | what the build ships: the server jar (the kernel; no module in it), the first-party `.dmod` packages (`packaging/dist/target/dmod`, installed into `modules/` by the same Maven build) and the engine JARs of the domain application and Drishti Engines (installed into `lib/engines`). Drishti Elements is its own repository, vendored as bundles |
-| `testing/` | `drishti-it`, `drishti-testkit`, `drishti-benchmarks` | repository-wide rules, the connector contract kit, the JMH benchmarks |
+| `packaging/` | `drishti-app`, `dist` (`drishti-modules`) | what the build ships: the server jar (the kernel; no module in it), the first-party `.dmod` packages (`packaging/dist/target/dmod`, installed into `modules/` by the same Maven build) and the engine JARs of Drishti Engines (installed into `lib/engines`). Drishti Elements is its own repository, vendored as bundles |
+| `testing/` | `drishti-it`, `drishti-modules-it`, `drishti-testkit`, `drishti-testroots`, `drishti-benchmarks` | repository-wide rules, the packaged-server tests, the connector contract kit, the JMH benchmarks |
 
 **A module per subject, not per class group.** A small part is a package of its neighbour rather than a module of its own: the disk
 cache (`diskcache`) and the message-queue connectors' state store (`messaging`) live in `drishti-common`, the entity links (`graph`) in
@@ -98,7 +97,6 @@ inbox nor the in-memory lake, the disk cache sees nothing of `common`, and so on
 | `drishti-testkit` | `testkit` | Contract tests every source plugin of a kind must pass. | `DatedSourceContract`, `MessageSourceContract`, `BrokerOutage` |
 | `drishti-module-runtime` | `module.runtime` | The module runtime ([§1.5](#15-the-module-runtime)): the `.dmod` package and its hash list, the manifest, verification V1–V8, discovery, the dependency resolver, a class loader and a child Spring context per module, the live route table, the registry of contributions and the unload sequence with its leak check; and the conformance checks C1–C14 ([§1.6](#16-the-module-sdk): `module.conformance`, run by `ModuleCli` in the server jar). Spring and Jackson only; one implementation for the kernel and, from i4, the console. | `ModuleRuntime`, `tool.ModuleTool`, `tool.ModuleConformance`, `KernelLibraries`, `DmodManifest`, `Dmod`, `ModuleVerifier`, `DependencyResolver`, `ModuleClassLoader`, `RouteTable`, `Contributions`, `LeakCheck` |
 | `drishti-sdk/drishti-module-archetype`, `-parent` | `sdk` | The Module SDK ([§1.6](#16-the-module-sdk)): the archetype of a module project and the parent it inherits, whose executions run the server jar's packer and verifier (validate, pack the `.dmod`, the conformance checks C1–C14). | (none: the parent binds `exec-maven-plugin` to `java -jar <server jar> module verify` and `module pack`) |
-| `modules/<domain>/java/domain-compute`, `domain-service` | `domain` | The domain module's sources, built on their own (`./mvnw -f modules/<domain>/pom.xml`; artifacts `drishti-compute-<domain>`, `drishti-<app>`): the maths, then the services, storage, Spring wiring and API. The kernel internals it still reaches are listed in `modules/<domain>/java/kernel-internals.txt` (`BankingReachTest`: the list only shrinks). | `BankingModule`, `var.*`, `exposure.*`, `compute.var.*` |
 | `drishti-app` | (none) | The runnable jar, no code and no module: the kernel as `lib/drishti-server-<v>-exec.jar`. The modules are `.dmod` packages beside it in `modules/` (`build modules`, or `build all` for the jar and the modules); with none, Health says *no modules*. | |
 | `drishti-server` | `server` | The Spring Boot application: REST and SSE controllers, security, alerts, Sutra governance, and one sub-package per feature area (`admin`, `ai`, `alerts`, `bi`, `calc`, `cli`, `collab`, `connectors`, `deploy`, `design`, `dist`, `embed`, `explain`, `governance`, `layout`, `loads`, `notify`, `pivot`, `registry`, `reports`). `bi` is the BI engine (section 4.4). | `DrishtiApplication`, `api.*Controller`, `security.Entitlements`, `security.TokenFilter`, `alerts.AlertEngine`, `governance.SutraGovernance`, `bi.mq.MqService`, `bi.engine.QueryService` |
 | `drishti-it` | `it` | Repository-wide rules, as tests only. | `ArchitectureRulesTest`, `LicenseHeaderTest`, `SourceFileSizeTest`, `NoBlockingUnderSynchronizedTest` |
@@ -131,8 +129,7 @@ them, so they are on its class path; each starts only when enabled or used by a 
 | `drishti-plugin-rabbitmq` | `rabbitmq` | RabbitMQ queues | `drishti-common` (`messaging`) |
 | `drishti-plugin-s3` | `s3` | Documents in Amazon S3 or an S3-compatible store | — |
 
-Besides these, the engine has the built-in plugin type `derived`: entities computed from other kinds (the trading
-pack's `trade-pages` connector makes the counterparty, portfolio, legal-entity and index pages from the `trade` kind).
+Besides these, the engine has the built-in plugin type `derived`: entities computed from other kinds (a pack's connector makes the pages of one kind from the rows of another).
 
 ### 1.3 How the modules depend on each other
 
@@ -164,19 +161,19 @@ server nor Spring, and the Delta and Iceberg source plugins read the lake throug
 | Folder | What is in it |
 |---|---|
 | `drishti-console/` | The web console: `run_drishti_web.py` (entry point), `core/` (app factory, backend client, auth, business date, packs, config loader, `ai/` for the console's LLM clients, and one module per feature such as `forms.py`, `bi.py`, `controls.py`, `calc.py`, `retry.py`), `routes/` (one router per area), `web/templates/` (Jinja2, with `_macros/panels.html` holding one macro per panel kind), `web/static/` (`js/`, `css/`, `img/`, and third-party code under `vendor/`), `web/guides/` (in-app guides), `config/` (`application.yaml`, `help.yaml`, `workspaces.yaml`), `tests/` (pytest, with a fake backend in `conftest.py`; 255 files, 89 of them Chromium tests named `*_browser.py`) |
-| `modules/<module>/packs/<name>/` | One domain pack: `pack.yaml`, `sutras/`, `samples/` (`catalog.jsonl` and one `<kind>.jsonl` per kind), `config/` (formats, semantics, help, workspaces), `guides/`, `python/` (Calc snippets) and `tests/`. 25 ship, in the seven modules (the module folders list them; the README has the count). The trading pack's Sutras are organised `sutras/common/` (shared blocks), `sutras/endur/`, `sutras/calypso/`, `sutras/murex/` (one per product type) and `sutras/pages/` (cross-system pages); the folders are organisation only: each Sutra's `match` (`SOURCE_SYSTEM` and `PRODUCT_TYPE`) decides ([BUILD_GUIDE.md](BUILD_GUIDE.md)) |
-| `examples/packs/` | The retired packs (`finance`, `logistics`, `retail`, `climate-risk`, `operational-risk`, `liquidity-risk`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
+| `modules/<module>/packs/<name>/` | One domain pack: `pack.yaml`, `sutras/`, `samples/` (`catalog.jsonl` and one `<kind>.jsonl` per kind), `config/` (formats, semantics, help, workspaces), `guides/`, `python/` (Calc snippets) and `tests/`. Thirteen ship, in the four modules (the module folders list them; the README has the count).
+| `examples/packs/` | Example packs (for instance `compute-demo`), kept as examples and as fixtures for tests written against them; loaded only with `DRISHTI_PACKS_EXTRA_DIRS=examples/packs` |
 | `config/connectors/`, `config/connectors.examples/` | The site's connector files (yours: only what differs from a template, or a whole site connector; the server never writes one; not committed) and ready-made examples per store ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) |
 | `config/bi/` | Shipped BI files: datasets, models, reports, boards |
 | `run-configs/`, `drishti-console/run-configs/` | The IDE launchers, each project's own (IntelliJ opens `drishti`, PyCharm `drishti-console`), in the folders **IntelliJ-drishti-build/-run/-test** and **PyCharm-console-setup/-data/-run/-check**; as ordinary `*.run.xml` files, no `.idea` in the source: [IDE_GUIDE.md](IDE_GUIDE.md) |
-| `data/testdata/` | The committed test data: sixty business days of every dataset the seven packs read (5,000 trades a day per source system), `.jsonl.gz`, with `testdata.yaml` and a README ([data/testdata/README.md](../../data/testdata/README.md)) |
+| `data/testdata/` | The committed test data: the datasets the shipped packs read, `.jsonl.gz`, with `testdata.yaml` and a README ([data/testdata/README.md](../../data/testdata/README.md)) |
 | `tools/drishti.py` | The one command line over the tools below and the server's REST: `sutra`, `pack ...` (`new`, `make`, `check`, `about-check`, `diff`, `i18n`, `publish`, `install`, `regenerate`, `catalogue`, `bundle`, `verify`, `deploy`, `rollback`, `keygen`), `data ingest|load|profile`, `server health|packs|smoke`, `connector ...`, `bi ...`, `view get|explain`, `design ...`, `lake build|publish|scan|status|demo|maintain`, `doctor`, `completion`, `docs shots`; the `test_cli_*.py` and `test_drishti_cli.py` suites cover it. See [CLI_REFERENCE.md](CLI_REFERENCE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md) |
-| `tools/loaders/` | the daily loaders, one parent folder: `mrloader/` (the bank's PVF and CSV files), `external/` (public reference, statistics and market feeds), `news/` (news and events feeds), `common/` (the one feed engine behind `drishti.py feed`); each folder has a README for the person doing the daily loads ([tools/loaders/README.md](../../tools/loaders/README.md)) |
+| `tools/loaders/` | the daily loaders, one parent folder: `external/` (public reference, statistics and market feeds), `news/` (news and events feeds), `common/` (the one feed engine behind `drishti.py feed`); each folder has a README for the person doing the daily loads ([tools/loaders/README.md](../../tools/loaders/README.md)) |
 | `tools/lake/` | the lake commands (`lake build|publish|scan|status|demo|maintain|undo|delete`): thin front ends that configure and start Drishti Lake's loader and upkeep (the writer is chosen by `--engine`, [CLI_REFERENCE.md section 7.6](CLI_REFERENCE.md#76-the-lake-writers---engine)) and add Drishti's parts (the data-load signal, the BI-store stamp, the lake files); the loading rules, guards, archives and maintenance are Lake's ([LOADER.md](https://github.com/drishti-platform/drishti-lake/blob/main/docs/guides/LOADER.md)) |
-| `tools/testdata/` | `make_testdata.py` (writes `data/testdata`, deterministic, `--check`), `universe.py` (the fictitious counterparties, books and legal entities), `test_testdata.py`, `test_deterministic.py` (the same bytes on every Python) |
-| `tools/packgen/` | Pack generators: `domain/` (the five domain packs from one taxonomy, `make_data.py` for their samples and `--lake`/`--jsonl`), `trades/` (the common trade schema every source system writes, `schema.py`, and the ENDUR, CALYPSO and MUREX generators), `common/` (`packbuild.py`, `packsamples.py`, `walks.py`, `upper.py`), `world/`, `economics/`, `politics/`, and the retired packs' generators |
-| `tools/samplegen/` | Sample-history helpers: `lake.py` (a pack's sample history as JSONL loader rows), `load_rows.py` (loads such rows into Delta), `layout.py` (the pack-declared lake layout: promoted columns, sorted files), `bulk_trades.py` (a large trading book for one source system: `--trades`, `--days`, `--system`), `stream.py` (Kafka ticker), `dates.py` (business-day calendars) |
-| `tools/storeload.py` (`drishti.py data load`) | Load the samples (and a generated book) into PostgreSQL, Iceberg, DuckDB, MongoDB, Redis, Aerospike, Cassandra, JSON-lines files or Delta (BANK_DATA_GUIDE.md section 9) |
+| `tools/testdata/` | `make_testdata.py` (writes `data/testdata`, deterministic, `--check`), `history.py`, `marketdays.py`, `test_testdata.py`, `test_deterministic.py` (the same bytes on every Python) |
+| `tools/packgen/` | Pack generators: `common/` (`packbuild.py`, `packsamples.py`, `walks.py`, `upper.py`), and one folder per generated public-data pack (`world/`, `economics/`, `politics/`, `publicsector/`, `funds/`, `gleif/`, `us_equities/`) |
+| `tools/samplegen/` | Sample-history helpers: `lake.py` (a pack's sample history as JSONL loader rows), `load_rows.py` (loads such rows into Delta), `layout.py` (the pack-declared lake layout: promoted columns, sorted files), `stream.py` (Kafka ticker), `dates.py` (business-day calendars) |
+| `tools/storeload.py` (`drishti.py data load`) | Load the samples into PostgreSQL, Iceberg, DuckDB, MongoDB, Redis, Aerospike, Cassandra, JSON-lines files or Delta |
 | `tools/bench/` | The scale benchmark: `scale.sh <store> <trades-a-day>`, `measure.py`, `report.py`; `results/` keeps each run's raw JSON lines; see [BENCHMARK.md](../admin/BENCHMARK.md) |
 | `tools/packgen/pack_from_jsonl.py`, `tools/packmake.py`, `tools/schemapack.py`, `tools/packbundle.py`, `tools/packform.py`, `tools/packdiff.py`, `tools/packi18n.py`, `tools/packregen.py`, `tools/sutragen.py`, `tools/authoring.py` | Pack authoring: a pack from JSON lines or from schemas, regeneration of unedited generated files, bundles, the `form:` section, `pack diff`, `pack i18n`; the `tools/drishti.py` commands call them (see [BUILD_GUIDE.md](BUILD_GUIDE.md) and [CLI_REFERENCE.md](CLI_REFERENCE.md)) |
 | `tools/realdata/`, `tools/docs/`, `tools/elements-demo/` | The real-data builds of the world-economy pack ([WORLD_DATA_GUIDE.md (world-economy)](WORLD_DATA_GUIDE.md#the-world-economy-data-in-detail)); the documentation screenshots (`tools/docs/screenshots.py`, `shots/`, one module per guide and tutorial); a sample host page for Drishti Elements |
@@ -340,7 +337,7 @@ Each service (`records()`, `history()`, `dates()`, `settings()`, `live()`, `pivo
 the REST path it replaces answers for the same person, through the same doors; a refusal is `Kernel.Refused` (status, code, words).
 A person is made by the kernel only (`Kernel.person()`, `Person.onDate`): keep what you work out per person in `kernel.cache(size, ttl)`,
 keyed by `Person.key()`. The `Asker` interface (a record of `kernel` and `person`) reads the typed answers as JSON-shaped maps,
-as the trading and market-data landings do. Another module's work is asked through `kernel.operations()`. `NoLoopbackTest` fails a
+as the market-data landing does. Another module's work is asked through `kernel.operations()`. `NoLoopbackTest` fails a
 module class that builds a URL on its own server.
 
 ### 1.7 What a module can contribute
@@ -361,8 +358,8 @@ the kernel API (`com.ash.drishti.kernel.api`) and the entity types its signature
 | `module.DrishtiModule` (the manifest's `java.entry`) | started with the kernel's `ModuleContext` (kinds as rows, settings `drishti.module.<id>.*`, its data folder, audit, the business date); stopped before its context closes |
 | `approvals.ApprovalSource`, `explain.Explainer`, `view.ViewAugmenter`, `pivot.PivotSourceProvider` | the Approvals queue, Explain this number, the views, the pivot's sources |
 | `health.HealthFigures`, `capacity.CapacityFigures` | Health and the capacity page |
-| `home.MeasureSource`, `home.HomeTable` | the role Homes: a module's engine figures (KPIs, followed measures, limits) and its home tables, read live while the module is loaded |
-| `vocabulary.DomainVocabulary`, `official.OfficialResults` | the domain words, the readers of official results |
+| `home.MeasureSource`, `home.HomeTable` | the role Homes: a module's engine figures (KPIs, followed measures) and its home tables, read live while the module is loaded |
+| `vocabulary.DomainVocabulary`, `official.OfficialResults` | the module's own words, the readers of official results |
 | `ai.AiToolProvider` | held for the AI layer |
 
 Pages and their routes come from the console part (`console/plugin.yaml` format 2, served under `/m/<id>/`), through the live route table.
@@ -378,7 +375,7 @@ install the matching module", V3). `module inspect` and `drishti.py module list`
 For the runtime checks `check` installs the modules it requires (transitively, not optional) beside it, from the packages in its own folder and any `check --with a.dmod,b.dmod`; a module with an allowance is made with its
 beans lazy there (the harness has no kernel beans).
 
-**What the bridge also connects for a first-party module's allowance** (domain's beans, as the in-process wiring had them): a connector
+**What the bridge also connects for a first-party module's allowance** (a first-party module's own beans): a connector
 type (`com.ash.drishti.api.SourcePlugin` in `META-INF/services`: the connectors whose files name it start, and stop when it leaves), the
 engines' catalogue entries (`META-INF/drishti/engines.yaml` in its jar) and their defaults (`engines/<id>.yaml`, added to the settings
 last, so the site's `config/engines/<id>.yaml` wins), engine caches (`CacheGroup`, joining the memory budget), readiness gates, drains,
@@ -390,7 +387,7 @@ thread's, so a playground's built-in template is read from the module's jar.
 **Leaving without a trace.** When the module unloads, every kernel registry it joined directly (the load service's ready listeners, the
 disk budget's folders, the admission gate's load slots and open heaps, the dates engines hold open) drops what belongs to the module's
 class loader (`ModuleLoaders`), the shared JSON and conversion caches are emptied of its types, and the leak check waits up to about ten
-seconds for a stopping engine's last tasks. Removing domain from a running server and installing it again answers the same risk measure, and the
+seconds for a stopping engine's last tasks. Removing a module from a running server and installing it again answers the same, and the
 first class loader is collected (`leakFree: true` in the deployment's report).
 
 **The conformance checks** ([KERNEL_AND_MODULES.md section 8.6](../architecture/KERNEL_AND_MODULES.md#86-the-conformance-suite)), each
@@ -561,7 +558,7 @@ application.
 > **Note:** tests read the same `${ENV:default}` placeholders as the running server. Run Maven in a shell where `DRISHTI_PACKS`,
 > `DRISHTI_SECURITY_ENABLED` and the other `DRISHTI_*` variables are **not** set (the run configurations set them only for the server
 > they start). The server's tests set their own packs in `kernel/drishti-server/pom.xml` (`drishti.packs.extra-dirs` is `examples/packs` and
-> `drishti.packs.enabled` is `finance`, so the tests written against the retired `finance` pack, such as `ApiTest` with its
+> `drishti.packs.enabled` is `finance`, so the tests written against the `finance` example pack, such as `ApiTest` with its
 > `IRS-48213`, keep it as a fixture).
 
 ### 2.3 Tests that need Docker
@@ -749,8 +746,8 @@ Both kinds are listed here.
 | No `synchronized` around blocking I/O (virtual threads) | `NoBlockingUnderSynchronizedTest` |
 | Front end vendored: no CDN, no external URL, no inline script, handler or style | `drishti-console/tests/test_assets_policy.py`, the console's Content Security Policy |
 | Phone: no sideways scroll, targets of at least 44 px | `test_page_widths_browser.py` and the pages' own browser tests |
-| Every sitemap page and top-bar link opens clean and within the page-load budget (10 s); every page a browser test opens is timed, p95 and median per page in [BENCHMARK.md section 18.2](../admin/BENCHMARK.md#182-page-load-in-the-browser-tests); the key pages laid out at 1366 and 1920 px, dark and light; about 30 key pages look as their golden images (`--update-snapshots` refreshes them; TEST_HARNESS.md, "The visual snapshots") | `test_page_walk_browser.py` (TEST_HARNESS.md, "The page walk": how to run it alone or against a running console) and `test_page_snapshots_browser.py` (the snapshots) |
-| The core names no domain (domain's words go through `DomainVocabulary` and the console's plugin hooks); the kernel boots with no module | `tools/domain_strings.py`, `KernelWithoutModulesTest`, `ApiSurfaceTest` ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md)) |
+| Every sitemap page and top-bar link opens clean and within the page-load budget (10 s); every page a browser test opens is timed, p95 and median per page in BENCHMARK.md section 18.2; the key pages laid out at 1366 and 1920 px, dark and light; about 30 key pages look as their golden images (`--update-snapshots` refreshes them; TEST_HARNESS.md, "The visual snapshots") | `test_page_walk_browser.py` (TEST_HARNESS.md, "The page walk": how to run it alone or against a running console) and `test_page_snapshots_browser.py` (the snapshots) |
+| The core names no domain (a module's words go through `DomainVocabulary` and the console's plugin hooks); the kernel boots with no module | `tools/domain_strings.py`, `KernelWithoutModulesTest`, `ApiSurfaceTest` ([KERNEL_AND_MODULES.md](../architecture/KERNEL_AND_MODULES.md)) |
 | No copy and paste: duplicated lines per language never rise above `tools/cpd/baseline.txt`, which is only lowered | `tools/duplicates.py` (PMD's copy-paste detector at 100 tokens, in the gate) |
 | No hidden file or folder of our own; everything written at run time under the data folder | `tools/test_no_hidden_names.py` |
 | Generated files match their generators | `--check` in the drill |
@@ -782,7 +779,7 @@ line); `{# … #}` for Jinja templates (`.html`). A Markdown document therefore 
 
 `SourceFileSizeTest` fails when any `.java`, `.py`, `.yaml`, `.yml` or `.xml` file outside `drishti-console/web/` has more than 1500
 lines (`MAX_LINES = 1500`). UI templates, styles and scripts under `drishti-console/web/` are exempt. When a class approaches the
-limit, split it by responsibility (the domain generator, for example, is a dozen focused modules under `tools/packgen/<domain>/`).
+limit, split it by responsibility (a pack generator, for example, is a dozen focused modules under `tools/packgen/<pack>/`).
 
 ### 3.3 Error Prone and Spotless
 
@@ -820,7 +817,7 @@ Tests may use `@Autowired` fields (`@Autowired MockMvc mvc;`), because test clas
 - **Configuration, not constants.** Every limit, timeout, path and switch is a property under `drishti.*`, bound to an immutable
   `@ConfigurationProperties` record whose compact constructor supplies the defaults (`LiveProperties`, `SearchProperties`,
   `GovernanceProperties`, `QueryProperties`). Industry vocabulary belongs in packs, never in core code (ADR-010): no attribute name such
-  as `TRADE_ID` appears in Java. The product name and legal notices are configuration too (`drishti.branding.*` on the server, `ui.*` in
+  as `ECONOMY_ID` appears in Java. The product name and legal notices are configuration too (`drishti.branding.*` on the server, `ui.*` in
   the console): a message names the product with `Branding.sqlName()`, `Branding.netName()` or `Branding.name(fallback)`, a template
   with `{{ PRODUCT }}`, a script with `document.body.dataset.product`; `BrandingLiteralTest` and `tests/test_branding_guard.py` fail on
   a literal.
@@ -905,7 +902,7 @@ folder an operator owns (`config/`, the connector and pack folders, `lib/`). The
 
 ## 4. How a request travels through the code
 
-This section follows `TRD MX-20000001 <GO>` from the keyboard to the screen, then the live updates that follow, then a BI question
+This section follows `ECON ECON-ABW <GO>` from the keyboard to the screen, then the live updates that follow, then a BI question
 and its live push.
 
 ### 4.1 From the command line to a view
@@ -913,13 +910,13 @@ and its live push.
 | Step | Where | What happens |
 |---|---|---|
 | 1 | `drishti-console/web/templates/terminal/_topbar.html`, `web/static/js/drishti_command.js` | The command line is a plain form (`action="/go"`). `drishti_command.js` adds the dropdown: it calls the console's one search, `GET /api/search?in=command` (`core/search.py`), which calls the server's `GET /api/v1/command/suggest` (`CommandController.suggest` → `SuggestionService`), filtered by `Entitlements.filter`. With a union of trade connectors, the hits of all three are merged. |
-| 2 | `drishti-console/routes/terminal_routes.py` `go()` | Text that looks like a search (`<MN> where …`, `order by`, `limit`) is redirected to `/s`. Otherwise `BackendClient.command()` posts `{"text": "TRD MX-20000001"}` to `POST /api/v1/command`. |
+| 2 | `drishti-console/routes/terminal_routes.py` `go()` | Text that looks like a search (`<MN> where …`, `order by`, `limit`) is redirected to `/s`. Otherwise `BackendClient.command()` posts `{"text": "ECON ECON-ABW"}` to `POST /api/v1/command`. |
 | 3 | `drishti-console/core/backend.py` `BackendClient._send` | Every call carries the caller (`X-Drishti-User`, and `Authorization: Bearer …` when sign-in is on) and the business date (`X-Drishti-As-Of`, from `core/asof.py`, which `AuthGate` in `core/app.py` sets from the `drishti_asof` cookie). An unreachable server becomes `BackendError(503, "DRS-5003", …)`. |
 | 4 | `server.security.PathGuard`, `server.security.TokenFilter` | `PathGuard` first refuses a request line under `/api` or `/actuator` that does not spell its path plainly (`;`, a needless `%`-escape, a dot or empty segment: `400 DRS-5001`); filters decide on `RequestPaths.routed`, the decoded path that is served, never the raw URI. For every `/api/v1/**` request: with security off, the caller is `Principal.anonymous(X-Drishti-User)` with every role; with it on, the bearer token is verified (`TokenVerifier`: a session token signed with `DRISHTI_TOKEN_SECRET`, or a personal API token `drk_…`) or the answer is `401 DRS-5010`. The principal is a request attribute (`Principal.ATTRIBUTE`). |
 | 5 | `server.api.AsOfResolver` | Gives any controller parameter of type `AsOf` the request's business date: `X-Drishti-As-Of`, else `?asOf=`, else the current business date (`BusinessDates.parse`). |
-| 6 | `server.api.CommandController.command` | `CommandParser.parse` turns the text into an `EntityRef` (`trade/MX-20000001`). `Entitlements.requireOpen` checks the caller's roles and active packs (`403 DRS-5002`). If the entity exists (`SourceRouter.fetchAll`), the answer is its ref (`{"ref":{"kind":"trade","id":"MX-20000001"},"mnemonic":"TRD",…}`); otherwise the text becomes a pick list (`SearchQuery.pick` + `StructuredSearch.run`), and exactly one match opens directly. An unreadable command is `400 DRS-4001`; a search that names a field the kind does not have is `400 DRS-4004` with suggestions (`no trade has a field 'NOTIONAL'; did you mean LEGS.CASH_FLOWS.NOTIONAL, LEGS.NOTIONAL?`). |
-| 7 | `terminal_routes.go()` | Redirects (303) to `/v/trade/MX-20000001`, or to `/s?q=…` for a pick list. |
-| 8 | `terminal_routes.view()` | `BackendClient.view()` calls `GET /api/v1/views/trade/MX-20000001`. |
+| 6 | `server.api.CommandController.command` | `CommandParser.parse` turns the text into an `EntityRef` (`economy/ECON-ABW`). `Entitlements.requireOpen` checks the caller's roles and active packs (`403 DRS-5002`). If the entity exists (`SourceRouter.fetchAll`), the answer is its ref (`{"ref":{"kind":"trade","id":"MX-20000001"},"mnemonic":"TRD",…}`); otherwise the text becomes a pick list (`SearchQuery.pick` + `StructuredSearch.run`), and exactly one match opens directly. An unreadable command is `400 DRS-4001`; a search that names a field the kind does not have is `400 DRS-4004` with suggestions (`no trade has a field 'NOTIONAL'; did you mean LEGS.CASH_FLOWS.NOTIONAL, LEGS.NOTIONAL?`). |
+| 7 | `terminal_routes.go()` | Redirects (303) to `/v/economy/ECON-ABW`, or to `/s?q=…` for a pick list. |
+| 8 | `terminal_routes.view()` | `BackendClient.view()` calls `GET /api/v1/views/economy/ECON-ABW`. |
 | 9 | `server.api.ViewController.view` | `requireOpen` again, then `ViewPipeline.view(ref, asOf)` (timed as the `drishti.view` metric), then `Entitlements.restrict` (disables links the caller may not follow), then `RecentEntities.touch` (feeds "recent" in the dropdown). |
 | 10 | `engine.ViewPipeline` | The pipeline (below) returns a `ViewModel`. |
 | 11 | `terminal_routes.view()` | Splits the panels into `main` and `right` by `area`, renders `terminal/view.html`. Each panel is drawn by the `panel(p)` macro in `web/templates/_macros/panels.html`; `web/static/js/drishti_view.js` adds charts (vendored ECharts), tabs, F-keys and the raw-JSON drawer. |
@@ -932,15 +929,14 @@ and its live push.
    connectors, `default-route`), tries dated sources first for a picked date, and gives up after `drishti.sources.fetch-timeout` (10s).
    No source holding it is `404 DRS-1001`.
 2. **Match a Sutra.** `SutraMatcher.match(kind, data)` asks `SutraRegistry` for the highest-priority Sutra of the kind whose
-   `match.where` expression holds for this document (for a trade: `SOURCE_SYSTEM` and `PRODUCT_TYPE`; `MX-20000001` matches the MUREX
-   `irs-fixfloat` Sutra). None means inference alone.
+   `match.where` expression holds for this document (for an economy: `ECONOMY_ID`; `ECON-ABW` matches the `economy` Sutra). None means inference alone.
 3. **Fingerprint the shape.** `ShapeFingerprinter` hashes the document's structure (not its values). It is cached per (entity,
    generation, business date).
 4. **Lay out.** `LayoutMerger.merge(sutra, data, kind)` merges the Sutra with inferred panels into an `EffectiveLayout`. Layouts are
    cached in Caffeine per (Sutra *object identity*, kind, fingerprint), so the cost of inference is paid once per shape, and a reloaded
    Sutra can never be served an older layout. A registry change clears the cache.
 5. **Link.** `ReferenceCatalog.discover` finds fields that reference other entities (from the packs' `graph.fields` and
-   `graph.id-patterns`: `COUNTERPARTY` → `counterparty`, `PORTFOLIO` → `book`, …), and line charts may name a `source` entity. All are
+   `graph.id-patterns`: an id pattern such as `ECON-` → `economy`, …), and line charts may name a `source` entity. All are
    fetched in parallel by `SourceRouter.fetchAll` within `drishti.graph.link-budget` (40ms); late ones show as pending.
 6. **Bind.** One call of Rachana Core's `ViewBuilder.build(Request)`: the controls, the panels (each by `Binder.bind`, in parallel on
    `drishtiBindPool` through `BindRunner.on`), the strip, title, F-keys, grid and phone, as every Rachana host builds them. The host hands it
@@ -949,7 +945,7 @@ and its live push.
    by `Formats` and toned by `Tones`.
 7. **Return** Core's `ViewModel` with what only the host knows stamped on it: `ref`, `mnemonic`, `provenance`, `timings`, a linked source's own provenance on its panel, and Drishti's error codes at the edge (`DrishtiBinder.edge`). `provenance` carries the layout label, the
    fingerprint, source, generation, `live` and business date; `timings` has `fetch`, `layout`, `links`, `bind` and `total` in
-   milliseconds. On the demo lakes, `GET /api/v1/views/trade/MX-20000001` with `X-Drishti-As-Of: 2026-10-15` answered
+   milliseconds. On the demo lakes, `GET /api/v1/views/economy/ECON-ABW` with `X-Drishti-As-Of: 2026-10-15` answered
    `"layout": "Sutra irs-fixfloat v1 + inference"` and `timings` `{"fetch": 2.95, "layout": 0.57, "links": 5.57, "bind": 3.01,
    "total": 12.09}`.
 
@@ -958,7 +954,7 @@ and its live push.
 | Step | Where | What happens |
 |---|---|---|
 | 1 | `terminal/view.html` | `drishti_live.js` is loaded only when `vm.provenance.live` is true. A picked business date is a static snapshot: no stream. A Delta lake is not live (its documents change by day); live entities come from a stream (Kafka, ActiveMQ, RabbitMQ, Redis) or the demo source. |
-| 2 | `web/static/js/drishti_live.js`, `web/static/js/drishti_channel.js`, `web/static/js/drishti_live-hub.js` | `drishti_live.js` subscribes `view:trade/MX-20000001` on `window.Drishti.Channel`. `drishti_channel.js` hands every tab's subscriptions to one hub per browser (`drishti_live-hub.js`, in a SharedWorker, or in a tab elected with a Web Lock that relays over a BroadcastChannel), which keeps **one** `EventSource` for the whole browser, to the console's `GET /api/channel?s=…`, and adds or removes subscriptions with `POST /api/channel/{cid}` instead of reconnecting. Workspace panes (iframes) share their parent's subscriptions. Tests: `tests/test_live_hub.py` (the protocol, in Node), `tests/test_live_tabs_browser.py` (Chromium). |
+| 2 | `web/static/js/drishti_live.js`, `web/static/js/drishti_channel.js`, `web/static/js/drishti_live-hub.js` | `drishti_live.js` subscribes `view:economy/ECON-ABW` on `window.Drishti.Channel`. `drishti_channel.js` hands every tab's subscriptions to one hub per browser (`drishti_live-hub.js`, in a SharedWorker, or in a tab elected with a Web Lock that relays over a BroadcastChannel), which keeps **one** `EventSource` for the whole browser, to the console's `GET /api/channel?s=…`, and adds or removes subscriptions with `POST /api/channel/{cid}` instead of reconnecting. Workspace panes (iframes) share their parent's subscriptions. Tests: `tests/test_live_hub.py` (the protocol, in Node), `tests/test_live_tabs_browser.py` (Chromium). |
 | 3 | `drishti-console/routes/api_routes.py` `channel()` | For each subscription it opens an upstream stream (`BackendClient.stream` → `GET /api/v1/views/{kind}/{id}/stream`; `alerts`, `monitor:<name>` and `mq:<id>` go to their own server streams), in **detached** tasks, and multiplexes everything into one SSE response as `{"ch": "<subscription>", "d": …}`. Frames are rewritten by `_view_event`: each patched panel is rendered to HTML with the same `panels.html` macro as first paint (charts stay data). A watchdog ends a channel nobody has read for five seconds; a comment every ~15s keeps proxies from closing it. |
 | 4 | `server.api.StreamController.stream` | Takes a slot from `LiveStreamSlots` (cap `drishti.live.max-streams`), builds the initial view, and creates a `ViewStream`. A writer on a virtual thread sends a `view` event, then a `frame` event per frame, or a heartbeat comment (`drishti.live.heartbeat`, 15s). Each client has its own latest-wins `FrameMailbox`, so a slow client never slows others. |
 | 5 | `engine.live.TopicHub` | One topic per live entity, shared by every view of it, holding a single source subscription (`SourceRouter.subscribe` → the plugin's `subscribe`). Ticks land in a latest-wins slot and are delivered at most once per frame (`drishti.live.frame`, 50ms). The subscription closes with the last listener. |
@@ -984,7 +980,7 @@ plan. Nothing is computed in the browser.
 | 3 | `bi.mq.MqService`, `MqValidator`, `MqCompiler` | Validates the question against the model (names, types, additivity, the currency guard, `DRS-91xx` problems with the field to fix), and compiles it to the engine's `QueryRequest`s: relative windows from the as-of date and the calendar, `top` as its own grouped request, totals per level for measures that do not add up. |
 | 4 | `bi.plan.Planner`, `SecurityRewriter`, `Guards`, `Optimiser`, `TierPlanner` | The logical plan: each measure aggregated at its own grain, facts met on shared fields, the reader's row rules and masks applied **before** any aggregation or join, guards (a join that would repeat rows is refused), then each node placed on a tier: the source (a SQL store that can aggregate), the console backend (Python nodes) or the Java tier. |
 | 5 | `bi.plan.ResultCache`, `bi.engine.QueryService` | The answer cache, keyed by plan hash, security signature and the model data's **generation** (any load, refresh or live batch moves it, so a stale answer is never served). Then admission (server and per-user concurrency) and the smallest layer that can answer. |
-| 6 | `bi.engine.Layers` | The BI store (`<data>/bi-store`): typed Parquet **columns** per table and business date, read once from the connectors (`ServerSourceGateway` → the union of trade connectors, a lake, a database) and **rollups** built from them; single-flight per partition. A data-load signal (`POST /api/v1/packs/{pack}/loads`, sent by `lake build --signal` and `lake demo`) clears the date's partitions; each partition also records the source data version it was read from (a Delta date's files), so a rebuilt lake is read again even without a signal. |
+| 6 | `bi.engine.Layers` | The BI store (`<data>/bi-store`): typed Parquet **columns** per table and business date, read once from the connectors (`ServerSourceGateway` → the union of a kind's connectors, a lake, a database) and **rollups** built from them; single-flight per partition. A data-load signal (`POST /api/v1/packs/{pack}/loads`, sent by `lake build --signal` and `lake demo`) clears the date's partitions; each partition also records the source data version it was read from (a Delta date's files), so a rebuilt lake is read again even without a signal. |
 | 7 | `bi.engine.DuckDbEngine`, `SqlEmitter` | One in-process DuckDB runs the parameterised SQL over the layer's Parquet files, each query with a watchdog at the time limit; row and byte limits apply. |
 | 8 | `MqService` | Writes the one answer shape: typed columns with stable ids, additivity and masks, the rows, the totals, and the meta (as-of, dates, layer, tables, masks, warnings, cache, time, the data generation). The console draws it with ECharts or Vega-Lite. |
 
@@ -1091,8 +1087,7 @@ Points to copy from the existing controllers:
 **3. Test it with MockMvc** in `kernel/drishti-server/src/test/java/com/ash/drishti/server/MnemonicApiTest.java`. With security off (the
 default), pass the user in `X-Drishti-User`. To test refusals, turn security on and mint a token with
 `TokenVerifier.mint(user, roles, ttlSeconds)`, as `CacheAdminTest` does. Name the shipped packs the test needs: here
-`counterparties-pack` (which brings `core`, `market-data` and `trading`), whose `credit-risk` role opens every kind and whose
-`trader` role (from `trading`) cannot open groupings:
+`world-economy`, whose `economist` role opens the economy kinds:
 
 ```java
 package com.ash.drishti.server;
@@ -1111,7 +1106,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Mnemonics are listed within what the caller may open; an unknown one is DRS-4005. */
-@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=counterparties-pack",
+@SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=world-economy",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long"})
 @AutoConfigureMockMvc
 class MnemonicApiTest {
@@ -1121,17 +1116,13 @@ class MnemonicApiTest {
 
     @Test
     void listsResolvesAndRefuses() throws Exception {
-        String risk = "Bearer " + tokens.mint("rita", List.of("credit-risk"), 300);
-        mvc.perform(get("/api/v1/mnemonics").header("Authorization", risk)).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.code=='grouping')].kind").value(hasItem("grouping")));
-        mvc.perform(get("/api/v1/mnemonics/grouping").header("Authorization", risk))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("grouping"));
-        mvc.perform(get("/api/v1/mnemonics/NOPE").header("Authorization", risk))
+        String economist = "Bearer " + tokens.mint("erin", List.of("economist"), 300);
+        mvc.perform(get("/api/v1/mnemonics").header("Authorization", economist)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.code=='ECON')].kind").value(hasItem("economy")));
+        mvc.perform(get("/api/v1/mnemonics/ECON").header("Authorization", economist))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("ECON"));
+        mvc.perform(get("/api/v1/mnemonics/NOPE").header("Authorization", economist))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("DRS-4005"));
-
-        String trader = "Bearer " + tokens.mint("tom", List.of("trader"), 300);   // the trading pack's trader role cannot open groupings
-        mvc.perform(get("/api/v1/mnemonics/grouping").header("Authorization", trader))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("DRS-5002"));
         mvc.perform(get("/api/v1/mnemonics")).andExpect(status().isUnauthorized());   // no token
     }
 }
@@ -1602,9 +1593,9 @@ server. Add the method your page calls to `FakeBackend`:
 
 ```python
     async def sources(self, ident=None):
-        return {"sources": [{"name": "trade-endur", "version": "1.0", "kinds": ["trade"], "live": False, "search": True,
+        return {"sources": [{"name": "macro-store", "version": "1.0", "kinds": ["economy"], "live": False, "search": True,
                              "reverseLookup": True, "health": "UP (engine: native)"},
-                            {"name": "credit-store", "version": "1.0", "kinds": ["grouping"], "live": False,
+                            {"name": "news-store", "version": "1.0", "kinds": ["headline"], "live": False,
                              "search": True, "reverseLookup": True, "health": "UP (engine: native)"}],
                 "failures": {}}
 ```
@@ -1617,7 +1608,7 @@ and a test file, `drishti-console/tests/test_sources.py`:
 def test_sources_page_lists_connectors(client):
     r = client.get("/sources")
     assert r.status_code == 200
-    assert 'data-src-row="credit-store grouping"' in r.text
+    assert 'data-src-row="news-store headline"' in r.text
     assert "/static/js/sources.js?v=" in r.text
     assert "script-src 'self'" in r.headers["content-security-policy"]
 ```
@@ -1751,8 +1742,8 @@ the state more than once. Examples: `ReferenceCatalog`, `SearchProperties`, `Rol
 | Concurrency | api, engine, identity, server | many threads on one object, then invariants | `HitIndexConcurrencyTest`, `TopicHubTest`, `UserServiceConcurrencyTest`, `LiveStreamSlotsTest` |
 | Contract | `drishti-testkit` and subclasses | one abstract test class, one subclass per implementation | `DatedSourceContract` (Delta, Delta on S3, PostgreSQL table mode, Aerospike, Cassandra, ScyllaDB), `MessageSourceContract` and `BrokerOutage` (ActiveMQ, RabbitMQ), `IdentityStoreContract` (SQLite, PostgreSQL) |
 | Spring and HTTP | `drishti-server` | `@SpringBootTest` + `@AutoConfigureMockMvc`, properties set per test class | `ApiTest`, `SecurityTest`, `CacheAdminTest`, `IdentityApiTest`, `WorkspaceApiTest`, `StructuredSearchTest`, `LiveTest` |
-| Whole pipeline | `drishti-server` | `ViewPipeline` from the context, real packs | `ViewPipelineTest` (the finance pack's four mockups, value by value), `BankingPacksTest`, `DomainPacksTest`, `SamplePacksTest`, `ImperfectDataTest`, `BusinessDateTest` |
-| Multi-source trades | engine, server | the union of connectors, read, searched and aggregated as one | `UnionConnectorsTest`, `UnionTableTest` |
+| Whole pipeline | `drishti-server` | `ViewPipeline` from the context, real packs | `ViewPipelineTest`, `SamplePacksTest`, `ImperfectDataTest`, `BusinessDateTest` |
+| Multi-source kinds | engine, server | the union of connectors, read, searched and aggregated as one | `UnionConnectorsTest`, `UnionTableTest` |
 | BI engine | `drishti-server` `bi.*` | a small generated lake (`TestLake`), the real DuckDB engine | `QueryEngineTest` (layers, rollups, caching, a data load, a rebuilt source date, row rules and masks for several readers, SQL injection attempts), `DatasetRefresherTest`, `LiveTablesTest`, `TimeIntelligenceTest` |
 | Real services | plugins, identity | Testcontainers, skipped without Docker ([§2.3](#23-tests-that-need-docker)) | `PostgresIdentityStoreTest`, `AerospikeSourcePluginTest`, `RabbitMqOutageTest` |
 | Repository rules | `drishti-it`, `tools/` | ArchUnit and file walks | `ArchitectureRulesTest`, `LicenseHeaderTest`, `SourceFileSizeTest`, `NoBlockingUnderSynchronizedTest`, `tools/test_no_hidden_names.py` |
@@ -1768,9 +1759,9 @@ Habits that keep the suite fast and reliable:
 
 - Turn the demo plugin's ticking off in Spring tests that do not test live updates:
   `"drishti.sources.plugins.demo.settings.ticking=false"`.
-- Name the packs a test needs (`"drishti.packs.enabled=trading"`) rather than relying on the default. The build sets
+- Name the packs a test needs (`"drishti.packs.enabled=world-economy"`) rather than relying on the default. The build sets
   `drishti.packs.extra-dirs` to `examples/packs` and the default to `finance` for the server tests, so the tests written against the
-  retired `finance` and `logistics` packs keep them as fixtures; a new test should name shipped packs and UPPER_SNAKE fields.
+  example packs keep them as fixtures; a new test should name shipped packs and UPPER_SNAKE fields.
 - Server tests write only into their fork's run folder, `target/test-run/fork<N>/` (`drishti.test.dir`, `kernel/drishti-server/pom.xml`),
   which the fork removes when it ends (`TestRun` closes the Spring test contexts first), so a run leaves nothing in `target/` but the
   build's output and never touches `./data`. A test names its folders `${drishti.test.dir}/...` in its properties, seeds a folder before
@@ -1778,31 +1769,9 @@ Habits that keep the suite fast and reliable:
   JUnit's `@TempDir`. Never write under a bare `target/...` path: per-test folders there survive every run until `mvn clean`;
   a Python test that runs `lake build` or `lake demo` sets `DRISHTI_DATA_DIR` or `DRISHTI_BI_STORE` to a temporary folder and
   passes `--server` (or `--no-signal`) so it never writes into the repository's `data/` or signals a real server.
-- Keep local test data small (a few thousand trades): a laptop is not a scale-test machine.
+- Keep local test data small (a few thousand rows): a laptop is not a scale-test machine.
 - Prefer one assertion chain that reads like the behaviour (`assertThat(p99).as("warm p99 ms").isLessThan(50)`).
 - Name tests as sentences: `aMissingFigureIsAnEmptyPanelNotAnError`.
-
-### 6.1 Testing the engine path
-
-Risk measure runs on the domain application's `markets-pack` engine ([OPERATIONS_GUIDE.md section 6.5](OPERATIONS_GUIDE.md#65-engines-modules-and-editions)), and the
-module's own code stays as the other path, so every test of it asks both. They live in `testing/drishti-modules-it` and need the folder of Risk's
-engine JARs: the ones the Drishti build placed in `<repo>/lib/engines` (linked into the test server's `lib/engines`), or the folder `-Ddrishti.risk.jars=<folder>` names; with neither they skip with that reason. Run them with
-`./mvnw -o verify -pl testing/drishti-modules-it -Dtest=<names>` (one Maven run, every name in it) after the products are installed ([QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md) section 2).
-
-| Test | What it proves |
-|---|---|
-| `RiskSideBySideTest`, `RiskSideBySideCadTest`, `RiskMaxPartsSideBySideTest` | one packaged server asked each risk measure route twice, `path=in-tree` and `path=engine` (tree, contributions, scope kinds, lenses, what-ifs, history, statistics, backtesting, captures, another reporting currency, the largest-parts cut): the named fields are equal, risk measure and ES to the last bit. Any difference is listed with its words and fails the test |
-| `ConsumersSideBySideTest`, `HomesSideBySideTest` | the same for what reads risk measure inside Drishti: the role Homes' tables and the reports' records |
-| `ExposureSideBySideTest`, `ExposureHomesTablesSideBySideTest`, `ExposureHomesOfficialSideBySideTest`, `SimmSideBySideTest` | the same for exposure and margin model (the engine is their default; these keep it equal to the in-tree path) |
-| `PackagedVarGoldenTest` | the headline figures of the committed sample lake, asserted by name |
-| `RiskSpeedCheckTest` (`-Dspeed.gate=true -Dspeed.pages=true`) | a lake of 100,000 positions: the engine's figures equal in-tree's, the page families' timings (bank, desk, book, tree, positions, role Homes) against the page bar, two viewers of one date in turn, a warm repeat with no cache miss. Figures and method: [BENCHMARK.md](../admin/BENCHMARK.md) |
-| `PreparedDateTest` | an ask at start is told "preparing", the date is ready shortly after, a load committed while people ask never produces an error or a stale figure, and the first ask after it is answered from the cache |
-| `RiskOffTest` | no engine JAR in `lib/engines`: the server starts, and every risk measure route answers one sentence naming the missing engine |
-| the guards | `KernelNamesNoEngineTest` (the kernel names no engine), `ShapedAnswersGuardTest`, `CachesWeighedInBytesTest`, `ArchitectureRulesTest`, `ModuleSettingsSiteSetsTest` (retired settings stop the start), the engine host's own `EngineHostTest` |
-
-Both tiers of the engine's rows are run (`-Dsbs.tier=mapped|heap`). The speed check and the side-by-sides start a server and build lakes with
-the Python that has Drishti's libraries (`-Dspeed.python=<python>` or `-Ddrishti.python=<python>`); keep the lakes small unless you are measuring ([the
-rule](#6-testing-strategy): thousands of trades on a laptop, 100,000 positions only for the speed check, one heavy job at a time).
 
 Java tests share the lane's servers and never build a lake: how they ask for a server ([TEST_HARNESS.md section 3.32](../architecture/TEST_HARNESS.md#332-lane-servers-one-server-per-lane)) and why no test builds a lake (section 3.15) are in the test harness document.
 
@@ -1822,13 +1791,13 @@ With sign-in on (the run configurations), every `/api/v1` call needs `-H "Author
 | Is the server up? | `curl -s localhost:18480/actuator/health` → `{"status":"UP","groups":["liveness","readiness"]}` (`/actuator/health/liveness` and `/readiness` for probes; open even with sign-in on) |
 | Is the console up, and can it reach the server? | `curl -s localhost:17480/healthz` (the process: `{"status":"UP","pythonRuntime":…}`) and `curl -s localhost:17480/readyz` (`503` while the server is unreachable or refuses the console) |
 | Which packs, sources and problems? | `curl -s localhost:18480/api/v1/admin/health \| python3 -m json.tool`: version, uptime, heap, every source with status, health (`UP (engine: native)`), kinds, live/dated/search and read counts, `failedToStart`, pack problems, connectors, BI. *Admin → Health* shows the same; `drishti.py doctor --server … --token-file …` sums it up. |
-| What does the server return for a view? | `curl -s localhost:18480/api/v1/views/trade/MX-20000001 \| python3 -m json.tool`. Add `-H 'X-Drishti-As-Of: 2026-10-15'` for a past date; `drishti.py view get trade/MX-20000001` prints it as text |
-| What did the source send? | `F9` in the view, or `curl -s localhost:18480/api/v1/entities/trade/MX-20000001/raw` (provenance `"source":"trade-murex"`; masked fields read `•••` for roles without `raw`) |
+| What does the server return for a view? | `curl -s localhost:18480/api/v1/views/economy/ECON-ABW \| python3 -m json.tool`. Add `-H 'X-Drishti-As-Of: 2026-10-15'` for a past date; `drishti.py view get economy/ECON-ABW` prints it as text |
+| What did the source send? | `F9` in the view, or `curl -s localhost:18480/api/v1/entities/economy/ECON-ABW/raw` (provenance `"source":"macro-store"`; masked fields read `•••` for roles without `raw`) |
 | Which Sutra, how long? | The view JSON's `provenance.layout` (`Sutra irs-fixfloat v1 + inference`, or `inference only`) and `timings` (`fetch`, `layout`, `links`, `bind`, `total` in ms) |
-| What would inference do on its own? | `curl -s localhost:18480/api/v1/studio/inferred/trade/MX-20000001` returns the inferred Sutra as YAML (`text/yaml`, starting with a comment, then `rachana: 1.2`, `sutra: trade-custom`) |
+| What would inference do on its own? | `curl -s localhost:18480/api/v1/studio/inferred/economy/ECON-ABW` returns the inferred Sutra as YAML (`text/yaml`, starting with a comment, then `rachana: 1.2`, `sutra: economy-custom`) |
 | Is a Sutra broken? | `curl -s localhost:18480/api/v1/sutras/problems` (`{}` when none); see [OPERATIONS_GUIDE.md › A Sutra is broken](OPERATIONS_GUIDE.md#202-a-sutra-is-broken-or-an-edit-does-not-show) |
 | Which sources run? | `curl -s localhost:18480/api/v1/sources` (and `failures`); `drishti.py connector list` for the connector files |
-| What changed between dates? | `curl -s localhost:18480/api/v1/history/trade/MX-20000001/diff` |
+| What changed between dates? | `curl -s localhost:18480/api/v1/history/economy/ECON-ABW/diff` |
 | How are live streams doing? | `curl -s localhost:18480/api/v1/health/live` → `{"streams":0,"topics":2000,"frames":0,"p50Ms":0.0,"p99Ms":0.0}` |
 | What did a BI question do? | the answer's `meta` (layer, tables, cache, time, generation) or `explain: true` in the model query; *Admin → BI* and the model's page |
 | What is in the BI store? | `<data>/bi-store/columns/<dataset>/<table>/date=<d>/meta.json` (rows, how it was read, the source version) |
@@ -1851,7 +1820,7 @@ The console runs Uvicorn with access logs off (`access_log=False` in `run_drisht
 ### 7.3 Debugging a live view
 
 1. Does the view say **Live** in the top bar? A picked business date is static: no stream is opened. On the demo lakes with the demo
-   source off nothing ticks: start with `DRISHTI_DEMO_ENABLED=true` and open a live sample (a curve, an FX spot, a trade valuation,
+   source off nothing ticks: start with `DRISHTI_DEMO_ENABLED=true` and open a live sample (a curve, an FX spot,
    [the demo plugin's README](../../docs/connectors/types/demo/README.md)).
 2. `provenance.live` in the view JSON must be `true`; only live sources (`SourceCapabilities.live`) tick.
 3. Watch the server stream directly; you should see an `event:view` and then `event:frame` lines:
@@ -1881,7 +1850,7 @@ server's `GET /api/v1/bi/mq/stream` sends `answer` and `status` events (section 
    scripts or styles, or browsers keep the cached file. Files you add elsewhere (images, vendor upgrades) are not fingerprinted; change
    their name or bump `ASSET_VERSION`.
 3. **Editing generated files.** Generated `pack.yaml`, Sutras, samples, guides, test data and `help.yaml` are overwritten by the next
-   generator run, and the drill's `--check` rejects a hand edit. The domain packs' generated guides copy their header from the first 15
+   generator run, and the drill's `--check` rejects a hand edit. The packs' generated guides copy their header from the first 15
    lines of `docs/guides/RACHANA_REFERENCE.md` (`tools/packgen/<domain>/make_docs.py`), so editing that document's header makes them
    stale too. Connector files the server generated are regenerated when the pack's template changes, unless you edited them.
 4. **Sutras in documentation are compiled.** `DocumentedSutrasTest` parses every ```` ```yaml ```` block whose first line after any
@@ -1901,8 +1870,8 @@ server's `GET /api/v1/bi/mq/stream` sends `answer` and `status` events (section 
     constructors needs `@ConstructorBinding` on the canonical one.
 11. **SQLite hides schema mismatches.** Hibernate validates only on PostgreSQL. Run the identity contract on PostgreSQL (Docker) after
     changing an entity or a schema file.
-12. **Packs that clash.** Two unrelated packs defining the same mnemonic, role, route or connector stop the server. The retired `finance`
-    pack and the seven both define `TRD` and `CRV`; never enable them together.
+12. **Packs that clash.** Two unrelated packs defining the same mnemonic, role, route or connector stop the server. The `finance` example
+    pack and the `market-data` pack both define `CRV`; never enable them together.
 13. **Layouts that do not change.** The layout cache is keyed by the Sutra object, kind and data shape; a hot reload clears it. If you
     changed inference code or semantic hints instead, restart, or purge the engine cache from *Admin → Caches*.
 14. **A test that reads the repository** (`DocumentedSutrasTest`, `ImperfectDataTest`, the `drishti-it` rules) resolves paths relative
@@ -1912,9 +1881,9 @@ server's `GET /api/v1/bi/mq/stream` sends `answer` and `status` events (section 
     `.history`). Everything the server, the console and the tools write goes under the data folder (`DRISHTI_DATA_DIR`, default
     `./data`), never the repository root. When a name changes, the old name is not read: nothing is renamed at start. `tools/test_no_hidden_names.py` fails on a new hidden name or a tracked
     one.
-16. **camelCase in a pack.** The shipped packs' documents, Sutras, BI files, samples and test data are UPPER_SNAKE (`TRADE_ID`,
-    `PRODUCT_TYPE`, `LEGS[].CASH_FLOWS[].RESETS`). A Sutra path, a DEL measure or a search written in camelCase finds nothing (a search
-    says `DRS-4004 no trade has a field …; did you mean …`). The retired example packs are camelCase; do not copy their names.
+16. **camelCase in a pack.** The shipped packs' documents, Sutras, BI files, samples and test data are UPPER_SNAKE (`ECONOMY_ID`,
+    `GDP_USD_BN`, `GROWTH_PATH[].GROWTH`). A Sutra path, a DEL measure or a search written in camelCase finds nothing (a search
+    says `DRS-4004 no economy has a field …; did you mean …`). The example packs under `examples/packs` are camelCase; do not copy their names.
 17. **A test that signals the user's server.** `lake demo` and `lake build --signal` talk to `DRISHTI_SERVER`, default
     `http://localhost:18480`. A test or script must pass its own `--server` (or `--no-signal`) and its own data folder.
 
@@ -1992,14 +1961,14 @@ and this chapter links there instead of repeating them. Named connectors are **f
 
 #### Entities, kinds and documents
 
-Everything Drishti shows is an **entity**: a trade, a counterparty, a curve, a margin call. Each entity has a
-**kind** (`trade`, `counterparty`, [`ir-curve`](../contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve))) and an **id** (`MX-20000001`, `CP-ALDERSHOT`). The data behind an
+Everything Drishti shows is an **entity**: an economy, a jurisdiction, a curve, a headline. Each entity has a
+**kind** (`economy`, `jurisdiction`, [`ir-curve`](../contracts/packs/market-data.md#example-market-data-ir-curve) ([contract](../contracts/packs/market-data.md#crv-interest-rate-curve-ir-curve))) and an **id** (`ECON-ABW`, `JUR-ABW`). The data behind an
 entity is one **document**: a JSON object, as your system holds it. Drishti lays the document out on screen by
 itself (and with a Sutra, if a pack ships one for the kind), so you do not reshape your data for Drishti; you only
 tell Drishti where to find it.
 
-A user opens an entity by typing `<MNEMONIC> <ID> <GO>` in the terminal, for example `TRD MX-20000001 <GO>`. The mnemonic
-(`TRD`) comes from a pack and stands for a kind (`trade`). A connector can serve any kind, but a user can only type a
+A user opens an entity by typing `<MNEMONIC> <ID> <GO>` in the terminal, for example `ECON ECON-ABW <GO>`. The mnemonic
+(`ECON`) comes from a pack and stands for a kind (`economy`). A connector can serve any kind, but a user can only type a
 kind that some enabled pack gives a mnemonic (or an id pattern) to; through the API any kind can be read
 (`GET /api/v1/views/{kind}/{id}`).
 
@@ -2008,11 +1977,11 @@ kind that some enabled pack gives a mnemonic (or an id pattern) to; through the 
 | Word | What it is | Example |
 |---|---|---|
 | **plugin** | a piece of software that knows how to talk to one *type* of store | `jdbc` talks to databases, `kafka` to Kafka |
-| **connector** | one plugin pointed at one *particular* store, with a name and its own settings | `desk-db`: the `jdbc` plugin, pointed at `jdbc:postgresql://db.bank.example/desk` |
-| **connector file** | one YAML file, `config/connectors/<name>.yaml`; the file name is the connector's name. Connectors belong to the site, not to a pack ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) | `config/connectors/trade-endur.yaml` (Delta Lake) |
-| **pack template** | what a pack suggests for a connector it names (its `pack.yaml` `connectors:` mapping); it runs as shipped, read in place and merged in memory with the site's override | the trading pack's templates for `trade-endur` (Delta Lake) and `trading-stream` (Kafka) |
+| **connector** | one plugin pointed at one *particular* store, with a name and its own settings | `desk-db`: the `jdbc` plugin, pointed at `jdbc:postgresql://db.example.com/desk` |
+| **connector file** | one YAML file, `config/connectors/<name>.yaml`; the file name is the connector's name. Connectors belong to the site, not to a pack ([DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)) | `config/connectors/macro-store.yaml` (Delta Lake) |
+| **pack template** | what a pack suggests for a connector it names (its `pack.yaml` `connectors:` mapping); it runs as shipped, read in place and merged in memory with the site's override | the world-economy pack's template for `macro-store` (Delta Lake) |
 | **site connector** | a connector file no pack suggests | anything you add yourself |
-| **route** | "for this kind, ask this connector first" | `trade: trade-endur` |
+| **route** | "for this kind, ask this connector first" | `economy: macro-store` |
 | **default route** | the connector asked second, for every kind | `demo` (the sample data), as shipped |
 
 A plugin can also run **as itself**, without a connector name, under `drishti.sources.plugins.<plugin>`. That is how
@@ -2031,7 +2000,7 @@ Dated stores keep each kind in one of two ways:
 | Mode | Stored | A read for a date returns |
 |---|---|---|
 | `snapshot` (the default) | every entity, in full, for every business date | the newest date on or before the one asked, but no older than `lookback-days` (10); an entity missing from that date is gone |
-| `effective` | a row only when the entity changes (reference data: counterparties, books) | each entity's last row on or before the date, however old |
+| `effective` | a row only when the entity changes (reference data: issuers, classifications) | each entity's last row on or before the date, however old |
 
 #### Live and picked dates
 
@@ -2063,8 +2032,8 @@ Then it re-orders the list, keeping the order inside each group:
 
 Drishti asks the candidates one by one. A connector that does not hold the entity says so and the next is asked. The
 first that holds it answers. A connector that **holds the date** is authoritative for it: an entity it does not list
-for that date is not held, and the connectors behind it are not asked (`DRS-1001 recent-files holds trade for
-2026-09-29 and does not list trade/MX-30000006`). A recent store that dropped a trade is not overruled by the lake
+for that date is not held, and the connectors behind it are not asked (`DRS-1001 recent-files holds economy for
+2026-09-29 and does not list economy/ECON-AFG`). A recent store that dropped an economy is not overruled by the lake
 behind it, and the view agrees with a search of the same date. Only a date the connector does not hold passes on (a
 recent store of the last weeks in front of years in a lake). Which connectors can tell: the file connector over dated
 JSON-lines snapshots (a date is held when a day's file serves it, within `lookback-days`); others cannot yet tell, and
@@ -2073,7 +2042,7 @@ that **fails** (the database is down, the service answers 500, a file or
 table it holds cannot be read, a store it has not reached yet so it cannot tell what it holds) stops the read with
 `DRS-1003 <connector> failed reading <kind>/<id>`: Drishti does not silently show you another store's data instead.
 When the connector says what to do (a Delta date in a codec its engine does not read), the error says so too
-(`…: trade 2026-09-30 cannot be read: …; rewrite the date with Snappy or ZSTD …`). The whole read must finish
+(`…: economy 2026-09-30 cannot be read: …; rewrite the date with Snappy or ZSTD …`). The whole read must finish
 within `drishti.sources.fetch-timeout` (10 s) or it ends with `DRS-1004`. If nobody holds the entity the answer is
 `DRS-1001`; if no connector serves the kind at all, `DRS-1002` (rare, because `demo` and `file` serve every kind).
 A read *as known at* an instant (`knownAt`) is only put to connectors that keep earlier versions (Delta Lake,
@@ -2083,7 +2052,7 @@ than showing today's data as if it were what was known then; one that does not h
 Undated connectors have one version and are read as usual (the view says the data is current).
 
 Live updates follow the read: the ticks come from the first live connector that holds the entity, in the same order
-(a real stream before the samples). So if a trade comes from Kafka, it ticks from Kafka.
+(a real stream before the samples). So if an economy comes from Kafka, it ticks from Kafka.
 
 Search (the type-ahead under the command line) asks every connector that supports search and merges the hits.
 A structured search (`TRD where …`) lists the kind the same way and reads what it lists, in read order up to the
@@ -2093,35 +2062,25 @@ answer a *known at* search, makes the answer `partial: true` and is named in it 
 never reads as "nothing matched".
 Reverse lookups (what refers to this entity) ask every connector that supports them.
 
-**A real example.** On a server running the trading pack with its Delta Lake and the demo samples on (and the Kafka
-stream off), the same trade is read three ways:
+**A real example.** On a server running the world-economy pack with its Delta Lake and the demo samples on, the same economy is read three ways:
 
 ```bash
 B=http://localhost:18480/api/v1
-curl -s $B/entities/trade/MX-20000001/raw | jq -c .provenance
-curl -s "$B/entities/trade/MX-20000001/raw?asOf=2026-09-29" | jq -c .provenance
-curl -s "$B/entities/trade/MX-20000001/raw?asOf=2026-08-01" | jq -c .provenance
+curl -s $B/entities/economy/ECON-ABW/raw | jq -c .provenance
+curl -s "$B/entities/economy/ECON-ABW/raw?asOf=2026-09-29" | jq -c .provenance
+curl -s "$B/entities/economy/ECON-ABW/raw?asOf=2026-08-01" | jq -c .provenance
 ```
 
-You should see:
-
-```json
-{"source":"murex-rates","generation":2,"fetchedAt":"2026-10-01T01:57:52.264798849Z","live":true,"businessDate":null}
-{"source":"trade-endur","generation":7,"fetchedAt":"2026-10-01T01:57:52.290912912Z","live":false,"businessDate":"2026-09-29"}
-{"source":"murex-rates","generation":2,"fetchedAt":"2026-10-01T01:59:42.090962906Z","live":true,"businessDate":null}
-```
-
-- **Live**: the demo samples are live, so they go first; the sample's own source name (`murex-rates`) is shown.
-- **29 September**: dated sources go first, so the lake (`trade-endur`) answers, with `businessDate`.
-- **1 August**: before the lake's first date (the sample lake holds ten business days), so the lake does not hold it
-  and the undated samples answer. The console says so above the view:
-  *No data held for 2026-08-01: the current data of murex-rates, a source that keeps no dates*
+- **Live**: the demo samples are live, so they go first; the provenance names the sample's own source.
+- **A picked date the lake holds**: dated sources go first, so the lake connector (`macro-store`) answers, and the provenance carries its `businessDate`.
+- **A date before the lake's first**: the lake does not hold it and the undated samples answer. The console says so above the view:
+  *No data held for 2026-08-01: the current data of <source>, a source that keeps no dates*
 
 #### Where configuration goes
 
 A connector is configured by **one file**, `config/connectors/<name>.yaml`, edited in your editor, in **Admin → Connectors**, or with
 `drishti.py connector apply`, and applied to the running server without a restart. A pack does not carry connection settings: it **names** the connectors it
-reads through (`connectors: [trade-endur]` and `routes:` in its `pack.yaml`) and may **suggest** a template for each. Precedence, highest first
+reads through (`connectors: [macro-store]` and `routes:` in its `pack.yaml`) and may **suggest** a template for each. Precedence, highest first
 (the layers and the rules are in [DATA_GUIDE.md section 9](DATA_GUIDE.md#connector-layers)):
 
 | Source | Role |
@@ -2143,23 +2102,12 @@ A connector is a *named instance* of a plugin, one file in `config/connectors/<n
 [DATA_GUIDE.md section 9](DATA_GUIDE.md#9-connector-files-and-admin--connectors)). You may run as many instances of a plugin as you like; each has its own
 settings, its own `source-name` (shown in provenance), its own entry in Admin → Health and in `GET /api/v1/sources`, and its own cache.
 
-**Several slices of one kind: a union.** The shipped trading pack is the example: three `delta` connectors, `trade-endur`,
-`trade-calypso` and `trade-murex`, each reading one source system's table (`table.trade: trade_endur`, …) and each marked
-`union: "true"`. A union serves one kind **together**: a read of `trade/MX-20000001` asks all three (ids are unique across them), a
-search or a type-ahead merges their hits, labelled by source, and a BI table over `trade` reads the three tables as one
-(`source.SourceRouter`, `bi.engine.SourceGateway.plugins`; tests: `UnionConnectorsTest`, `UnionTableTest`). On the demo lakes:
-
-```
-$ drishti.py connector test trade-endur --server http://localhost:18480 --token-file ~/drishti-token
-trade-endur (delta): reachable, health UP (engine: native), 14 ms
-  kind   business date  rows  note
-  trade  2026-10-16     5000
-  trade  2026-10-15     5000
-  trade  2026-10-14     5000
-```
-
-and `GET /api/v1/sources` lists `trade-calypso`, `trade-endur`, `trade-murex` (and the derived `trade-pages`) as four sources. Adding a
-fourth source system is one more file with `union: "true"` and its own table; no pack changes.
+**Several slices of one kind: a union.** A site may read one kind from several tables: for example three `delta` connectors, each
+reading its own table of the kind `economy` and each marked `union: "true"`. A union serves one kind **together**: a read of one id asks all
+three (ids are unique across them), a search or a type-ahead merges their hits, labelled by source, and a BI table over the kind reads
+the three tables as one (`source.SourceRouter`, `bi.engine.SourceGateway.plugins`; tests: `UnionConnectorsTest`, `UnionTableTest`).
+`drishti.py connector test <name>` reads each connector and lists its kinds, business dates and rows; `GET /api/v1/sources` lists each
+as its own source. Adding a fourth slice is one more file with `union: "true"` and its own table; no pack changes.
 
 **Several stores of one kind, asked in turn.** Without `union`, instances serving one kind are asked one after another and the first
 that holds the entity answers. Two `file` connectors split by age, with the kind's `routes:` entry deciding which is asked first:
@@ -2167,10 +2115,10 @@ that holds the entity answers. Two `file` connectors split by age, with the kind
 ```yaml
 # config/connectors/recent-files.yaml: the last weeks, written nightly by an export job
 plugin: file
-kinds: [trade]
+kinds: [economy]
 settings:
   root: ${FEEDS_RECENT:./data/feeds/recent}
-  domain: trading
+  domain: economics
   lookback-days: 10
   rescan-seconds: 30
   source-name: recent-feed
@@ -2180,16 +2128,16 @@ settings:
 ```yaml
 # config/connectors/archive-files.yaml: older months, a different folder
 plugin: file
-kinds: [trade]
+kinds: [economy]
 settings:
   root: ${FEEDS_ARCHIVE:./data/feeds/archive}
-  domain: trading
+  domain: economics
   lookback-days: 400
   rescan-seconds: 300
   source-name: archive-feed
 ```
 
-with `drishti.sources.routes.trade: recent-files` in the site configuration (or a pack's `routes:`). Other plugins follow the same
+with `drishti.sources.routes.economy: recent-files` in the site configuration (or a pack's `routes:`). Other plugins follow the same
 shape: a Delta connector on S3 (`root: s3a://…`, `s3.endpoint`, `s3.access-key: ${LAKE_ACCESS_KEY}`), a JDBC connector in table mode
 (`url`, `user`, `password: ${PG_PASSWORD}`, `table: orders.entities`) or in query mode (`query.<kind>` and `ids.<kind>` SQL), a Kafka
 connector in `mode: ticks` (it only pushes changes to open views; the documents come from the dated stores) or `mode: state`.
@@ -2200,13 +2148,13 @@ holds the last 10 days, `archive-files` anything older. Give a `file` or `kafka`
 every kind.
 
 What a server answered with the two file connectors above,
-with the files `feeds/recent/trading/2026-10-01/trade.jsonl` (`MX-1`) and
-`feeds/archive/trading/2026-06-30/trade.jsonl` (`MX-0`):
+with the files `feeds/recent/economics/2026-10-01/economy.jsonl` (`ECON-ABW`) and
+`feeds/archive/economics/2026-06-30/economy.jsonl` (`ECON-AFG`):
 
 ```
-GET /api/v1/entities/trade/MX-1/raw?asOf=2026-10-01  -> 200, "source":"recent-feed"
-GET /api/v1/entities/trade/MX-0/raw?asOf=2026-06-30  -> 200, "source":"archive-feed"   (recent-files does not hold that date)
-GET /api/v1/entities/trade/MX-0/raw?asOf=2026-10-01  -> 404 DRS-1001 recent-files holds trade for 2026-10-01 and does not list trade/MX-0
+GET /api/v1/entities/economy/ECON-ABW/raw?asOf=2026-10-01  -> 200, "source":"recent-feed"
+GET /api/v1/entities/economy/ECON-AFG/raw?asOf=2026-06-30  -> 200, "source":"archive-feed"   (recent-files does not hold that date)
+GET /api/v1/entities/economy/ECON-AFG/raw?asOf=2026-10-01  -> 404 DRS-1001 recent-files holds economy for 2026-10-01 and does not list economy/ECON-AFG
 ```
 
 **What happens when an external system is not there.** The server **starts** (`/actuator/health` is `UP`); `GET /api/v1/admin/health`
@@ -2239,7 +2187,7 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 | on ActiveMQ queues or topics | [`activemq`](DATA_GUIDE.md#82-which-connector) | live; the connector keeps the latest document per entity on local disk | a queue delivers once: the local state store is the only copy |
 | on RabbitMQ queues | [`rabbitmq`](DATA_GUIDE.md#82-which-connector) | as ActiveMQ, AMQP 0-9-1 | as ActiveMQ |
 | JSON objects in a bucket (S3, MinIO, Ceph) | [`s3`](DATA_GUIDE.md#82-which-connector) | the `file` layout in object storage, dated by folder | cost of listing large buckets; reads cached `cache-seconds` |
-| a total or summary of another kind (a book's P&L from its trades) | `derived` ([BUILD_GUIDE.md](BUILD_GUIDE.md)) | computed by the server from the other kind, through whichever connectors serve it | reads every member once per `refresh`; keep `max-scan` above the member count |
+| a total or summary of another kind (a region's total from its economies) | `derived` ([BUILD_GUIDE.md](BUILD_GUIDE.md)) | computed by the server from the other kind, through whichever connectors serve it | reads every member once per `refresh`; keep `max-scan` above the member count |
 | public rates and FX | [`feed`](DATA_GUIDE.md#82-which-connector) | NY Fed SOFR, ECB €STR and FX, US Treasury curve, FRED; switched on by one variable each | needs internet (or a mirror); FRED needs a free key |
 | headlines about a named entity, computed on demand | [`news`](DATA_GUIDE.md#82-which-connector) | Google News RSS, filtered, de-duplicated and cached per name; nothing stored | needs internet; names leave the network; off by default |
 | a quote and price history for a ticker, computed on demand | [`yfinance`](DATA_GUIDE.md#82-which-connector) | Yahoo Finance's unofficial chart endpoint; samples and internal demos only | needs internet; unofficial and restricted; off by default |
@@ -2271,8 +2219,8 @@ Whichever you choose, it is configured as a connector file (`config/connectors/<
 
 **Rules of thumb.**
 
-- **History lives in a dated store; "now" can live in a stream.** The domain packs ship exactly this: a Delta Lake
-  connector per data domain, plus a Kafka connector for live trades (off until switched on). See
+- **History lives in a dated store; "now" can live in a stream.** The shipped packs do this: a Delta Lake
+  connector per pack, and a Kafka connector where a pack reads a live stream (off until switched on). See
   [Combining connectors](DATA_GUIDE.md#84-combining-connectors).
 - **Reverse lookups** (the *Linked entities* panel, impact analysis with F8) need a connector that indexes references:
   Delta Lake, PostgreSQL table mode, Aerospike, or the demo samples.
@@ -2291,12 +2239,11 @@ Python you run Drishti with, its libraries from `setup`):
 ./mvnw -q package -DskipTests
 ```
 
-**2. Choose the packs.** A pack gives your kinds their mnemonics and its connectors. The examples use the domain
-packs; `counterparties-pack` pulls in `trading`, `market-data` and `core`, and `markets-pack` adds stress
-results:
+**2. Choose the packs.** A pack gives your kinds their mnemonics and its connectors. The examples use the shipped
+packs:
 
 ```bash
-export DRISHTI_PACKS=counterparties-pack,markets-pack
+export DRISHTI_PACKS=world-economy,market-data
 ```
 
 **3. Put each connector in a file in `config/connectors/`**, in the folder you start the server from (the repository root when developing). The file name is
@@ -2306,7 +2253,7 @@ The folder is created on the first write, and a pack's suggested connectors are 
 ```yaml
 # config/connectors/desk-db.yaml
 plugin: jdbc
-kinds: [trade]
+kinds: [economy]
 settings:
   url: ${DESK_DB_URL}
 ```
@@ -2337,18 +2284,18 @@ For administrators (with security on, add `-H "Authorization: Bearer $TOKEN"`; s
 
 ```bash
 curl -s http://localhost:18480/api/v1/admin/health | jq '{status, summary, failedToStart}'
-curl -s http://localhost:18480/api/v1/admin/health | jq '.sources[] | select(.name=="trade-endur")'
+curl -s http://localhost:18480/api/v1/admin/health | jq '.sources[] | select(.name=="macro-store")'
 ```
 
 A healthy connector looks like this (real output from a running server):
 
 ```json
 {
-  "name": "trade-endur",
+  "name": "macro-store",
   "version": "1.0",
   "status": "UP",
   "health": "UP",
-  "kinds": ["trade"],
+  "kinds": ["economy"],
   "live": false,
   "dated": true,
   "search": true,
@@ -2594,7 +2541,7 @@ default Optional<NavigableSet<LocalDate>> days(EntityRef ref, LocalDate from, Lo
 
 #### `reverse(target, kind[, asOf])`: what refers to this entity
 
-Returns the entities of `kind` that refer to `target` (for example the trades whose grouping is `NS-A`): this feeds
+Returns the entities of `kind` that refer to `target` (for example the entities whose group is `NS-A`): this feeds
 the *Linked entities* panel and impact analysis. Declare `reverseLookup = true`. The server asks every source that
 declares it and merges the answers. The date form defaults to the undated one.
 
@@ -2622,7 +2569,7 @@ data is, and the connector's `stale-after` setting turns it into a warning.
 Both default to "nothing to say" and are never needed for a first plugin.
 
 - `describeField` returns a `SourcePlugin.FieldNote(means, formula, origin)` for a field of one of your kinds, which **About this page** shows in its glossary.
-  A connector that computes fields (the `derived` connector) says there "sum of mtm over the trades" and the formula as configured; a store has nothing to add.
+  A connector that computes fields (the `derived` connector) says there "sum of GDP over the economies" and the formula as configured; a store has nothing to add.
 - `inventory` returns, newest business date first, the dates the source holds for a kind and how many entities each has (at most `maxDates`), or an empty map when it
   cannot say. **Admin → Packs → Data source → Test connection** shows it. It may read data, so it is never called on a request path.
 
@@ -2722,11 +2669,11 @@ drishti:
 ```yaml
 # config/connectors/desk-days.yaml
 plugin: dayfolder
-kinds: [trade, counterparty]
-settings: { root: ./data/days, id-field: id, mode.counterparty: effective }
+kinds: [economy, jurisdiction]
+settings: { root: ./data/days, id-field: id, mode.jurisdiction: effective }
 ```
 
-and the pack that reads it routes the kind: `connectors: [desk-days]` and `routes: { trade: desk-days }` in its `pack.yaml`.
+and the pack that reads it routes the kind: `connectors: [desk-days]` and `routes: { economy: desk-days }` in its `pack.yaml`.
 
 A connector file has these keys: `plugin`, `enabled` (default true), `kinds` (limits what it serves: reads, subscriptions,
 reverse lookups and search for other kinds answer nothing) `description` (free text) and `settings` (nesting is flattened to dotted keys, and the plugin is handed a `Map<String,
@@ -2744,8 +2691,8 @@ Rules worth knowing when you write a plugin:
   as a failure. Do the same for your plugin when it has nothing to run with.
 - **Names.** Routes, health and *How this view was built* use the connector's name. A plugin running as itself is known
   by its manifest name or its `source-name`.
-- **Setting keys with dots** (`mode.trade`, `header.Authorization`) are literal keys. In a connector file write them
-  flat (`mode.trade: effective`) or nested (`mode: {trade: effective}`); both arrive as the same dotted key. In a pack's `pack.yaml` template write them
+- **Setting keys with dots** (`mode.economy`, `header.Authorization`) are literal keys. In a connector file write them
+  flat (`mode.economy: effective`) or nested (`mode: {economy: effective}`); both arrive as the same dotted key. In a pack's `pack.yaml` template write them
   flat. Only in the deprecated `application.yaml` form does Spring drop characters other than letters, digits, `-` and `.` from map keys unless the key is
   bracketed and quoted: `"[kind.desk_orders]": order`.
 - **Values are strings.** YAML numbers and booleans are converted; parse them yourself and fail with a clear message.
@@ -2925,7 +2872,7 @@ a test dependency (with `drishti-common` for its JSON codec).
 
 | Class | For | You supply | It checks |
 |---|---|---|---|
-| `DatedSourceContract` | any dated store | `plugin()`: the started plugin over a store holding `ROWS` (trades as `snapshot` data over three business days, counterparties as `effective` data), with `mode.counterparty = effective`; `context(settings)` builds a `SourceContext` | it is dated and serves `trade` and `counterparty`; each business date reads its own data; a snapshot kind takes the newest date on or before the one asked, an entity absent from it is gone; an effective kind carries the last change forward; reverse lookups follow the date; search finds ids; `history` gives one day per date held (snapshot lookback days and carried effective days left out), the last N days, the fields asked, `days()` agreeing with it, and each day equal to `fetch` of that date |
+| `DatedSourceContract` | any dated store | `plugin()`: the started plugin over a store holding `ROWS` (one kind as `snapshot` data over three business days, another as `effective` data), with `mode.<kind> = effective` for the second; `context(settings)` builds a `SourceContext` | it is dated and serves `trade` and `counterparty`; each business date reads its own data; a snapshot kind takes the newest date on or before the one asked, an entity absent from it is gone; an effective kind carries the last change forward; reverse lookups follow the date; search finds ids; `history` gives one day per date held (snapshot lookback days and carried effective days left out), the last N days, the fields asked, `days()` agreeing with it, and each day equal to `fetch` of that date |
 | `MessageSourceContract` | a message-queue connector, against a real broker | `start(Path state)`, `send(destination, id, body, deleted)` | documents and envelopes become entities; updates reach live views; deletes remove; the latest state survives a restart of Drishti; messages sent while Drishti was down arrive when it returns; search finds what arrived |
 | `BrokerOutage` | a message connector's recovery | `broker(port)` (kill it by closing), `start(port, state)`, `send(port, destination, body)` | a connector started before its broker exists connects when the broker comes up, and again after the broker is killed and started on the same port |
 
@@ -2949,7 +2896,7 @@ class DayFolderContractTest extends DatedSourceContract {
             // write ROWS as <kind>/<date>.jsonl, one line per entity ...
             DayFolderSourcePlugin p = new DayFolderSourcePlugin();
             p.start(context(Map.of("root", folder.toString(), "id-field.trade", "tradeId",
-                    "mode.counterparty", "effective", "link.trade.grouping", "nettingSet", "rescan-seconds", "0")));
+                    "mode.counterparty", "effective", "rescan-seconds", "0")));   // plus the link setting the contract needs
             plugin = p;
         }
         return plugin;
@@ -2981,9 +2928,9 @@ examples/connector/
 **The data.** A folder `<root>/<kind>/<yyyy-MM-dd>.jsonl`, one JSON document per line:
 
 ```text
-sample/trade/2026-09-29.jsonl         {"id":"T-1","book":"RATES-1","mtm":100.5,"nettingSet":"NS-A"}  ...
+sample/trade/2026-09-29.jsonl         {"id":"T-1","book":"RATES-1","mtm":100.5,...}  ...
 sample/trade/2026-09-30.jsonl         three trades (T-3 appears only here)
-sample/counterparty/2026-09-29.jsonl  {"id":"CP-X","name":"Acme Bank","rating":"A"}
+sample/counterparty/2026-09-29.jsonl  {"id":"CP-X","name":"Acme","rating":"A"}
 ```
 
 **How it maps onto the SPI**, method by method:
@@ -3029,12 +2976,12 @@ drishti:
 plugin: dayfolder
 kinds: [trade, counterparty]
 settings: { root: examples/connector/sample, source-name: desk-days, mode.counterparty: effective,
-            link.trade.grouping: nettingSet }
+            }
 ```
 
 Restart (the plugin jar is loaded at start; the connector file is applied within seconds), then `curl -s localhost:18480/api/v1/sources | jq -c '.sources[] | select(.name=="desk-days")'` and open
 `trade T-1` in the console (a pack that gives `trade` a mnemonic is needed for typing it; the API reads any kind).
-Pick 29 September in the business-date picker: the view shows an MTM of 101 (100.5 in the file); pick the 30th: 112. *How this view was built*
+Pick 29 September in the business-date picker: the view shows the figure of that day's file (100.5); pick the 30th: the next file's. *How this view was built*
 names `desk-days`.
 
 ![Admin → Health: desk-days (the example plugin) UP, a database and a broker that nothing answers on DOWN with the reason, and the shipped connectors](../connectors/img/connectors/sources-health.jpg)
@@ -3362,8 +3309,8 @@ modules:                               # module ids; or the word all (Drishti Al
                                        # a listed module brings the modules it requires
 kernel-packs: [core]                   # the kernel's packs it takes (default: kernel.yaml's list); [] for none
 lenses:
-  offered: [trading]                   # the lenses people may open
-  default: trading                     # the one they land in; "" for the full Home
+  offered: [market]                    # the lenses people may open
+  default: market                      # the one they land in; "" for the full Home
 menus:
   top: [freight, views, bi, admin, help]   # the top bar, in order: kernel menus and the modules' console.menus only
   placeholder: "SHIP LANE:LON-RTM …  then <GO>"   # the command line's hint
@@ -3403,7 +3350,7 @@ Acme Freight*.
 **4. Two consoles over one cluster.** A console keeps its own distribution whatever the servers run:
 
 ```bash
-python tools/drishti.py start console --server http://<server>:18480 --port 17480 --distribution risk
+python tools/drishti.py start console --server http://<server>:18480 --port 17480 --distribution finance
 python tools/drishti.py start console --server http://<server>:18480 --port 17481 --distribution freight --name freight
 ```
 
@@ -3427,8 +3374,8 @@ the server's distribution.
 | its declaration | `compute: {engines: [{id: <id>, required: true, version: '>=1.0'}]}` in `module.yaml` | the distribution reader's list: a distribution without the module switches them off. `required` and `version` (the engine API's range, `''` for any) are both written: under production a required engine that is missing or outside its range refuses the start, an optional one only turns its feature off; the old ids-only entry refuses the module ([DEPLOYMENT_AND_QA_GUIDE.md › Install the engines](../DEPLOYMENT_AND_QA_GUIDE.md#14a-install-the-engines)) |
 
 **Admin → Engines** lists it like the kernel's own (switch, state, memory, needs, where the switch is set); `drishti.py admin engines
-list|show|on|off` does the same from a terminal. Domain's engines (`var`, `exposure`, `sensitivities`, `standardised-capital method`, `margin model`, `cube`) arrive
-exactly this way: the catalogue in its jar, the six settings files in its jar's `engines/`; its switch is a ledger entry and `config/engines/<id>.yaml` holds its settings ([SWITCHES.md](../architecture/SWITCHES.md)).
+list|show|on|off` does the same from a terminal. A module's engines arrive
+exactly this way: the catalogue in its jar, its settings files in its jar's `engines/`; its switch is a ledger entry and `config/engines/<id>.yaml` holds its settings ([SWITCHES.md](../architecture/SWITCHES.md)).
 When the module unloads, its engines leave the registry.
 
 **(b) A Python compute.** The worker SDK (`drishti_compute`, pure Python, in `drishti-compute`) runs Python engines out of process in
@@ -3517,8 +3464,7 @@ A blotter is a declaration, not code: one live table of Rachana's engine ([Live 
 
 1. In your module, add `blotters/<name>.live.yaml`: `rachana: 1`, `live-table`, the `kind`, `snapshot` and `stream` (the kind), an optional
    `where` (Rachana-EL over the row), `key`, `version`, `columns`, `links`, `retention` and, for edits, `edit:` (a Rachana form with
-   `save:`; no key field: the table's key names the row). The trading module's `trade.live.yaml`
-   is the worked example.
+   `save:`; no key field: the table's key names the row).
 2. List it in `module.yaml` (`blotters: {folder: blotters, list: [<name>]}`) and the kind in `data/needs.yaml`.
 3. The site binds the kind (`config/bindings.yaml`: `read:` the store, `live:` the messaging connector) and, for edits, gives the connector a
    `writes:` command ([ADMIN_GUIDE.md › 28.4 Writing to a source: writes:](ADMIN_GUIDE.md#284-writing-to-a-source-writes)).
@@ -3689,11 +3635,10 @@ read: [HOW_IT_FITS.md section 8](../../HOW_IT_FITS.md#8-the-files-and-how-they-r
 ## drishti-compute: compute workers
 
 The supervisor of out-of-process Python workers for computed connectors, with the worker SDK they run, the locked environments they run
-in and the approval that gates them. The workers are generic: nothing in them knows about risk measure or pricing. Design:
+in and the approval that gates them. The workers are generic: nothing in them knows any domain. Design:
 [README.md](bi/README.md); operating it: [OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md#15-compute-workers). Built in 2.8.0
-(steps C1 to C3). Beside them, the compute that stays in the server's JVM next to the data: the in-memory **vector store** and the
-**risk measure maths** (packages `vector` and `var`, the risk measure engine's waves V0 to V3, VAR_GUIDE.md section 24):
-base risk measure is additions and sorts over stored vectors, so it needs no worker; what-if pricing will send trades to the workers.
+(steps C1 to C3). Beside them, the compute that stays in the server's JVM next to the data: the in-memory **vector store**
+(package `vector`), which needs no worker.
 
 ### What is in it
 
@@ -3705,8 +3650,7 @@ base risk measure is additions and sorts over stored vectors, so it needs no wor
 | `…compute.cluster` | `FanOut` (split, spread by load over this node and peers, gather in order), `PeerTransport` (the server implements it over Drishti*net) |
 | `…compute.arrow` | `ArrowTable` (int64, float64, bool, utf8, fixed-size vectors of float64), `ArrowIpc` (the IPC stream format from `arrow-format` alone) |
 | `…compute.env` | `Requires` (`requires:` of a connector), `LockFile` (pins and hashes), `Environments` (the pin check of the configured interpreter against the lock: Drishti installs no Python package; a missing library is an error naming it and the operator's pip command), `Manifest`, `JavaLibraries` (sha256, native-code scan, staging) |
-| `…compute.vector` | `VectorStore` (vectors of one width by ordinal, row-major `double[]` chunks under a memory budget, range and row sums, a permutation into hierarchy order), `OrdinalSet` (exact union, difference and intersection of row ordinals), `ParallelSums` (sums on a bounded pool, slices added in a fixed order) |
-| `…compute.var` | `VarBook` (one business date: trade vectors in hierarchy order, positions and books as runs, columnar attributes, node aggregates, a planner), `ScopeExpr` and `ScopeResolver` (the scope grammar to ordinals), `PositionRule` (rules over positions' columns), `VarMath` and `VarCalc` (risk measure, ES, components, incremental and marginal risk measure, histograms), `Backtest` (exceptions, regulatory light, Kupiec, Christoffersen), `Columns`; `VarScaleBenchmark` in the tests (opt-in) |
+| `…compute.vector` | `GroupedVectors`, `PermutedVectors` and `MappedMatrix` (vectors of one width by ordinal over mapped memory, grouped and permuted), `OrdinalSet` (exact union, difference and intersection of row ordinals), `SetSums`, `MultiSums` and `ParallelSums` (sums on a bounded pool, slices added in a fixed order), `RowSpill` |
 | `…compute.approval` | `Approvals` (request, approve, reject, revoke; four eyes; audit), `ApprovalStore` (memory, or the Drishti database's `drishti_compute_request` and `drishti_compute_approval`) |
 | `…compute.reactive` | the built-in connector plugin `reactive` (R1 to R4, [REACTIVE_CONNECTOR.md](../connectors/types/reactive/README.md)): `ReactiveSourcePlugin`, `ReactiveConnector` (authorise, parameters, pin, key with the view signature, cache, single flight, admission, inputs read as the viewer, engine, validate, stamp, audit), `ReactiveSpec` and `ParamSpec` (the connector file's computation), `PythonRunner` (a pool, with fan-out and `Reduce`) and `JavaRunner` (a `ComputeEngine` in the server), `Triggers`, `Coalescer`, `SeenEvents`, `Watermark`, `ResultCache`, `Sandboxes`, `RequestEvents` (a request's events to its owner only), `ReactiveHub` and `ReactiveHost` (what the server provides); `samples.VectorSumEngine` (the Java twin of the sample `sum-vectors`) |
 | `src/main/python/drishti_compute` | the worker SDK, pure Python (standard library only): `engine` (the contract: `Engine`, `Request`, `Inputs`, `Progress`, `Result`, `ComputeError`, `register_cache`), `arrow` (the Arrow stream format in pure Python, zero-copy reads), `guard` (the audit-hook sandbox and limits, and the strict sandbox: a network namespace for the worker and a Landlock rule per request), `worker` (the loop the supervisor starts), `items` (the pool `python`'s engine: code people write, Python items, Python-driven tables, Notebook cells, in the strict sandbox: [bi/NOTEBOOK_AND_PYTHON.md section 19](../architecture/ARCHITECTURE.md#291-one-python-runtime)), `samples.vectors` (echo, sum, sum of vectors), `samples.paths` (`PathSumEngine`: the sample reactive connector's sum of P&L paths, the shape of its Java twin) |
@@ -3773,7 +3717,7 @@ nothing of ours collides with theirs:
   `window.Drishti.<name>` (`Drishti.workbench`, `Drishti.Busy`, `Drishti.pivotEngine`, `Drishti.drsMessage`). Three older names stay on
   `window` because the published renderer and Elements versions read them: `drishtiModules` (the root-scoped behaviours), `drishtiBi` (the
   report code) and `drishtiGeo` (the map).
-* **Events, storage, elements.** A custom event is named `drishti:<what>` (`drishti:bi-reload`, `drishti:var-painted`); a browser storage
+* **Events, storage, elements.** A custom event is named `drishti:<what>` (`drishti:bi-reload`, `drishti:navigate`); a browser storage
   key starts `drishti.` or `drishti-`; a custom element is `drishti-<name>`.
 * **Classes and data- attributes.** A new CSS class is `drishti-<name>`, never a generic word. The generic classes the sheets already
   define (`on`, `ok`, `mono`, `pill`...) and the data- attributes other libraries also read (`data-theme`, `data-state`, `data-target`,

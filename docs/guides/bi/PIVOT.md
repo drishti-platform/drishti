@@ -50,65 +50,65 @@ The one grid for slicing and totalling any table: the View picker, nested rows, 
   - [21. What-if](#21-what-if)
   - [22. BI on the pivot engine](#22-bi-on-the-pivot-engine)
 - [Tutorial: Pivot, functions and explain](#tutorial-pivot-functions-and-explain)
-  - [Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk)
+  - [Part A · The pivot engine: bonds by rating, coupons by year, price history](#part-a--the-pivot-engine-bonds-by-rating-coupons-by-year-price-history)
   - [Part B · Custom functions, why did it move and what-if](#part-b--custom-functions-why-did-it-move-and-what-if)
 
 ## Guide
 
-The pivot engine turns any table of any pack, or the risk measure engine's trades, into a pivot: these measures, broken down by these fields on
+The pivot engine turns any table of any pack into a pivot: these measures, broken down by these fields on
 rows and columns, under these filters, on this business date. Every figure is computed by the server; every total is made from its own
-members, never from the figures on the screen. The hands-on walk-through is [the pivot tutorial, Part A](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk);
-custom functions, explain and what-if are walked through in [the pivot tutorial, Part B](#part-b--custom-functions-why-did-it-move-and-what-if); the MR cube,
-market risk as a pivot, is [section 29](PIVOT_SCALE_AND_CUBES.md#7-the-cube-preset) and [the pivot tutorial, Part C](PIVOT_SCALE_AND_CUBES.md#part-c--the-cube-desks-by-risk-class-with-the-right-totals).
+members, never from the figures on the screen. The hands-on walk-through is [the pivot tutorial, Part A](#part-a--the-pivot-engine-bonds-by-rating-coupons-by-year-price-history);
+custom functions, explain and what-if are walked through in [the pivot tutorial, Part B](#part-b--custom-functions-why-did-it-move-and-what-if); a module may add presets
+([Pivot at scale, section 6](PIVOT_SCALE_AND_CUBES.md#6-presets)).
 
 ### 1. Open it
 
 | From | How |
 |---|---|
-| The command line | `PIVOT <GO>` (choose a source), `PIVOT trade <GO>` (a table), `PIVOT trade 2026-10-30 <GO>` (a table on a date), `PIVOT var <GO>` (risk measure), `PIVOT @asha/desk-risk <GO>` (a saved view) |
+| The command line | `PIVOT <GO>` (choose a source), `PIVOT bond <GO>` (a table), `PIVOT bond 2026-10-30 <GO>` (a table on a date), `PIVOT @asha/bond-ratings <GO>` (a saved view) |
 | The menu | **Views → Pivot** |
-| A table | **Pivot** in Export data's facts of the table (`EXPORT trade <GO>`, then Pivot) |
+| A table | **Pivot** in Export data's facts of the table (`EXPORT bond <GO>`, then Pivot) |
 | A page's table | **Pivot** under a table or ladder whose Sutra says `pivot:` (the source `panel/<kind>/<panel>/<id>`: the panel's own rows, the Sutra's arrangement as the opening view) |
 | Search results | **Pivot** above the results of a kind whose pack says `pivot:` (the kind, the pack's arrangement as the opening view) |
 
 The engine is a compute engine with its own file, `config/engines/pivot.yaml` ([ADMIN_GUIDE.md](../ADMIN_GUIDE.md#21-compute-engines-on-or-off)):
 switch it with `drishti.engines.pivot.enabled` (on as shipped; `DRISHTI_PIVOT_ENGINE_ENABLED`), from Admin → Engines or
 `drishti.py admin engines`, live. Off, `/api/v1/pivot` answers `404 DRS-1020` in words, and `PIVOT`, Views → Pivot, its Help pages and
-`drishti.py pivot` disappear. The MR cube needs it.
+`drishti.py pivot` disappear. A module's presets need it.
 
 ### 2. The screen
 
 The screen is Excel's PivotTable as people know it, with what Excel lacks in the places Excel's equivalents would be. It gives the grid
 most of the screen: the fields live behind pickers, not in a list beside it. One component draws every pivot (drishti-grid's wells,
-[ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)): Views → Pivot, the MR and counterparty exposure cubes, the Pivot under a page's table and above search results all open this screen.
+[ELEMENTS_API.md](https://github.com/drishti-platform/drishti-elements/blob/main/docs/API.md)): Views → Pivot, a module's presets, the Pivot under a page's table and above search results all open this screen.
 
 **Three ways to hold the fields, one model.** The screen opens in the first; **Customize ›** (or `\`) moves between the line and the panes.
 
 | Mode | What you see | For |
 |---|---|---|
 | **Views** (C + B, the default) | the **View** picker first (ready-made layouts, *My views*, *Shared with me*, **Save view as…**), then the compact line | everyone: the first click answers the question |
-| **Compact** (B) | one line above the grid: `Rows [⋔ MGMT ▾ Desk › Book ▲▼] [Position ▾] + · Columns [Risk class ▾] + · Filters [Trade status ▾] + · Values risk-measure ▾ ES ▾ Comp risk-measure … ⋯ · Customize ›`; no field list on screen | a trader who reads the pivot |
+| **Compact** (B) | one line above the grid: `Rows [Rating ▾] + · Columns [Currency ▾] + · Filters [Seniority ▾] + · Values Average yield ▾ Bonds ▾ … ⋯ · Customize ›`; no field list on screen | anyone who reads the pivot |
 | **Panes** (A, behind Customize ›) | the grid on the left; **Build** (Rows, Columns, Values, Filters as lists, the switches) and **Fields** (search, Hierarchies, the fields by folder, the measures by folder, More fields) on the right, both closing to a 28 px rail (`»`) | building a new view, Power BI and Excel habits; the BI designer opens here |
 
-A preset (`mode:` in `config/pivot-presets.yaml`), a page's Sutra (`pivot: { mode: … }`) or the address (`/pivot?source=trade&mode=panes`)
+A preset (`mode:` in `config/pivot-presets.yaml`), a page's Sutra (`pivot: { mode: … }`) or the address (`/pivot?source=bond&mode=panes`)
 chooses how a pivot opens; your choice of the panes is kept in this browser under your name. Old addresses and saved views open as they
 did, in the default mode.
 
 | Part | What it does |
 |---|---|
-| Header line | the short title (`MR cube · DESK-RATES 2026-11-06 · 1d 99% · USD`), the **i** (what the view reads and how the answer was computed: the scan estimate, the cells, the cache, the figures' unit), the lens's headline figures on the same line, help |
+| Header line | the short title (`bond · RATING BB- · 2026-11-06`), the **i** (what the view reads and how the answer was computed: the scan estimate, the cells, the cache, the figures' unit), help |
 | Toolbar | Source, Date, Compare (another date, cell by cell), Subtotals (below or above), Chart (`G`), Export (`X`), Save view, Share, Why, What-if, Functions |
 | Scan estimate | behind the **i**: what the view reads before it runs ("This pivot reads ≈2,000 rows (≈94 KB, 3 of 8 columns), ≈under a second."); a large one shows at once and asks first, with **Run** |
-| View picker (Views mode) | **VIEW By book ▾**: ready-made layouts (keys `1`–`9`), *My views*, *Shared with me*, **Save view as…** (Personal or Shared, `Ctrl+S`); a layout changed since its view was opened shows a dot and offers **Revert** ([section 11](#11-saved-and-shared-views-compare)) |
-| Rows, Columns, Filters | chips on the line (or lists in Build). A **hierarchy is one chip** (`⋔ MGMT ▾ Desk › Book`) with a level stepper: ▲ up a level, ▼ the next level (`Alt+↑`, `Alt+↓`). Any number of fields in each, nested in the order given. The well's name or **+** opens its picker |
+| View picker (Views mode) | **VIEW By currency ▾**: ready-made layouts (keys `1`–`9`), *My views*, *Shared with me*, **Save view as…** (Personal or Shared, `Ctrl+S`); a layout changed since its view was opened shows a dot and offers **Revert** ([section 11](#11-saved-and-shared-views-compare)) |
+| Rows, Columns, Filters | chips on the line (or lists in Build). A **hierarchy is one chip** (`⋔ Region ▾ Region › Country`) with a level stepper: ▲ up a level, ▼ the next level (`Alt+↑`, `Alt+↓`). Any number of fields in each, nested in the order given. The well's name or **+** opens its picker |
 | Field picker | search, then **Hierarchies** (each one item; open it for its levels, each with a check), the fields by display folder, **More fields** (collapsed: the columns a hierarchy's levels are built from, the long tail). `↑↓` move, `→` levels, `Space` on or off, `Enter` use, `Esc` close; **Customize ›** in its foot |
 | Values | on the line, the lit toggles **are** the values, in order; the unlit measures are a click away and **⋯** opens the Values picker. Each value's **▾** sets its function, its show-as and more ([section 4](#4-measures-and-how-each-total-is-made)). The same field may be a value twice (Sum of PV and Count of PV side by side) |
 | The grid | rows in display order: a member with **+** (closed) or a header with **−** (open), its children indented, then its total (subtotals below; above puts the total on the member's own line); Others; the grand total. Each row label is shown in full (the row-header column is as wide as its labels, up to 460 px; its tooltip is the row's whole path). An empty member is **(Blank)**, muted, with a **?** that says the rows with no value are kept so every total is complete. Columns × measures; a holistic measure's header carries **H**, an approximate figure **≈** |
 | Figures | one number format per measure: every figure of a column in the unit its largest reaches (`74.63 m` beside `0.84 m`, never `938,400.00`); the unit is said once (the **i**); an empty cell is blank, never 0.00 |
-| Diversification | a non-additive measure's (risk measure, ES) total is its own figure; where an open node's parts add up to more, its row says **diversification −29.24 m** (total − Σ parts, the engine's figure). Nothing is said where there is no gap |
+| Diversification | a non-additive measure's (a median, a percentile) total is its own figure; where an open node's parts add up to more, its row says **diversification** (total − Σ parts, the engine's figure). Nothing is said where there is no gap |
 | Slicers | a strip above the grid: each slicer field's members as buttons (read from the engine, as you may see them); a button keeps or drops its member (a filter of the view), **All** clears it |
 | Conditional formats | on a value's chip: **colour scale** or **data bars**, drawn from the figures shown over the members' cells (never changing a figure), kept with the view |
-| Provenance popover | click a cell: its figure, exact or ≈, the function and how its totals are made, the members counted, the condition (or risk measure scope) that selects them, the data version, the filters, what was computed and what came from the cache, its reference; **Rows** lists the members, **Ask the risk measure engine** opens the cell's scope in VAR |
+| Provenance popover | click a cell: its figure, exact or ≈, the function and how its totals are made, the members counted, the condition that selects them, the data version, the filters, what was computed and what came from the cache, its reference; **Rows** lists the members |
 | Chart | a chart of the selected cells (or the top level), linked to the grid: a click on a bar opens that member |
 | Export | what (the pivot, the rows of the selected cell, the definition) and how (Excel, CSV, JSON Lines, Arrow) |
 
@@ -126,9 +126,7 @@ did, in the default mode.
 | `G` `X` `L` `M` | chart, export, live, a comment (in a figure's Explain) |
 | a chip: `Enter`, `Delete`, `Ctrl+←` `Ctrl+→` | its menu, remove it, move it in its well |
 
-The MR lens keeps its own keys: `H` the horizon, `[` `]` the previous or next date, `W` the what-if tray.
-
-![The trader view: the View picker, the compact line, the grid with most of the screen](../img/pivot/pivot-fields-views.png)
+![The View picker, the compact line, the grid with most of the screen](../img/pivot/pivot-fields-views.png)
 
 ![The Rows picker: the hierarchies with their levels, the fields, More fields](../img/pivot/pivot-fields-rows-picker.png)
 
@@ -138,8 +136,7 @@ The MR lens keeps its own keys: `H` the horizon, `[` `]` the previous or next da
 
 | Source | What it is | Its fields | Its measures |
 |---|---|---|---|
-| A table (`trade`, `position`, any stored kind) | Export data's table, read for you through its connector on the date | its columns, typed from the data contract (`string`, `date`, `number`) | the built-in functions over any field |
-| `var` | the risk measure engine's book of the date | the positions' text columns (DESK, CURRENCY, PRODUCT_GROUP …) | `var()`, `es()`, `pv()`, `trades()` |
+| A table (`bond`, `equity`, any stored kind) | Export data's table, read for you through its connector on the date | its columns, typed from the data contract (`string`, `date`, `number`) | the built-in functions over any field |
 | `panel/<kind>/<panel>/<id>` | a table's or ladder's rows on its page: the same document, Sutra and business date | the fields of its Sutra's `pivot:` (masked ones left out) | the built-in functions |
 | `table:<domain>.<name>` | a virtual table ([BI_GUIDE.md](TABLES_AND_MODELS.md)) read for you on the date: its source as you may see it, then the table's rules, masks and hidden columns | its columns, typed by the table (`integer` and `decimal` as `number`, `date` and `timestamp` as `date`); a column masked for you is left out | the built-in functions |
 
@@ -153,7 +150,7 @@ attributes, raw): a view opened again then reads nothing. A source that keeps no
 provider) and *Chart any table* on the shown rows (the page sends only the chart's fields to `POST /api/v1/pivot/inline`, at most 100,000
 rows). The in-memory provider makes every state with the same built-in functions as the tabular provider, so the figures are equal.
 
-A date field groups as `TRADE_DATE:day`, `:week`, `:month`, `:quarter` or `:year`; a number as `NOTIONAL_USD:width=1000000` (buckets of a
+A date field groups as `MATURITY:day`, `:week`, `:month`, `:quarter` or `:year`; a number as `PRICE:width=10` (buckets of a
 width, labelled by their lower edge). A missing value is the member `(blank)`.
 
 How a table is read, chosen per table:
@@ -182,28 +179,28 @@ left out), the measures' unit says USD, and the provenance names the rates and t
 
 #### Documents: paths, lists and grains
 
-An entity of the lake is a **document**: a trade keeps its whole source record (JSON) beside a few promoted columns, and that record holds
-nested parts. A trading systems trade of the demo has `LEGS` (a list: each leg has `LEG_ID`, `LEG_TYPE`, `CURRENCY`, `NOTIONAL`, an
-`INDEX` object and a list of `CASH_FLOWS`) and `EVENTS` (a list: each event has `EVENT_TYPE`, `EVENT_DATE`, `AMOUNT`). Every part of it can
+An entity of the lake is a **document**: a bond keeps its whole source record (JSON) beside a few promoted columns, and that record holds
+nested parts. A bond of the market-data pack has `TERMS` (an object: `CURRENCY`, `COUPON_FREQUENCY`, `AMOUNT_ISSUED`, `SENIORITY`, ...),
+`COUPONS` (a list: each coupon has `DATE` and `AMOUNT`) and `HISTORY` (a list: each point has `DATE` and `PRICE`). Every part of it can
 be pivoted.
 
 **A field is a Rachana path**, written as a Sutra binds it and as a BI dataset column's `path:` names it:
 
 | Path | Means | One row per |
 |---|---|---|
-| `$.PRODUCT_TYPE` | a field of the trade | trade |
-| `$.LEGS[0].CURRENCY` | the first leg's currency | trade |
-| `$.LEGS[?@.LEG_TYPE == 'FLOAT'][0].INDEX.NAME` | the floating leg's index, wherever the leg sits | trade |
-| `size($.LEGS)` | how many legs the trade has | trade |
-| `$.LEGS[*].NOTIONAL` | every leg's notional | **leg** (the `[*]` makes the grain) |
-| `$.LEGS[?@.LEG_TYPE == 'FIXED'][*].NOTIONAL` | the fixed legs' notionals | leg |
-| `$.LEGS[*].CASH_FLOWS[*].AMOUNT` | every cash flow of every leg | **cash flow** |
-| `$.EVENTS[*].EVENT_TYPE` | every event's type | **event** |
+| `$.RATING` | a field of the bond | bond |
+| `$.TERMS.CURRENCY` | a field of the `TERMS` object | bond |
+| `$.COUPONS[0].AMOUNT` | the first coupon's amount | bond |
+| `$.COUPONS[?@.AMOUNT > 3][0].DATE` | the date of the first coupon above 3, wherever it sits | bond |
+| `size($.COUPONS)` | how many coupons the bond has | bond |
+| `$.COUPONS[*].AMOUNT` | every coupon's amount | **coupon** (the `[*]` makes the grain) |
+| `$.COUPONS[?@.AMOUNT > 3][*].AMOUNT` | the coupons above 3 | coupon |
+| `$.HISTORY[*].PRICE` | every price point | **price point** |
 
-The field list shows them grouped by what they count: the trade's own fields first, then *Each leg (one row per leg)*, *Each cash flow*,
-*Each event*, each field under its readable name (*Legs › Notional*, *Legs › Index › Name*). Type a path into the field search box and it is
+The field list shows them grouped by what they count: the bond's own fields first, then *Each coupon (one row per coupon)*, *Each price point*,
+each field under its readable name (*Coupons › Amount*, *Terms › Currency*). Type a path into the field search box and it is
 offered as *Your path*, to drag to a zone like any field. The same paths work in a saved view, on the command line and in the API; the
-answer names each field by its id (`LEGS.NOTIONAL`).
+answer names each field by its id (`COUPONS.AMOUNT`).
 
 **A list field** (a promoted list of simple values, `TAGS: ["fx", "rates"]`) as a row or column field **counts each value**: a row
 tagged fx and rates is in both cells, so totals across the field may count a row more than once, and the answer's note says so (the
@@ -214,15 +211,15 @@ A list column in a grid or table is filtered from its column menu by *Contains*,
 
 **The rules, so a figure is never counted twice:**
 
-1. **One grain per view: the finest list its rows, columns and values use.** Rows *Desk* and values *Sum of Legs › Notional* aggregate one
-   row per leg.
-2. **A coarser figure in a finer view counts each parent once.** *Sum of Quantity* (a trade field) in a leg view adds each trade's quantity
-   once in each cell, never once per leg: a trade with three legs adds its quantity once.
-3. **Two separate lists are never crossed.** Legs and events of the same trade are independent lists; a view that would put a leg field and
-   an event field on the same rows is refused with the reason (three legs and four events would make twelve rows). Look at them side by side
+1. **One grain per view: the finest list its rows, columns and values use.** Rows *Rating* and values *Sum of Coupons › Amount* aggregate one
+   row per coupon.
+2. **A coarser figure in a finer view counts each parent once.** *Sum of Terms › Amount issued* (a bond field) in a coupon view adds each bond's amount
+   once in each cell, never once per coupon: a bond with five coupons adds its amount once.
+3. **Two separate lists are never crossed.** Coupons and price points of the same bond are independent lists; a view that would put a coupon field and
+   a price-point field on the same rows is refused with the reason (five coupons and thirty price points would make a hundred and fifty rows). Look at them side by side
    as two views.
-4. **A filter on a list keeps the parents with any element matching.** *Legs › Currency = JPY* on a trade view keeps the trades with a JPY
-   leg; on a leg view it keeps the JPY legs. Add `~all` to the filter's field (`$.LEGS[*].CURRENCY~all`) to keep the trades whose legs
+4. **A filter on a list keeps the parents with any element matching.** *Coupons › Amount above 3* on a bond view keeps the bonds with a coupon above 3;
+   on a coupon view it keeps those coupons. Add `~all` to the filter's field (`$.COUPONS[*].AMOUNT~all`) to keep the bonds whose coupons
    **all** match.
 5. **Masks apply per path:** a field hidden for you is not offered at any depth, and the record you read is the one your masks leave.
 
@@ -231,138 +228,78 @@ A list column in a grid or table is filtered from its column menu by *Contains*,
 | Route | When | What is read |
 |---|---|---|
 | **Promoted column** | the path names a field the connector promotes (`layout.<kind>.columns`) | that typed column |
-| **BI dataset** | every list field the view uses is a column of a published BI dataset table over that list (`source: {kind: trade, each: LEGS}`), and nothing is masked for you | that table's cached layer (Parquet, one row per element) |
+| **BI dataset** | every list field the view uses is a column of a published BI dataset table over that list (`source: {kind: bond, each: COUPONS}`), and nothing is masked for you | that table's cached layer (Parquet, one row per element) |
 | **Ad hoc** | anything else | each document of the date, by DuckDB's JSON functions; the scan estimate says the cost first, and a kind past `drishti.pivot.stage-max-rows` documents is refused with the cheaper route named |
 
 An administrator sees, under the field list, the paths people typed most on that source, with **Promote** (the connector's page: add the
 field to its `layout.<kind>.columns`) and **Add to dataset** (the BI dataset editor: a `path:` column). Both make the path a column read.
-`GET /api/v1/pivot/paths?source=trade` lists them.
+`GET /api/v1/pivot/paths?source=bond` lists them.
 
-##### Worked examples on the demo lake
+##### Worked examples on the market-data pack
 
-Each view below was run on the demo lake (`drishti.py lake demo`, the trades of the three source systems, business date 2026-09-30); the
-figures are the ones the run returned. Each is saved as a view, so it opens with `PIVOT @<you>/<name> <GO>`.
+Each view below runs on the `bond` kind of the market-data pack. Each can be saved as a view, so it opens with `PIVOT @<you>/<name> <GO>`.
 
-**1. Notional by desk and year: one row per leg.** Rows `$.TT_GROUP` (the desk), columns `$.TRADE_DATE` by year, values the sum of
-`$.LEGS[*].NOTIONAL`. The view reads 20,422 legs of 15,000 trades; the grand total is **6019.12 bn**, DESK-RATES the largest desk at
-**2188.84 bn** (2024: 220.12 bn, 2025: 376.54 bn, 2026: 1592.18 bn). The first row has no desk: the trades whose source sets no `TT_GROUP`
-(1086.30 bn).
-
-![Notional by desk and year: the legs' notional](../img/pivot/notional-by-desk-and-year.jpg)
+**1. Coupon amounts by rating and year: one row per coupon.** Rows `$.RATING`, columns `$.COUPONS[*].DATE` by year, values the sum of
+`$.COUPONS[*].AMOUNT`. The view reads every coupon of every bond, and a bond with no rating is the member *(blank)*.
 
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```
-drishti.py pivot run --source trade --rows '$.TT_GROUP' --cols '$.TRADE_DATE:year' --values 'sum($.LEGS[*].NOTIONAL)'
+drishti.py pivot run --source bond --rows '$.RATING' --cols '$.COUPONS[*].DATE:year' --values 'sum($.COUPONS[*].AMOUNT)'
 ```
 
 ```yaml
-source: trade
-rows: [$.TT_GROUP]
-columns: [$.TRADE_DATE:year]
+source: bond
+rows: [$.RATING]
+columns: [$.COUPONS[*].DATE:year]
 values:
-  - {measure: sum($.LEGS[*].NOTIONAL), as: Notional}
+  - {measure: sum($.COUPONS[*].AMOUNT), as: Coupon amount}
 ```
 
-**2. How many trades have a JPY leg, by product: one row per trade, a filter on a list.** Rows `$.PRODUCT_TYPE`, value `count()`, filter
-`$.LEGS[*].CURRENCY` in JPY. **1,383** of the 15,000 trades have at least one JPY leg, across 69 product types; the most are FX_ACCUMULATOR (68),
-FIRST_TO_DEFAULT (64), INFL_ASSET_SWAP (55) and FX_BARRIER (51).
-
-![Trades with a JPY leg, by product](../img/pivot/trades-with-a-jpy-leg.jpg)
+**2. Bonds by currency and seniority: an object path.** Rows `$.TERMS.CURRENCY`, columns `$.TERMS.SENIORITY`, value `count()`. One row per bond.
 
 ```
-drishti.py pivot run --source trade --rows '$.PRODUCT_TYPE' --values 'count()' --filter '$.LEGS[*].CURRENCY=JPY'
+drishti.py pivot run --source bond --rows '$.TERMS.CURRENCY' --cols '$.TERMS.SENIORITY' --values 'count()'
 ```
 
 ```yaml
-source: trade
-rows: [$.PRODUCT_TYPE]
-filters: {$.LEGS[*].CURRENCY: {in: [JPY]}}
+source: bond
+rows: [$.TERMS.CURRENCY]
+columns: [$.TERMS.SENIORITY]
 values:
-  - {measure: count(), as: Trades}
+  - {measure: count(), as: Bonds}
 ```
 
-**3. Fixed against floating legs per counterparty: a list field on the columns.** Rows `$.COUNTERPARTY` (the top 8, the other 16 in
-*Others*), columns `$.LEGS[*].LEG_TYPE`, values the count of legs and the sum of their notional. Of 20,422 legs, 9,604 are FIXED
-(2259.03 bn), 6,606 FLOAT (2762.22 bn), 3,358 OPTION (945.21 bn) and 854 PHYSICAL (52.66 bn); CP-NORTHPLAINS has the most legs (2,844).
-
-![Fixed and floating legs per counterparty](../img/pivot/fixed-and-floating-legs.jpg)
+**3. Amount issued per rating without double counting: a bond figure in a coupon view.** Rows `$.RATING`, values the sum of
+`$.TERMS.AMOUNT_ISSUED` and the count of `$.COUPONS[*].DATE`. The coupons make the grain, and each bond's amount issued is added once.
 
 ```
-drishti.py pivot run --source trade --rows '$.COUNTERPARTY' --cols '$.LEGS[*].LEG_TYPE' --top '$.COUNTERPARTY=8' \
-  --values 'count()' --values 'sum($.LEGS[*].NOTIONAL)'
+drishti.py pivot run --source bond --rows '$.RATING' --values 'sum($.TERMS.AMOUNT_ISSUED)' --values 'count($.COUPONS[*].DATE)'
 ```
 
 ```yaml
-source: trade
-rows: [$.COUNTERPARTY]
-columns: [$.LEGS[*].LEG_TYPE]
-top: {$.COUNTERPARTY: {n: 8}}
+source: bond
+rows: [$.RATING]
 values:
-  - {measure: count(), as: Legs}
-  - {measure: sum($.LEGS[*].NOTIONAL), as: Notional}
+  - {measure: sum($.TERMS.AMOUNT_ISSUED), as: Amount issued}
+  - {measure: count($.COUPONS[*].DATE), as: Coupons}
 ```
 
-**4. Quantity per desk without double counting: a trade figure in a leg view.** Rows `$.TT_GROUP`, filter `$.CURRENCY` in USD (a quantity
-is an amount in its trade's currency; one currency adds up), values the sum of `$.QUANTITY` and the count of `$.LEGS[*].LEG_ID`. The legs
-make the grain (12,230 USD legs), and each trade's quantity is added once: the total, **1,120,878,590,423.65**, is exactly the sum over the
-8,562 USD trades at the trade grain. DESK-COMM: 197,072,225,509.30 over 1,320 legs of 990 trades; DESK-RATES: 172,787,316,965.74 over 882
-legs of 541 trades.
-
-![Quantity once per trade beside the count of legs](../img/pivot/quantity-once-per-trade.jpg)
+**4. Price points by year: one row per price point.** Rows `$.HISTORY[*].DATE` by year, value `count()`.
 
 ```
-drishti.py pivot run --source trade --rows '$.TT_GROUP' --filter '$.CURRENCY=USD' --values 'sum($.QUANTITY)' --values 'count($.LEGS[*].LEG_ID)'
+drishti.py pivot run --source bond --rows '$.HISTORY[*].DATE:year' --values 'count()'
 ```
 
 ```yaml
-source: trade
-rows: [$.TT_GROUP]
-filters: {$.CURRENCY: {in: [USD]}}
+source: bond
+rows: [$.HISTORY[*].DATE:year]
 values:
-  - {measure: sum($.QUANTITY), as: Quantity}
-  - {measure: count($.LEGS[*].LEG_ID), as: Legs}
+  - {measure: count(), as: Price points}
 ```
 
-**5. Booking events by type and year: one row per event.** Rows `$.EVENTS[*].EVENT_TYPE`, columns `$.EVENTS[*].EVENT_DATE` by year, value
-`count()`: **157,087** events. BOOKED and CONFIRMED have 10,000 each (2024: 2,659, 2025: 3,322, 2026: 4,019); the cash settlements run to
-2059; 1,887 events have no type and no date (*(blank)*).
-
-![Booking events by type and year](../img/pivot/booking-events-by-type.jpg)
-
-```
-drishti.py pivot run --source trade --rows '$.EVENTS[*].EVENT_TYPE' --cols '$.EVENTS[*].EVENT_DATE:year' --values 'count()'
-```
-
-```yaml
-source: trade
-rows: [$.EVENTS[*].EVENT_TYPE]
-columns: [$.EVENTS[*].EVENT_DATE:year]
-values:
-  - {measure: count(), as: Events}
-```
-
-**6. Risk measure beside the notional: two sources, each exact.** risk measure is not a sum of trades, so it comes from the risk measure source, not from the trade
-documents: rows `DESK`, values `var()` and `es()`. The bank's risk measure is **112,041,645.93** (ES 160,143,809.24); DESK-CREDIT
-130,670,864.00 and DESK-RATES 74,633,680.00 add up, with the others, to more than the bank: the diversification. Put it beside example 1 to
-read a desk's risk measure against its legs' notional.
-
-![risk measure and ES by desk](../img/pivot/var-by-desk.jpg)
-
-```
-drishti.py pivot run --source var --rows DESK --values 'var()' --values 'es()'
-```
-
-```yaml
-source: var
-rows: [DESK]
-values:
-  - {measure: var(), as: risk measure}
-  - {measure: es(), as: ES}
-```
-
-Two views that would cross lists are refused rather than answered: rows `$.LEGS[*].CURRENCY` and columns `$.EVENTS[*].EVENT_TYPE` answers
-*Legs and Events are separate lists of each trade: a view that crossed them would count every pair … Pick one, or compare them side by side
+Two views that would cross lists are refused rather than answered: rows `$.COUPONS[*].AMOUNT` and columns `$.HISTORY[*].PRICE` answers
+*Coupons and History are separate lists of each bond: a view that crossed them would count every pair … Pick one, or compare them side by side
 as two views.*
 
 ### 4. Measures and how each total is made
@@ -378,20 +315,18 @@ as two views.*
 | `wavg(x, w)` | mergeable | Σwx / Σw of its own rows | value |
 | `var_samp(x)`, `var_pop(x)`, `stddev_samp(x)`, `stddev_pop(x)` | mergeable | Welford's state of its own rows | value |
 | `median(x)`, `percentile(x, q)` | holistic, exact; ≈ by its sketch (KLL, ±1.65% of rank) when asked or large | exact: the quantile of its own values (linear interpolation, as DuckDB's `quantile_cont`); ≈: the merge of its cells' KLL summaries | value |
-| `distinct(x)` (also written `count_distinct(x)`) | holistic, exact; ≈ by its sketch (HyperLogLog, ±1.6%) when asked or large | exact: the distinct values of its own rows; ≈: the merge of its cells' registers | value |
-| `var()`, `es()` (source `var`) | holistic | the risk measure engine's answer for the cell's own scope, from its trades' summed scenario vector | value |
-| `pv()`, `trades()` (source `var`) | holistic (adds up) | the engine's answer for the cell's scope | value |
+| `distinct(x) (also written `count_distinct(x)`) | holistic, exact; ≈ by its sketch (HyperLogLog, ±1.6%) when asked or large | exact: the distinct values of its own rows; ≈: the merge of its cells' registers | value |
 
-So the desks' VaRs add up to more than the bank's: the grand total is the bank's own risk measure, and the gap (Σ children − total) is shown beside
-every open node's total as **Σ−total**, the diversification. A function has one name ([FUNCTION_CATALOGUE.md](../../architecture/FUNCTION_CATALOGUE.md));
-its sketch is how it is computed when ≈ is accepted, with a stated error, never a second name, and never for risk measure
+A holistic function's total is its own figure, never a sum of its members' figures, so the members of a node can add up to more than the node: the gap
+(Σ children − total) is shown beside every open node's total as **Σ−total**, the diversification. A function has one name ([FUNCTION_CATALOGUE.md](../../architecture/FUNCTION_CATALOGUE.md));
+its sketch is how it is computed when ≈ is accepted, with a stated error, never a second name
 ([section 23](PIVOT_SCALE_AND_CUBES.md#1-scale-sketches-rollups-progressive-answers-and-the-cluster)); custom functions are in [section 19](#19-custom-functions).
 
 Show values as: a value may carry `showAs` (`pct-grand`, `pct-row`, `pct-column`, `pct-parent-row`, `rank`, `ntile:<n>`,
 `diff:<n>:<dimension>`, `pct-change:<n>:<dimension>`); it is computed from the finished figures, so a total is never broken. The same
-is written as a function around the aggregate, which is how the catalogue names it: `pct_of_total(sum(NOTIONAL))`,
-`pct_of_row(...)`, `pct_of_column(...)`, `pct_of_parent(...)` (the level above on the rows), `ntile(sum(NOTIONAL), 4)` (the bucket
-among the siblings), `diff(sum(PNL), 1, TRADE_DATE:month)` and `pct_change(sum(PNL), 1, TRADE_DATE:month)` (along a dimension on the
+is written as a function around the aggregate, which is how the catalogue names it: `pct_of_total(count())`,
+`pct_of_row(...)`, `pct_of_column(...)`, `pct_of_parent(...)` (the level above on the rows), `ntile(avg(YIELD), 4)` (the bucket
+among the siblings), `diff(avg(PRICE), 1, MATURITY:year)` and `pct_change(avg(PRICE), 1, MATURITY:year)` (along a dimension on the
 rows or the columns). The column header is the text as written; the raw figure stays in the answer beside the shown one. The statistics
 (`skewness`, `kurtosis`, `corr`, `slope`, `iqr`, `trimmean`, `mode`, `string_agg` …) are ordinary values:
 [FUNCTIONS.md](../FUNCTIONS.md).
@@ -406,19 +341,18 @@ catalogue says them (`GET /api/v1/pivot/catalogue`: each field's `functions`):
 | a number (money, a count) | Sum, Count, Distinct count, Average, Weighted average…, Min, Max, Median, Percentile…, Variance, Std dev | none |
 | a rate or a percentage (`unit: rate`, `pct`) | the same without Sum | **Sum**: "a rate is never summed (an average or a weighted average is)" |
 | a text, a date, a hierarchy level | Count, Distinct count | **Sum**: "not a number: count it, or count its distinct values" |
-| a measure computed per cell (risk measure, ES, Comp risk measure, Limit use…) | no function: the menu says *computed per cell by the risk measure engine from the cell's own trades; a total is never a sum of the cells (Σ − total = the diversification)* and offers the risk measure options instead (horizon, confidence, scenario set: the view's options) | every function |
 
-**Weighted average…** asks for its weight (another number field: `wavg(PV, NOTIONAL)`); **Percentile…** for its quantile (p50, p90, p95,
-p99 or one typed: `percentile(PV, 0.99)`). **Custom ƒ…** opens the Rachana formula editor (a formula, `sum(PV) / sum(NOTIONAL)`, or a
+**Weighted average…** asks for its weight (another number field: `wavg(YIELD, PRICE)`); **Percentile…** for its quantile (p50, p90, p95,
+p99 or one typed: `percentile(YIELD, 0.99)`). **Custom ƒ…** opens the Rachana formula editor (a formula, `avg(YIELD) - avg(COUPON)`, or a
 custom function, `wret(RET, W)`); the server checks it before it is used and says why when it cannot. The custom functions you may use
-([section 19](#19-custom-functions)) are listed as **ƒ name**. **Add another value of PV** puts the same field in Values again with
-another function, so Sum of PV and Count of PV stand side by side.
+([section 19](#19-custom-functions)) are listed as **ƒ name**. **Add another value of YIELD** puts the same field in Values again with
+another function, so Average of YIELD and Count of YIELD stand side by side.
 
 ![A value's menu: the functions valid for a number field, Custom ƒ…, Show value as](../img/pivot/pivot-fields-value-menu.png)
 
 **Show value as** offers the forms the engine computes (the catalogue's `showAs`), and only those: % of grand total, % of row total, % of
 column total, % of parent row, Rank among siblings, Quartile among siblings, and, for each field on the rows or columns, *Difference from
-previous* and *% change vs previous* (`diff:1:<field>`, `pct-change:1:<field>`). A share of a measure that does not add up (risk measure) is shown off,
+previous* and *% change vs previous* (`diff:1:<field>`, `pct-change:1:<field>`). A share of a measure that does not add up is shown off,
 with the reason. Running totals are not a form of the engine and are not offered. The figure is computed by the server from the finished
 figures; the raw figure stays in the answer.
 
@@ -429,12 +363,12 @@ children and their columns, every other cell read from the partial-state cache. 
 level. The answer says what it did: "18 cells · 6 sets (4 from the cache) · 1 queries".
 
 - **+** opens a member by the next row field; a member on the last row level is a leaf and has no **+**.
-- **Expand by…** (`E`): open any member by a field other than the next row field, per member: EMEA by desk, APAC by currency, in one grid,
+- **Expand by…** (`E`): open any member by a field other than the next row field, per member: BB by currency, A by seniority, in one grid,
   a leaf included. The totals stay right: each node is its own cell key.
 - **Open to level N** (`1`–`9`): every member down to level N.
 - The open nodes are part of the view (its `expanded` list), so a saved view and a link reopen them.
 
-**Names on the rows.** A source can name its members: the risk measure source shows the desk, book or legal entity's name, as the risk measure tree does, and the row's tooltip
+**Names on the rows.** A source can name its members: it shows an entity's name where the row field is an id, and the row's tooltip
 keeps the id. Keys, paths, filters and figures use the id. A member with no name shows its id. In the answer, a named row has a `name` next to its `value`.
 
 ### 6. Top N, Others and sorting
@@ -449,8 +383,8 @@ summary of the field (10·n counters) is made for the parent's cell, the members
 read. The figures shown are exact, each from its own rows; only the choice of members is ≈, within a stated bound: every count the summary
 keeps is over by at most its floor, and a member holding more than 1/(10·n) of the rows is always listed. Others then reads "Others (≈: the
 rest after a top N chosen by a summary)" and its figures are still its own members' exactly. A top N ranked by anything else (a sum, an
-average, a risk measure), a grouped date or number bins, and every view not asking ≈ rank every member exactly; the answer's notes say which.
-Use it for a level with very many members (counterparties, instruments) where reading every member's cell would be the cost.
+average), a grouped date or number bins, and every view not asking ≈ rank every member exactly; the answer's notes say which.
+Use it for a level with very many members (issuers, instruments) where reading every member's cell would be the cost.
 
 Each level sorts on its own: by label in the field's type order (numbers by value, dates by time, text alphabetically, `(blank)` last),
 or by a measure, ascending or descending. A sort never moves a child out of its parent.
@@ -460,12 +394,12 @@ or by a measure, ascending or descending. A sort never moves a child out of its 
 Every answer has a provenance id (`pv:<date>:<hash>`); every cell's provenance (members, condition or scope, the measures' kinds, the data
 version, filters, statements run, cache hits, time) is kept for the last `drishti.pivot.provenance-kept` answers.
 
-**Rows** lists a cell's member rows, paged, as you may see them (the risk measure source's rows are its trades: open the cell's scope in VAR).
+**Rows** lists a cell's member rows, paged, as you may see them.
 
-A **cell reference** names a cell of a saved view by its coordinates, not its position: `pivot://asha/desk-risk@4/Notional[DESK=RATES-NY,
+A **cell reference** names a cell of a saved view by its coordinates, not its position: `pivot://asha/bond-ratings@4/Average yield[RATING=BB-,
 CCY=USD]`. It survives re-sorting, new columns and a new date; a coordinate that is gone says "not in the view", never 0. Copy it from the
-popover; resolve it with `GET /api/v1/pivot/cells?ref=...`. In a Sutra, Rachana reads the same cell: `cell('asha/desk-risk', 'DESK',
-'RATES-NY', 'CCY', 'USD')`, and a compute engine's measure for one scope: `measure('VAR', 'DESK:RATES-NY')`, both answered by this
+popover; resolve it with `GET /api/v1/pivot/cells?ref=...`. In a Sutra, Rachana reads the same cell: `cell('asha/bond-ratings', 'RATING',
+'BB-', 'CCY', 'USD')`, and a compute engine's measure for one scope: `measure('<engine>', '<scope>')`, both answered by this
 engine for the person viewing ([RACHANA_REFERENCE.md](../RACHANA_REFERENCE.md#functions)).
 
 ### 8. The scan estimate, budgets and busy protection
@@ -481,13 +415,11 @@ Before a view runs, the screen shows what it will read. Over `drishti.pivot.esti
 ### 9. Charts of a selection
 
 Select cells (click, Shift+click or Shift+arrows) and press `G`. With nothing selected the chart shows the top level. A measure that adds up
-(sum, count) is drawn as bars that sum to the total. **A measure that does not add up is never stacked**: risk measure by desk is drawn as the desks'
-bars beside the bank's, with the diversification as its own bar, and the chart says so in words. The diversification is the engine's
+(sum, count) is drawn as bars that sum to the total. **A measure that does not add up is never stacked**: a median by rating is drawn as the ratings'
+bars beside the grand total's, with the diversification as its own bar, and the chart says so in words. The diversification is the engine's
 own gap of the charted column (each open row's `diversificationByColumn` in the answer, Σ parts − total; drawn as total − Σ parts): the
-browser adds up nothing. The gap is given only when the row's total and every one of its parts have the figure; when one has none (a
-measure computed for a view's first cells only, such as the MR cube's stressed risk measure and SBM, or a hidden cell) it is `null` and no bar is
-drawn: never a sum of some of the parts. Which cells get such a capped measure is fixed by the view: its first N cells in the grid's
-order, row by row as shown, each row's columns left to right ([section 29.2](PIVOT_SCALE_AND_CUBES.md#72-the-measures) section 2). A bar's click opens that member in the
+browser adds up nothing. The gap is given only when the row's total and every one of its parts have the figure; when one has none
+(a hidden cell, say) it is `null` and no bar is drawn: never a sum of some of the parts. A bar's click opens that member in the
 grid. ECharts is vendored; nothing comes from a CDN.
 
 ### 10. Export
@@ -506,18 +438,18 @@ what, the format, the size), never its values.
 ### 11. Saved and shared views, compare
 
 **Save view** keeps the definition (never the numbers) under your name, each save a new version; **Share** adds people or roles
-(`role:risk`). A reader opens a shared view with their own entitlements and masks. `PIVOT @owner/name <GO>` opens one.
+(`role:analyst`). A reader opens a shared view with their own entitlements and masks. `PIVOT @owner/name <GO>` opens one.
 
 **The View picker** (`Shift+V`, the **VIEW** chip in front of the line) lists three kinds of view, with no store of its own:
 
 | Group | What | From |
 |---|---|---|
-| Ready-made (keys `1`–`9`) | the preset's layouts: the MR cube's *By risk class × desk* (its landing), *By desk*, *By book*, *By limit letter*, *Top contributors*, *Trades in my scope*; a source without a preset offers its *Default layout* | `views:` of the preset in `drishti-console/config/pivot-presets.yaml`; a view naming a field the source does not have (a hierarchy not configured) is left out |
+| Ready-made (keys `1`–`9`) | the preset's layouts; a source without a preset offers its *Default layout* | `views:` of the preset in `drishti-console/config/pivot-presets.yaml`; a view naming a field the source does not have (a hierarchy not configured) is left out |
 | My views | your saved views of this source | the saved views above |
 | Shared with me | the views others shared with you or your roles | the same |
 
-**Save view as…** names the layout (letters, digits and dashes are kept: *Desk morning* is saved as `desk-morning`) and saves it
-**Personal** or **Shared** (with people, or `role:risk`), `Ctrl+S`. A ready-made view is laid over the landing: the scope, the date and the
+**Save view as…** names the layout (letters, digits and dashes are kept: *Rating review* is saved as `rating-review`) and saves it
+**Personal** or **Shared** (with people, or `role:analyst`), `Ctrl+S`. A ready-made view is laid over the landing: the scope, the date and the
 lens's options you chose stay. When the layout changes after a view was opened, its chip shows a dot and the picker offers **Revert**.
 
 ![The View picker: ready-made, my and shared views, Save view as…](../img/pivot/pivot-fields-view-picker.png)
@@ -526,15 +458,15 @@ A preset names the ready-made views and, with `view:`, the one it opens with:
 
 ```yaml
 presets:
-  mr:
+  bonds:
     mode: views                      # views (the default), compact or panes
-    view: by-desk                    # optional: the ready-made view it opens with (default: the source's landing)
+    view: by-rating                  # optional: the ready-made view it opens with (default: the source's landing)
     views:
-      - id: by-book
-        name: By book
-        detail: MGMT Desk › Book · risk measure, ES, Limit use
-        rows: [MGMT.DESK, MGMT.BOOK]
-        values: [{measure: "var()", as: risk measure}, {measure: "es()", as: ES}, {measure: "limit_use()", as: Limit use}]
+      - id: by-currency
+        name: By currency
+        detail: Currency › Rating · count, average yield
+        rows: [$.TERMS.CURRENCY, RATING]
+        values: [{measure: "count()", as: Bonds}, {measure: "avg(YIELD)", as: Average yield}]
         expandTo: {rows: 2, columns: 1}
 ```
 
@@ -555,26 +487,24 @@ Comments on its cells are kept beside its versions ([section 26](PIVOT_SCALE_AND
 
 - A table is read through Export data's own read for you: a table you may not open is not offered; a **masked column is not read at
   all**, so it cannot be a dimension, a measure's input or a filter (`403 DRS-5705`).
-- The risk measure source applies the risk measure engine's own entitlements: trades you may not see are left out of every cell; a role that sees the bank only
-  in aggregate is offered no dimension unless the MR cube runs, which offers it the hierarchy levels ([section 29.4](PIVOT_SCALE_AND_CUBES.md#74-the-view-dimensions-options-cells-and-totals)).
 - `drishti.pivot.aggregate-only.min-members-per-cell` (1 as shipped) hides the figures of a cell with fewer members.
 - Every view run, rows read and export is audited without values.
 
 ### 13. The view as JSON
 
 ```json
-{ "source": "trade", "date": "2026-10-30",
-  "rows": ["LEGAL_ENTITY", "DESK"], "columns": ["TRADE_DATE:month"],
-  "values": [{"measure": "sum(NOTIONAL_USD)", "as": "Notional"}, {"measure": "median(PNL_1D)", "as": "Median P&L"}],
-  "filters": {"PRODUCT_GROUP": {"in": ["RATES", "FX"]}, "TRADE_STATUS": {"notIn": ["MATURED"]}},
-  "expanded": [{"axis": "rows", "path": [["LEGAL_ENTITY", "LE-UK"]], "by": "CURRENCY"}],
-  "expandTo": {"rows": 1}, "sort": {"DESK": {"by": "Notional", "desc": true}},
-  "top": {"DESK": {"n": 10, "by": "Notional"}}, "subtotals": "below" }
+{ "source": "bond", "date": "2026-10-30",
+  "rows": ["RATING", "ISSUER_NAME"], "columns": ["MATURITY:year"],
+  "values": [{"measure": "avg(YIELD)", "as": "Average yield"}, {"measure": "median(Z_SPREAD)", "as": "Median spread"}],
+  "filters": {"RATING": {"in": ["BB", "BB-"]}, "TERMS.SENIORITY": {"notIn": ["Subordinated"]}},
+  "expanded": [{"axis": "rows", "path": [["RATING", "BB"]], "by": "ISSUER_NAME"}],
+  "expandTo": {"rows": 1}, "sort": {"ISSUER_NAME": {"by": "Average yield", "desc": true}},
+  "top": {"ISSUER_NAME": {"n": 10, "by": "Average yield"}}, "subtotals": "below" }
 ```
 
 The answer has `rows` and `columns` in display order (each with `key`, `kind` node, header, total, others or grand, `depth`, `label`,
 `path`, `expandable`, `expanded`, `by`, and `diversification` on a holistic total), `cells` keyed `rowKey|colKey` (each with `values`,
-`members`, `coords`, `notes` where a figure is missing, `scope` on the risk measure source), `measures` (id, label, kind, plainSum, exact),
+`members`, `coords`, `notes` where a figure is missing), `measures` (id, label, kind, plainSum, exact),
 `computed` (sets, fromCache, queries, ms), `provenance` and `provenanceShared`.
 
 ### 14. The API
@@ -614,19 +544,19 @@ Details and the error codes: [API_REFERENCE.md, Pivot engine](../API_REFERENCE.m
 
 ```
 drishti.py pivot sources
-drishti.py pivot fields trade
-drishti.py pivot run --source trade --rows productType,counterparty --values "count()" --values "sum(notional)" --open productType=IRS
-drishti.py pivot run --source var --rows DESK --cols CURRENCY --values "var()" --values "es()"
-drishti.py pivot run --source trade --rows DESK --top DESK=5 --csv out.csv
-drishti.py pivot estimate --view asha/desk-risk
-drishti.py pivot export --view asha/desk-risk --format xlsx -o desk-risk.xlsx
-drishti.py pivot save desk-risk --source var --rows DESK --values "var()" --share role:risk
+drishti.py pivot fields bond
+drishti.py pivot run --source bond --rows RATING,ISSUER_NAME --values "count()" --values "avg(YIELD)" --open RATING=BB
+drishti.py pivot run --source bond --rows RATING --cols MATURITY:year --values "avg(YIELD)" --values "median(Z_SPREAD)"
+drishti.py pivot run --source bond --rows RATING --top RATING=5 --csv out.csv
+drishti.py pivot estimate --view asha/bond-ratings
+drishti.py pivot export --view asha/bond-ratings --format xlsx -o bond-ratings.xlsx
+drishti.py pivot save bond-ratings --source bond --rows RATING --values "avg(YIELD)" --share role:analyst
 drishti.py pivot views
-drishti.py pivot functions test wret.yaml --sample rows.csv --group DESK
+drishti.py pivot functions test wret.yaml --sample rows.csv --group RATING
 drishti.py pivot functions save wret.yaml --sample rows.csv
-drishti.py approvals approve function asha:wret@1 --comment "reviewed" --param scope=group:rates
-drishti.py pivot explain --view asha/desk-risk --cell DESK=EMEA --from 2026-09-30 --to 2026-10-30 --by BOOK
-drishti.py pivot whatif --view asha/desk-risk --scale PRICE=1.1@DESK=RATES --exclude BOOK=B-17
+drishti.py approvals approve function asha:wret@1 --comment "reviewed" --param scope=group:credit
+drishti.py pivot explain --view asha/bond-ratings --cell RATING=BB --from 2026-09-30 --to 2026-10-30 --by ISSUER_NAME
+drishti.py pivot whatif --view asha/bond-ratings --scale PRICE=1.1@RATING=BB --exclude ISSUER_NAME="Verdant Agri Holdings"
 ```
 
 More in [CLI_REFERENCE.md](../CLI_REFERENCE.md#pivot-the-pivot-engine).
@@ -670,7 +600,7 @@ SPI (`PivotProvider`: catalogue, estimate, evaluate a plan of declarative cell s
 (`AggFunction`: start, add a columnar batch, merge, finish; mergeable, sketch or holistic; each with its SQL state form), the built-ins,
 the `GROUP BY GROUPING SETS` compiler and the DuckDB tabular provider, the in-memory provider (`RowsProvider`: rows held in memory, the
 same states by the functions' own `add`), partial states merged in a fixed order (`OrderedMerge`), the
-partial-state cache, the split-and-merge harness and the exports. The server wires it: Export data's tables as sources, the risk measure provider,
+partial-state cache, the split-and-merge harness and the exports. The server wires it: Export data's tables as sources,
 REST, busy protection, saved views and audit. The console only draws: `drishti_pivot-engine.js` asks the engine and lays its answer out,
 `drishti-grid` (Drishti Elements) is the one grid (the Pivot screen and the nested `pivot` panel), and nothing in the browser adds up a figure.
 
@@ -678,7 +608,7 @@ The engine is also Rachana's only source of aggregates ([ONE_GRAMMAR.md](../../a
 into Rachana's function table (`sum`, `count`, `avg`, `min`, `max`, `median`, `percentile`, `distinct`, `wavg`, `variance`, `stddev`,
 the `_once` forms), the grouping behind `group(...)`, and `measure(...)` and `cell(...)`, so a sum in a Sutra and a sum in a pivot cell
 are the same `AggFunction`. A Sutra's `pivot` panel writes its groupings as Rachana paths and its value as one of these
-(`by: "@.BOOK"`, `across: "@.CURRENCY"`, `value: sum(@.MTM)`). Every function, once, is listed in [FUNCTIONS.md](../FUNCTIONS.md).
+(`by: "@.RATING"`, `across: "@.TERMS.CURRENCY"`, `value: avg(@.YIELD)`). Every function, once, is listed in [FUNCTIONS.md](../FUNCTIONS.md).
 
 ### 19. Custom functions
 
@@ -690,14 +620,14 @@ error) or **holistic** (no merge: every cell gets all of its rows in one call, u
 
 | Language | Write | Runs | Kind | On as shipped |
 |---|---|---|---|---|
-| **Formula** (Rachana) | `sum(r * w) / sum(w)`, `calc(sum(PNL), where = PNL < 0) / sum(abs(PNL))`, `percentile(x, 0.99) - percentile(x, 0.01)`, `calc(count(), where = PNL < 0) / count()` | in the same `GROUPING SETS` statement as the built-ins | the kind of its parts (a ratio of sums is mergeable; a formula with a median is holistic) | yes |
+| **Formula** (Rachana) | `sum(r * w) / sum(w)`, `calc(sum(CHG), where = CHG < 0) / sum(abs(CHG))`, `percentile(x, 0.99) - percentile(x, 0.01)`, `calc(count(), where = CHG < 0) / count()` | in the same `GROUPING SETS` statement as the built-ins | the kind of its parts (a ratio of sums is mergeable; a formula with a median is holistic) | yes |
 | **SQL macro** (DuckDB) | `CREATE MACRO wret(r, w) AS sum(r * w) / sum(w)`; `CREATE MACRO slope(y, x) AS regr_slope(y, x)` | a macro that is a formula of the built-ins is rewritten into their states (mergeable, exact); any other runs in DuckDB per grouping set (holistic) | as found | yes |
 | **Python** | a class with `start`, `add`, `merge`, `finish`, decorated `@function(name=..., kind=Mergeable, inputs={...})` | the node's sandboxed `pivot-fn` worker pool, fed Arrow batches over a pipe (never a file) | as declared, proven by the harness | no (`functions.python.enabled`) |
 | **Java plug-in** | a class implementing `AggFunction` in a jar in `functions.java.dir` | in the server; the jar pinned by its SHA-256 when an administrator approves it | any | no (`functions.java.enabled`) |
 
 A view uses a function as `fn:owner/name@version(FIELD, FIELD)`: the fields are bound in order to the function's declared inputs. Without
 `@version` the latest version you may use is taken, and the column header says which (`fn:asha/wret@2 by asha`). A formula can also be
-written straight into a view's values, unnamed: `sum(PNL) / sum(abs(PNL))`.
+written straight into a view's values, unnamed: `sum(CHG) / sum(abs(CHG))`.
 
 A formula is a Rachana expression ([RACHANA_REFERENCE.md](../RACHANA_REFERENCE.md#rachana-el-expressions)) over the cell's rows: the
 aggregates of [FUNCTIONS.md](../FUNCTIONS.md) with an optional `where = <condition>`, `count()` for the rows, `&&`, `||`, `!`, `null`,
@@ -719,11 +649,11 @@ total made from the groups' states. **Save version** keeps it private to you.
 
 **Versions, approval, audit, labels.** Every save is a new version; a saved view names the version it uses, so a new version never changes
 its figures. A function is private to its author until an approver (an administrator, or a member of `functions.approver-role`,
-`pivot-approver` as shipped) **who is not its author** approves it for everyone or a group (`group:rates`), with a reason; a Java plug-in
+`pivot-approver` as shipped) **who is not its author** approves it for everyone or a group (`group:credit`), with a reason; a Java plug-in
 is approved by an administrator. Withdrawing a version makes every cell of its column say "function withdrawn by … on …: reason", with no
 figure. Saves, tests, submissions, approvals, withdrawals and every use in a view are audited (who, which version). Custom functions never
-run in an official run, report or sign-off, and never take an official measure's name (`var`, `es`, `regulatory-capital_sa`, `margin-model`, `saccr`, ...):
-the official measures stay the Java engines.
+run in an official run, report or sign-off, and never take a built-in or engine measure's name:
+the engines' own measures stay the Java engines.
 
 **Python's sandbox.** Each worker is `python -I` in an empty environment and serves one function version only (a function's rows never meet another function's code): no network, no processes, no writes at all, no reads outside the
 Python installation and the SDK, imports from an allow-list (numpy, pyarrow, scipy, pandas, polars and safe standard modules), `open`,
@@ -753,14 +683,14 @@ dealt to the cells of every level it belongs to, each cell's inputs fed in batch
 
 Pick a cell (or two) and press **Why** (`W`): the difference between two cells, or one cell on two dates, split by the members of a
 dimension you choose, in steps that **add up** to the difference. **Explain ›** on the card opens the one Explain (USER_GUIDE.md,
-"Explain: one for every number") at *Why it moved*: the words ("Notional moved from 1.2bn to 1.5bn (+300m); the largest steps: RATES
-+210m, FX +95m (new)"), the waterfall of the steps and each member's step in a table, with the formula and inputs on the other tabs.
+"Explain: one for every number") at *Why it moved*: the words ("Coupon amount moved from 1.2bn to 1.5bn (+300m); the largest steps: BB
++210m, A +95m (new)"), the waterfall of the steps and each member's step in a table, with the formula and inputs on the other tabs.
 
 | The measure | Each step |
 |---|---|
 | a sum or a count | the member's own change (new, gone or changed), whatever the order |
 | a ratio, an average, a variance, a formula (mergeable) | the change in the total when that member's rows move from the first cell to the second, the others as the steps before left them; the steps telescope, so they add up exactly; a different order (by member, or largest first) splits the same difference differently, and the order is shown |
-| a median, a percentile, risk measure (holistic: figures computed by DuckDB or the risk measure engine, never merged) | each member's own change, then one step for what they do not explain (for risk measure: diversification) |
+| a median, a percentile (holistic: figures computed by DuckDB, never merged) | each member's own change, then one step for what they do not explain (the diversification) |
 | price × quantity (`--price PRICE --quantity QUANTITY`) | the price effect Σ(p₁−p₀)·q₀, the quantity effect Σp₀·(q₁−q₀), the cross term, new members, members gone, in that order |
 
 What remains after the steps is shown as the residual and named (rounding, or rows whose member is blank); it is zero to the last digits
@@ -769,10 +699,9 @@ for a mergeable measure.
 ### 21. What-if
 
 **What-if** (`I`) shows the view with an overlay beside the view as it is, cell by cell, the differences being what-if minus original:
-leave members out (`BOOK=B-17`), scale or set a number field where a condition holds (`PRICE*1.1 where DESK=RATES`,
-`NOTIONAL=0 where TRADE_ID=T-1`), add hypothetical rows. The overlay is joined into the source's relation after your row rules, its values
-bound as parameters; the original's states come from the cache and only the overlay's cells are new. Nothing is written to the lake. On
-the risk measure source, use the risk measure engine's own what-if.
+leave members out (`ISSUER_NAME=Acme`), scale or set a number field where a condition holds (`PRICE*1.1 where RATING=BB`,
+`COUPON=0 where ISIN=BND-X1`), add hypothetical rows. The overlay is joined into the source's relation after your row rules, its values
+bound as parameters; the original's states come from the cache and only the overlay's cells are new. Nothing is written to the lake.
 
 ### 22. BI on the pivot engine
 
@@ -792,38 +721,37 @@ source (`mode: direct`) gets no engine totals either (they would read every row 
 
 ## Tutorial: Pivot, functions and explain
 
-The pivot engine end to end. Part A pivots the demo trades, their legs and risk measure by desk, with totals that are never a sum of what is shown. Part B writes a custom function, proves and approves it, explains why a figure moved and runs a what-if. Every step shows the UI, the command line and the view's JSON or YAML.
+The pivot engine end to end. Part A pivots bonds, their coupons and their price history, with totals that are never a sum of what is shown. Part B writes a custom function, proves and approves it, explains why a figure moved and runs a what-if. Every step shows the UI, the command line and the view's JSON or YAML.
 
 ### Time to complete
 
-- Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk: About 30 minutes.
+- Part A · The pivot engine: bonds by rating, coupons by year, price history: About 30 minutes.
 - Part B · Custom functions, why did it move and what-if: About 25 minutes.
 
 ### Before you start
 
-- The server and console running on the demo lake (`drishti.py lake demo`, [tutorial 1, Part A](../../tutorials/01-first-15-minutes.md#part-a--install-start-and-look-around)); `EXPORT trade <GO>` lists
-  the trades. The figures below are those of the demo lake on business date 2026-09-30.
-- For step 6, the risk measure engine on with the demo risk lake (`VAR BANK <GO>` answers).
+- The server and console running with the market-data module on ([tutorial 1, Part A](../../tutorials/01-first-15-minutes.md#part-a--install-start-and-look-around)); `EXPORT bond <GO>` lists
+  the bonds.
 - A token for the command line in `DRISHTI_TOKEN` or a `--token-file` ([CLI_REFERENCE.md](../../guides/CLI_REFERENCE.md)).
 
 **Part B · Custom functions, why did it move and what-if.**
 
-- [Part A](#part-a--the-pivot-engine-trades-by-product-legs-by-desk-then-risk-measure-by-desk) done: `PIVOT trade <GO>` answers with the demo trades.
+- [Part A](#part-a--the-pivot-engine-bonds-by-rating-coupons-by-year-price-history) done: `PIVOT bond <GO>` answers with the bonds.
 - Two users: you (an analyst) and a second user who may approve: an administrator, or a member of the role named by
   `drishti.pivot.functions.approver-role` (`pivot-approver`, one of the built-in roles as shipped: give it to the second user in
   Admin → Users). See [ADMIN_GUIDE.md](../../guides/ADMIN_GUIDE.md#3-roles).
 
 ### What you will learn
 
-**Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk**
+**Part A · The pivot engine: bonds by rating, coupons by year, price history**
 
 - how a view is built from the View picker and the compact line (Rows, Columns, Filters, Values, a picker behind each) or the panes
   behind Customize, how a value's function is chosen from those valid for its field, and what the server computes;
 - why only open rows are computed, and how "expand by" breaks one member down by another field;
 - why Others and every total are made from their own members;
 - where a cell's figures come from (provenance, rows, a reference);
-- how a document's lists (a trade's legs) are pivoted with Rachana paths, and why a trade's figure is counted once per trade;
-- why a non-additive total (risk measure) is never a sum, and how the chart and the Excel export respect it;
+- how a document's lists (a bond's coupons) are pivoted with Rachana paths, and why a bond's figure is counted once per bond;
+- why a non-additive total (a median) is never a sum, and how the chart and the Excel export respect it;
 - how the switches Exact / Auto / ≈, Progressive and Use rollups change how a figure is computed (never what it means), and how Live
   keeps a view current;
 - how a comment stays on its cell through re-arrangements and new versions of a saved view.
@@ -836,197 +764,183 @@ The pivot engine end to end. Part A pivots the demo trades, their legs and risk 
 - how a difference is split into steps that add up, for sums, ratios and holistic measures;
 - how a what-if overlay changes only the cells it touches, each change listed against the original.
 
-#### Part A · The pivot engine: trades by product, legs by desk, then risk measure by desk
+#### Part A · The pivot engine: bonds by rating, coupons by year, price history
 
-A pivot is "these measures, broken down by these fields, under these filters, on this date". In this part you pivot the demo trades,
-open a row lazily and another by a different field, check a top N's Others by hand, read a cell's provenance and rows, pivot the trades'
-legs with a document path, pivot risk measure by desk and see that the bank's risk measure is not the sum of the desks', chart a selection, and save, share
+A pivot is "these measures, broken down by these fields, under these filters, on this date". In this part you pivot the bonds,
+open a row lazily and another by a different field, check a top N's Others by hand, read a cell's provenance and rows, pivot the bonds'
+coupons with a document path, pivot a median by rating and see that the grand total's median is not the sum of the ratings', chart a selection, and save, share
 and export a view to Excel. Each step shows the UI, the command line and the view's JSON or YAML. The guide is
 [BI_GUIDE.md](README.md).
 
-### Step 1 · A first pivot of the trades
+### Step 1 · A first pivot of the bonds
 
-**UI.** Type `PIVOT trade <GO>`. The screen opens as the **View** picker (*Default layout*) in front of one line, Rows · Columns ·
+**UI.** Type `PIVOT bond <GO>`. The screen opens as the **View** picker (*Default layout*) in front of one line, Rows · Columns ·
 Filters · Values, with the first text field on Rows and `count()` in Values; there is no field list on screen. Press `R`: the Rows picker
-opens with its search; type `product`, press `Enter` on *Product type*, then uncheck the first field. Press `V` and check *Counterparty*: a
+opens with its search; type `rating`, press `Enter` on *Rating*, then uncheck the first field. Press `V` and check *Issuer name*: a
 text field arrives as a count; on its chip's **▾** choose **Distinct count** (a text offers only Count and Distinct count; *Sum* is shown
-off, "not a number"). The **i** beside the title says what the view reads; the grid shows one row per product type and the grand total.
+off, "not a number"). The **i** beside the title says what the view reads; the grid shows one row per rating and the grand total.
 
-![The trader view: the View picker, the compact line and the grid](../../guides/img/pivot/pivot-fields-views.png)
+![The View picker, the compact line and the grid](../../guides/img/pivot/pivot-fields-views.png)
 
-![The trades by product type: a count and the distinct counterparties](../../tutorials/img/t33/01-first-pivot.jpg)
-
-You should see 131 product types, **15,000** trades in the grand total and **24** distinct counterparties.
+You should see one row per rating, the number of bonds and of distinct issuers in each, and the grand total.
 
 **CLI.**
 
 ```
-drishti.py pivot fields trade
-drishti.py pivot run --source trade --rows PRODUCT_TYPE --values "count()" --values "count_distinct(COUNTERPARTY)"
+drishti.py pivot fields bond
+drishti.py pivot run --source bond --rows RATING --values "count()" --values "count_distinct(ISSUER_NAME)"
 ```
 
 **JSON** (what the screen sent to `POST /api/v1/pivot/query`):
 
 ```json
-{"source": "trade", "rows": ["PRODUCT_TYPE"], "values": [{"measure": "count()", "as": "Trades"}, {"measure": "count_distinct(COUNTERPARTY)", "as": "Counterparties"}]}
+{"source": "bond", "rows": ["RATING"], "values": [{"measure": "count()", "as": "Bonds"}, {"measure": "count_distinct(ISSUER_NAME)", "as": "Issuers"}]}
 ```
 
-Check: the grand total's `count()` equals Export data's row count (`EXPORT trade`, "Rows").
+Check: the grand total's `count()` equals Export data's row count (`EXPORT bond`, "Rows").
 
 ### Step 2 · Open a row, then expand another by a different field
 
-**UI.** Add `PORTFOLIO` to Rows (`R`, type `portf`, `Enter`: it goes after `PRODUCT_TYPE`; any number of fields may be nested). Nothing below level one is computed yet: the grid shows product types with **+**.
-Press **+** on a product (or select its first cell and press `→`): it becomes a header with its portfolios and a total below them. The meta
-line says how many sets were computed and how many came from the cache: only that product's children were asked. Now select another
-product's row, press `E` and type `TRADE_DATE`: that product opens by date while the first stays by portfolio.
+**UI.** Add `ISSUER_NAME` to Rows (`R`, type `issuer`, `Enter`: it goes after `RATING`; any number of fields may be nested). Nothing below level one is computed yet: the grid shows ratings with **+**.
+Press **+** on a rating (or select its first cell and press `→`): it becomes a header with its issuers and a total below them. The meta
+line says how many sets were computed and how many came from the cache: only that rating's children were asked. Now select another
+rating's row, press `E` and type `MATURITY`: that rating opens by maturity while the first stays by issuer.
 
-![Product types opened by portfolio, the top 5 of each and Others](../../tutorials/img/t33/02-open-a-row.jpg)
-
-You should see each opened product's top 5 portfolios, an *Others* row and the product's total; the grand total is still 15,000.
+You should see each opened rating's top 5 issuers, an *Others* row and the rating's total; the grand total is unchanged.
 
 **CLI.**
 
 ```
-drishti.py pivot run --source trade --rows PRODUCT_TYPE,PORTFOLIO --values "count()" --level 2 --top PORTFOLIO=5
+drishti.py pivot run --source bond --rows RATING,ISSUER_NAME --values "count()" --level 2 --top ISSUER_NAME=5
 ```
 
 **JSON.**
 
 ```json
-{"source": "trade", "rows": ["PRODUCT_TYPE", "PORTFOLIO"], "values": [{"measure": "count()", "as": "Trades"}],
- "expandTo": {"rows": 2}, "top": {"PORTFOLIO": {"n": 5}}}
+{"source": "bond", "rows": ["RATING", "ISSUER_NAME"], "values": [{"measure": "count()", "as": "Bonds"}],
+ "expandTo": {"rows": 2}, "top": {"ISSUER_NAME": {"n": 5}}}
 ```
 
 ### Step 3 · The top N and its Others
 
-**UI.** Keep the top 2 product types by count (the CLI below, or `"top"` in the view). The grid shows the two and "Others (k of n)". Click
+**UI.** Keep the top 2 ratings by count (the CLI below, or `"top"` in the view). The grid shows the two and "Others (k of n)". Click
 Others' count cell: its provenance counts its members. Check by hand: Others' count is the grand total less the two shown (for a count that
 adds up); for a `median(...)`, Others is the median of Others' own rows, which no subtraction gives.
 
-You should see two product types and Others (129 of 131), whose count is 15,000 less the two shown.
+You should see two ratings and Others, whose count is the grand total less the two shown.
 
 **CLI.**
 
 ```
-drishti.py pivot run --source trade --rows PRODUCT_TYPE --values "count()" --values "median(PRICE)" --top PRODUCT_TYPE=2
+drishti.py pivot run --source bond --rows RATING --values "count()" --values "median(PRICE)" --top RATING=2
 ```
 
-**JSON.** `"top": {"PRODUCT_TYPE": {"n": 2, "by": "Trades"}}`
+**JSON.** `"top": {"RATING": {"n": 2, "by": "Bonds"}}`
 
 ### Step 4 · A cell's provenance and its rows
 
-**UI.** Click a product's total cell. The popover shows the figure, exact, the function and how its totals are made ("each cell and total
-from its own rows' state"), the members counted, the condition (`PRODUCT_TYPE = '…'`), the data version and what was computed. Press
-**Rows**: that product's trades, as you may see them. Press `Enter` on any cell for the same.
+**UI.** Click a rating's total cell. The popover shows the figure, exact, the function and how its totals are made ("each cell and total
+from its own rows' state"), the members counted, the condition (`RATING = '…'`), the data version and what was computed. Press
+**Rows**: that rating's bonds, as you may see them. Press `Enter` on any cell for the same.
 
 You should see the cell's count equal to the number of rows listed.
 
-**CLI.** `drishti.py pivot export --source trade --rows PRODUCT_TYPE --values "count()" --what rows --cell PRODUCT_TYPE=IRS --format csv -o irs.csv`
+**CLI.** `drishti.py pivot export --source bond --rows RATING --values "count()" --what rows --cell RATING=BB --format csv -o bb.csv`
 
-**JSON** (`POST /api/v1/pivot/rows`): `{"view": {...}, "coords": {"PRODUCT_TYPE": "IRS"}, "limit": 50}`
+**JSON** (`POST /api/v1/pivot/rows`): `{"view": {...}, "coords": {"RATING": "BB"}, "limit": 50}`
 
-### Step 5 · The legs of the trades: a document path
+### Step 5 · The coupons of the bonds: a document path
 
-**UI.** A trade's record holds its legs. In the Rows picker (`R`; or the Fields pane behind **Customize ›**), under **Each leg (one row
-per leg)**, are the legs' fields (*Legs › Notional*, *Legs › Leg type* …); type `$.LEGS[0].CURRENCY` into the **Path** box under the grid
+**UI.** A bond's record holds its coupons. In the Rows picker (`R`; or the Fields pane behind **Customize ›**), under **Each coupon (one row
+per coupon)**, are the coupons' fields (*Coupons › Amount*, *Coupons › Date*); type `$.COUPONS[0].AMOUNT` into the **Path** box under the grid
 and it joins Rows as *Your path*.
 
-![The field list: the trade's fields, then each leg's, each cash flow's and each event's](../../tutorials/img/t33/03-documents-field-list.jpg)
+Put `RATING` on Rows, and drop *Coupons › Date* and `TERMS.AMOUNT_ISSUED` on Values (a count of coupons and a sum
+of the amount issued). The coupons make the view's grain, one row per coupon, and each bond's amount issued is added **once**, not once per coupon.
 
-Put `TT_GROUP` (the desk) on Rows, filter `CURRENCY` to USD, and drop *Legs › Leg id* and `QUANTITY` on Values (a count of legs and a sum
-of quantity). The legs make the view's grain, one row per leg, and each trade's quantity is added **once**, not once per leg.
-
-![Quantity once per trade beside the count of legs, by desk](../../tutorials/img/t33/04-legs-per-desk.jpg)
-
-You should see **12,230** USD legs and a quantity total of **1,120,878,590,423.65**: exactly the sum over the 8,562 USD trades at the trade
-grain (put `count()` alone in Values to see 8,562 trades). DESK-COMM has 1,320 legs of 990 trades. Now put *Events › Event type* on Columns:
-the view is refused, because legs and events are separate lists that would multiply each other.
+You should see the sum of the amount issued equal to the sum over the bonds at the bond grain (put `count()` alone in Values to see the number of bonds). Now put
+*History › Date* on Columns: the view is refused, because coupons and price points are separate lists that would multiply each other.
 
 **CLI.**
 
 ```
-drishti.py pivot run --source trade --rows '$.TT_GROUP' --filter '$.CURRENCY=USD' --values 'sum($.QUANTITY)' --values 'count($.LEGS[*].LEG_ID)'
+drishti.py pivot run --source bond --rows '$.RATING' --values 'sum($.TERMS.AMOUNT_ISSUED)' --values 'count($.COUPONS[*].DATE)'
 ```
 
 **YAML** (the saved view):
 
 ```yaml
-source: trade
-rows: [$.TT_GROUP]
-filters: {$.CURRENCY: {in: [USD]}}
+source: bond
+rows: [$.RATING]
 values:
-  - {measure: sum($.QUANTITY), as: Quantity}
-  - {measure: count($.LEGS[*].LEG_ID), as: Legs}
+  - {measure: sum($.TERMS.AMOUNT_ISSUED), as: Amount issued}
+  - {measure: count($.COUPONS[*].DATE), as: Coupons}
 ```
 
-More worked examples, each with its real figures: [BI_GUIDE.md, Documents](#documents-paths-lists-and-grains).
+More worked examples: [section 3, Documents](#documents-paths-lists-and-grains).
 
-### Step 6 · risk measure by desk: the total is not a sum
+### Step 6 · A median by rating: the total is not a sum
 
-**UI.** Choose the source **risk measure** (or type `PIVOT var <GO>`). The view opens with `var()` and `es()`; put `DESK` on Rows. Each cell's
-popover shows its **scope** (`WHERE:DESK == 'DESK-X'`) and **Ask the risk measure engine** opens it in VAR: the figure is the same to the cent. The
-grand total is the bank's own risk measure; the desks' VaRs add up to more, and the grand total row shows the gap as **diversification**
-(total − Σ desks). Risk measure's **▾** offers no function: it is computed per cell by the risk measure engine.
+**UI.** Put `RATING` on Rows and `median(Z_SPREAD)` on Values (the value's **▾**, *Median*). Each cell's
+popover shows its **condition** (`RATING = 'BB'`). The grand total is the median of **all** the bonds' rows, not a sum or an average of the ratings'
+medians; the grand total row shows the gap between the members and the total as **diversification** (total − Σ ratings).
 
-![risk measure and ES by desk: the bank's total is not their sum](../../tutorials/img/t33/05-var-by-desk.jpg)
-
-You should see the bank's risk measure of **112,041,645.93** (ES 160,143,809.24), less than DESK-CREDIT (130,670,864.00) and DESK-RATES
-(74,633,680.00) together.
+You should see a grand total that is not the sum of the rating rows above it.
 
 **CLI.**
 
 ```
-drishti.py pivot run --source var --rows DESK --values "var()" --values "es()"
+drishti.py pivot run --source bond --rows RATING --values "median(Z_SPREAD)"
 ```
 
-**JSON.** `{"source": "var", "rows": ["DESK"], "values": [{"measure": "var()", "as": "risk-measure"}, {"measure": "es()", "as": "ES"}]}`
+**JSON.** `{"source": "bond", "rows": ["RATING"], "values": [{"measure": "median(Z_SPREAD)", "as": "Median spread"}]}`
 
 ### Step 7 · Chart the selection
 
-**UI.** With nothing selected, press `G`: the desks' risk measure as bars **beside** the bank's, with the diversification as its own bar, and a line
-saying why it is not stacked. Go back to the trades pivot of step 1 and press `G`: a count adds up, so its bars sum to the total. Click a
+**UI.** With nothing selected, press `G`: the ratings' median spreads as bars **beside** the grand total's, with the diversification as its own bar, and a line
+saying why it is not stacked. Go back to the bonds pivot of step 1 and press `G`: a count adds up, so its bars sum to the total. Click a
 bar to open that member in the grid.
 
-You should see the risk measure bars side by side, never stacked, and the trades' bars adding up to 15,000.
+You should see the median bars side by side, never stacked, and the bonds' bars adding up to the grand total.
 
 **CLI.** A chart is drawn on the screen; `drishti.py pivot export --format csv` writes the figures it draws.
 
 ### Step 8 · Save, share and export to Excel
 
-**UI.** Press **Share**, name the view `desk-var` and share it with `role:risk`. The title becomes `you/desk-var @1`; a cell's popover now
-shows its reference (`pivot://you/desk-var@1/risk-measure[DESK=DESK-X]`). Press `X`, keep "The pivot as shown" and press **Excel**. Open the file:
-the rows are grouped with Excel's own + and −; in a trades pivot, a `count()` or `sum()` total is a `SUM` formula of its parts, while risk measure
-and any median are values; the Provenance sheet lists who exported, the data and how every measure's totals are made.
+**UI.** Press **Share**, name the view `bond-ratings` and share it with `role:analyst`. The title becomes `you/bond-ratings @1`; a cell's popover now
+shows its reference (`pivot://you/bond-ratings@1/Median spread[RATING=BB]`). Press `X`, keep "The pivot as shown" and press **Excel**. Open the file:
+the rows are grouped with Excel's own + and −; in a bonds pivot, a `count()` or `sum()` total is a `SUM` formula of its parts, while a median
+is a value; the Provenance sheet lists who exported, the data and how every measure's totals are made.
 
-You should see `you/desk-var` in `drishti.py pivot views` and, in the workbook, risk measure totals as values, not formulas.
+You should see `you/bond-ratings` in `drishti.py pivot views` and, in the workbook, median totals as values, not formulas.
 
 **CLI.**
 
 ```
-drishti.py pivot save desk-var --source var --rows DESK --values "var()" --share role:risk
-drishti.py pivot export --view you/desk-var --format xlsx -o desk-var.xlsx
+drishti.py pivot save bond-ratings --source bond --rows RATING --values "median(Z_SPREAD)" --share role:analyst
+drishti.py pivot export --view you/bond-ratings --format xlsx -o bond-ratings.xlsx
 drishti.py pivot views
 ```
 
-**JSON** (`POST /api/v1/pivot/views`): `{"name": "desk-var", "view": {...}, "sharedWith": ["role:risk"]}`
+**JSON** (`POST /api/v1/pivot/views`): `{"name": "bond-ratings", "view": {...}, "sharedWith": ["role:analyst"]}`
 
 ### Step 9 · Exact or ≈, rollups, and Live
 
-**UI.** Back on the trades pivot, put `counterparty` on Rows and add `distinct(counterparty)` to Values. Under the toolbar, the line
-beside the switches reads `exact`. Press **≈**: the distinct count now reads `≈ …`, the line says `≈ from a sketch (distinct(counterparty))`
-and its tooltip the error (±1.6%). Keep the top 5 counterparties by `count()` (step 3): with ≈ on, the line adds
-`top N ≈ by a summary, figures exact`: five counterparties were chosen by a Space-Saving summary before the level was read, and each
+**UI.** Back on the bonds pivot, put `ISSUER_NAME` on Rows and add `distinct(ISSUER_NAME)` to Values. Under the toolbar, the line
+beside the switches reads `exact`. Press **≈**: the distinct count now reads `≈ …`, the line says `≈ from a sketch (distinct(ISSUER_NAME))`
+and its tooltip the error (±1.6%). Keep the top 5 issuers by `count()` (step 3): with ≈ on, the line adds
+`top N ≈ by a summary, figures exact`: five issuers were chosen by a Space-Saving summary before the level was read, and each
 count shown is still exact; Others says "≈". Press **Exact** to rank every member again. Untick **Use rollups**: if an administrator
 defined a rollup covering the view, the line no longer says `from rollup …` and the figures are the same. Press `L` (or tick **Live**):
-the line ends `live`; when a load of the trades lands for this date (an administrator's `drishti.py data load` or Admin → Data loads),
+the line ends `live`; when a load of the bonds lands for this date (an administrator's `drishti.py data load` or Admin → Data loads),
 the cells that moved flash with their new figures and nothing else is redrawn.
 
 **CLI.**
 
 ```
-drishti.py pivot run --source trade --rows counterparty --values "count()" --values "distinct(counterparty)" --top counterparty=5 --approximate
-drishti.py pivot run --source trade --rows productType --values "count()" --no-rollups
-drishti.py pivot live start --source trade --rows productType --values "count()"
+drishti.py pivot run --source bond --rows ISSUER_NAME --values "count()" --values "distinct(ISSUER_NAME)" --top ISSUER_NAME=5 --approximate
+drishti.py pivot run --source bond --rows RATING --values "count()" --no-rollups
+drishti.py pivot live start --source bond --rows RATING --values "count()"
 drishti.py pivot live list
 drishti.py pivot live stop lp-…
 ```
@@ -1039,20 +953,20 @@ line beside the switches change with every press, and with Live on a load's move
 
 ### Step 10 · A comment on a cell
 
-**UI.** Open the view you saved in step 8 (`PIVOT @you/desk-var <GO>`), click a desk's risk measure cell and, in the popover, write "checked with
-the desk" (`M` puts the cursor in the box) and press **Comment**. The cell gets a marker in its corner. Move CURRENCY to Columns and back,
-or save the view again: the comment stays on its cell, named by its coordinates (`DESK=DESK-X`); after the new save it says "on an older
+**UI.** Open the view you saved in step 8 (`PIVOT @you/bond-ratings <GO>`), click a rating's median cell and, in the popover, write "checked with
+the sector lead" (`M` puts the cursor in the box) and press **Comment**. The cell gets a marker in its corner. Move CURRENCY to Columns and back,
+or save the view again: the comment stays on its cell, named by its coordinates (`RATING=BB`); after the new save it says "on an older
 version". Press **Resolve**: the marker dims.
 
 **CLI.**
 
 ```
-drishti.py pivot comments you/desk-var --cell DESK=DESK-X --add "checked with the desk" --measure risk measure
-drishti.py pivot comments you/desk-var --open
-drishti.py pivot comments you/desk-var --resolve c-…
+drishti.py pivot comments you/bond-ratings --cell RATING=BB --add "checked with the sector lead" --measure "Median spread"
+drishti.py pivot comments you/bond-ratings --open
+drishti.py pivot comments you/bond-ratings --resolve c-…
 ```
 
-**JSON** (`POST /api/v1/pivot/views/you/desk-var/comments`): `{"coords": {"DESK": "DESK-X"}, "measure": "risk-measure", "text": "checked with the desk"}`
+**JSON** (`POST /api/v1/pivot/views/you/bond-ratings/comments`): `{"coords": {"RATING": "BB"}, "measure": "Median spread", "text": "checked with the sector lead"}`
 
 **You should see** the marker on the commented cell wherever the cell moves, the comment in its popover with your name and the time,
 "on an older version" after the view is saved again, and a dimmed marker once it is resolved.
@@ -1060,7 +974,7 @@ drishti.py pivot comments you/desk-var --resolve c-…
 ##### What you learned
 
 Every figure in a pivot is the server's, made from its cell's own members: a mergeable total from its own rows' state, a holistic one
-(risk measure, a median) from its own members, Others from its own rows. A document's lists are pivoted at their own grain with Rachana paths, a
+(a median) from its own members, Others from its own rows. A document's lists are pivoted at their own grain with Rachana paths, a
 coarser figure is counted once per parent, and two lists are never crossed. Open rows are computed on demand and the rest come from the
 cache. A chart and an Excel file never add up what does not add up. The switches change how a figure is computed and say so, never what
 it means; a live view sends only what moved; a comment belongs to a cell's coordinates, not its place on the screen.
@@ -1069,31 +983,29 @@ it means; a live view sends only what moved; a comment belongs to a cell's coord
 
 The built-in measures cover most questions; the rest you write yourself. In this part you put a formula straight into a pivot, write a
 weighted-return function in the playground and watch the harness prove that its split-and-merge answer equals one pass, save it, have
-someone else approve it and use it in a view, withdraw it, then explain why one product's notional differs from another's in steps that
+someone else approve it and use it in a view, withdraw it, then explain why one rating's figure differs from another's in steps that
 add up, and try a what-if. Each step shows the UI, the command line and the JSON or YAML. The guide is
 [BI_GUIDE.md, sections 19 to 22](#19-custom-functions).
 
 ### Step 11 · A formula in a view
 
-**UI.** `PIVOT trade <GO>`, `PRODUCT_TYPE` on Rows. In Values, edit a value's text to `calc(sum(NOTIONAL), where=NOTIONAL > 100000000) / sum(NOTIONAL)`
-(the share of notional in trades over 100 million). Every row and the grand total show the ratio; the grand total is the ratio over all the trades, not
+**UI.** `PIVOT bond <GO>`, `RATING` on Rows. In Values, edit a value's text to `calc(count(), where=YIELD > 0.06) / count()`
+(the share of bonds yielding over 6%). Every row and the grand total show the ratio; the grand total is the ratio over all the bonds, not
 an average of the rows' ratios.
 
 **CLI.**
 
 ```
-drishti.py pivot run --source trade --rows PRODUCT_TYPE --values "calc(sum(NOTIONAL), where=NOTIONAL > 100000000) / sum(NOTIONAL)"
+drishti.py pivot run --source bond --rows RATING --values "calc(count(), where=YIELD > 0.06) / count()"
 ```
 
 **JSON.**
 
 ```json
-{"source": "trade", "rows": ["PRODUCT_TYPE"], "values": [{"measure": "calc(sum(NOTIONAL), where=NOTIONAL > 100000000) / sum(NOTIONAL)", "as": "Large share"}]}
+{"source": "bond", "rows": ["RATING"], "values": [{"measure": "calc(count(), where=YIELD > 0.06) / count()", "as": "High-yield share"}]}
 ```
 
-![The trades by product type with the large-notional share as a value](../../tutorials/img/t37/01-large-share.jpg)
-
-**You should see** one ratio per product type and a grand total that equals the sum of the notional of trades over 100 million divided by the sum of all notional (`EXPORT trade`, filter and sum).
+**You should see** one ratio per rating and a grand total that equals the number of bonds yielding over 6% divided by the number of all bonds (`EXPORT bond`, filter and count).
 
 ### Step 12 · The playground: a function and its harness
 
@@ -1166,7 +1078,7 @@ each cell's figure is computed by DuckDB from its own rows) and the harness runs
 **UI.** Back to `wret` (formula), **Save version**: `fn:you/wret@1`, private. As yourself, **submit** it for sharing; as the second user, open
 **Views → Approvals**, choose `fn:you/wret@1` (or *In Approvals* beside it in **Functions**) and press **Approve**, with the comment
 "reviewed: a weighted mean". As yourself, in Values add
-`fn:you/wret@1(PRICE, NOTIONAL)` (the trades' price and notional): the column header is the call itself, `fn:ravi/wret@1(PRICE, NOTIONAL)`
+`fn:you/wret@1(YIELD, PRICE)` (the bonds' yield and price): the column header is the call itself, `fn:ravi/wret@1(YIELD, PRICE)`
 for the author `ravi`.
 
 **CLI.**
@@ -1174,7 +1086,7 @@ for the author `ravi`.
 ```
 drishti.py pivot functions save wret.yaml --sample rows.csv
 drishti.py approvals approve function you:wret@1 --comment "reviewed: a weighted mean"      # as the approver
-drishti.py pivot run --source trade --rows PRODUCT_TYPE --values "fn:you/wret@1(PRICE, NOTIONAL)"
+drishti.py pivot run --source bond --rows RATING --values "fn:you/wret@1(YIELD, PRICE)"
 ```
 
 ```text
@@ -1186,19 +1098,7 @@ fn:ravi/wret@1: approved
 The refusal is the author's own `approve`; the approval is the second user's (`vera`, with her own token).
 
 **JSON.** `POST /api/v1/approvals/function/you:wret@1/approve` with `{"comment": "reviewed: a weighted mean", "params": {"scope": "everyone"}}`; the view's
-value is `{"measure": "fn:you/wret@1(PRICE, NOTIONAL)"}`.
-
-```text
-Trade · 2026-09-30 · 131 cells · 2 sets, 0 from the cache · 1 queries · 267 ms · exact
-PRODUCT_TYPE                        fn:ravi/wret@1(PRICE, NO
-+ ABS                                                      ·
-+ ACCRETING_SWAP                                        0.05
-+ AMORT_BOND                                           98.20
-+ AMORT_SWAP                                            0.03
-...
-```
-
-![The view with the column fn:ravi/wret@1(PRICE, NOTIONAL)](../../tutorials/img/t37/03-function-column.jpg)
+value is `{"measure": "fn:you/wret@1(YIELD, PRICE)"}`.
 
 **You should see** the new column in every row and the total; approving your own function is refused (DRS-5712: "an author never approves their own function"); Admin → Audit shows
 `pivot.function.save`, `pivot.function.approve` and `pivot.function.use`, with the version.
@@ -1214,71 +1114,50 @@ by … on …: reason", with no figure; the other values answer as before.
 
 ### Step 16 · Why did it move?
 
-**UI.** In the `PRODUCT_TYPE` pivot with `sum(NOTIONAL)`, put `COUNTERPARTY` on Columns (**Split by** offers the view's own rows and
-columns), select two product rows (click one, Shift-click the other) or type them as **First cell** and **Second cell**, and press `W`.
-**Split by** `COUNTERPARTY`, **Explain**. The words say how much the second differs from the first and the largest steps; below them one
-step per counterparty (its cause: new, gone or changed) and the steps add up to the difference. Change the value to `avg(NOTIONAL)` and explain again: each
-step is now that counterparty's effect on the average given the steps before it, the order is shown (switch **Order** to "largest first"
+**UI.** In the `RATING` pivot with `count()`, put `ISSUER_NAME` on Columns (**Split by** offers the view's own rows and
+columns), select two rating rows (click one, Shift-click the other) or type them as **First cell** and **Second cell**, and press `W`.
+**Split by** `ISSUER_NAME`, **Explain**. The words say how much the second differs from the first and the largest steps; below them one
+step per issuer (its cause: new, gone or changed) and the steps add up to the difference. Change the value to `avg(YIELD)` and explain again: each
+step is now that issuer's effect on the average given the steps before it, the order is shown (switch **Order** to "largest first"
 and the same difference splits differently), and they still add up.
 
 **CLI.**
 
 ```
-drishti.py pivot explain --source trade --rows PRODUCT_TYPE --values "sum(NOTIONAL)" --cell PRODUCT_TYPE=FX_SWAP --other-cell PRODUCT_TYPE=FX_FORWARD --by COUNTERPARTY
-```
-
-```text
-sum(NOTIONAL) moved from 35,644,171,130 to 25,679,859,409 (-9,964,311,721); the largest steps: CP-MERIDIAN-RE -2,196,462,950, CP-BRAMBLE -2,126,815,900, CP-VERDANT -2,055,678,300.
-  each member's own change (the measure adds up)
-  CP-ALDERSHOT                 changed     710,057,225.0000   cumulative 710,057,225.0000
-  CP-AURORA                    changed   -1,669,308,280.0000   cumulative -959,251,055.0000
-  CP-BRAMBLE                   changed   -2,126,815,900.0000   cumulative -3,086,066,955.0000
-  ...
+drishti.py pivot explain --source bond --rows RATING --values "count()" --cell RATING=BB --other-cell RATING=BBB --by ISSUER_NAME
 ```
 
 **JSON** (the one Explain, `POST /api/v1/explain`, kind `pivot`; the engine's steps are under `why.answer`):
 
 ```json
 {"kind": "pivot", "measure": "cell", "part": "why",
- "view": {"source": "trade", "rows": ["PRODUCT_TYPE"], "values": ["sum(NOTIONAL)"]},
- "from": {"PRODUCT_TYPE": "FX_SWAP"}, "to": {"PRODUCT_TYPE": "FX_FORWARD"}, "by": "COUNTERPARTY"}
+ "view": {"source": "bond", "rows": ["RATING"], "values": ["count()"]},
+ "from": {"RATING": "BB"}, "to": {"RATING": "BBB"}, "by": "ISSUER_NAME"}
 ```
-
-![Why did it move: two product types split by counterparty, one step per counterparty and the difference](../../tutorials/img/t37/04-explain.jpg)
 
 **You should see** the words and the steps; the sum of the steps plus the residual equals `difference`; the residual is named ("rounding"). For a cell on two dates, give
 `fromDate` and `toDate` (`--from`, `--to`) instead of a second cell.
 
 ### Step 17 · What-if
 
-**UI.** Press `I`. **Leave out** `PRODUCT_TYPE=FX_FORWARD`, **Change** `NOTIONAL*1.1 where COUNTERPARTY=CP-ALDERSHOT`, **Run the what-if**. The list
+**UI.** Press `I`. **Leave out** `RATING=BBB`, **Change** `PRICE*1.1 where ISSUER_NAME=Verdant Agri Holdings`, **Run the what-if**. The list
 shows each cell that changes and by how much (what-if minus original); nothing was written anywhere.
 
 **CLI.**
 
 ```
-drishti.py pivot whatif --source trade --rows PRODUCT_TYPE --values "sum(NOTIONAL)" --exclude PRODUCT_TYPE=FX_FORWARD --scale NOTIONAL=1.1@COUNTERPARTY=CP-ALDERSHOT
-```
-
-```text
-108 cell(s) change; differences are what-if minus original
-  PRODUCT_TYPE=ABS|*                       sum(NOTIONAL) +138,863,064.00
-  PRODUCT_TYPE=ACCRETING_SWAP|*            sum(NOTIONAL) +101,499,900.00
-  PRODUCT_TYPE=AMORT_SWAP|*                sum(NOTIONAL) +155,982,800.00
-  ...
+drishti.py pivot whatif --source bond --rows RATING --values "avg(PRICE)" --exclude RATING=BBB --scale PRICE=1.1@ISSUER_NAME="Verdant Agri Holdings"
 ```
 
 **JSON** (`POST /api/v1/pivot/whatif`):
 
 ```json
-{"view": {"source": "trade", "rows": ["PRODUCT_TYPE"], "values": ["sum(NOTIONAL)"]},
- "whatIf": {"exclude": {"PRODUCT_TYPE": ["FX_FORWARD"]}, "changes": [{"field": "NOTIONAL", "scale": 1.1, "where": {"COUNTERPARTY": ["CP-ALDERSHOT"]}}]}}
+{"view": {"source": "bond", "rows": ["RATING"], "values": ["avg(PRICE)"]},
+ "whatIf": {"exclude": {"RATING": ["BBB"]}, "changes": [{"field": "PRICE", "scale": 1.1, "where": {"ISSUER_NAME": ["Verdant Agri Holdings"]}}]}}
 ```
 
-![The what-if: the changed cells listed, what-if minus original](../../tutorials/img/t37/05-whatif.jpg)
-
-**You should see** *108 cell(s) change; differences are what-if minus original* and each changed cell with its change: FX_FORWARD's
-cell is gone from the what-if, and the grand total moved by 10 % of CP-ALDERSHOT's notional less FX_FORWARD's.
+**You should see** *N cell(s) change; differences are what-if minus original* and each changed cell with its change: the excluded rating's
+cell is gone from the what-if, and the issuer's rating moved by its price change.
 
 ### Step 18 · Python (an administrator turns it on)
 
@@ -1292,8 +1171,8 @@ harness. With no Python the supervisor can run, a call says why in words (DRS-57
 
 ### Step 19 · BI's totals are the engine's
 
-Open a BI report with a matrix (the sample *trades overview*). Every total and subtotal row comes from the pivot engine's
-one statement over the model's rows: the average's total is the average over all the trades, a sum's total is the engine's sum. A
+Open a BI report with a matrix (the shipped *World economics* report). Every total and subtotal row comes from the pivot engine's
+one statement over the model's rows: the average's total is the average over all the rows, a sum's total is the engine's sum. A
 year-to-date measure shows a dash in the total row; the answer's warnings say why ([BI_GUIDE.md section 3.2](REPORT_FILE_FORMAT_STATEMENTS.md#17-true-totals)).
 
 **You should see** the matrix's totals and subtotals as before (the figures are the same: `BiParityTest`) and a dash, with its reason,
@@ -1311,5 +1190,4 @@ where a measure has no total.
   ([../guides/DATA_GUIDE.md section 8](../../guides/DATA_GUIDE.md#8-connectors)) or add it to a BI dataset as a `path:` column ([BI_GUIDE.md](README.md)).
 - [BI_GUIDE.md](README.md) sections 19 to 22: the languages, the harness, approval, explain, what-if, BI's totals.
 - [ARCHITECTURE.md section 26](../../architecture/ARCHITECTURE.md#26-the-pivot-engine) sections 8, 10 and 12: the design.
-- The guide: [BI_GUIDE.md section 29](PIVOT_SCALE_AND_CUBES.md#7-the-cube-preset) (every measure, option, setting and code).
-- The pivot screen: [BI_GUIDE.md](PIVOT.md); the risk measure engine: VAR_GUIDE.md.
+- The pivot at scale, live pivots, comments and presets: [Pivot at scale](PIVOT_SCALE_AND_CUBES.md).

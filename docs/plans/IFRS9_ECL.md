@@ -245,7 +245,7 @@ the coverage ratio (allowance ÷ gross carrying amount) for each; the stage-2 sh
 credit risk grade and stage.
 
 **Cluster.** Facilities are sharded by facility id; each owner computes its shard's facility ECLs and partial sums per requested cut; the
-coordinator adds the partials in shard order (the same equality rule as the risk measure sums, [DATA_ARCHITECTURE.md section 13](../architecture/DATA_ARCHITECTURE.md#13-risk-measure-sharding-how-it-is-built)).
+coordinator adds the partials in shard order (the same equality rule as the risk measure sums, DATA_ARCHITECTURE.md section 13).
 
 ## 11. Why the provision moved
 

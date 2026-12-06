@@ -18,7 +18,7 @@
 > Commands: Linux and macOS `python3 tools/drishti.py X`; Windows `py -3.13 tools\drishti.py X` (same arguments).
 
 Your ETL writes JSON Lines files; Drishti can load them by itself. In this tutorial you turn the data inbox on, write a routing rule,
-drop a day of trading system trades with its `.ready` marker, watch it on the Inbox screen (Admin → Data loads → Inbox) from *waiting* through
+drop a day of exchange rates with its `.ready` marker, watch it on the Inbox screen (Admin → Data loads → Inbox) from *waiting* through
 *loading* to *loaded*, release two files at once with `ready.all`, see a file fail, fix the rules and Retry it, and read the outbox's
 reports. Each step shows the UI, the command line (`drishti.py dataload status|run|retry`) and the YAML behind it.
 
@@ -28,7 +28,7 @@ About 30 minutes.
 
 ## Before you start
 
-- [Tutorial 16, Part A](16-load-your-own-data-into-a-new-lake.md#part-a--a-new-lake-of-your-own) done (the lake `examplelake`, or any lake), a personal token in `DRISHTI_TOKEN` and signed in as an administrator ([tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)).
+- The demo lakes built (`drishti.py lake demo`), a personal token in `DRISHTI_TOKEN` and signed in as an administrator ([tutorial 1, step 9](01-first-15-minutes.md#step-9--make-a-token-for-the-command-line)).
 - A personal token needs `loads:write` for `dataload run` and `retry`.
 - Run the commands from the server's working folder (the repository): the inbox is in `data/dataload/`.
 
@@ -56,17 +56,8 @@ python3 tools/drishti.py server engines on dataload --reason "tutorial 14"
 python3 tools/drishti.py dataload status
 ```
 
-```text
-dataload on (live). Written to ./config/engines/dataload.yaml.
-data inbox on, node oryxpro, every PT10M, folder .../data/dataload
-  next cycle at 2026-11-05T00:25:39.723058862Z
-waiting: none
-failed: none
-last cycles: none since the server started
-```
-
-The node is your server's own name (`oryxpro` on the machine these outputs come from); the interval is printed as an ISO-8601
-duration (`PT10M`, ten minutes).
+You should see `dataload on (live). Written to ./config/engines/dataload.yaml.`, then the status: `data inbox on`, your server's node name, the cycle interval as an ISO-8601
+duration (`PT10M`, ten minutes), the inbox folder, the time of the next cycle, `waiting: none`, `failed: none` and `last cycles: none since the server started`.
 
 **The YAML.** The switch is written to `config/engines/dataload.yaml`; every other key is edited there by hand. For this tutorial shorten
 the wait before a file is taken, so you do not wait half a minute at each step:
@@ -95,12 +86,7 @@ python3 tools/drishti.py dataload run
 ls data/dataload
 ```
 
-```text
-Load now: a cycle started (drishti.py dataload status shows it).
-inbox  ledger
-```
-
-![Admin → Engines: the data inbox switched on](img/t36/01-engine-on.jpg)
+You should see `Load now: a cycle started` and, from `ls`, the folders `inbox` and `ledger`.
 
 ## Step 2 · Write a routing rule
 
@@ -113,75 +99,55 @@ its own (`lake:`); without that key the file loads into the demo lake and replac
 ```yaml
 dataload:
   rules:
-    - match: "trades-endur.*.jsonl.gz"     # a glob on the file's name
-      pack: trading
-      kind: trade
-      connector: trade-endur               # the table that connector reads (trading/trade_endur)
+    - match: "fx-rates.*.jsonl.gz"         # a glob on the file's name
+      pack: market-data
+      kind: fx-spot
+      connector: market-store              # the connector whose table the kind is loaded into
       date-from: name                      # the YYYY-MM-DD in the name is every row's business date
       lake: ./data/tutorial-14/delta       # tutorial only: a lake of its own
   unmatched: fail
 ```
 
 The rules are read again at every cycle: no restart. With `date-from: name` the file's name must be `<name>.<YYYY-MM-DD>.jsonl.gz`
-(the date after a dot): a file named `trades-endur-2026-09-30.jsonl.gz` carries no date the inbox reads and fails with *... carries none
+(the date after a dot): a file named `fx-rates-2026-09-30.jsonl.gz` carries no date the inbox reads and fails with *... carries none
 (<table>.<YYYY-MM-DD>.jsonl.gz): rename it, or give business-date: in its .ready file*.
 
-**The UI.** Admin → Data loads → Inbox, **Routing rules in effect** (read-only) shows the rule as a row: *1 · trades-endur.\*.jsonl.gz ·
-trading / trade · trade-endur · from the name (required)*, then *anything else: unmatched: fail, to failed/ with the reason, never guessed*.
+**The UI.** Admin → Data loads → Inbox, **Routing rules in effect** (read-only) shows the rule as a row: its number, the pattern, the pack and kind, the connector and *from the name (required)*, then *anything else: unmatched: fail, to failed/ with the reason, never guessed*.
 
 **You should see** your rule listed, numbered 1, and *unmatched: fail* under it.
 
-![The Inbox screen: the routing rules in effect](img/t36/02-rules.jpg)
-
 ## Step 3 · Drop a file, then its marker
 
-**The command line.** Copy one day of trading system trades from the demo data into the inbox under a name the rule matches:
+**The command line.** Copy one day of exchange rates from the demo data into the inbox under a name the rule matches:
 
 ```bash
-cp data/testdata/trades/endur/trade_endur.2026-09-30.jsonl.gz data/dataload/inbox/trades-endur.2026-09-30.jsonl.gz
+cp data/testdata/market-data/fx-spot/fx-spot.2026-09-30.jsonl.gz data/dataload/inbox/fx-rates.2026-09-30.jsonl.gz
 python3 tools/drishti.py dataload status
 ```
 
-```text
-data inbox on, node oryxpro, every PT10M, folder .../data/dataload
-  next cycle at 2026-11-05T00:30:37.588670713Z
-waiting (1):
-  trades-endur.2026-09-30.jsonl.gz               93.5 KB  no trades-endur.2026-09-30.jsonl.gz.ready (or trades-endur.2026-09-30.ready) yet
-                                                          business date: 2026-09-30 from the name
-failed: none
-last cycles:
-  ...
-```
+You should see the file under `waiting (1)` with its size, the business date `2026-09-30` *from the name*, and the words *no fx-rates.2026-09-30.jsonl.gz.ready (or fx-rates.2026-09-30.ready) yet*.
 
 **The UI.** The **Waiting** column shows the file, its size and *no marker*: a file without its `.ready` is never taken, however long
 it sits there. Now say it is complete:
 
 ```bash
-touch data/dataload/inbox/trades-endur.2026-09-30.jsonl.gz.ready
+touch data/dataload/inbox/fx-rates.2026-09-30.jsonl.gz.ready
 ```
 
-The state becomes *not stable yet* for a few seconds, then *ready*; `dataload status` then says:
-
-```text
-waiting (1):
-  trades-endur.2026-09-30.jsonl.gz               93.5 KB  ready: the next cycle takes it
-                                                          business date: 2026-09-30 from the name
-```
+The state becomes *not stable yet* for a few seconds, then *ready*; `dataload status` then says *ready: the next cycle takes it*.
 
 **The YAML.** The marker may stay empty, or say how to load this one file, over the rules; with `rows` or `sha256` a file cut short is
 refused before anything is written:
 
 ```yaml
-# data/dataload/inbox/trades-endur.2026-09-30.jsonl.gz.ready (optional content)
-pack: trading
-kind: trade
-connector: trade-endur
+# data/dataload/inbox/fx-rates.2026-09-30.jsonl.gz.ready (optional content)
+pack: market-data
+kind: fx-spot
+connector: market-store
 business-date: 2026-09-30
 ```
 
 **You should see** the file go from *no marker* to *ready*, with its business date from the name beside it.
-
-![The Inbox screen: one file waiting, ready, with its rule](img/t36/03-waiting-ready.jpg)
 
 ### The same step from a screen: Admin → Data loads → Upload
 
@@ -193,17 +159,17 @@ Instead of writing the `.ready` by hand, use **Upload** (DATA_LAKE_GUIDE section
 
 ```bash
 export DRISHTI_TOKEN=...      # a token with loads:write
-python3 tools/drishti.py dataload ready --inbox trades-2026-11-03.jsonl --table trade --check
-python3 tools/drishti.py dataload ready --inbox trades-2026-11-03.jsonl --table trade --mode append --push
+python3 tools/drishti.py dataload ready --inbox fx-spot.2026-11-03.jsonl --table fx-spot --check
+python3 tools/drishti.py dataload ready --inbox fx-spot.2026-11-03.jsonl --table fx-spot --mode append --push
 ```
 
 **The `.ready` it writes:**
 
 ```yaml
-table: trade
+table: fx-spot
 business-date: 2026-11-03
 mode: append
-key: TRADE_ID
+key: PAIR
 sha256: ...
 rows: 2
 ```
@@ -212,9 +178,8 @@ rows: 2
 
 A cycle runs every ten minutes; you need not wait.
 
-**The UI.** Press **Load now**. The file leaves **Waiting**; **Loading** shows the run (its id, the start time and node:
-`20261103T150000Z-drishti-main`), its table *loading 1 of 1 · trading / trade* and the loader's heap, then *committed 1 of 1* with the
-date's version and rows. The page redraws itself every 5 seconds while a run loads. **Last cycles** then shows the run *loaded*: files,
+**The UI.** Press **Load now**. The file leaves **Waiting**; **Loading** shows the run (its id, the start time and node), its table *loading 1 of 1*
+and the loader's heap, then *committed 1 of 1* with the date's version and rows. The page redraws itself every 5 seconds while a run loads. **Last cycles** then shows the run *loaded*: files,
 tables, dates, rows, rejects, time.
 
 **The command line.**
@@ -224,16 +189,7 @@ python3 tools/drishti.py dataload run
 python3 tools/drishti.py dataload status
 ```
 
-```text
-Load now: a cycle started (drishti.py dataload status shows it).
-data inbox on, node oryxpro, every PT10M, folder .../data/dataload
-  next cycle at 2026-11-05T00:30:37.588670713Z
-waiting: none
-failed: none
-last cycles:
-  2026-11-05 00:30:05  20261105T003005Z-oryxpro           done     1 loaded
-  ...
-```
+You should see `Load now: a cycle started`, then a status with `waiting: none`, `failed: none` and, under *last cycles*, the run with `1 loaded`.
 
 Press **Load now** again while a run still loads and the answer is *skipped: run … still loading*: runs never overlap, and the waiting
 files stay for the next cycle.
@@ -241,31 +197,18 @@ files stay for the next cycle.
 **You should see** the run go from *loading* to *loaded* with one table, one date (2026-09-30) and its rows, and a new load on
 Admin → Data loads made by `dataload` (*inbox:* and its file).
 
-![The Inbox screen: the run loading, table by table](img/t36/04-loading.jpg)
-
 ## Step 5 · Release several files at once with ready.all
 
 **The command line.** Drop two days without markers, then one `ready.all`:
 
 ```bash
-cp data/testdata/trades/endur/trade_endur.2026-09-28.jsonl.gz data/dataload/inbox/trades-endur.2026-09-28.jsonl.gz
-cp data/testdata/trades/endur/trade_endur.2026-09-29.jsonl.gz data/dataload/inbox/trades-endur.2026-09-29.jsonl.gz
+cp data/testdata/market-data/fx-spot/fx-spot.2026-09-28.jsonl.gz data/dataload/inbox/fx-rates.2026-09-28.jsonl.gz
+cp data/testdata/market-data/fx-spot/fx-spot.2026-09-29.jsonl.gz data/dataload/inbox/fx-rates.2026-09-29.jsonl.gz
 touch data/dataload/inbox/ready.all
 python3 tools/drishti.py dataload status
 ```
 
-```text
-data inbox on, node oryxpro, every PT10M, folder .../data/dataload
-  next cycle at 2026-11-05T00:30:37.588670713Z
-  ready.all is in the inbox: every file there loads at the next cycle
-waiting (2):
-  trades-endur.2026-09-28.jsonl.gz               87.7 KB  ready: the next cycle takes it
-                                                          business date: 2026-09-28 from the name
-  trades-endur.2026-09-29.jsonl.gz              107.2 KB  ready: the next cycle takes it
-                                                          business date: 2026-09-29 from the name
-failed: none
-...
-```
+You should see the line `ready.all is in the inbox: every file there loads at the next cycle` and both files under `waiting (2)`, each *ready: the next cycle takes it* with its business date from the name.
 
 **The UI.** **Waiting** shows both files *ready via ready.all* and since when `ready.all` is there. Press **Load now**: both files go
 to one loader run (one table), each business date one commit. `ready.all` moves to that run's outbox folder, so it applies once.
@@ -277,37 +220,26 @@ to one loader run (one table), each business date one commit. `ready.all` moves 
 **The command line.** Drop a file whose name no rule matches:
 
 ```bash
-cp data/testdata/trades/endur/trade_endur.2026-09-25.jsonl.gz data/dataload/inbox/endur.2026-09-25.jsonl.gz
-touch data/dataload/inbox/endur.2026-09-25.jsonl.gz.ready
+cp data/testdata/market-data/fx-spot/fx-spot.2026-09-25.jsonl.gz data/dataload/inbox/rates.2026-09-25.jsonl.gz
+touch data/dataload/inbox/rates.2026-09-25.jsonl.gz.ready
 python3 tools/drishti.py dataload run
 python3 tools/drishti.py dataload status
 ```
 
-```text
-Load now: a cycle started (drishti.py dataload status shows it).
-data inbox on, node oryxpro, every PT10M, folder .../data/dataload
-  next cycle at 2026-11-05T00:30:37.588670713Z
-waiting: none
-failed (1; drishti.py dataload retry <file>):
-  endur.2026-09-25.jsonl.gz                   2026-11-04  endur: no pack, kind or table of that name (known: core/book, core/calendar, ...)
-last cycles:
-  2026-11-05 00:30:28  20261105T003028Z-oryxpro           done     1 failed
-  2026-11-05 00:30:16  20261105T003016Z-oryxpro           done     2 loaded
-  2026-11-05 00:30:05  20261105T003005Z-oryxpro           done     1 loaded
-```
+You should see the file under `failed (1; drishti.py dataload retry <file>)` with the reason *rates: no pack, kind or table of that name (known: ...)*, and the last run as `1 failed`.
 
 A name no rule matches is read as `<table>.<YYYY-MM-DD>.jsonl.gz`, so the reason names what the inbox looked for (a pack, kind or
-table called `endur`) and lists the known ones. **The UI.** Before the cycle, **Waiting** shows the file *ready*: the route is decided
+table called `rates`) and lists the known ones. **The UI.** Before the cycle, **Waiting** shows the file *ready*: the route is decided
 by the cycle. After it, **Failures** shows the file with its
 run, time, the reason in words, a link to its `.failed.json`, and **Retry**; the Inbox tab carries the count of failed files.
 
 **The YAML.** Fix the cause first: add a second rule to `config/dataload.yaml` (read again at the next cycle):
 
 ```yaml
-    - match: "endur.*.jsonl.gz"
-      pack: trading
-      kind: trade
-      connector: trade-endur
+    - match: "rates.*.jsonl.gz"
+      pack: market-data
+      kind: fx-spot
+      connector: market-store
       date-from: name
       lake: ./data/tutorial-14/delta
 ```
@@ -315,20 +247,15 @@ run, time, the reason in words, a link to its `.failed.json`, and **Retry**; the
 Then press **Retry** on the failure, or:
 
 ```bash
-python3 tools/drishti.py dataload retry endur.2026-09-25.jsonl.gz
+python3 tools/drishti.py dataload retry rates.2026-09-25.jsonl.gz
 python3 tools/drishti.py dataload run
 ```
 
-```text
-endur.2026-09-25.jsonl.gz: back in the inbox (from failed/2026-11-04/20261105T003028Z-oryxpro/endur.2026-09-25.jsonl.gz); the next cycle loads it (or Load now).
-Load now: a cycle started (drishti.py dataload status shows it).
-```
+You should see `rates.2026-09-25.jsonl.gz: back in the inbox (from failed/<day>/<run>/...); the next cycle loads it (or Load now).`, then `Load now: a cycle started`.
 
 **You should see** the file back in **Waiting**, then loaded in the next run (*1 loaded*) and gone from **Failures**. Drop
 the first file again (Step 3) and it is not loaded twice: it goes straight to the outbox as *already loaded in run …*, listed under
 **Duplicates today**.
-
-![The Inbox screen: a failure with its reason and Retry (here a second file, endur.2026-09-24.jsonl.gz, dropped before rule 2)](img/t36/05-failure.jpg)
 
 ## Step 7 · The outbox, the reports and the ledger
 
@@ -337,60 +264,18 @@ Every loaded file ends in `outbox/<day>/<run>/` with its marker and its report; 
 
 ```bash
 ls data/dataload/outbox/*/*/
-python3 -m json.tool data/dataload/outbox/<day>/<the first run>/trades-endur.2026-09-30.jsonl.gz.loaded.json | head -30
+python3 -m json.tool data/dataload/outbox/<day>/<the first run>/fx-rates.2026-09-30.jsonl.gz.loaded.json | head -30
 tail -n 5 data/dataload/ledger/ledger-*.jsonl
 ```
 
-```text
-data/dataload/outbox/2026-11-04/20261105T003005Z-oryxpro/:
-loads
-trades-endur.2026-09-30.jsonl.gz
-trades-endur.2026-09-30.jsonl.gz.loaded.json
-trades-endur.2026-09-30.jsonl.gz.ready
-
-data/dataload/outbox/2026-11-04/20261105T003016Z-oryxpro/:
-loads
-ready.all
-trades-endur.2026-09-28.jsonl.gz
-trades-endur.2026-09-28.jsonl.gz.loaded.json
-trades-endur.2026-09-29.jsonl.gz
-trades-endur.2026-09-29.jsonl.gz.loaded.json
-...
-{
-    "file": "trades-endur.2026-09-30.jsonl.gz",
-    "run": "20261105T003005Z-oryxpro",
-    "node": "oryxpro",
-    "at": "2026-11-05T00:30:07.114400276Z",
-    "outcome": "loaded",
-    "sha256": "679c41cdac138f3f5ab50c979b702c08678d705207bd5f63010e3962a337d96f",
-    "size": 95702,
-    "route": {
-        "pack": "trading",
-        "kind": "trade",
-        "lake": "./data/tutorial-14/delta",
-        "format": "delta",
-        "by": "the rule trades-endur.*.jsonl.gz",
-        "batch": "inbox:20261105T003005Z-oryxpro#1",
-        "connector": "trade-endur",
-        ...
-        "dateBy": "2026-09-30 from the name",
-        "mode": "append"
-    },
-    ...
-{"at":"2026-11-05T00:30:34.132354270Z","run":"20261105T003028Z-oryxpro","file":"endur.2026-09-25.jsonl.gz","outcome":"retried","by":"anonymous","reason":"moved back to the inbox by anonymous"}
-{"at":"2026-11-05T00:30:37.591508403Z","run":"20261105T003037Z-oryxpro","file":"endur.2026-09-25.jsonl.gz","outcome":"claimed","size":112425,"node":"oryxpro"}
-{"at":"2026-11-05T00:30:38.995092960Z","run":"20261105T003037Z-oryxpro","file":"endur.2026-09-25.jsonl.gz","outcome":"loaded","sha256":"698f371c...","size":112425,"route":{...}}
-{"at":"2026-11-05T00:30:53.531960260Z","run":"20261105T003053Z-oryxpro","file":"trades-endur.2026-09-30.jsonl.gz","outcome":"claimed","size":95702,"node":"oryxpro"}
-{"at":"2026-11-05T00:30:53.533526624Z","run":"20261105T003053Z-oryxpro","file":"trades-endur.2026-09-30.jsonl.gz","outcome":"duplicate","sha256":"679c41cd...","size":95702,"reason":"already loaded in run 202..."}
-```
+You should see, in each run's outbox folder, the loaded files with their markers and a `<file>.loaded.json` report (and `ready.all` where one released the run). The report holds the `file`, the `run`, the `node`, the time, the `outcome`
+(`loaded`), the `sha256` and `size`, and a `route` block: the pack, kind, lake, format, the rule that matched (`by`), the `batch`, the connector, how the date was read (`dateBy`) and the `mode`. Each ledger line is one step of one file: `claimed`, `loaded`, `retried`, `duplicate` (with the reason *already loaded in run ...*) and so on.
 
 **The UI.** On **Last cycles** and **Failures**, a file's report opens from its link (`GET /api/v1/admin/dataload/report?path=...`);
 **Settings** shows every setting in one line and today's outbox, failed and ledger folders.
 
 **You should see** each loaded file with its `.loaded.json` in the outbox, the failed file's first `.failed.json` in `failed/`, and the
 ledger listing every step of all four files.
-
-![The Inbox screen: duplicates, the routing rules and settings](img/t36/06-last-cycles.jpg)
 
 ## Step 8 · Tidy up
 

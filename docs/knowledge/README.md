@@ -15,7 +15,7 @@
 -->
 # Knowledge
 
-*See what your data hasn't told you yet.* These pages say what the words of a bank's data mean, and how Drishti's data connects
+*See what your data hasn't told you yet.* These pages say what the words of an organisation's data mean, and how Drishti's data connects
 them, so you can read a number and know where it comes from and what else it touches. Each page covers a few related subjects, written for a reader new
 to them, with real numbers from the demo data and the commands that show them.
 
@@ -23,14 +23,14 @@ to them, with real numbers from the demo data and the commands that show them.
 
 | Page | What it explains |
 |---|---|
-| [Data](data.md) | [market data](data.md#1-market-data): curves, fixings, FX, volatility surfaces, credit curves, equities and indices, correlations and beta; [entities and ownership](data.md#2-entities-and-ownership): the LEI, GLEIF parents and ownership groups, the bank's legal entities, counterparties and their groups, issuers; [data and contracts](data.md#3-data-and-contracts): packs, kinds and commands, fundamental against computed data, data contracts, business dates, where data comes from |
+| [Data](data.md) | [market data](data.md#1-market-data): curves, fixings, FX, volatility surfaces, credit curves, equities and indices, correlations and beta; [entities and ownership](data.md#2-entities-and-ownership): the LEI, GLEIF parents and ownership groups, the organisation's own legal entities, counterparties and their groups, issuers; [data and contracts](data.md#3-data-and-contracts): packs, kinds and commands, fundamental against computed data, data contracts, business dates, where data comes from |
 | [World](world.md) | [companies, funds and ETFs](world.md#1-companies-funds-and-etfs): tickers, CIK, SIC codes and divisions, share classes, EDGAR filings; mutual funds, ETFs, NAV, look-through holdings, expense ratios, index weights, active share, fund overlap; [economies](world.md#2-economies): GDP, growth, inflation, debt, forecasts, country groups, and how counterparties link to their economies |
 
 ## How a page is laid out
 
 Each page has one numbered section per subject, and each subject the same five parts:
 
-1. **In plain words**: what it is and why a bank cares.
+1. **In plain words**: what it is and why it matters.
 2. **How the data connects**: the kinds, their links and their id conventions, from the packs' data contracts.
 3. **A worked example on the demo data**: real numbers you can reproduce, with their business date.
 4. **Questions to ask your data**: ready-made commands and what each reveals.
@@ -41,9 +41,9 @@ guides, tutorials and contracts).
 
 ## WHAT: ask from the command line
 
-Type `WHAT` and press Enter to open this page. Type `WHAT` and a term to open its glossary entry: `WHAT lei`, `WHAT yield-curve`.
+Type `WHAT` and press Enter to open this page. Type `WHAT` and a term to open its glossary entry: `WHAT lei`, `WHAT credit-curve`.
 Case does not matter, and the term's long name and usual synonyms work too. Words that are not a term open a search of these pages. On a data
-page, the **What does this mean?** link beside the help **?** opens the page that explains it. A domain application adds its own page and terms.
+page, the **What does this mean?** link beside the help **?** opens the page that explains it. A module or application can add its own page and terms.
 
 ## Glossary A to Z
 

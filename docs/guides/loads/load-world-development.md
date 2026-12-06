@@ -51,7 +51,7 @@ The feed's own time is 06:30 local, daily (`config/feeds/world-development.yaml`
 
 ```text
 SHELL=/bin/bash
-DRISHTI_FEEDS_USER_AGENT=Example Bank market data team marketdata@bank.example
+DRISHTI_FEEDS_USER_AGENT=Example Corp data team data@example.com
 30 6 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run world-development --trigger schedule >> $HOME/drishti-feeds-logs/world-development.log 2>&1
 ```
 
@@ -60,7 +60,7 @@ Put `SHELL`, the environment and the working folder in the crontab itself: cron 
 **Windows Task Scheduler**, from a command prompt as the user the job runs as:
 
 ```text
-setx DRISHTI_FEEDS_USER_AGENT "Example Bank market data team marketdata@bank.example"
+setx DRISHTI_FEEDS_USER_AGENT "Example Corp data team data@example.com"
 mkdir C:\drishti-logs
 schtasks /Create /F /TN "Drishti load world-development" /SC DAILY /ST 06:30 /TR "cmd /c cd /d C:\drishti && py -3.13 tools\drishti.py feed run world-development --trigger schedule >> C:\drishti-logs\world-development.log 2>&1"
 schtasks /Run /TN "Drishti load world-development"

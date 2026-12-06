@@ -52,7 +52,7 @@ The feed's own time is 18:15 local, weekdays (`config/feeds/central-banks.yaml`,
 
 ```text
 SHELL=/bin/bash
-DRISHTI_FEEDS_USER_AGENT=Example Bank market data team marketdata@bank.example
+DRISHTI_FEEDS_USER_AGENT=Example Corp data team data@example.com
 15 18 * * 1-5 cd /opt/drishti && python3.13 tools/drishti.py feed run central-banks --trigger schedule >> $HOME/drishti-feeds-logs/central-banks.log 2>&1
 ```
 
@@ -63,7 +63,7 @@ Put `SHELL`, the environment and the working folder in the crontab itself: cron 
 **Windows Task Scheduler**, from a command prompt as the user the job runs as:
 
 ```text
-setx DRISHTI_FEEDS_USER_AGENT "Example Bank market data team marketdata@bank.example"
+setx DRISHTI_FEEDS_USER_AGENT "Example Corp data team data@example.com"
 mkdir C:\drishti-logs
 schtasks /Create /F /TN "Drishti load central-banks" /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 18:15 /TR "cmd /c cd /d C:\drishti && py -3.13 tools\drishti.py feed run central-banks --trigger schedule >> C:\drishti-logs\central-banks.log 2>&1"
 schtasks /Run /TN "Drishti load central-banks"

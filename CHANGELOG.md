@@ -6250,7 +6250,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   and Provenance with the engine's formulas (`ScenarioFx.pnlFromPv`), check cells to the cent, one file for Excel, LibreOffice and
   Google Sheets, and the drill tests. `config/runs/runs.yaml`'s comment no longer names an old release (CONFIGURATION regenerated).
 - **F9's raw JSON drawer: Tree / Raw and Copy** (product owner, 2026-10-31): a switch shows the record as plain JSON text beside the foldable tree, and a Copy button puts the JSON on the clipboard (on plain http too); [USER_GUIDE.md › F9 · Raw JSON](docs/guides/USER_GUIDE.md#f9--raw-json).
-- **The CIO lens, designed (not built)** ([CIO_LENS.md](docs/architecture/LENSES.md#9-cio-lens)): the Chief Information Officer's read-only executive
+- **The CIO lens, designed (not built)** (CIO_LENS.md): the Chief Information Officer's read-only executive
   view of the platform and the risk data behind the numbers: the feeds against their service levels with a 7am-ready forecast, data
   quality per dataset with owners and a history, a BCBS 239 scorecard (eleven principles, each with its evidence, principle by principle
   in section 9), platform health (nodes, shards, response times, failovers), capacity and (later) cost, usage and adoption, security and
@@ -6268,7 +6268,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
 - **PLANNED badges in their own colour** (cyan) on the CRO lens mock-ups, as on the CIO lens's (product owner, 2026-10-31); the CRO
   screenshots retaken.
 
-- **The CRO lens, designed (not built)** ([CRO_LENS.md](docs/architecture/LENSES.md#8-cro-lens)): the Chief Risk Officer's top-of-house view across
+- **The CRO lens, designed (not built)** (CRO_LENS.md): the Chief Risk Officer's top-of-house view across
   risk types: is the bank within its risk appetite (twelve board metrics against their limits: VaR and stressed VaR, the worst stress
   loss, the largest counterparty and group PFE, top-10 concentration, LCR, NSFR, the survival horizon, CET1, RWA, financed emissions),
   what changed overnight and why, the CRO's decisions (open breaches with age and action, temporary limit increases to approve or reject,
@@ -6334,8 +6334,8 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
   [QA history](CHANGELOG.md). Every link, comment and help address moved with its section; old `/help/` addresses
   redirect (`/help/panels#<kind>` keeps its kind). The help centre has 46 pages (was 62). Tests that read a merged document read
   its new place; no check was loosened.
-- **Analysis: market risk oversight** ([OVERSIGHT_LENS.md](docs/architecture/LENSES.md#5-oversight-lens), written as RISK_OVERSIGHT.md): what the second line needs from Drishti, each need's status, design sketches (a VaR change explanation that adds up exactly, breaches and escalation, one limit catalogue, the RNIV register, a proposed position-sensitivity contract and more), a recommended separate Drishti Oversight lens, and the plan's new *Risk oversight (candidates)* rows RO1 to RO15, not started.
-- **Analysis: one product document per lens** ([RISK_LENS.md](docs/architecture/LENSES.md#1-risk-lens), [TRADING_LENS.md](docs/architecture/LENSES.md#2-trading-lens), [MARKET_LENS.md](docs/architecture/LENSES.md#3-market-lens), [WORLD_LENS.md](docs/architecture/LENSES.md#4-world-lens)): who uses each lens, their questions by moment, every need's status with its source, the landings as built, gaps with design sketches, data and licensing, how the lenses relate, and the plan's new *Lens product candidates* rows RL1 to RL13, TL1 to TL13, ML1 to ML10 and WL1 to WL12, not started.
+- **Analysis: market risk oversight** (OVERSIGHT_LENS.md, written as RISK_OVERSIGHT.md): what the second line needs from Drishti, each need's status, design sketches (a VaR change explanation that adds up exactly, breaches and escalation, one limit catalogue, the RNIV register, a proposed position-sensitivity contract and more), a recommended separate Drishti Oversight lens, and the plan's new *Risk oversight (candidates)* rows RO1 to RO15, not started.
+- **Analysis: one product document per lens** (RISK_LENS.md, TRADING_LENS.md, MARKET_LENS.md, WORLD_LENS.md): who uses each lens, their questions by moment, every need's status with its source, the landings as built, gaps with design sketches, data and licensing, how the lenses relate, and the plan's new *Lens product candidates* rows RL1 to RL13, TL1 to TL13, ML1 to ML10 and WL1 to WL12, not started.
 - **Docs consolidation joined with the Drill A batch (2.9.7 row 2e).** Every edit the batch made to a document the consolidation
   folded is in the document that took it over (EDITIONS, OPERATIONS, DATA_ARCHITECTURE, DATA_GUIDE, BI_GUIDE, CLIENT_RENDERER), and
   every link it added goes to the new place. **One cluster deployment document**,
@@ -6439,7 +6439,7 @@ The release train ships 2.9.11.e, 2.9.11.f, 2.9.11.g and 2.9.11.h as one tag, v2
 - **Renderer: an optional sign-in window, designed** (CLIENT_RENDERER.md 10.1): the token exchange stays the silent default; `auth: 'popup'` for hosts without a backend shows a Sign in button in place and, on its click, one small SSO window (OIDC with PKCE), the token kept in memory, registered origins only; plan row 2a with the other renderer follow-ups.
 
 - **Plan: one configuration document (C1–C3)**: CONFIGURATION.md as the one place for every setting of every kind (server, console, connectors, packs, editions, stores, BI runs, write-back), generated from the sources with a drill check, and Help → Configuration in the console with the value in effect for administrators.
-- **Resources and scale, built (step 3 of 2.9.7)** ([RESOURCES_AND_SCALE.md section 14](docs/architecture/ARCHITECTURE.md#3212-bounded-resources-inside-one-server)):
+- **Resources and scale, built (step 3 of 2.9.7)** (RESOURCES_AND_SCALE.md section 14):
   - **Fix: the exposure trade-paths cache key** is a SHA-256 digest of the sorted trade ids (a 32-bit hash let two different sets of one
     size share an answer); the lake read runs outside Caffeine's compute.
   - **The viewers' views are bounded** (VaR `drishti.var.view-cache-mb` 64, exposure `drishti.ccr.exposure.view-cache-mb` 16, idle an
@@ -6779,7 +6779,7 @@ The product owner's decisions on [COMPUTED_ATTRIBUTES.md](docs/architecture/DATA
   edition (two-member test).
 - **Branding**: the console takes the server's product name and tagline (one source; its own `ui.product` still wins); `ui.logo`,
   `ui.favicon`, `ui.apple_touch_icon`; a generated `/manifest.webmanifest`; `{product}` in help titles and summaries.
-- Docs: [LENSES.md](docs/architecture/LENSES.md#10-the-lens-mechanism-the-design) (the design as built), [EDITIONS_GUIDE.md](docs/guides/ADMIN_GUIDE.md#12-what-a-lens-is) (the how-to,
+- Docs: LENSES.md (the design as built), [EDITIONS_GUIDE.md](docs/guides/ADMIN_GUIDE.md#12-what-a-lens-is) (the how-to,
   in the help centre), CONFIGURATION (`drishti.edition`, `drishti.lenses`, the console's keys), OPERATIONS (Editions), API_GUIDE and
   TROUBLESHOOTING (`DRS-1017`, `DRS-4023`). Docker and ECS pass `DRISHTI_EDITION`.
 
@@ -9324,8 +9324,8 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   [PACK_DEVELOPER_GUIDE.md](docs/guides/BUILD_GUIDE.md#47-history-a-kind-over-time)). `sutra lint <pack-dir>` (and so the deploy
   check) reports a wrong block as `DRS-2061`. `ShippedHistoryBlocksTest` holds every block clean and naming real sample fields.
 - **Added: history queries, the Delta fast path (H5).** The Delta connector lists an entity's dates from the snapshot's partitions and
-  the id maps it already keeps (`days()`), so a history reads only the days that hold the entity ([DELTA_CONNECTOR.md section
-  8](plugins/drishti-plugin-delta/README.md#seven-years-of-history)).
+  the id maps it already keeps (`days()`), so a history reads only the days that hold the entity (DELTA_CONNECTOR.md section
+  8).
 - **Added: history queries across Drishti*net (H4).** A node with the pack but not the data reads an entity's history from the peer that
   holds it in one call for all the dates (`GET /api/v1/net/history/{kind}/~`, node-only, masked there and again here); a node without the
   pack forwards the whole request, as views are ([NET.md](docs/guides/CLUSTER_GUIDE.md#17-where-a-request-goes)). `NetHistoryTest`. A history of
@@ -9820,7 +9820,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   internet plugins never start, whatever their files say, and show **off (offline mode)** in Admin → Connectors (state `OFFLINE`, no
   problem, no retry); the run configuration **Drishti server (demo lakes)** sets it. world-economy was already offline (its thirteen
   kinds are committed samples in `macro-store` and `civic-store`). [data/testdata/README.md](data/testdata/README.md#the-market-snapshot-news-and-markets-offline),
-  [PACKS.md](docs/guides/BUILD_GUIDE.md#317-the-demo-lakes-where-the-seven-packs-read-their-data), [CONFIGURATION](docs/admin/CONFIGURATION.md#drishtioffline--offline-mode-no-internet).
+  PACKS.md, [CONFIGURATION](docs/admin/CONFIGURATION.md#drishtioffline--offline-mode-no-internet).
   Tests: `OfflineModeTest` (the internet plugin is never started or called; the store serves the kind), `test_capture_market.py`
   (a stub server), the snapshot guards in `test_testdata.py`, and a Chromium test of a company page, a quote, a topic and a news page
   offline with the fakes receiving no request.
@@ -9909,7 +9909,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   (`TVAL TVAL-<trade id>`, live). Generators in `tools/packgen/trades` (`make_trades.py --trades N --days D [--lake DIR]`: a week of
   business days with the day's amendments, so Compare has changes). Ids of the samples changed with their systems (`IMG-`, `BBG-`,
   `WSS-`, `END-` are gone: equity and structured are Murex, FX, money markets, fixed income and securities financing Calypso).
-  [PACKS.md](docs/guides/BUILD_GUIDE.md#trading-one-schema-three-source-systems).
+  PACKS.md.
 - **Union connectors.** Several connectors may serve one kind, one source system each (`union: true`): a read finds the entity in
   whichever holds it, a search and the type-ahead list every system in turn, columns, pivots, the search form's drop-downs and BI tables
   over the kind read them all (a store behind the union is still not asked). The Delta connector reads a kind from a named folder
@@ -9966,7 +9966,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   call fails with `DRS-5003`, a banner ("Server not reachable - retrying...", Retry now) polls the console with a 2 s to 30 s backoff and, when
   the server is back, says "Connected again" and reloads the page (never one with unsaved edits: it offers Reload). The sign-in page says so too.
 - **One large file of deep trading documents, from Build -> New pack to a deployed pack with its data, all in the browser**
-  ([Schema to pack, A deep trading JSON](docs/guides/BUILD_GUIDE.md#9-a-deep-trading-json-from-one-file-to-a-deployed-pack)). *Reading:* a JSON array of any size
+  (Schema to pack, A deep trading JSON). *Reading:* a JSON array of any size
   is streamed like JSON Lines (one document in memory at a time); **every row is counted** for the columns that could tell record types apart
   (rare types are found, with their true row count), up to `builder.pack_profile_rows_per_type` (10,000) rows of each type are **profiled**
   (how often each field has a value, digits written as text, every array's size at every depth) and `builder.pack_design_samples_per_type` (50)
@@ -10776,7 +10776,7 @@ Delta stays the default lake format everywhere; Iceberg is chosen only by config
   - **Tests:** the Kafka plugin (both message shapes, type-ahead, re-creation), the message-queue contract run against
     ActiveMQ and RabbitMQ in Docker, `HitIndex` removal (a million entities), the server's SSE stream with an embedded
     Kafka (`deleted` then `restored`), the mailbox's merge order, and `live.js` run under Node.
-- **A scale benchmark for every store** ([BENCHMARK.md section 9](docs/admin/BENCHMARK.md#9-the-stores-compared-10000-to-50000-trades-a-day)). `tools/bench/scale.sh
+- **A scale benchmark for every store** (BENCHMARK.md section 9). `tools/bench/scale.sh
   <store> <trades-a-day>` starts the store (a container for PostgreSQL, MongoDB, Redis and Aerospike, capped in memory),
   loads it with the project's loader, starts a server with the store's profile, measures over HTTP with
   `tools/bench/measure.py` (median and p95 of 25 requests, requests per second with 8 clients, load time, size, start,

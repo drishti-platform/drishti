@@ -17,7 +17,7 @@
 
 *Knowledge · what the words mean and how Drishti's data connects them. The [Knowledge home](README.md) lists every page.*
 
-The world outside the bank, in plain words: **companies, funds and ETFs** (tickers, CIK, SIC codes, share classes, EDGAR filings;
+The world outside the organisation, in plain words: **companies, funds and ETFs** (tickers, CIK, SIC codes, share classes, EDGAR filings;
 mutual funds, ETFs, NAV, look-through holdings, index weights, active share, fund overlap) and **economies** (GDP, growth, inflation,
 debt, forecasts, country groups, and how a counterparty links to its economy). Each part says what the idea is, how the data connects,
 works an example on the demo data, lists questions to ask and the common confusions; the glossary of both follows.
@@ -53,7 +53,7 @@ Every US fund reports every holding to the SEC each month on **Form N-PORT**. Th
 see each company it holds and how much, or open a company and see every fund that **holds** it. Two funds that hold the same companies
 at similar weights **overlap**; owning both is less diversified than it looks.
 
-Why a bank cares:
+Why it matters:
 
 - **Exposure through funds.** A desk that holds an ETF holds its companies. Look-through counts NVIDIA held through QQQ as NVIDIA.
 - **Identifiers.** Ticker, CIK, CUSIP, ISIN and LEI each answer a different system; joining them correctly is most of the work.
@@ -230,7 +230,7 @@ follows accounting consolidation and does not include the funds a manager runs.
 it in Information Technology. GICS is proprietary; Drishti shows SIC.
 
 **US company or issuer?** A us-equities company (`USEQ`) is a real SEC filer from public data. An issuer (`ISS`,
-[Entities and ownership](data.md#2-entities-and-ownership)) is the bank's own record of who stands behind a bond or CDS it trades, in the core
+[Entities and ownership](data.md#2-entities-and-ownership)) is the organisation's own record of who stands behind a bond or CDS it holds, in the core
 pack. They join on the LEI where a real issuer is in both.
 
 **Stored or computed?** Companies, filings, facts and funds are fundamental, as the SEC published them. `SIC` is computed from the
@@ -256,7 +256,7 @@ one click.
 ### How the economies data connects
 
 ```text
-counterparty  CPTY CP-<name>   ECONOMY ─────────────┐        (counterparties-pack and core packs)
+counterparty  CPTY CP-<name>   ECONOMY ─────────────┐        (core pack)
 legal-entity  LE LE-<city>     JURISDICTION ─────┐  │
                                                  │  ▼
 economy            ECON ECON-<ISO3>          GDP, growth, inflation, unemployment, debt, current account, sectors
@@ -336,7 +336,7 @@ revises them; say which vintage you quote.
 **Country of risk, country, jurisdiction.** A counterparty's economy link follows its country of risk, which may differ from where it
 is registered. See [Entities and ownership](data.md#entities-and-ownership-common-confusions).
 
-**Internal use only.** IMF World Economic Outlook data is for internal demonstrations; ask before showing it outside the bank. World
+**Internal use only.** IMF World Economic Outlook data is for internal demonstrations; ask before showing it outside the organisation. World
 Bank and CIA Factbook data are free to reuse.
 
 **Stored or computed?** Each economy's figures are fundamental, as published. Country groups are computed from their members when
@@ -392,11 +392,10 @@ opened; the stored group pages were retired.
 
 - [Funds and ETFs guide](../guides/WORLD_DATA_GUIDE.md): FUND, HELD and TRACK with worked numbers, the data contract of every kind, the
   sources and the refresh script.
-- [The world data tutorial, Part C: funds and ETFs](../guides/WORLD_DATA_GUIDE.md#21-worked-example-from-a-feed-to-a-screen) and [the groupings tutorial: groupings and analytics](../guides/bi/GROUPINGS_AND_ANALYTICS.md) (a World Bank region).
+- [The worked example: from a feed to a screen](../guides/WORLD_DATA_GUIDE.md#21-worked-example-from-a-feed-to-a-screen), with a company, a fund and an entity in 21.5.
 - [The us-equities pack's guide](../guides/WORLD_DATA_GUIDE.md#the-us-equities-pack) and [the gleif pack's guide](../guides/WORLD_DATA_GUIDE.md#the-gleif-pack).
 - [Groupings and analytics guide](../guides/bi/GROUPINGS_AND_ANALYTICS.md): section 4 (SIC), section 5 (ECG) and section 7 (USEQ, FACT
   and IDX) with worked numbers.
 - [External data](../guides/WORLD_DATA_GUIDE.md): SEC EDGAR, N-PORT, N-CEN, Wikidata, GLEIF, World Bank, IMF, UNDP and the CIA Factbook,
   their licences and refresh scripts.
-- [Data](data.md): [entities and ownership](data.md#2-entities-and-ownership) and [market data](data.md#1-market-data);
-  counterparty credit risk.
+- [Data](data.md): [entities and ownership](data.md#2-entities-and-ownership) and [market data](data.md#1-market-data).

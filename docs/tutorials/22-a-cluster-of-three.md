@@ -18,7 +18,7 @@
 One Drishti server answers everything it holds. **Drishti*net** joins several servers into one: each keeps its own packs, connectors and data,
 they find each other by gossip, and any of them answers any request, forwarding it to the node that holds the data and applying the caller's
 masks on both. The console is given one server and learns the others; when that server stops, the console moves to another and the user does
-not sign in again. This tutorial builds three nodes on one machine, opens a trade that only one of them holds through another, asks
+not sign in again. This tutorial builds three nodes on one machine, opens a record that only one of them holds through another, asks
 **Explain** where a request goes, drains a node, stops one and watches the console carry on. The reference and the design are [CLUSTER_GUIDE.md](../guides/CLUSTER_GUIDE.md#1-several-servers-as-one-drishtinet).
 
 ## Time to complete
@@ -37,9 +37,9 @@ About 40 minutes.
 The outputs of the command line below were captured on this version; paths are shortened to `~/drishti`.
 
 **The ready-made local cluster: `deploy/stack/`.** This tutorial builds a cluster by hand so that you see each file. To have one running
-without the steps, use `deploy/stack/` at the repository's root: `python tools/drishti.py start cluster` starts three servers (your own stack on 18480 with
-the demo lakes, and two more on 18791 and 18792 with synthetic ENDUR, CALYPSO and MUREX trades) and a console on 17480 given the first
-alone; `drishti.py status --cluster deploy/stack/stack.yaml` shows the members and `drishti.py stop cluster` stops them by process id. The secrets are made on the first start and stay out of git.
+without the steps, use `deploy/stack/` at the repository's root: `python tools/drishti.py start cluster` starts the servers described in
+`deploy/stack/stack.yaml` and a console on 17480 given the first alone; `drishti.py status --cluster deploy/stack/stack.yaml` shows the
+members and `drishti.py stop cluster` stops them by process id. The secrets are made on the first start and stay out of git.
 See [deploy/stack/README.md](../guides/CLUSTER_GUIDE.md#deploystack-a-ready-made-local-drishtinet-cluster).
 
 ## What you will learn
@@ -92,7 +92,7 @@ advertise-url: http://<this machine's IP>:18784
 enabled: true
 ```
 
-Give node a tags (nodes per role, Step 6, use them): `drishti.py net set node.tags region:emea,tier:risk`. Every write keeps the previous text
+Give node a tags (nodes per role, Step 6, use them): `drishti.py net set node.tags region:emea,tier:core`. Every write keeps the previous text
 under `<data dir>/net/history/` (`node.20261019T125447821.yaml`, ...), as the server's own writes do.
 
 **In the UI** (once a server runs): **Admin → Cluster → Files**, open `node.yaml`, edit, **Check** (the problems with their line), **Save**. A save
@@ -191,7 +191,7 @@ $ drishti.py net members --server http://$IP:18784
 3 member(s); this node drishti-b
   node                   state  address                 version  tags                   latency  incarnation
   drishti-b (this node)  alive  http://192.168.1.20:18784  2.4.0    region:emea            -        1
-  drishti-a              alive  http://192.168.1.20:18783  2.4.0    region:emea,tier:risk  6.4 ms   1
+  drishti-a              alive  http://192.168.1.20:18783  2.4.0    region:emea,tier:core  6.4 ms   1
   drishti-c              alive  http://192.168.1.20:18785  2.4.0    region:apac            8.8 ms   1
 ```
 
@@ -204,42 +204,33 @@ the other holders.
 **The capability map** (**Admin → Cluster → Capability map**) shows, for each kind, the nodes that render it with their pack's version, and the
 nodes that hold its data with the connector and the table it reads:
 
-![Admin → Cluster → Capability map filtered to trade: the renderers with the finance pack's version, the newest marked, and the holders of trade data on each node with their connector and table](img/t19/06-capability-map.jpg)
 
-## Step 4 · A trade only one node holds
+## Step 4 · A record only one node holds
 
-Give each node different trades (each its own connector or folder). Open, through node a, a trade that only c holds: `TRD MX-00003`. Node a
-does not hold it, so it asks the node that does for the document (signed, on behalf of you, with a token that lives 30 s), masks it as your
-role on a, and renders it; c has masked it as your role already. If the pack of the kind is not on a at all, a forwards the whole request to a
-node that renders it and passes the answer back unchanged. Either way the page is the one c would give, and the UI never says which server
-answered.
+Give each node different data (each its own connector or folder), for example a lake with the `economy` kind on c only. Open, through
+node a, an entity that only c holds. Node a does not hold it, so it asks the node that does for the document (signed, on behalf of you, with
+a token that lives 30 s), masks it as your role on a, and renders it; c has masked it as your role already. If the pack of the kind is not
+on a at all, a forwards the whole request to a node that renders it and passes the answer back unchanged. Either way the page is the one c
+would give, and the UI never says which server answered (an administrator sees a line naming the node that built it and the node the data came from).
 
-![The trade MX-00003, held on c only, opened through the console on a: the deal fields of MUREX and, for an administrator only, the line Node: drishti-a · built here, data from drishti-c](img/t19/04-trade-on-c-through-a.jpg)
-
-**In the UI:** **Admin → Cluster → Routing**, **Explain a request**: kind `trade`, id `MX-00003`, a role. It names the route the server takes
-(answered here, with the data fetched from drishti-c; or forwarded, to which nodes in which order; which nodes the role may not reach; which
-are down) and the reason. Below it: forwarded calls per peer and minute, the slowest peers and the latest calls.
-
-![Explain on node a: answered here (the pack is here and is the newest), data read from drishti-b and drishti-c, a search asks both; below, the forwarded traffic per peer, the slowest peers and the latest calls: c answered ok, b said not-held](img/t19/05-explain.jpg)
+**In the UI:** **Admin → Cluster → Routing**, **Explain a request**: a kind, an id and a role. It names the route the server takes
+(answered here, with the data fetched from another node; or forwarded, to which nodes in which order; which nodes the role may not reach;
+which are down) and the reason. Below it: forwarded calls per peer and minute, the slowest peers and the latest calls.
 
 **From the command line:**
 
 ```bash
-curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "http://$IP:18783/api/v1/net/explain?kind=trade&id=MX-00003&role=trader"
+curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "http://$IP:18783/api/v1/net/explain?kind=economy&id=<an id c holds>&role=viewer"
 ```
 
-The answer, as captured on a:
-
-```json
-{"kind":"trade","id":"MX-00003","roles":["*"],"route":"local","reason":"the pack finance 1.0.0 is here and is the newest the caller may reach",
- "forwardTo":[],"localPack":"finance 1.0.0","dataPeers":["drishti-b","drishti-c"],"scatter":["drishti-b","drishti-c"],"unreachable":[],"down":[]}
-```
+The answer is a document with the `route` (`local` or forwarded), the `reason`, `forwardTo`, `localPack`, `dataPeers` (the nodes the data is
+read from), `scatter` (the nodes a search asks), `unreachable` and `down`.
 
 A search is asked of every node that holds other data of the kind (never a replica of a node already asked) and merged into one answer; if a
 node is late or down, the answer is marked partial and names it.
 
-**You should see:** the trade's page through a exactly as c shows it, and Explain naming `drishti-c` among the nodes the data is read from; the
-latest calls list `data trade ok` for drishti-c.
+**You should see:** the entity's page through a exactly as c shows it, and Explain naming the node that holds it among the nodes the data is
+read from.
 
 ## Step 5 · The console with several servers
 
@@ -269,7 +260,7 @@ is healthy. **Admin → Health** shows the same list and the failovers.
 
 ```yaml
 roles:
-  trader:
+  viewer:
     nodes: [region:emea]
 ```
 
@@ -292,7 +283,7 @@ nodes see it within a gossip round; requests for data it shares with another nod
 maintenance; then stop it, and it leaves the cluster cleanly.
 
 **Drain for a stop** is the drain to use before stopping or upgrading a node: on the same card, it hands over forwarded work **and**
-the node's risk measure shards, turns its readiness `OUT_OF_SERVICE`, and says **Safe to stop** once everything has gone to the other nodes. The card
+the node's shards, turns its readiness `OUT_OF_SERVICE`, and says **Safe to stop** once everything has gone to the other nodes. The card
 also shows the node's **Readiness** and, while it is not ready, what it waits for (joining, its newest dates opening, its shards being built).
 
 ```bash
@@ -331,7 +322,7 @@ $ drishti.py net members --server http://$IP:18784
 3 member(s); this node drishti-b
   node                   state  address                 version  tags                   latency  incarnation
   drishti-b (this node)  alive  http://192.168.1.20:18784  2.4.0    region:emea            -        1
-  drishti-a              left   http://192.168.1.20:18783  2.4.0    region:emea,tier:risk  6.1 ms   1
+  drishti-a              left   http://192.168.1.20:18783  2.4.0    region:emea,tier:core  6.1 ms   1
   drishti-c              alive  http://192.168.1.20:18785  2.4.0    region:apac            6.7 ms   1
 ```
 
@@ -379,7 +370,7 @@ $ curl -s http://$IP:17784/readyz                         # the console can reac
 {"status":"UP","server":"reachable"}
 ```
 
-You should see `UP` three times; on the node you drained in step 7 the readiness answer is `OUT_OF_SERVICE` until you undrain it. For people, **Admin → Health** shows the status of the node the console is on (`OK`, `DEGRADED` when a source is down or a pack has a problem), the version and the heap, and what is being retried; **Admin → Cluster → Members** shows every node. Monitoring with Prometheus and the suggested alerts are in [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#13-monitoring-and-health), the single-server checklist in [DEPLOYMENT_AND_QA_GUIDE.md](../DEPLOYMENT_AND_QA_GUIDE.md#14-a-production-checklist-step-by-step).
+You should see `UP` three times; on the node you drained in step 7 the readiness answer is `OUT_OF_SERVICE` until you undrain it. For people, **Admin → Health** shows the status of the node the console is on (`OK`, `DEGRADED` when a source is down or a pack has a problem), the version and the heap, and what is being retried; **Admin → Cluster → Members** shows every node. Monitoring with Prometheus and the suggested alerts are in [OPERATIONS_GUIDE.md](../guides/OPERATIONS_GUIDE.md#13-monitoring-and-health), the single-server checklist in DEPLOYMENT_AND_QA_GUIDE.md.
 
 A cluster is upgraded one node at a time, so it never stops answering: **drain** the node (step 7, wait for *Safe to stop*), stop it, replace its jar and `config/packs/` (keep its `config/net/` and its `application.local.yaml`), start it, wait for its readiness to be `UP` and for it to be `alive` in Members, then do the next. Upgrade the console together with the servers (a new console cannot sign anyone in to an older server). `python tools/drishti.py cluster roll` does the loop for you ([CLUSTER_GUIDE.md, rolling upgrades](../guides/CLUSTER_GUIDE.md#82-rolling-upgrades)); rolling back is the same loop with the old jar.
 

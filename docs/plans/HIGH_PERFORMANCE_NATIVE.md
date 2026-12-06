@@ -44,13 +44,13 @@ move ([BENCHMARK.md](../admin/BENCHMARK.md)). What the profiles say today:
 
 | Finding | Where measured | What it means |
 |---|---|---|
-| The server is CPU-bound at about 30 requests a second under the risk measure mix, and the parts path took about 60% of the CPU and 93% of allocation | [BENCHMARK.md section 4](../admin/BENCHMARK.md#4-the-200000-position-risk-measure-and-cluster-run) | the first limit was **allocation**, not arithmetic: no SIMD or BLAS helps a path that is busy creating objects |
-| The whole bank summed from float32 rows runs at about 60 GB/s on 24 threads | [BENCHMARK.md section 5.2](../admin/BENCHMARK.md#52-the-tiered-store-vartierbenchmark) | the scope sum is **memory-bandwidth-bound**: at 1M positions a date is about 2 GB of rows a pass |
-| A date's first open is read-bound and was single-threaded | [BENCHMARK.md section 5.4](../admin/BENCHMARK.md#54-a-dates-first-open) | Parquet decoding and decompression: **compute** per byte, parallel by row group |
-| The Java loader: decompress 124 MB/s, parse 30,000 rows/s, write 24,500 rows/s per thread | [BENCHMARK.md section 7.2](../admin/BENCHMARK.md#72-the-java-parallel-loader-per-stage) | three **compute-bound** stages of similar size: no single one dominates |
-| The Python loader path is about 9 times slower than the Java loader (68 s against 7.7 s at 200,000 positions) | [BENCHMARK.md section 7.1](../admin/BENCHMARK.md#71-the-200000-position-risk-measure-inputs-the-python-path-and-the-java-loader) | single-threaded Python staging of JSON |
-| Exposure profile with incrementals grows a little faster than P (a sort of each date's P paths per part) | [BENCHMARK.md section 6](../admin/BENCHMARK.md#6-exposure) | an **algorithm** cost: a full sort where a selection suffices |
-| Compact object headers: 5.2% less heap with two dates open | [BENCHMARK.md section 4.4](../admin/BENCHMARK.md#44-java-21-and-25-g1-and-zgc) | the heap is mostly arrays; headers matter more where small objects are many (strings, ids) |
+| The server is CPU-bound at about 30 requests a second under the risk measure mix, and the parts path took about 60% of the CPU and 93% of allocation | BENCHMARK.md section 4 | the first limit was **allocation**, not arithmetic: no SIMD or BLAS helps a path that is busy creating objects |
+| The whole bank summed from float32 rows runs at about 60 GB/s on 24 threads | BENCHMARK.md section 5.2 | the scope sum is **memory-bandwidth-bound**: at 1M positions a date is about 2 GB of rows a pass |
+| A date's first open is read-bound and was single-threaded | BENCHMARK.md section 5.4 | Parquet decoding and decompression: **compute** per byte, parallel by row group |
+| The Java loader: decompress 124 MB/s, parse 30,000 rows/s, write 24,500 rows/s per thread | BENCHMARK.md section 7.2 | three **compute-bound** stages of similar size: no single one dominates |
+| The Python loader path is about 9 times slower than the Java loader (68 s against 7.7 s at 200,000 positions) | BENCHMARK.md section 7.1 | single-threaded Python staging of JSON |
+| Exposure profile with incrementals grows a little faster than P (a sort of each date's P paths per part) | BENCHMARK.md section 6 | an **algorithm** cost: a full sort where a selection suffices |
+| Compact object headers: 5.2% less heap with two dates open | BENCHMARK.md section 4.4 | the heap is mostly arrays; headers matter more where small objects are many (strings, ids) |
 
 ### 1.2 Bandwidth-bound, compute-bound, allocation-bound
 
@@ -166,7 +166,7 @@ With Java 25 as the baseline:
 - **Alignment is already right**: the hot file's matrices are 64-byte aligned (`VarHotFile`), so aligned vector loads are possible.
 - **Huge pages and advice**: `madvise(MADV_SEQUENTIAL / MADV_WILLNEED)` on a date about to be summed whole, called through FFM on Linux
   only, optional (`drishti.native.madvise.enabled`); measured against the first touch of a date from NVMe (about 0.7 s at 1M positions,
-  [BENCHMARK.md section 5.2](../admin/BENCHMARK.md#52-the-tiered-store-vartierbenchmark)).
+  BENCHMARK.md section 5.2).
 
 ### 2.3 The Vector API, gated
 
@@ -198,7 +198,7 @@ ZGC or moves to G1 is decided by the benchmark's users rows (p99 and RSS at the 
 A training run (start the server, open the demo, run the smoke requests, stop) writes an AOT cache with `-XX:AOTCacheOutput=` (JEP 514);
 production starts with `-XX:AOTCache=`. The cache is tied to the exact JDK build and class path, so it is made per image (Docker) or by
 `tools/` at install, never shipped across JDK updates. Measured by the benchmark's "start to healthy" row (12.2 s single server,
-[BENCHMARK.md section 4.2](../admin/BENCHMARK.md#42-one-server-and-the-three-node-cluster)) and the first-request latency.
+BENCHMARK.md section 4.2) and the first-request latency.
 
 ### 2.6 Virtual threads and native calls
 
@@ -207,7 +207,7 @@ function**. Drishti's native calls are long (a DuckDB query, a RocksDB read, a B
 
 - native work runs on a **bounded platform-thread pool** (`drishti.native.threads`, default the cores), the request's virtual thread
   waits on it without pinning;
-- the benchmark's "pinned virtual-thread events (≥ 20 ms)" row is the check ([BENCHMARK.md section 4.4](../admin/BENCHMARK.md#44-java-21-and-25-g1-and-zgc)).
+- the benchmark's "pinned virtual-thread events (≥ 20 ms)" row is the check (BENCHMARK.md section 4.4).
 
 ### 2.7 What changes when Java 21 is retired
 
@@ -261,7 +261,7 @@ for nothing.
 | 0.1 | **Two budgets, by where the bytes live.** The heap budget (`memory-budget-mb`) bounds only on-heap structures: the heap tier's vectors (`tier.mode: heap`), the skeleton, aggregates and caches. The mapped tier's spill and hot file are checked against **disk** (free space in `drishti.var.tier.dir`: spill P × S × 8 bytes + hot file P × S × 4 bytes + margin) and against **physical RAM** for the pages that should stay resident (the open dates' hot files against total RAM minus the heap, the direct-memory limit and a reserve; from `OperatingSystemMXBean.getTotalMemorySize()`) | `RowSpill`, `VarLoader`, `VarTier`, `VarProperties`; the same pattern for `ExposureLoader` (`drishti.counterparty-exposure.exposure.memory-budget-gb`) |
 | 0.2 | **RAM is advisory, disk is a hard limit.** Mapped pages the operating system evicts are read again from the file, so a mapped date larger than the page cache still answers, more slowly; Health warns. A date whose spill or hot file does not fit on disk is refused (`DRS-5204`, with the bytes needed and free) | `VarTier`, Health |
 | 0.3 | **Remember refusals.** A refused date is kept in a small table keyed by date, currency, inputs digest and the budget settings, with the reason and the time; a request for it answers `DRS-5204` at once with a `Retry-After`, without touching the lake. The entry is dropped when a date is evicted or unloaded (room was freed), when the inputs change (a new digest), when settings change, or after `drishti.var.refusal-ttl-seconds` (proposed, default 300) | `VarLoader`, `VarCaches` (listed in Admin → Caches) |
-| 0.4 | **The heap formula covers the heap only.** The sizing in [CLUSTER_GUIDE.md section 9.5](../guides/CLUSTER_GUIDE.md#154-capacity-per-server) and [BENCHMARK.md section 11](../admin/BENCHMARK.md#11-memory-and-heap) counts, per open date, the skeleton (about 1 KB a position at the server), the aggregates (8 × S bytes a node and currency), the standalone cache (8 bytes a position and lens) and the caches pool; the hot file is counted under page cache and local disk, never under `-Xmx` | the two documents and the status page's budget figures |
+| 0.4 | **The heap formula covers the heap only.** The sizing in [CLUSTER_GUIDE.md section 9.5](../guides/CLUSTER_GUIDE.md#154-capacity-per-server) and BENCHMARK.md section 11 counts, per open date, the skeleton (about 1 KB a position at the server), the aggregates (8 × S bytes a node and currency), the standalone cache (8 bytes a position and lens) and the caches pool; the hot file is counted under page cache and local disk, never under `-Xmx` | the two documents and the status page's budget figures |
 
 Measured by: the 1M-position date opening at `-Xmx6g` (it was refused); the count of lake reads for a refused date under 50 users (one,
 not one per request); the heap after collection with the date open within the formula's figure.
@@ -270,7 +270,7 @@ not one per request); the heap after collection with the date open within the fo
 ### 3.3 What still lives on the heap for each open date
 
 The mapped tier keeps the rows off the heap, but the 1M-position benchmark in its earlier configuration (1,000,000 positions, 15,000
-portfolios, 509 scenarios, Java 21, G1, `-Xmx16g`; [BENCHMARK.md section 4.8](../admin/BENCHMARK.md#48-1000000-positions-the-heap-and-what-the-formula-missed))
+portfolios, 509 scenarios, Java 21, G1, `-Xmx16g`; BENCHMARK.md section 4.8)
 measured large per-date structures **on** the heap:
 
 | | Heap after collection | Of which, per open date |
@@ -472,7 +472,7 @@ and the identical-scenario check prevent that.
 
 ### 6.4 Measured (2026-11-03)
 
-`ManyScopeBenchmark` (drishti-benchmarks; [BENCHMARK.md section 17](../admin/BENCHMARK.md#17-many-risk-measure-scopes-at-once-blas)): float32
+`ManyScopeBenchmark` (drishti-benchmarks; BENCHMARK.md section 17): float32
 hot-file rows, memory-mapped, 509 scenarios, 8 threads, best of 2. At **1M positions**:
 
 | Shape | K sets | One set at a time | MultiSums, Java | MultiSums, OpenBLAS |

@@ -15,7 +15,7 @@
 -->
 # Role Home Sutras: how a Home is built, chosen, arranged and kept current
 
-A Home is the page a person lands on: the panels of their role, drawn from figures the server already holds for them. One machinery builds all twelve Homes
+A Home is the page a person lands on: the panels of their role, drawn from figures the server already holds for them. One machinery builds every Home
 from a template, so a new domain or role adds files, not code.
 
 ## 1. One Home per role, and how a role's Home is chosen
@@ -44,14 +44,11 @@ results of the engines and the change detection (4). Contract names are `home/<n
 | `home_kpi_history` | LABEL, DATE, VALUE | the same figures for each of the last N days, each asked of the engine as the person (never a stored firm figure) |
 | `home_exceptions` | SEVERITY, MESSAGE, SUBJECT, COMMAND | the `exceptions:` rules over the figures, load results and feed status |
 | `home_changes` | SUBJECT, MEASURE, KIND, THEN, NOW, CHANGE, WHY, COMMAND | the followed measures now against the cut-off (4.3) |
-| `home_desk_limits`, `home_exposure` | name, value, LIMIT, CHANGE, USE, TONE | the risk measure and exposure engines against the limits store; USE (value / limit) and TONE (`bad` from 95 %, `warn` from 80 %, else `ok`; none without a limit) are the server's, the console only draws them |
-| `home_stress` | SCENARIO, PNL, LIMIT | the stress results (computed, never stored: computed-risk-measures rule) |
-| `home_positions`, `home_pnl_days`, `home_market_tiles` | as the fragments' columns | the position and P&L results; market data |
+| `home_market_tiles` | as the fragments' columns | market data |
 | `home_needs`, `home_pinned` | SEVERITY, MESSAGE, SUBJECT, COMMAND, KIND / KIND, ID | the person's own: the alerts raised for them and the approvals they may decide (worst first, at most eight); the entities they pinned (setting `pinned`). Read as the person, so no one sees another's |
 | `home_mnemonics`, `home_calendar`, `home_news` | MNEMONIC, ABOUT / DATE, TIME, TITLE, KIND, COMMAND / AT, HEADLINE, SOURCE, LINK | the person's most used mnemonics (settings), the calendar, the headline feeds |
 
-The measure codes in the measures files (`VAR`, `ES`, `PNL_DAY`, `LIM_USE`, ...) are the engines' own outputs; a figure whose engine is off or whose module is
-off is absent, never estimated.
+A figure whose engine is off or whose module is off is absent, never estimated.
 
 ## 3. "Arrange my Home": per-person arrangement
 
@@ -65,13 +62,13 @@ A panel the person's role may not see is not in their arrangement; a stored arra
 ### 4.1 What it compares
 
 The same measures, by subject, at two moments: the **reference cut-off** (the previous business day at the Home's cut-off, by default 17:00 in
-the site's time zone) and **now**. Subjects: desk, book, trade, counterparty, risk factor (any subject kind a followed measure has). It reports:
+the site's time zone) and **now**. A subject is any subject kind a followed measure has. It reports:
 
 | Kind | Rule |
 |---|---|
 | move | both values exist and the absolute move is at least the measure's `min-abs` and the relative move at least `min-rel` |
 | new, removed | the subject has a value only now, or only then |
-| event | not a value move: a new or amended trade, a load, a limit state change, since the cut-off (read from the stored events) |
+| event | not a value move: a load, a status change, since the cut-off (read from the stored events) |
 
 Thresholds are per measure, in the Home's measures file (Admin may edit it like any config); parameters of the engine are the defaults.
 
@@ -81,9 +78,9 @@ Three things are stored, all subject-keyed so the row rules apply when they are 
 
 1. **`measure_snapshot`**: at each cut-off, a **snapshot job** (a scheduled service with a side effect: it is not an engine) asks the followed
    engines for each followed measure and writes SUBJECT_KIND, SUBJECT, MEASURE, VALUE, CUTOFF, BUSINESS_DATE to the lake. It is the reference of the drivers run (4.3)
-   only: every earlier figure a person sees (KPI delta and history, limit change, `home_changes` THEN, the digest) is asked of the engine
+   only: every earlier figure a person sees (KPI delta and history, `home_changes` THEN, the digest) is asked of the engine
    as that person for that day, so a restricted person never gets a firm figure. Kept N days (config).
-2. **`change_event`**: the load, trade-amendment and limit-state events as they happen (existing audit and load logs), one row per event.
+2. **`change_event`**: the load and status-change events as they happen (existing audit and load logs), one row per event.
 3. **`change_driver`**: the attribution rows (4.3), written after each load or recompute.
 
 The comparison itself, `now` against `then`, is **not stored**: it is computed when a Home is opened or refreshed (4.3), over the
@@ -92,10 +89,10 @@ person's rows. It is cheap (two tables of followed measures) and pure.
 ### 4.3 How a change is read and explained
 
 When the Home is opened or refreshed, the host compares the followed measures by subject now against the reference cut-off, as the person, keeps those past the measure's thresholds,
-and orders them by the largest relative move (`HomeChanges`). The WHY column names the largest moves of the subjects one level beneath (a desk's books: `MeasureSource.beneath`, the
+and orders them by the largest relative move (`HomeChanges`). The WHY column names the largest moves of the subjects one level beneath (`MeasureSource.beneath`, the
 engine's own node figures): a list of the children's own moves. Where the measure's engine offers attribution rows, the host writes them after each load or recompute (`AttributionRunner`)
 and the WHY names up to three drivers with their shares; without them the move is said to be unexplained rather than guessed. The command `WHY <key>` opens the full explanation.
-A follow names its command (`open: "VAR DESK {subject}"`) and format. Attribution runs for the followed measures above their thresholds only, once for the firm, never per person.
+Attribution runs for the followed measures above their thresholds only, once for the firm, never per person.
 All of it runs on the server in Java; the browser only draws the rows.
 
 ## 5. What a Home is made of
@@ -132,26 +129,25 @@ The role Homes are the ONE Home machinery. Signed in, `/` opens `/home`; the pro
 | Launch bar | the Home's mnemonics as chips, one click each | panel `launch` over `home_mnemonics` |
 
 ```yaml
-home: risk-manager
+home: market-data
 template: home@1
-measures: risk-manager.measures.yaml
-layout: cockpit                    # the variant shown first; the person may pick another (POST /api/v1/homes/state {action: layout})
+measures: market-data.measures.yaml
+layout: wall                       # the variant shown first; the person may pick another (POST /api/v1/homes/state {action: layout})
 layouts:
-  cockpit:
-    columns: [4, 5, 3]             # 12 grid columns
-    areas: ["attention changed rail", "desks counterparties side", "visit visit visit"]
+  wall:
+    columns: [5, 4, 3]             # 12 grid columns
+    areas: ["moves groups attention", "moves curve freshness", "days days visit"]
     large:                          # the picture from 1600 px up: the same areas, 16 columns, never bigger charts
-      columns: [4, 5, 3, 4]
-      areas: ["attention changed rail visit", "desks counterparties side visit"]
-    panels: { attention: [exceptions], changed: [changes], rail: [needs, watchlist], desks: [desk-limits], ... }
+      columns: [5, 4, 3, 4]
+      areas: ["moves groups attention visit", "moves curve freshness visit"]
+    panels: { moves: [market-moves], groups: [market-groups], attention: [exceptions, needs], days: [table-days], ... }
 ```
 
 **The panel library** is the `*.panels.yaml` files beside the Homes: the kernel's in `config/homes/core/core.panels.yaml` (status, kpis, exceptions,
 needs, changes, watchlist, health, table-days, load-log, components, checks, nodes, calendar, news, activity, launch: they name no domain) and each module's own
-(`modules/<domain>/homes/domain.panels.yaml`: desk-limits, book-limits, exposure, backtest, stress, margin-calls, model-runs; the trading module's `config/homes/trading/`: positions,
-book-pnl, movers, blotter, traders; market data's: market-moves, market-groups, market-curve, market-freshness; the economist's: indicators).
+(`modules/<module>/homes/*.panels.yaml`; market data's: market-moves, market-groups, market-curve, market-freshness; the economist's: indicators).
 A panel name is unique across the libraries, and a library names only its own domain (a test refuses a domain word in the kernel's). A panel is a Sutra panel (a `table`, its rows clicking
-through to their command: `place.open`, such as `VAR DESK {DESK}`, filled by the server from the row and set as the row's host effect `open`), the home tables it reads, an optional mnemonic it `requires`, and how the painter shows it
+through to their command: `place.open`, filled by the server from the row and set as the row's host effect `open`), the home tables it reads, an optional mnemonic it `requires`, and how the painter shows it
 (`place`: `present: tiles | line | chips`, `draw: {column: spark | bullet | strip | chip | toned}`, `rows`: the most rows before it scrolls). Every
 figure, change, tone, series and share is a column the server computed (`HomeFigures`): `VALUE_TEXT`, `DELTA_TEXT`/`DELTA_TONE`, `HIST`
 ("v1 v2 ...", oldest first), `USE_BAR` ("0.94 bad"), `CHANGE_CELL` ("+5.4m pos"), `SEV_CHIP` ("HIGH bad"), `STRIP` (a backtest's 0 and 1, a kind's
@@ -174,66 +170,38 @@ measures files: `SOURCES`, `SOURCES_UP`, `SOURCES_STALE`, `SOURCES_DOWN`, `KINDS
 
 **What changed, and why.** `home_changes` is the followed measures by subject now against the previous
 business day as the person sees them, kept past the measure's thresholds, largest relative move first; WHY names the largest moves of the subjects
-one level beneath (a desk's books: `MeasureSource.beneath`, the risk measure engine's own node figures). That is a list of the children's own moves, not an
-attribution. A follow names its command (`open: "VAR DESK {subject}"`) and format.
+one level beneath (`MeasureSource.beneath`, the engine's own node figures). That is a list of the children's own moves, not an
+attribution.
 
-**The watchlist carries figures.** A pin whose kind a followed measure has (a desk, a counterparty, a book, a cohort: `follow:` of the Home's measures file) carries the measure's figure as the
+**The watchlist carries figures.** A pin whose kind a followed measure has (`follow:` of the Home's measures file) carries the measure's figure as the
 person sees it now and its change since the previous business day (`MEASURE`, `VALUE_TEXT`, `CHANGE_CELL`); a pin nothing follows is its kind and id.
-
-**Per row history.** A use table (`MeasureSource.limitTables`) carries `HIST`, the subject's measure over the held days of the last 30, and the
-table's `extras` (the desk's ES beside its risk measure); `home_book_limits` is risk measure by book. `home_backtest_summary` (domain) is the engine's own backtest of
-the firm's history: days, exceptions, light, Kupiec p and the tick strip.
 
 **The density guard** (`drishti-console/tests/test_home_template_browser.py`, the lane's shared server): each templated Home at 1366×768 and
 1920×1080 has at least its minimum of panels and figures above the fold, no panel taller than the fold with fewer than ten figures, every KPI tile a
 change or a note, nothing scrolling sideways, and its pictures recorded.
 
-### The twelve Homes
+### The Homes
 
-Every Home is a `.home.yaml` + `.measures.yaml` of the template; the first layout is the one shown first, the other the variant a person may pick. Panels of a table nobody serves are named in their layouts and left out until it is served (marked "not served yet").
+Every Home is a `.home.yaml` + `.measures.yaml` of the template; the first layout is the one shown first, the other the variant a person may pick.
 
 | Home (folder, modules) | Layouts | KPIs (6 to 10) | Panels |
 |---|---|---|---|
-| risk-manager (domain) | cockpit, wall | Risk measure, ES, P&L, limit use, exposure profile, breaches, sources, late loads | exceptions, changes, needs, watchlist, desk-limits, exposure, backtest, health, table-days, activity |
-| trader (domain) | cockpit, books | P&L, risk measure, ES, limit use, breaches, DV01, live trades, new today, late loads, alerts | book-limits, book-pnl, positions, blotter, movers, exceptions, needs, changes, backtest, health, watchlist, activity |
 | operations (core) | wall, cockpit | sources, stale, late, failed, loads, tables behind, engines, modules, alerts | table-days, load-log, exceptions, needs, health, components, activity |
-| risk-officer, the CRO (domain) | onescreen, structure | Risk measure, ES, limit use, exposure profile, breaches, day P&L, desks near limit, counterparties near limit, sources, late loads | exceptions, changes, needs, watchlist, desk-limits, book-limits, exposure, backtest, stress (not served yet), health, table-days, activity |
-| credit-officer (domain) | cockpit, wall | Exposure profile, counterparties, near limit, at limit, no limit set, alerts, sources, late loads | exceptions, changes, needs, watchlist, exposure, margin-calls (not served yet), health, news (not served yet), table-days, activity |
-| desk-head, (domain) | cockpit, wall | desk risk measure, ES, limit use, day P&L, breaches, live trades, new, amended, late loads | traders, book-limits, book-pnl, movers, blotter, exceptions, changes, needs, watchlist, backtest, health, activity |
-| risk-controller (core) | checklist, wall | sources, late loads, loads, failed, tables behind, engines, modules, alerts | checks, exceptions, health, load-log, needs, table-days, components, activity, watchlist |
-| quant (domain) | cockpit, wall | Risk measure, ES, breaches, day P&L, limit use, desks near limit, sources, tables behind | model-runs (not served yet), backtest, exceptions, desk-limits, book-limits, changes, table-days, needs, health, activity |
-| market-data (market-data) | wall, quality | USD OIS 10Y, 2s10s, EUR/USD vol, CDS median (each with its day change), checks clean, critical, warnings, moves past 3 sigma, sources | market-moves, market-groups, market-curve, market-freshness, exceptions, needs, health, table-days, watchlist, activity |
-| economist (external-data) | cockpit, wall | sources, stale, tables tracked and behind, loads, failed, late, alerts | calendar, indicators, news (none served yet: the economy module has no server part), exceptions, needs, table-days, health, watchlist, load-log, activity |
 | administrator (core) | cockpit, wall | nodes, engines, modules, sources, failed loads, late loads, alerts, approvals waiting | nodes, components, exceptions, needs, watchlist, health, load-log, table-days, checks, activity |
+| market-data (market-data) | wall, quality | USD OIS 10Y, 2s10s, EUR/USD vol, CDS median (each with its day change), checks clean, critical, warnings, moves past 3 sigma, sources | market-moves, market-groups, market-curve, market-freshness, exceptions, needs, health, table-days, watchlist, activity |
+| economist (external-data) | cockpit, wall | sources, stale, tables tracked and behind, loads, failed, late, alerts | calendar, indicators, news, exceptions, needs, table-days, health, watchlist, load-log, activity |
 
-The role to Home map is `drishti.homes.roles` (the new Homes: `desk-head`, `risk-controller` and `middle-office`, `platform-admin`); an administrator is offered every Home whose modules are on.
-
-**The trading module's tables** (`TradingHome`, served to the trader and the desk head only, read as the person, scope = their books, or the desk for the desk head): `home_positions` (the largest positions by risk measure
-contribution), `home_book_pnl` (valuation and P&L by book), `home_movers` (overnight valuation moves), `home_blotter` (today's new, amended and cancelled trades), `home_traders` (the desk by trader), and the
-engine `trading` (`DAY_PNL`, `MTM`, `DV01`, `TRADES`, `BOOKS`, `NEW_TODAY`, `AMENDED_TODAY`, `CANCELLED_TODAY`, the business date only). P&L, MtM and DV01 are the supplied valuations (Drishti never prices); a person
-the module cannot place on books or a desk reads empty tables.
-
-**The domain module's counts**: `DESKS`, `DESKS_NEAR` (limit use 80% or more), `DESKS_AT` (95%), `BOOKS...` on the engine `var`; `CPTY`, `CPTY_NEAR`, `CPTY_AT`, `CPTY_NOLIMIT` on `exposure`. **Market data** (`marketdata`):
-the desk's four tiles with their day change (`TILE1`..`TILE4`), the data checks (`CHECKED`, `CLEAN`, `CRITICAL`, `WARNINGS`) and the moves (`MOVES`, `MOVES_3S`); tables `market_groups` (moves by asset class), `market_curve`
+Market data (`marketdata`) counts the four tiles with their day change (`TILE1`..`TILE4`), the data checks (`CHECKED`, `CLEAN`, `CRITICAL`, `WARNINGS`) and the moves (`MOVES`, `MOVES_3S`); tables `market_groups` (moves by asset class), `market_curve`
 with its slope, `market_moves` with the move and its sigma as drawn cells.
 
-The panels of tables that no module serves yet (stress, margin calls, model runs, calendar, news, indicators) are named in the layouts and appear when their table is served; the economy module has no server part yet.
-
-**The twelve Homes and their roles** (from `application.yaml`, `drishti.homes.roles`; this is the one copy of the table):
+**The Homes and their roles** (from `application.yaml`, `drishti.homes.roles`; this is the one copy of the table):
 
 | Home (`config/homes/...`) | Roles |
 |---|---|
-| `domain/risk-manager` | risk-manager, risk-trading |
-| `domain/trader` | trader, risk-trading |
 | `core/operations` | operations |
-| `domain/risk-officer` | risk-officer, cro |
-| `domain/credit-officer` | credit-officer |
-| `domain/desk-head` | desk-head |
-| `core/risk-controller` | risk-controller, middle-office |
-| `domain/quant` | quant, analyst |
+| `core/administrator` | platform-admin |
 | `market-data/market-data` | market-data-reader |
 | `external-data/economist` | economist |
-| `core/administrator` | platform-admin |
 
 **What is counted and what is left out.** A panel whose table nobody serves is left out; a KPI counted against nothing is left out (`HomeTables`); `requires` is answered by the function switches (`HomeController`).
 The fold budget a test holds each Home to is 6 to 10 KPIs, 6 to 16 panels a layout and at most four panels an area (`HomeTemplateTest`). A row's command is `place.open` (`HomeComposer`). On a phone

@@ -7,22 +7,22 @@
 # How Drishti fits together
 
 Drishti is a platform for any domain: live, explainable analytics on the data you already have, with screens written in one grammar
-(Rachana, drawn by Elements) and everything specific to a field brought by a module (domain risk, capital markets and economic data are
-modules today). A short tour for someone new to it: an architect, a developer, an administrator. One idea per section, one picture per
+(Rachana, drawn by Elements) and everything specific to a field brought by a module (reference, external, news and market data are the
+modules that ship). A short tour for someone new to it: an architect, a developer, an administrator. One idea per section, one picture per
 idea, one small real example each. The long references are linked at the end; this page only shows how the pieces connect.
 Also as a [PDF](HOW_IT_FITS.pdf).
 
 ## The house
 
-![The street: the domain application, Drishti Finance and Drishti All houses (distributions) stand side by side on one long foundation, the kernel, whose utilities are lakes and connectors (water), compute engines (power), Rachana and BI (common language and tools), security and the cluster. Rooms are modules; market data is the same room in Risk, Finance and All. Each house has one front door, its console, with Health by the door; pipes from the foundation are data bindings. A new room, a .dmod package, slides in like a Linux driver](docs/how-it-fits/house-street.svg)
+![The street: the Drishti Finance, Drishti Public Sector and Drishti All houses (distributions) stand side by side on one long foundation, the kernel, whose utilities are lakes and connectors (water), compute engines (power), Rachana and BI (common language and tools), security and the cluster. Rooms are modules; market data is the same room in Finance and All. Each house has one front door, its console, with Health by the door; pipes from the foundation are data bindings. A new room, a .dmod package, slides in like a Linux driver](docs/how-it-fits/house-street.svg)
 
 Think of Drishti as a street of houses built on one foundation:
 
 | In the house | In Drishti |
 |---|---|
 | **the foundation and its utilities** (water, power, a common language, locks, the estate's grid) | **the kernel**: lakes and connectors, compute engines, Rachana and BI, security, the cluster |
-| **a house** | **a distribution** (the domain application, Drishti Finance; Drishti All is the show home with every room) |
-| **a room** | **a module** (domain, economy, capital markets); **market data** is one room shared by every house that needs it |
+| **a house** | **a distribution** (Drishti Finance, Drishti Public Sector; Drishti All is the show home with every room) |
+| **a room** | **a module** (external data, news and events, reference data); **market data** is one room shared by every house that needs it |
 | **the front door** | **the console**, one per house |
 | **a shelf** | **a workspace** (a lens): it arranges the books, never locks them; one book can stand on two shelves |
 | **a book** | **a screen** (a page, a dashboard, a Sutra) |
@@ -71,33 +71,34 @@ never in two.
 | **The console** | the UI tier, in front of one kernel or a whole cluster | the shell (header, lenses, themes, Home, Help, search), Drishti Elements and the Sutra renderer, the BI and pivot screens, Admin; it shows the **console part** of each module under `/m/<id>/` |
 | **Modules** | `.dmod` packages, built apart from both | an industry: packs, compute, functions (command words), lenses, pages, Help |
 
-The kernel knows no industry: it has no idea what a trade or a gene is. Modules bring that knowledge:
+The kernel knows no industry: it has no idea what a country, a curve or a gene is. Modules bring that knowledge. The four that ship:
 
 | Module | Brings |
 |---|---|
-| `domain` | Risk measure and ES, counterparty exposure and the pre-trade check, sensitivities, standardised-capital method, margin model; the trading and risk packs |
-| `market-data` | prices, curves, volatilities and FX; needed by domain |
-| `capital-markets` (id `capitalmarkets`) | US equities (filings, facts, indices), funds and ETFs |
-| `economy` | economies, central banks, official statistics, public-sector data and news |
+| `reference-data` | parties, legal entities (GLEIF), books, desks, calendars: the shared base the other modules refer to |
+| `market-data` | prices, curves, volatilities and FX; correlations and betas computed from them |
+| `external-data` | economies, central banks, national statistics, the OECD, development indicators, US listed companies (SEC EDGAR), funds and ETFs |
+| `news-and-events` | news, official press releases and the GDELT event stream |
 
-**Example.** `VAR BANK <GO>` is typed into a console, answered by domain's risk measure engine running inside a kernel, from trade-level P&L
-the bank's own systems loaded into a lake.
+A field of your own, or a whole application of one field, is another module (or several) built the same way; it is documented in its own repository.
+
+**Example.** `WDI WDI-CAN <GO>` is typed into a console and answered by the `external-data` module running inside a kernel, from the
+development indicators loaded into a lake.
 
 ## 2. A request's journey
 
-![A request's journey in eight steps: the person types VAR BANK on the Risk console; the console calls the kernel as the person; any node takes the call; placement forwards it to a node where domain runs; the module checks access and runs the risk measure engine; the engine asks for kinds, which bindings map to the risk-store connector; the connector reads the examplelake Delta tables; the answer returns](docs/how-it-fits/request-journey.svg)
+![A request's journey in eight steps: the person types WDI WDI-CAN on the console; the console calls the kernel as the person; any node takes the call; placement forwards it to a node where external-data runs; the module checks access; the page asks for kinds, which bindings map to the development-store connector; the connector reads the worldlake Delta tables; the answer returns](docs/how-it-fits/request-journey.svg)
 
-1. **Person → console.** A risk manager types `VAR BANK <GO>` on the domain application console.
-2. **Console → kernel.** The console knows `VAR` belongs to domain and is offered in this distribution and lens. It calls
-   `/api/v1/risk/var` on its kernel entry node, **as that person** (the kernel decides what the person may see, never the console).
-3. **Any node.** Any kernel node of the cluster may take the call; it need not be the one that computes.
-4. **Placement.** If domain is not placed on this node, the call is **forwarded once** to a node where it is placed and up. The answer's
-   `X-Drishti-Placement` header names the node that ran it. A node never computes for a part it is not placed for.
-5. **Module.** The kernel checks that the module is on, the function is on and the person may use it, writes the audit line, and hands
-   the call to domain's risk measure engine.
-6. **Bindings.** The engine asks for **kinds** (`scenario-set`, `result-vector` or `scenario-values`, `trade` …), never for a database. The
-   kernel's bindings say which connector serves each kind.
-7. **Connector → lake.** The connector (`risk-store`, a Delta connector) reads that day's tables of the lake (`examplelake`).
+1. **Person → console.** An analyst types `WDI WDI-CAN <GO>` on the console.
+2. **Console → kernel.** The console knows `WDI` belongs to external-data and is offered in this distribution and lens. It opens the page
+   `/world-development/development-profile/WDI-CAN` and calls its kernel entry node **as that person** (the kernel decides what the person may
+   see, never the console).
+3. **Any node.** Any kernel node of the cluster may take the call; it need not be the one that serves it.
+4. **Placement.** If external-data is not placed on this node, the call is **forwarded once** to a node where it is placed and up. The answer's
+   `X-Drishti-Placement` header names the node that ran it. A node never serves a part it is not placed for.
+5. **Module.** The kernel checks that the module is on, the function is on and the person may use it, and writes the audit line.
+6. **Bindings.** The page asks for a **kind** (`development-profile`), never for a database. The kernel's bindings say which connector serves it.
+7. **Connector → lake.** The connector (`development-store`, a Delta connector) reads the table of the lake (`worldlake`).
 8. **Answer.** The figures, with how each was calculated (Explain), go back the same way; the console draws them with Drishti Elements.
 
 ## 3. Modules
@@ -124,12 +125,12 @@ loaded.
 
 **First-party and third-party.**
 
-- A **first-party** module is the product's own (domain, market-data, capital-markets, economy). Its claim is **verified, never trusted**:
+- A **first-party** module is the product's own (the four above). Its claim is **verified, never trusted**:
   the server jar carries `first-party.yaml`, the id and hash-list hash of each, and only a module that matches counts as first-party.
 - Only a first-party module may carry a **kernel-internals allowance** (`kernel-internals:` in its manifest): a short list of kernel
-  packages it may still reach, which only ever shrinks. Domain has one. A module with an allowance loads only on the **exact kernel build**
+  packages it may still reach, which only ever shrinks. A module with an allowance loads only on the **exact kernel build**
   it was packed for (*built for kernel X, this is Y: install the matching module*).
-- A **third-party** module (a vendor's, or a domain application in its own repository) uses the public kernel API only and loads on any kernel inside its
+- A **third-party** module (a vendor's, or an application in its own repository) uses the public kernel API only and loads on any kernel inside its
   `kernel` range.
 
 **Where a module's classes come from**, in this order:
@@ -145,16 +146,16 @@ or the exact build for an allowance; the server's `lib/` folder is Tomcat's `lib
 
 ### Inside one house: rooms, shelves and books
 
-![The cutaway: one house, Drishti Finance, in cross-section. Its rooms are modules (economy, capital markets, market data); the capital markets room is opened to show shelves (workspaces) holding books (screens: the fund page, dashboards, forms, Sutras), one book on two shelves; the front door is the console with the keys (access rights) and Health beside it; Admin is the manager's office; pipes (bindings) run from the kernel's module interface up into the rooms; the kernel's layers are Rachana and BI, compute, security, lakes and connectors and the cluster; a deploy is a renovation with a four-eyes permit; and a panel gives the Linux parallel](docs/how-it-fits/house-cutaway.svg)
+![The cutaway: one house, Drishti Finance, in cross-section. Its rooms are modules (external data, news and events, market data); the external data room is opened to show shelves (workspaces) holding books (screens: the fund page, dashboards, forms, Sutras), one book on two shelves; the front door is the console with the keys (access rights) and Health beside it; Admin is the manager's office; pipes (bindings) run from the kernel's module interface up into the rooms; the kernel's layers are Rachana and BI, compute, security, lakes and connectors and the cluster; a deploy is a renovation with a four-eyes permit; and a panel gives the Linux parallel](docs/how-it-fits/house-cutaway.svg)
 
 A module (a room) brings its **screens** (books): pages, dashboards, forms and Sutras, in its packs and its console part. A
 **workspace** (a lens, a shelf) only arranges screens for one kind of person; it never owns or locks them, so the fund page stands on
 the Markets shelf and the World shelf at once. A screen gets its data through the room's **bindings** (pipes) from the kernel, and the
 person sees it only with the **keys**: the access rights checked on every call.
 
-**Example.** `domain-1.0.0.dmod` says `origin: first-party`, `requires: market-data`, function `VAR` at `/api/v1/risk/var`, engines
-`var`, `exposure`, `regulatory-capital-sa`, `margin-model` and the packs `trading`, `markets-pack`, `counterparties-pack`.  A third-party module says
-`origin: third-party` and brings its own readers, kinds and visuals.
+**Example.** `external-data-1.0.0.dmod` says `origin: first-party`, `requires: optional reference-data`, the functions `WRLD`, `ECON`, `WDI`, `CBNK`, `USEQ`, `FUND` and
+others, and the packs `world-economy`, `world-development`, `central-banks`, `national-statistics`, `oecd`, `us-equities` and `funds`. A third-party
+module says `origin: third-party` and brings its own readers, kinds and visuals.
 
 ## 4. Data: bindings
 
@@ -166,15 +167,15 @@ shared by every module that needs the kind, in `config/bindings.yaml`:
 ```yaml
 format: 1
 bindings:
-  trade:
-    read: [trade-endur, trade-calypso]        # connectors (config/connectors/<name>.yaml), in read order
-    union: true                               # rows from all of them: one trade store
-    live: trade-kafka                         # live changes from a Kafka connector
-  scenario-values:
-    read: [risk-store]                        # a Delta connector on the examplelake lake
-  official-results:
-    write: { lake: examplelake, table: domain.official-results }   # where a produced kind is written
-  result-vector:
+  development-profile:
+    read: [development-store]                 # a Delta connector on the worldlake lake (config/connectors/<name>.yaml), in read order
+  fx-spot:
+    read: [market-store-eu, market-store-us]  # two connectors
+    union: true                               # rows from both: one store
+    live: fx-kafka                            # live changes from a Kafka connector
+  economy:
+    write: { lake: worldlake, table: world.economy }   # where a produced kind is written
+  ir-curve:
     demo: true                                # the demo lake's samples, on purpose
 ```
 
@@ -192,12 +193,12 @@ ever sees them.
 | 5 | nothing | `UNBOUND` |
 
 A bound kind with no load inside its contract's cadence is `STALE`; one whose source breaks the contract is `MISMATCH` (treated as unbound);
-a kind a module computes itself (`position`, `measure-result`) is `COMPUTED` and never bound.
+a kind a module computes itself is `COMPUTED` and never bound.
 
 **Gated functions explain themselves.** When a **required** kind is unbound, only the functions that need it switch off, and they say why:
-the page is *Exposure needs data: profile-path is not bound* with links to Admin → Data bindings and Help, the API answers
+the page is *World development needs data: development-profile is not bound* with links to Admin → Data bindings and Help, the API answers
 `409 DRS-1035` with the need, the command line says the same words. The rest of the module keeps working. An optional kind that is
-unbound only hides its features (backtesting without `desk-pnl`).
+unbound only hides its features.
 
 **Changing a binding**: Admin → Data bindings or the file; one administrator proposes, a second approves; it applies without a restart.
 
@@ -258,46 +259,48 @@ they work again.
 
 ## 7. Distributions (white label)
 
-![One build, several products: one kernel build, one console build and the module packages make the domain application, Drishti Finance, Drishti Public Sector and Drishti All, each from one distribution file; two consoles, Risk on 17480 and Finance on 17481, can run over one cluster](docs/how-it-fits/distributions.svg)
+![One build, several products: one kernel build, one console build and the module packages make Drishti Finance, Drishti Public Sector, Drishti All and the bare kernel, each from one distribution file; two consoles, Finance on 17480 and Public Sector on 17481, can run over one cluster](docs/how-it-fits/distributions.svg)
 
 A **distribution** is one file that turns the kernel into a product: its modules, brand, theme, lenses, menus, Home and Help. One kernel
 build and one console build make all of them.
 
 | Distribution | For | Modules | Start |
 |---|---|---|---|
-| **the domain application** | traders, risk analysts and managers | domain, market-data | `python tools/drishti.py start all --distribution risk` |
-| **Drishti Finance** | investment and research analysts, economists | capital-markets, economy, market-data | `python tools/drishti.py start all --distribution finance` |
+| **Drishti Finance** | investment and research analysts, economists | external-data, news-and-events, market-data, reference-data | `python tools/drishti.py start all --distribution finance` |
 | **Drishti Public Sector** | public-sector analysts and economists | external-data, news-and-events | `python tools/drishti.py start all --distribution public-sector` |
+| **Drishti Kernel** | a bare kernel to build an application on | none | `python tools/drishti.py start all --distribution kernel` |
 | **Drishti All** | developers, QA, demos; the default | every module | `python tools/drishti.py start all` |
 
 `config/distributions/drishti.<app>.yaml`, abridged:
 
 ```yaml
 format: 1
-distribution: drishti.risk
+distribution: drishti.finance
 brand:
-  product: the domain application
-  tagline: risk measure, exposure and limits from your own pricing data
-theme: { tokens: terminal-blue, mode: dark, density: compact }
+  product: Drishti Finance
+  tagline: Companies, funds, markets and economies. One grammar.
+theme: { tokens: light, mode: light, density: comfortable }
 modules:
-  - { id: domain,     required: true }
-  - { id: market-data, required: true }
+  - { id: external-data,   required: true }
+  - { id: news-and-events, required: true }
+  - { id: market-data,     required: true }
+  - { id: reference-data,  required: true }
 lenses:
-  offered: [risk, trading, market]
-  default: risk
+  offered: [markets, world]
+  default: markets
 home:
-  cards: [VAR BANK, VAR DESK RATES, "MEASURE DESK:RATES", "EXP CPTY:CP-ALDERSHOT"]
-docs: { title: the domain application Help }
+  cards: [USEQ AAPL, FUND SPY, ECON CAN, NEWS rates]
+docs: { title: Drishti Finance Help }
 ```
 
 What a distribution leaves out **does not exist in it**: not on the command line, in menus, Home, Help or the catalogue the AI reads.
-`MEASURE` typed in Drishti Finance answers *DRS-4023 MEASURE is not in Drishti Finance*.
+`WDI` typed in a distribution without external-data answers *DRS-4023 WDI is not in this distribution*.
 
 - **Choosing one**: `--distribution <name|path>` on `tools/drishti.py start all`, `start server` and `start console`, else
-  `DRISHTI_DISTRIBUTION`, else `drishti.distribution`. On Windows: `py -3.13 tools\drishti.py start all --distribution risk`.
+  `DRISHTI_DISTRIBUTION`, else `drishti.distribution`. On Windows: `py -3.13 tools\drishti.py start all --distribution finance`.
 - **Two consoles over one cluster**: a console started with its own distribution keeps it whatever the servers run. A stack file's
-  `consoles:` list (`{ name: risk, port: 17480, distribution: risk }`, `{ name: finance, port: 17481, distribution: finance }`) gives
-  The domain application and Drishti Finance side by side over the same kernels.
+  `consoles:` list (`{ name: finance, port: 17480, distribution: finance }`, `{ name: public, port: 17481, distribution: public-sector }`) gives
+  Drishti Finance and Drishti Public Sector side by side over the same kernels.
 - **Your own brand**: copy a shipped file to a new `drishti.acme.yaml` beside it in `config/distributions`, change `distribution:`, `brand:`, `theme:`,
   `modules:`, `lenses:`, `menus:`, `home:` and `docs:`, and start with `--distribution acme`. A distribution names modules; it never
   contains code, connectors or credentials, and it cannot widen the licence. Admin → White label shows every distribution side by side.
@@ -330,7 +333,7 @@ Who writes it, when it is read, what it decides and where an administrator sees 
 | `config/modules/<id>.yaml` | the administrator | at start | the module's on/off switch (`drishti.modules.<id>.enabled` wins over it) | Modules (switch off / on) |
 | `config/connectors/*.yaml` | the data administrator; pack templates write first copies | watched; a change applies without a restart | a source: plugin, settings, lake; credentials only as secret references | Connectors |
 | `config/lakes/*.yaml` | the data administrator | with the connectors that use the lake | a lake's format, root and tables | Lakes |
-| `config/engines/*.yaml` | the product's defaults; the administrator | at start; the switch from the Admin page | each compute engine on or off, and its settings (risk measure confidence, window …) | Engines |
+| `config/engines/*.yaml` | the product's defaults; the administrator | at start; the switch from the Admin page | each compute engine on or off, and its settings | Engines |
 | `config/net/node.yaml` | the administrator of each node | watched | this node's name, real address, tags (the `roles:` placement matches) | Cluster → Files |
 | `deploy/stack/stack.yaml` | the operator | by `tools/drishti.py start cluster` | the nodes to start, their ports and heaps, the consoles and each one's distribution | `tools/drishti.py status` |
 | `application.yaml` and settings | the operator | at start | `drishti.distribution`; `drishti.modules.home` (the `.dmod` folder), `drishti.modules.dev`; `drishti.lib.path` (shared jars); `drishti.module.<id>.*` (a module's own settings) | Configuration (Help → Configuration) |
@@ -348,26 +351,25 @@ Who writes it, when it is read, what it decides and where an administrator sees 
 - **`config/modules/<id>.yaml`** switches the module, and **`config/engines/*.yaml`** switches each engine it declares.
 - **`application.yaml`** chooses the distribution and the folders everything else is found in.
 
-### 8.3 One trace: `VAR BANK` in the domain application
+### 8.3 One trace: `WDI WDI-CAN` in Drishti Public Sector
 
 Every file the request touches, from start to answer:
 
 | # | File | What it contributes |
 |---|---|---|
-| 1 | `deploy/stack/stack.yaml` or `tools/drishti.py start all --distribution risk` | starts the server and a console with the distribution `risk` |
-| 2 | `config/distributions/drishti.<app>.yaml` (+ `kernel.yaml`) | brand *the domain application*, modules `domain` and `market-data`, the Risk lens, the Home card `VAR BANK` |
-| 3 | `<home>/modules/<domain>-1.0.0.dmod` | domain `1.0.0` is the package the modules folder holds; the server makes its module host from the packages at every start |
-| 4 | `META-INF/DMOD.MF` + `first-party.yaml` | the package is intact and is the product's own, so domain's allowance is honoured on this exact kernel build |
-| 5 | `config/modules/<domain>.yaml` | `enabled: true` |
-| 6 | domain's `module.yaml` | requires `market-data`; function `VAR` at `/api/v1/risk/var`; engine `var`; packs `markets-pack` and the others |
-| 7 | `config/engines/var.yaml` | the risk measure engine is on; confidence 0.99, ES 0.975 |
-| 8 | `config/placement.yaml` | domain is first-party: not named, so it runs on every node; named, only where placed (others forward) |
-| 9 | domain's `console/plugin.yaml` | the console's `VAR` page (route `var`, function `VAR`) |
-| 10 | domain's `data/needs.yaml` | Risk measure needs `scenario-set`, `trade` and `result-vector` or `scenario-values` |
-| 11 | `packs/markets-pack/contracts/scenario-values.contract.yaml` | the kind's key (`SCENARIO_PV_ID`), cadence (daily), `binding-hint` (`risk.scenario-values`) |
-| 12 | `config/bindings.yaml`, else `markets-pack`'s `routes:` | `scenario-values` → the connector `risk-store` |
-| 13 | `config/connectors/risk-store.yaml` | plugin `delta`, its lake |
-| 14 | `modules/<domain>/lakes/examplelake.yaml` | format `delta`, root `<data folder>/delta/examplelake`, the tables |
+| 1 | `deploy/stack/stack.yaml` or `tools/drishti.py start all --distribution public-sector` | starts the server and a console with the distribution `public-sector` |
+| 2 | `config/distributions/drishti.public-sector.yaml` (+ `kernel.yaml`) | brand *Drishti Public Sector*, modules `external-data` and `news-and-events`, the World lens |
+| 3 | `<home>/modules/external-data-1.0.0.dmod` | the package the modules folder holds; the server makes its module host from the packages at every start |
+| 4 | `META-INF/DMOD.MF` + `first-party.yaml` | the package is intact and is the product's own |
+| 5 | `config/modules/external-data.yaml` | `enabled: true` |
+| 6 | external-data's `module.yaml` | function `WDI`; the pack `world-development` |
+| 7 | external-data's `console/plugin.yaml` | the console's `wdi` page (path `/world-development/development-profile/{id}`, function `WDI`) |
+| 8 | external-data's `data/needs.yaml` | the kinds it reads, among them `development-profile` |
+| 9 | `packs/world-development/contracts/development-profile.contract.yaml` | the kind's key, cadence and `binding-hint` |
+| 10 | `config/bindings.yaml`, else the pack's `routes:` | `development-profile` → the connector `development-store` |
+| 11 | the pack's `connectors:` template, as `config/connectors/development-store.yaml` | plugin `delta`, lake `worldlake` |
+| 12 | `config/lakes/worldlake.yaml` | format `delta`, root `<data folder>/delta/worldlake`, the tables |
+| 13 | `config/placement.yaml` | external-data is first-party: not named, so it runs on every node; named, only where placed (others forward) |
 
 The answer goes back through the kernel to the console, which draws it; Explain on any figure shows how it was calculated.
 

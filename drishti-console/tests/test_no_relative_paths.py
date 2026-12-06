@@ -206,7 +206,7 @@ MACHINE_PATH = _re.compile(
     r"""(?<![A-Za-z0-9_.\-/~])(~|\$HOME|\$\{HOME\}|%USERPROFILE%|\$USER_HOME\$)(?=/|\\(?!\|))"""
     r"""|(?<![A-Za-z0-9_])/home/(?!role|fact|market|trading|cards|search|disclaimer|landing|api)[a-z<{]|/Users/[a-z<]|C:[\\/]+Users"""
     r"""|IdeaProjects|bench-scratch"""
-    r"""|(?<![A-Za-z0-9_-])\.\./drishti(?:-(?:engines?|rachana|lake|tools|risk|elements|framework|banking|genomics|genui)\b|(?=[/ `'")]|$))"""
+    r"""|(?<![A-Za-z0-9_-])\.\./drishti(?:-[a-z]+\b|(?=[/ `'")]|$))"""
     r"""|Path\.home\(\)""")
 #: a location an operating-system tool or a shell chose, not a Drishti folder (shown as the tool's own convention)
 OS_LOCATION = _re.compile(

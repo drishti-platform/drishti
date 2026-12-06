@@ -93,7 +93,7 @@ def _answer(stdout: str | None) -> str:
 
 def run(args: list[str], folder: pathlib.Path | None = None, jar: str | None = None, java: str | None = None, sub: str = "lakes",
         ok: tuple = (0,)) -> dict:
-    """One LakesCli command (``sub`` ``lakes``) or one other command of the lake host (``check``: Lake 0.9.3's ``LakeCheck``); its JSON. A refusal
+    """One LakesCli command (``sub`` ``lakes``) or one other command of the lake host (``check``: Lake 0.9.4's ``LakeCheck``); its JSON. A refusal
     raises LakeConfigError with the reader's message. ``ok`` are the exit codes whose JSON is an answer (``check`` exits 1 with its findings)."""
     argv = command(jar, java, sub) + list(args) + ["--dir", str((folder or lakes_dir()).resolve())]
     proc = subprocess.run(argv, capture_output=True, text=True)
@@ -294,7 +294,7 @@ def cmd_check(a) -> int:
     """docs/architecture/DATA_ARCHITECTURE.md section 6: every connector names a known lake; every table on a local disk matches its lake file. Exit 1 on an error."""
     args = ["--connectors", str(_connectors_dir(a).resolve())]
     try:
-        out = run(args, pathlib.Path(a.dir) if a.dir else None, sub="check", ok=(0, 1))     # Lake 0.9.3: LakeCheck, its own entry (exit 1 = an error found)
+        out = run(args, pathlib.Path(a.dir) if a.dir else None, sub="check", ok=(0, 1))     # Lake 0.9.4: LakeCheck, its own entry (exit 1 = an error found)
     except LakeConfigError as e:
         print(f"lake check: {e}", file=sys.stderr)
         return 1

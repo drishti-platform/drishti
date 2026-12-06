@@ -75,7 +75,7 @@ class MaintenanceServer(FakeBackend):
         if path.startswith("/lakes/tables/detail"):
             return {**self.tables()[0], "partitionColumns": [], "idColumn": "id", "byDate": [], "columns": [], "loads": [],
                     "history": [{"version": 5, "committed": "2026-10-16T21:30:00Z", "operation": "OPTIMIZE", "parameters": {}, "metrics": {"numRemovedFiles": "3"},
-                                 "engine": "Drishti Lake 0.9.3"}],
+                                 "engine": "Drishti Lake 0.9.4"}],
                     "protocol": {"applicable": True, "readerVersion": 1, "writerVersion": 2, "readerFeatures": [], "writerFeatures": [], "words": "Delta protocol 1/2"},
                     "properties": {"delta.appendOnly": "false"}}
         if path == "/lakes/maintenance":

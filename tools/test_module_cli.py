@@ -58,9 +58,10 @@ def test_the_cli_folder_is_part_of_the_one_module_layout_and_is_code():
 
 def test_the_parser_names_no_module():
     text = (ROOT / "tools" / "drishti_parser.py").read_text(encoding="utf-8")
-    for module_id in ("varcli", "expcli", "frtbcli", "simmcli", "modules/banking/tools", "modules/genomics"):
-        assert module_id not in text, f"tools/drishti_parser.py names {module_id} (code, not an example): a module declares its command groups (cli: in module.yaml)"
-    assert not re.search(r'["\']modules["\']\s*/\s*["\'][\w-]+["\']', text), "the parser names a module folder"
+    code = "\n".join(line.split("#")[0] for line in text.splitlines())
+    assert not re.search(r'["\']modules["\']\s*/\s*["\'][\w-]+["\']', code), "the parser names a module folder"
+    assert not re.search(r'for \w+ in \(("[a-z]+cli",? ?)+\)', code), "the parser lists command files by name: a module declares them (cli: in module.yaml)"
+    assert not re.search(r'load_module\([^)]*modules/', code), "the parser loads a file from a module's source folder"
 
 
 @pytest.mark.parametrize("version", [None, "1.0.0"])

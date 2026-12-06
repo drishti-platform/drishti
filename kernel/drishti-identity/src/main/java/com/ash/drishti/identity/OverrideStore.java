@@ -57,14 +57,19 @@ public final class OverrideStore {
      * the document the one-line value, {@code removed} a reset (the file's value is in force again).
      */
     public static final String SETTING = "setting";
-    private static final java.util.Set<String> SCOPES = java.util.Set.of(CONNECTOR, SETTING);
+    /**
+     * A module set document ({@code scope module}): the name is the module id, the document the JSON of one add, stage or leave of the
+     * cluster's module set ({@code ModuleSetDocument} in the module runtime), {@code removed} the module taken out of the set.
+     */
+    public static final String MODULE = "module";
+    private static final java.util.Set<String> SCOPES = java.util.Set.of(CONNECTOR, SETTING, MODULE);
     /** How many earlier texts of a document are kept. */
     public static final int DEFAULT_KEEP = 50;
 
     /**
      * One document's newest state.
      *
-     * @param scope {@link #CONNECTOR} or {@link #SETTING}
+     * @param scope {@link #CONNECTOR}, {@link #SETTING} or {@link #MODULE}
      * @param name the connector's name
      * @param document the text; empty when {@code removed}, except that a deleted connector's says {@code hidden: true}
      * @param removed true when the override is withdrawn (a reset), or the connector is deleted (the document then says it)

@@ -504,6 +504,20 @@ deployed to a running server, nothing is copied from one node to another, and no
 At start, before any bean: list every `<home>/modules/*.dmod` (section 4.2.1); parse each manifest against the manifest schema; build the
 dependency graph. Nothing else of a module is touched yet.
 
+**The module set decides, the folders offer.** A package lying in a module folder is only *available*; it is *installed* when the cluster's
+module set names it. The set is the distribution's `modules:` plus the administrators' documents: rows of the override store, scope
+`module`, name = the module id, text `{id, version, contentHash, sha256, state, entitle, reason, actor}` with `state` one of `staged`
+(prepared, not yet in the set), `active` (in the set) or `leaving` (on its way out); a withdrawn row takes a module out. The JSON is closed
+(an unknown field is refused). With no distribution named, every offered package is installed, as today. A document that removes a module
+the distribution marks `required: true` is refused in words and the module stays. Two documents of one id merge by the ledger's rule (the
+higher stamp, at a tie the greater node id), so every node reaches the same set whatever order the rows arrive in. A document that names a
+content hash selects the package with that hash and the other packages of the id are listed as *available* (how a newer file replaces an
+application's); without a hash, two packages of one id are refused, naming both. A member that requires a module the set does not name is
+reported in words; nothing is added for it. The set's **fingerprint** (a SHA-256 of the installed ids with their chosen package and
+entitlement, the staged and the leaving; no stamps, nodes or times) is what the cluster digest carries to compare nodes. The set is pure
+logic (`ModuleSet`, `ModuleSetDocument`, `ModuleSetStore` in `drishti-module-runtime`); the running server reads it through the live module
+snapshot of the module model.
+
 #### 4.2.1 The module boot and its result
 
 `ModuleBoot` (`drishti-module-runtime`) is the one class that answers *which modules, from which file, unpacked where*, before any

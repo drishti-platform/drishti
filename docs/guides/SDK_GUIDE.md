@@ -26,8 +26,23 @@ work packages; this guide describes what exists now and grows with each one.
 | `drishti_sdk.version` | the product version, the release tag, the API handshake rule | yes |
 | `drishti_sdk.settings` | the settings files, the layered folder of one install, the one guarded writer | yes |
 | `drishti_sdk.conformance` | rules P1 to P8: does an application use only the SDK | yes |
+| `drishti_sdk.paths` | the framework, the application, launch roots, jar, data folder, Maven arguments (the resolver half is not built yet) | yes |
+| `drishti_sdk.cli` | the contract behind `cli:` in `module.yaml`: `register`, `Context`, `Api`, table and URL helpers | yes |
 
 The pinned surface is `drishti_sdk/surface-1.0.txt`. `tests/test_sdk_surface.py` checks every built module against it.
+
+## The bootstrap
+
+An application copies `<home>/sdk/python/drishti_sdk_path.py` to its `tools/` (conformance rule P6 checks it byte for byte against
+`drishti_sdk_path.sha256`). It is the one place an application reads `DRISHTI_FRAMEWORK` (or `DRISHTI_HOME`) and changes `sys.path`:
+
+```python
+import drishti_sdk_path
+drishti_sdk_path.use()          # or use(folder) from a --framework option; refuses in one sentence with the fix
+from drishti_sdk import paths
+```
+
+`python tools/launch/sdkbuild.py --home <checkout>` (the `build sdk` verb) copies the SDK into `<home>/sdk/python` and writes the revision.
 
 ## Pin the framework
 

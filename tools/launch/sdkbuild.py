@@ -12,435 +12,67 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""``drishti.py build sdk``: the Module SDK folder of an install, ``<home>/sdk`` (docs/architecture/KERNEL_AND_MODULES.md section 8).
-
-A third party builds a module from this folder alone, with no kernel source::
-
-    <home>/sdk/repo/                     a Maven file repository: the kernel API (drishti-kernel-api and what it needs), the product's
-                                         parent pom, drishti-module-parent and the archetype
-    <home>/sdk/repo/com/ash/{rachana,lake,tools}/   the pinned Drishti products (drishti-rachana, drishti-lake, drishti-tools): every jar and pom of
-                                         the version the product's pom pins, copied from the local Maven repository (the owner installs a
-                                         released product there from its tag) - one rule for all three, never a build of them here
-    <home>/sdk/repo/com/ash/drishti/     with ``--framework``: every artifact of the reactor (the lockstep tier), and the ``-tests`` jar of each
-                                         module that builds one (drishti-engine, drishti-server); an application builds against that exact revision.
-                                         Every jar the install's exec jar carries is copied out of it (one build: the SDK's drishti-server jar
-                                         is checked to be the exec jar's, byte for byte), the rest from the reactor's target/
-    <home>/sdk/settings.xml              a Maven settings file naming that repository by its absolute path (``mvn -s``)
-    <home>/sdk/drishti-module-parent/    the parent pom a module project names as its parent (relativePath), beside its repository
-    <home>/sdk/kernel-libraries.txt      the libraries the kernel ships (META-INF/drishti/kernel-libraries.txt of the server jar in <home>/lib); the
-                                         parent pom manages every one of them at the kernel's version, scope ``provided``
-    <home>/sdk/typings/                  the Drishti Elements and renderer ``.d.ts`` files (the newest vendored release)
-    <home>/sdk/schemas/                  the JSON schemas the product ships (``contract.schema.json``)
-    <home>/sdk/harness/sdk_harness.py    the start harness (tools/sdk_harness.py): boots an install with one module and checks what came up, so a
-                                         domain application's repository tests its own start against this framework version
-                                         (with every repository module it imports beside it: javacmd.py, procs.py, ...)
-
-Maven builds the jars (``package``, never ``install``: nothing goes into ~/.m2); this file copies the jar and the flattened pom (the one
-version, ``${revision}``, resolved) of each artifact into the repository's layout. The repository is rewritten whole each time."""
+"""``drishti.py build sdk``: copies the Python SDK of this checkout (``drishti-sdk/python``) to ``<home>/sdk/python`` as plain files and
+writes the checkout's revision into the copy's ``__version__``. Always run, never optional: every install carries the SDK. The copy is
+exact (a file the source no longer has is removed from the target's ``drishti_sdk`` folder); nothing else under ``<home>/sdk`` is touched.
+Standard library only. Wiring into ``drishti.py`` is one line: ``sdkbuild.main(argv)`` for the ``build sdk`` verb."""
 from __future__ import annotations
 
+import argparse
 import re
 import shutil
-import subprocess
-import xml.etree.ElementTree as ET
-import zipfile
+import sys
 from pathlib import Path
 
-import procs
-from procs import LaunchError, say
-
-#: the artifacts of the SDK: (module folder under the repository root, artifactId, packaging); the pom of the product's parent comes with them
-ARTIFACTS = (("", "drishti-parent", "pom"),
-             ("kernel/drishti-api", "drishti-api", "jar"),
-             ("kernel/drishti-common", "drishti-common", "jar"),
-             ("kernel/drishti-kernel-api", "drishti-kernel-api", "jar"),
-             ("testing/drishti-testkit", "drishti-testkit", "jar"),
-             ("drishti-sdk/drishti-module-parent", "drishti-module-parent", "pom"),
-             ("drishti-sdk/drishti-module-archetype", "drishti-module-archetype", "jar"))
-#: the reactor folders ``--framework`` leaves out: the application modules (they are not the framework's surface), the distribution
-#: and the packaging of the install (the exec jar comes from the install itself), the examples, the integration tests and the benchmarks
-FRAMEWORK_SKIP = ("modules/", "packaging/", "examples/", "testing/drishti-it", "testing/drishti-modules-it", "testing/drishti-benchmarks")
-GROUP = "com.ash.drishti"
-FLATTENED = "drishti-flattened-pom.xml"
-#: where the generated list of the kernel's libraries is in the server jar, and where it goes in the SDK
-KERNEL_LIBRARIES = "META-INF/drishti/kernel-libraries.txt"
-#: the marker in drishti-module-parent's dependencyManagement where the kernel's libraries are written
-MANAGED_MARKER = "<!-- drishti-kernel-libraries -->"
-#: the typings and schemas of the repository that go into the SDK: (source folder or file, SDK folder)
-TYPINGS_ELEMENTS = "drishti-console/web/static/vendor/drishti-elements"
-TYPINGS_RENDER = "drishti-console/web/static/render"
-#: the pinned products carried in repo/: (the property of the root pom that pins the version, the Maven group path; every artifact of the group)
-PINNED_PRODUCTS = (("drishti.rachana.version", "com.ash.rachana"),
-                   ("drishti.lake.version", "com.ash.lake"),
-                   ("drishti.tools.version", "com.ash.tools"))
-#: the files of a version folder that are not part of the repository (Maven's bookkeeping)
-_SKIP = re.compile(r"(_remote\.repositories|maven-metadata.*\.xml.*|.*\.lastUpdated|resolver-status\.properties|.*-(sources|javadoc|tests)\.jar.*)$")
-SCHEMAS = (("tools/contracts.schema.json", "contract.schema.json"),)
+SOURCE = ("drishti-sdk", "python")
+_VERSION = re.compile(r'^__version__: str = ".*"$', re.MULTILINE)
 
 
-def maven_projects(artifacts=None) -> str:
-    """The ``-pl`` list that builds every SDK artifact (and what they need)."""
-    return ",".join(":" + a for _, a, _ in (artifacts or ARTIFACTS) if a != "drishti-parent")
-
-
-def framework_artifacts(root: Path) -> tuple:
-    """The artifacts of ``build sdk --framework``: every module of the reactor (the root pom's ``<modules>``) bar ``FRAMEWORK_SKIP``, as
-    ``(folder, artifactId, packaging)`` like ``ARTIFACTS``, the parent pom first. Read from the poms, so a module added later is carried at once."""
-    text = (root / "pom.xml").read_text(encoding="utf-8")
-    block = re.search(r"<modules>(.*?)</modules>", text, re.S)
-    out = [("", "drishti-parent", "pom")]
-    for rel in re.findall(r"<module>([^<]+)</module>", block.group(1) if block else ""):
-        rel = rel.strip()
-        if rel.startswith(FRAMEWORK_SKIP):
-            continue
-        pom = ET.parse(root / rel / "pom.xml").getroot()
-        ns = pom.tag[:pom.tag.index("}") + 1] if pom.tag.startswith("{") else ""
-        packaging = (pom.findtext(f"{ns}packaging") or "jar").strip()
-        out.append((rel, pom.findtext(f"{ns}artifactId").strip(), packaging))
-    return tuple(out)
-
-
-def _pom_text(folder: Path, version: str) -> str:
-    """The pom to publish: the flattened one where the build made it, else the project's own with ``${revision}`` resolved."""
-    flat = folder / "target" / FLATTENED
-    text = (flat if flat.is_file() else folder / "pom.xml").read_text(encoding="utf-8")
-    return text.replace("${revision}", version)
-
-
-def _version(root: Path) -> str:
-    m = re.search(r"-Drevision=(\S+)", (root / ".mvn" / "maven.config").read_text(encoding="utf-8"))
-    if not m:
-        raise LaunchError(f"{root}/.mvn/maven.config names no -Drevision: the SDK has no version")
-    return m.group(1)
-
-
-def configured_maven_repository(env: dict | None = None) -> Path | None:
-    """The local Maven repository the environment names, or None: ``DRISHTI_LOCAL_MAVEN_REPO``, else the ``-Dmaven.repo.local`` of ``MAVEN_ARGS`` or
-    ``MAVEN_OPTS`` (the drill sets the latter). Never ``~/.m2``."""
-    import os
-    env = os.environ if env is None else env
-    if env.get("DRISHTI_LOCAL_MAVEN_REPO"):
-        return Path(env["DRISHTI_LOCAL_MAVEN_REPO"]).expanduser()
-    for name in ("MAVEN_ARGS", "MAVEN_OPTS"):
-        m = re.search(r"-Dmaven\.repo\.local=(\S+)", env.get(name, ""))
-        if m:
-            return Path(m.group(1)).expanduser()
-    return None
-
-
-def local_maven_repository(env: dict | None = None) -> Path:
-    """The local Maven repository the pinned products are taken from: ``configured_maven_repository``, else ``~/.m2/repository`` (the owner's
-    interactive default; a drill or lane always configures one)."""
-    return configured_maven_repository(env) or Path.home() / ".m2" / "repository"
-
-
-def pinned_versions(root: Path) -> dict[str, str]:
-    """The group path to the version the root pom pins, for each of the pinned products."""
-    text = (root / "pom.xml").read_text(encoding="utf-8")
-    out = {}
-    for prop, group in PINNED_PRODUCTS:
-        m = re.search(rf"<{re.escape(prop)}>([^<]+)</{re.escape(prop)}>", text)
-        if not m:
-            raise LaunchError(f"{root}/pom.xml does not pin {prop}: the SDK cannot name the version of {group}")
-        out[group] = m.group(1).strip()
-    return out
-
-
-def copy_pinned_products(root: Path, repo: Path, local: Path) -> list[str]:
-    """Copies every artifact (jar and pom) of the three pinned products, at the pinned version, from the local Maven repository into the SDK's
-    ``repo/`` in the same layout; the files written, repository-relative. A product not installed there is refused by name."""
-    written = []
-    for group, version in pinned_versions(root).items():
-        base = local.joinpath(*group.split("."))
-        folders = sorted(d / version for d in base.iterdir() if (d / version).is_dir()) if base.is_dir() else []
-        if not folders:
-            raise LaunchError(f"{group} {version} is not in the local Maven repository {local}: install the product's release there from its tag "
-                              f"(or set DRISHTI_LOCAL_MAVEN_REPO) and build the SDK again")
-        for folder in folders:
-            for src in sorted(p for p in folder.iterdir() if p.is_file() and not _SKIP.match(p.name)):
-                rel = src.relative_to(local)
-                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, repo / rel)
-                written.append(rel.as_posix())
-    return written
-
-
-def kernel_libraries(jar: Path | None) -> str | None:
-    """The text of ``META-INF/drishti/kernel-libraries.txt`` of the server jar, or None when there is no jar (or it has no list)."""
-    if jar is None or not jar.is_file():
-        return None
-    with zipfile.ZipFile(jar) as z:
-        try:
-            return z.read(KERNEL_LIBRARIES).decode("utf-8")
-        except KeyError:
-            return None
-
-
-#: where a Spring Boot exec jar keeps its libraries
-BOOT_LIB = "BOOT-INF/lib/"
-
-
-def exec_jar_libs(exec_jar: Path | None) -> dict[str, str]:
-    """``{jar file name: entry}`` of the framework jars (``drishti-*``) the exec jar carries. A ``--framework`` SDK needs the exec jar: without
-    one it would ship jars of a build no install runs."""
-    if exec_jar is None or not exec_jar.is_file():
-        raise LaunchError("build sdk --framework ships the jars of the install's exec jar (one build), and there is no exec jar in <home>/lib: "
-                          "python tools/drishti.py build jar, then build sdk --framework")
-    with zipfile.ZipFile(exec_jar) as z:
-        return {n[len(BOOT_LIB):]: n for n in z.namelist()
-                if n.startswith(BOOT_LIB + "drishti-") and n.endswith(".jar") and "/" not in n[len(BOOT_LIB):]}
-
-
-def check_one_build(exec_jar: Path, repo: Path, version: str) -> None:
-    """The SDK's drishti-server jar is byte for byte the one inside the exec jar: an application's in-process tests then run the kernel its
-    packaged tests run, and both take the modules stamped for that exec jar."""
-    name = f"drishti-server-{version}.jar"
-    sdk_jar = repo.joinpath(*GROUP.split("."), "drishti-server", version, name)
-    with zipfile.ZipFile(exec_jar) as z:
-        try:
-            inside = z.read(BOOT_LIB + name)
-        except KeyError:
-            raise LaunchError(f"{exec_jar} carries no {name}: it is not the exec jar of revision {version}") from None
-    if not sdk_jar.is_file() or sdk_jar.read_bytes() != inside:
-        raise LaunchError(f"the SDK's {name} is not the one inside {exec_jar.name}: the SDK and the install would be two builds")
-
-
-def managed_rows(text: str, already: str) -> str:
-    """``dependencyManagement`` rows (scope ``provided``) for every ``group:artifact:version`` line of the kernel's list; a library the pom
-    already manages is left to its own row."""
-    rows = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        coords = line.split()[0].split(":")
-        if len(coords) != 3:
-            raise LaunchError(f"{KERNEL_LIBRARIES}: not group:artifact:version: {line}")
-        group, artifact, version = coords
-        if f"<artifactId>{artifact}</artifactId>" in already and f"<groupId>{group}</groupId>" in already:
-            continue
-        rows.append(f"      <dependency><groupId>{group}</groupId><artifactId>{artifact}</artifactId><version>{version}</version>"
-                    f"<scope>provided</scope></dependency>")
-    return "\n".join(sorted(set(rows)))
-
-
-def manage(pom: str, text: str | None) -> str:
-    """The parent pom with the kernel's libraries managed at the kernel's versions (provided): the module compiles against the very copy
-    the kernel runs with. Without the list the marker stays a comment."""
-    if text is None or MANAGED_MARKER not in pom:
-        return pom
-    rows = managed_rows(text, pom)
-    return pom.replace(MANAGED_MARKER, MANAGED_MARKER + "\n      <!-- generated by `drishti.py build sdk` from kernel-libraries.txt: do not edit -->\n" + rows, 1)
-
-
-def _newest(folder: Path) -> Path | None:
-    versions = [d for d in folder.iterdir() if d.is_dir()] if folder.is_dir() else []
-    return max(versions, key=lambda d: tuple(int(x) if x.isdigit() else 0 for x in re.split(r"[.-]", d.name)), default=None)
-
-
-def copy_typings_and_schemas(root: Path, sdk: Path) -> list[str]:
-    """The Elements ``.d.ts`` files (every library of the newest vendored release) and the renderer's into ``typings/``, the product's JSON
-    schemas into ``schemas/``; the files written, SDK-relative."""
-    written = []
-    elements = _newest(root / TYPINGS_ELEMENTS)
-    for src in sorted(elements.rglob("*.d.ts")) if elements else []:
-        rel = Path("typings") / "elements" / src.name
-        (sdk / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, sdk / rel)
-        written.append(rel.as_posix())
-    render = _newest(root / TYPINGS_RENDER)
-    for src in sorted(render.glob("*.d.ts")) if render else []:
-        rel = Path("typings") / src.name
-        (sdk / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, sdk / rel)
-        written.append(rel.as_posix())
-    for source, name in SCHEMAS:
-        if (root / source).is_file():
-            (sdk / "schemas").mkdir(parents=True, exist_ok=True)
-            shutil.copy2(root / source, sdk / "schemas" / name)
-            written.append(f"schemas/{name}")
-    return written
-
-
-def assemble(root: Path, sdk: Path, server_jar: Path | None = None, lenient: bool = False, local_repo: Path | None = None,
-             framework: bool = False) -> list[str]:
-    """Writes ``sdk`` (repo and parent folder) from the artifacts Maven built under ``root``; the files written, repository-relative.
-    ``framework``: every reactor artifact (``framework_artifacts``), with the ``-tests`` jar of each module that builds one (the lockstep tier)."""
-    version = _version(root)
-    artifacts = framework_artifacts(root) if framework else ARTIFACTS
-    # the lockstep tier is the exec jar's own build: a jar the exec jar carries is copied from it, never from a later build in target/
-    # (a kernel jar of another build has another build.time and refuses every module packed for the exec jar)
-    shipped = exec_jar_libs(server_jar) if framework else {}
-    repo = sdk / "repo"
-    if sdk.exists():
-        shutil.rmtree(sdk)
-    written = []
-    for rel, artifact, packaging in artifacts:
-        folder = root / rel if rel else root
-        out = repo.joinpath(*GROUP.split("."), artifact, version)
-        out.mkdir(parents=True, exist_ok=True)
-        (out / f"{artifact}-{version}.pom").write_text(_pom_text(folder, version), encoding="utf-8")
-        written.append(f"{artifact}-{version}.pom")
-        if packaging == "jar":
-            jar = folder / "target" / f"{artifact}-{version}.jar"
-            if jar.name in shipped:
-                with zipfile.ZipFile(server_jar) as z:
-                    (out / jar.name).write_bytes(z.read(shipped[jar.name]))
-            elif not jar.is_file() and lenient:
-                continue                       # no Maven run here: the jars the gate's build left are all there is (the archetype's is not among them)
-            elif not jar.is_file():
-                raise LaunchError(f"Maven finished but {jar} is not there")
-            else:
-                shutil.copy2(jar, out / jar.name)
-            written.append(jar.name)
-            tests = folder / "target" / f"{artifact}-{version}-tests.jar"
-            if framework and tests.is_file():      # the module's own pom builds it (maven-jar-plugin test-jar): drishti-engine and drishti-server
-                shutil.copy2(tests, out / tests.name)
-                written.append(tests.name)
-    written.extend(copy_pinned_products(root, repo, local_repo if local_repo is not None else local_maven_repository()))
-    parent = sdk / "drishti-module-parent"
-    parent.mkdir(parents=True)
-    # the folder's copy keeps ${revision} (a project that names it by relativePath says ${revision} too); the property gives it the SDK's version
-    raw = (root / "drishti-sdk" / "drishti-module-parent" / "pom.xml").read_text(encoding="utf-8")
-    libs = kernel_libraries(server_jar)
-    pom = manage(raw.replace("<properties>", f"<properties>\n    <revision>{version}</revision>", 1), libs)
-    (parent / "pom.xml").write_text(pom, encoding="utf-8")
-    if libs is not None:
-        (sdk / "kernel-libraries.txt").write_text(libs, encoding="utf-8")
-        written.append("kernel-libraries.txt")
-        # the repository's own copy of the parent (a project that names it by version only finds this one) is managed the same way
-        rp = repo.joinpath(*GROUP.split("."), "drishti-module-parent", version, f"drishti-module-parent-{version}.pom")
-        rp.write_text(manage(rp.read_text(encoding="utf-8"), libs), encoding="utf-8")
-    written.extend(copy_typings_and_schemas(root, sdk))
-    (sdk / "harness").mkdir(parents=True, exist_ok=True)
-    for src in harness_files(root):
-        shutil.copy2(src, sdk / "harness" / src.name)
-        written.append(f"harness/{src.name}")
-    (sdk / "harness" / "leak-words.json").write_text(leak_words_json(root), encoding="utf-8")
-    written.append("harness/leak-words.json")
-    (sdk / "settings.xml").write_text(_settings(repo), encoding="utf-8")
-    written.append("settings.xml")
-    if framework:
-        check_one_build(server_jar, repo, version)
-        (sdk / "README.md").write_text(_framework_readme(version, [a for _, a, _ in artifacts]), encoding="utf-8")
-        written.append("README.md")
-    return written
-
-
-#: where a module the start harness imports may live in the repository (the harness folder of the SDK is flat: each one beside it)
-HARNESS_SOURCES = ("tools", "tools/launch")
-
-
-def harness_files(root: Path, entry: str = "sdk_harness.py") -> list[Path]:
-    """The start harness and every repository module it imports, directly or through another, at any level of the file (a function's own
-    ``import`` too): what ``<home>/sdk/harness`` must hold for ``python sdk_harness.py`` to run alone, outside the checkout. A name that is
-    not a file under :data:`HARNESS_SOURCES` is the standard library's (or not ours) and is not copied."""
-    import ast
-
-    def find(name: str) -> Path | None:
-        for folder in HARNESS_SOURCES:
-            p = root / folder / f"{name}.py"
-            if p.is_file():
-                return p
-        return None
-
-    first = root / "tools" / entry
-    out, todo, seen = [], [first], {first.stem}
-    while todo:
-        src = todo.pop(0)
-        out.append(src)
-        text = src.read_text(encoding="utf-8")
-        tree = ast.parse(text) if text.strip() else ast.Module(body=[], type_ignores=[])
-        for node in ast.walk(tree):
-            names = ([a.name for a in node.names] if isinstance(node, ast.Import)
-                     else [node.module] if isinstance(node, ast.ImportFrom) and node.module and not node.level else [])
-            for name in names:
-                top = name.split(".")[0]
-                p = find(top)
-                if p is not None and top not in seen:
-                    seen.add(top)
-                    todo.append(p)
-    return out
-
-
-def leak_words_json(root: Path) -> str:
-    """The words a catalogue leak test looks for (tools/domain_foreign_words.yaml, the one reviewed list): ``identity`` = G20 tier 1 (what the
-    framework and a finance-free application never show of Drishti Banking), ``foreign`` = G19 (what the finance application never shows of another
-    application); each as [word, mode] with mode word | word_any | sub_any. Read by tools/sdk_harness.py ``--leak-class``."""
-    import json
-    import yaml
-    w = yaml.safe_load((root / "tools" / "domain_foreign_words.yaml").read_text(encoding="utf-8"))
-    t1, fr = w["tier1_identity"], w["foreign"]
-    identity = [[x, "word"] for x in t1.get("as_written") or []] + [[x, "word_any"] for x in (t1.get("any_case") or []) + (t1.get("any_case_outside_data") or [])]
-    foreign = [[x, "sub_any"] for x in fr.get("any_case") or []]
-    return json.dumps({"identity": identity, "foreign": foreign}, indent=1) + "\n"
-
-
-def _framework_readme(version: str, artifacts: list[str]) -> str:
-    """The README of a ``--framework`` SDK: the promised surface (the seven), and the lockstep tier that is not promised."""
-    promised = [a for _, a, _ in ARTIFACTS]
-    return (f"# Drishti SDK, framework tier, revision {version}\n\n"
-            f"Written by `python tools/drishti.py build sdk --framework`.\n\n"
-            f"## The promised surface\n\nThese artifacts keep their API across versions: {', '.join(f'`{a}`' for a in promised)}.\n\n"
-            f"## Lockstep: exact version only\n\nEvery other artifact of the reactor is here too, with the `-tests` jar of each module that builds one "
-            f"(`drishti-engine`, `drishti-server`). They are not an API. An application takes the framework's parent at exactly `-Drevision={version}` "
-            f"and builds and tests against these jars; a different revision needs a new `build sdk --framework`.\n\n"
-            f"Lockstep artifacts: {', '.join(f'`{a}`' for a in artifacts if a not in promised)}.\n")
-
-
-def _settings(repo: Path) -> str:
-    """A Maven settings file naming the repository by its absolute path: ``mvn -s <home>/sdk/settings.xml ...`` finds drishti-module-parent
-    (a project's parent is looked up before its own repositories are read) and the kernel API, in a project that names no path."""
-    return f"""<?xml version="1.0" encoding="UTF-8"?>
-<!-- Written by `python tools/drishti.py build sdk`: the Module SDK's file repository, by absolute path. Use it as  mvn -s <this file> verify -->
-<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
-  <profiles>
-    <profile>
-      <id>drishti-sdk</id>
-      <activation><activeByDefault>true</activeByDefault></activation>
-      <repositories>
-        <repository><id>drishti-sdk</id><url>{repo.resolve().as_uri()}</url><snapshots><enabled>false</enabled></snapshots></repository>
-      </repositories>
-    </profile>
-  </profiles>
-</settings>
-"""
-
-
-def build_sdk(a, env: dict | None = None) -> int:
-    """``drishti.py build sdk``: Maven builds the SDK's jars, then ``<home>/sdk`` is written (see the module's docstring)."""
-    import os
-    import envsetup
-    import javacmd
-    env = dict(os.environ if env is None else env)
-    roots = javacmd.launch_roots(None, None, env, javacmd.settings()[1])
-    home = roots["home"][0]
-    sdk = Path(a.out).expanduser().resolve() if getattr(a, "out", None) else home / "sdk"
-    framework = getattr(a, "framework", False)
-    artifacts = framework_artifacts(home) if framework else ARTIFACTS
-    cmd = [*envsetup.maven_command(home), "-q", *(["-o"] if a.offline else []), "clean", "package", "-DskipTests", "-pl", maven_projects(artifacts), "-am"]
-    say(f"building the SDK: {' '.join(cmd[-6:])}")
-    no_maven = getattr(a, "no_maven", False)
-    if framework and not a.dry_run:
-        try:
-            exec_jar_libs(javacmd.server_jar(None, home))
-        except (javacmd.ResolveError, LaunchError) as e:
-            say(f"build sdk --framework: {e}")
-            return 1
-    if a.dry_run:
-        say(f"(dry run: nothing built) then {sdk} is written")
-        return 0
-    if not no_maven:
-        java = javacmd.find_java(None, a.java_home, env)
-        env["JAVA_HOME"] = javacmd.java_home_of(java)
-        if subprocess.run(cmd, cwd=str(home), env=env).returncode:
-            say("the build failed: see Maven's messages above")
-            return 1
+def revision(home: Path) -> str:
+    """The revision in ``.mvn/maven.config`` of the checkout, else ``dev``."""
     try:
-        jar = javacmd.server_jar(None, home)
-    except javacmd.ResolveError:
-        jar = None
-        say(f"no server jar in {home / 'lib'}: the SDK has no kernel-libraries.txt (python tools/drishti.py build jar, then build sdk again)")
-    files = assemble(home, sdk, jar, lenient=no_maven, framework=framework)
-    say(f"{len(files)} file(s) in {sdk / 'repo'}; the parent pom in {sdk / 'drishti-module-parent'}")
+        m = re.search(r"-Drevision=(\S+)", (home / ".mvn" / "maven.config").read_text(encoding="utf-8"))
+    except OSError:
+        return "dev"
+    return m.group(1) if m else "dev"
+
+
+def build(home: Path, target: Path | None = None) -> Path:
+    """The SDK copied into ``target`` (default ``<home>/sdk/python``); returns the target. ``ValueError`` in words when the source is missing."""
+    src = home.joinpath(*SOURCE)
+    if not (src / "drishti_sdk" / "__init__.py").is_file():
+        raise ValueError(f"{src} holds no drishti_sdk package: run this from a framework checkout")
+    out = target or home / "sdk" / "python"
+    pkg = out / "drishti_sdk"
+    if pkg.exists():
+        shutil.rmtree(pkg)
+    shutil.copytree(src / "drishti_sdk", pkg, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    for name in ("drishti_sdk_path.py", "drishti_sdk_path.sha256"):
+        shutil.copy2(src / name, out / name)
+    init = pkg / "__init__.py"
+    text = init.read_text(encoding="utf-8")
+    if not _VERSION.search(text):
+        raise ValueError(f"{init} has no __version__ line to write the revision into")
+    init.write_text(_VERSION.sub(f'__version__: str = "{revision(home)}"', text, count=1), encoding="utf-8")
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="drishti.py build sdk", description=__doc__.split("\n\n")[0])
+    ap.add_argument("--home", required=True, help="the framework checkout (an absolute path)")
+    ap.add_argument("--target", help="the folder to copy into (default <home>/sdk/python)")
+    a = ap.parse_args(argv)
+    home = Path(a.home)
+    if not home.is_absolute():
+        print("--home must be an absolute path", file=sys.stderr)
+        return 2
+    try:
+        print(f"SDK copied to {build(home, Path(a.target) if a.target else None)}")
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
     return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

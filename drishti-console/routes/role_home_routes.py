@@ -35,11 +35,12 @@ async def _send(request: Request, method: str, path: str, **kw):
     return await request.app.state.backend._send(method, path, ident(request), **kw)
 
 
-def _lens_home(request: Request) -> dict:
-    """The Home the person's lens opens (``home.home`` of the lens's file), passed on as the default start: the server uses it only for a person
-    who has not chosen a start Home of their own, and only when it is one offered to them."""
+def _lens_home(request: Request, named: str = "") -> dict:
+    """The Home the page names (``?home=<id>``: a module's landing, ``/home`` and the id), else the one the person's lens opens (``home.home`` of the
+    lens's file), passed on as the default start: the server uses it only for a person who has not chosen a start Home of their own, and only when
+    it is one offered to them."""
     from routes.edition_routes import edition_of
-    name = edition_of(request).home_name
+    name = (named or request.query_params.get("home") or "").strip() or edition_of(request).home_name
     return {"params": {"home": name}} if name else {}
 
 
@@ -51,8 +52,19 @@ def _failed(e: BackendError) -> JSONResponse:
 async def home(request: Request):
     """The person's Home: the page is a shell; the first paint's ViewModel rides in it (one read, no flash of an empty page). A person who is
     offered no Home goes to the public landing."""
+    return await _page(request)
+
+
+@router.get("/home" + "/{home_id}")
+async def home_of(request: Request, home_id: str):
+    """One Home by id (a module's landing is ``home:<id>``, published as ``/home`` and the id): the same page, the server offering it only when the
+    person may have it. The page's own actions carry the id (``?home=``), so they change this Home."""
+    return await _page(request, home_id)
+
+
+async def _page(request: Request, home_id: str = ""):
     try:
-        got = await _send(request, "GET", "/homes/view", **_lens_home(request))
+        got = await _send(request, "GET", "/homes/view", **_lens_home(request, home_id))
     except BackendError as e:
         if e.status in (403, 404):
             return RedirectResponse("/?home=none", status_code=303)   # the product's Home ("?home=none": "/" sends a signed-in person to /home)

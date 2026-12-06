@@ -95,6 +95,33 @@ public class ModuleWordController {
         return out;
     }
 
+    /**
+     * My modules, as {@code GET /api/v1/modules} carries them (section 3.2): {@code {mine: [{id, title, about, family, landing, active, pinned,
+     * requires}], selfService}}, every module the person is entitled to with what the manifest says of it; nothing about a module the person may
+     * not use. The same entries {@code MODULE} counts.
+     */
+    public Map<String, Object> mineOf(Principal p) {
+        ModuleWord.Directory dir = directory(p.user());
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (ModuleWord.Entry e : dir.entitled()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", e.id());
+            m.put("title", e.title());
+            var manifest = node.runtime().loaded(e.id()).map(LoadedModule::manifest).orElse(null);
+            m.put("about", manifest == null || manifest.about() == null ? "" : manifest.about());
+            m.put("family", manifest == null ? null : manifest.family());
+            m.put("landing", e.landing());
+            m.put("active", e.active());
+            m.put("pinned", e.pinned());
+            m.put("requires", e.requires());
+            rows.add(m);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("mine", rows);
+        out.put("selfService", dir.selfService());
+        return out;
+    }
+
     @GetMapping("/api/v1/modules/{id}/commands")
     public Map<String, Object> commands(@RequestAttribute(Principal.ATTRIBUTE) Principal p, @PathVariable String id) {
         String key = id.toLowerCase(Locale.ROOT);

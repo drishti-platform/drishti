@@ -118,7 +118,7 @@ def test_home_is_one_page_and_carries_the_document_the_server_composed():
 def test_the_old_pages_are_gone_and_a_person_with_no_home_goes_to_the_landing():
     app, _ = _app()
     c = _in(app, "qa-risk")
-    assert c.get("/api/home/cards").status_code in (404, 405) and c.get("/home/role", follow_redirects=False).status_code in (404, 405)
+    assert c.get("/api/home/cards").status_code in (404, 405)       # (/home/<id> is a module's landing now: the server offers a Home or the person goes to the landing)
     r = _in(app, "qa-none").get("/home", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/?home=none", "the product's Home: / sends a signed-in person to /home"
     assert c.get("/", follow_redirects=False).headers["location"] == "/home", "signed in, / opens the role Home (one Home machinery)"

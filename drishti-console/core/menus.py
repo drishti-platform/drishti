@@ -271,6 +271,23 @@ def lens_links(request) -> list[dict]:
     return out
 
 
+def switcher(request) -> dict:
+    """What the module switcher in the bar draws first (drishti-modules' ModuleSwitcher): the current lens or product by title and the lenses the person
+    may open, each with the address that opens it (the same lens links as ``lens_links``, one control: the person's modules are fetched when it opens)."""
+    editions = request.app.state.editions
+    if getattr(request.state, "identity", None) is None:
+        return {"current": "", "lenses": []}
+    current = _edition(request)
+    lenses = []
+    if current.lens and current.name != editions.default_lens:      # leaving a lens returns to the product, the first entry
+        lenses.append({"id": "leave", "title": editions.instance.title, "href": "/lens/leave", "current": False})
+    for n, e in sorted(editions.lenses.items()):
+        if engines.lens_hidden(n) or _lens_gone(request, n):
+            continue
+        lenses.append({"id": n, "title": e.title, "href": f"/lens/{n}", "current": bool(current.lens and n == current.name)})
+    return {"current": current.title, "lenses": lenses}
+
+
 def _lens_gone(request, name: str) -> bool:
     parts = getattr(request.app.state, "module_parts", None)
     return parts is not None and parts.gone_lens(name) is not None

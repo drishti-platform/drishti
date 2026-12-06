@@ -38,10 +38,10 @@ SKELETON_LOGIC = 3
 LAYOUTS = {"web/base.html", "web/bi/shell.html", "web/kernel/page.html"}
 
 FAMILIES: dict[str, list[str]] = {
-    "shell": [  # 14
+    "shell": [  # 15
         "web/_dyk.html", "web/_footer.html", "web/_macros/house.html", "web/_macros/ui.html", "web/_nav_public.html",
         "web/_theme_menu.html", "web/admin/_nav.html", "web/base.html", "web/bi/shell.html", "web/help/_nav.html",
-        "web/kernel/elements.html", "web/kernel/page.html", "web/kernel/phone.html", "web/terminal/_topbar.html",
+        "web/kernel/elements.html", "web/kernel/page.html", "web/kernel/phone.html", "web/modules/_scripts.html", "web/terminal/_topbar.html",
     ],
     "entity-view": [  # 15
         "web/_macros/about.html", "web/_macros/panels.html", "web/_macros/phone.html", "web/_macros/view.html",
@@ -49,10 +49,10 @@ FAMILIES: dict[str, list[str]] = {
         "web/terminal/_layout.html", "web/terminal/_live_attrs.html", "web/terminal/_nodata.html", "web/terminal/_phone.html",
         "web/terminal/_records.html", "web/terminal/_share.html", "web/terminal/view.html",
     ],
-    "terminal-lists": [  # 13
+    "terminal-lists": [  # 15
         "web/terminal/_calc.html", "web/terminal/compare.html", "web/terminal/data.html", "web/terminal/datamap.html",
         "web/terminal/form.html", "web/terminal/form_index.html", "web/terminal/functions.html", "web/terminal/history.html",
-        "web/terminal/home.html", "web/terminal/impact.html", "web/terminal/pack.html", "web/terminal/pivot.html",
+        "web/modules/commands.html", "web/modules/mine.html", "web/terminal/home.html", "web/terminal/impact.html", "web/terminal/pack.html", "web/terminal/pivot.html",
         "web/terminal/search.html",
     ],
     "state-pages": [  # 12
@@ -60,7 +60,7 @@ FAMILIES: dict[str, list[str]] = {
         "web/module_unavailable.html", "web/needs_data.html", "web/terminal/missing.html", "web/terminal/not_known_yet.html",
         "web/terminal/notfound.html", "web/terminal/share_denied.html", "web/terminal/source_off.html",
     ],
-    "admin": [  # 47
+    "admin": [  # 48
         "web/_macros/retry.html", "web/admin/_cache_dates.html", "web/admin/_cache_macros.html",
         "web/admin/_connector_dialogs.html", "web/admin/_health_body.html", "web/admin/_health_busy.html",
         "web/admin/_health_memory.html", "web/admin/_inbox_body.html", "web/admin/_lake_files.html",
@@ -71,7 +71,7 @@ FAMILIES: dict[str, list[str]] = {
         "web/admin/compute.html", "web/admin/configuration.html", "web/admin/connector_detail.html", "web/admin/connectors.html",
         "web/admin/data_out.html", "web/admin/edits.html", "web/admin/embedding.html", "web/admin/engines.html",
         "web/admin/feeds.html", "web/admin/health.html", "web/admin/inbox.html", "web/admin/lake_table.html",
-        "web/admin/lakes.html", "web/admin/loads.html", "web/admin/loads_all.html", "web/admin/modules.html",
+        "web/admin/lakes.html", "web/admin/loads.html", "web/admin/loads_all.html", "web/admin/modules.html", "web/admin/modules_setup.html",
         "web/admin/net.html", "web/admin/pack_detail.html", "web/admin/packs.html", "web/admin/roles.html",
         "web/admin/tokens.html", "web/admin/upload.html", "web/admin/users.html", "web/admin/white_label.html",
     ],

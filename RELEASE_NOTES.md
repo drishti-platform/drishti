@@ -15,14 +15,14 @@
 -->
 # Drishti 2.9.11.i9e: release notes
 
-Release date: [date of the tag: fill when the framework tag v2.9.11.i_9e is cut].
+Release date: 2026-12-06.
 
 *A domain-free framework.* Drishti is now the framework alone: the kernel, the four stock modules (`external-data`, `market-data`, `news-and-events` and
 `reference-data`), the console, Rachana and the platform engines. Banking and Genomics are separate applications, each in its own repository, installed
 into a framework folder. The framework's code names neither of them; a few documents, examples and generator files still carry banking text (see Known issues).
 
 Pins of this release: Rachana 1.5.0 (language level 1.4), Drishti Elements 3.6.0, Lake 0.9.4, Drishti Engine 0.1.3 (engine API 0.1.3), Drishti Engines 0.1.0,
-Tools 1.1.0 (as before). Applications built on this release: **Drishti Banking 1.0.0** (with Drishti Risk 0.2.3) and **Drishti Genomics 0.1.0**.
+Tools 1.1.0 (as before). Applications built on this release: **Drishti Genomics 0.1.0**. Drishti Banking 1.0.0 follows in its own release; until then a site that runs banking stays on `v2.9.11.i_9d`.
 
 ## What changes for users
 
@@ -123,19 +123,33 @@ Tools 1.1.0 (as before). Applications built on this release: **Drishti Banking 1
 
 ## Known issues
 
-- Items carried to i9f, each with its reason, are in [docs/plans/I9F_CARRY_IN.md](docs/plans/I9F_CARRY_IN.md). The ones a user can meet:
-  - **Banking text in the framework repository.** The 123 generator files of `tools/packgen` are byte-equal copies of Banking's (the stock generators import
-    them, so the split is done in i9f); the operator `--help` text in `tools/`, `docs/plans/R2_CUT_PLAN.md` and `docs/publications` still mention banking terms.
-    No page, command, lens or Help page of a framework install shows them.
-  - **Lake per-module tables and the planner (M2, F2):** not in this release; the stock modules' tables are as before.
-  - **Banking application:** one test is parked with its row (`AboutPacksTest.everyGuideTheTextPointsToExistsInTheHelpCentre`, row C1 of its
-    `docs/plans/I9F_CARRY_IN.md`: the about text names guides by their old Help addresses; the guides are served, only the test's address list is old).
-  - **Genomics application:** `test_admin_samples_browser` and the walk test that needs a genomics lake: fixed or parked with a row in its repository at the tag
-    [confirm at the tag].
-  - **Lake 0.9.5 items:** Lake tests that assert more than their names say, a missing listed lake source that is read as absent by one call, and an
-    end-to-end inbox test for a listed lake; no behaviour a user meets.
-  - **The Banking command-line groups on a packaged install** (`var`, `exposure`, `sens`, `frtb`, `simm`, `play frtb`, `play simm`): [state of gate condition C5
-    at the tag: fixed, or carried and run from the application's checkout, with the command].
+Items carried to i9f, each with its reason, are in [docs/plans/I9F_CARRY_IN.md](docs/plans/I9F_CARRY_IN.md). The ones a user can meet:
+
+1. **Banking is not in this release.** Drishti Banking 1.0.0 (market risk, exposure, the trading-system modules, the Risk, Trading
+   and Market lenses, Drishti Risk 0.2.3) is released later. A site that runs banking **stays on `v2.9.11.i_9d`**; upgrading it to
+   `v2.9.11.i_9e` removes those functions. Genomics 0.1.0 is the application available on this release.
+2. **`drishti.py data load` on a framework-only install** ends in a traceback (it runs a generator of the Banking repository). Fixed
+   in i9f (C1). Load with the loaders and `lake` commands of the guides.
+3. **Two market-data kinds answer nothing:** `correlation-result` and `equity-beta` (mnemonics CORRC and EQB, their contracts and one
+   Sutra) are still listed by the stock market-data pack; the engines that computed them left with the applications. Removed in i9f (M8).
+4. **Banking text in the framework repository:** the generator files of `tools/packgen` (copies of Banking's, M7), operator `--help`
+   examples in `tools/` (T1), guide examples with DV01 and counterparty fields (G2), the four example packs (X1). No page, command,
+   lens or Help page of a framework install shows them.
+5. **Lake per-module tables and the sizing planner** (M2, F2): not in this release; the stock tables are as before. The planner sizes
+   one domain's runs.
+6. **Module command files** (F3): `drishti.py` runs the `cli/` files of every installed `.dmod` without the server's checks, and a
+   command file that fails on import stops every command, `stop cluster` included. Install only packages you built.
+7. **Home-folder defaults** (H1, H2): the settings and wheels folders default to the user's home; the root pom defaults
+   `drishti.engines.home` to a sibling checkout. Set them explicitly.
+8. **Two approved screenshots are parked red** (V1, V2): the report page at 1366 px light and the Data bindings page (live connector
+   state). The pages work; the pictures are re-recorded in i9f.
+9. **Tests:** the view-equivalence reference was recorded again for the domain-free framework (the i9d to i9e comparison of the stock
+   views was read by hand); some floors were lowered (K1) and 13 console tests skip on a model file that left with Banking (K2); the
+   engine-hiding functions are tested only by an application (E1).
+10. **Lake 0.9.5 items** (L5) and the **SDK test-kit gaps** (S1): no behaviour a user meets; an application works around the SDK gaps.
+11. **Genomics 0.1.0:** its own notes list its open items (`MIGRATION.md`); `engine-genomics-workbench` is still packed by the framework.
+
+Not claimed: Windows was not run for this release.
 
 ## Upgrade steps from i9c or later
 
@@ -148,7 +162,7 @@ Both operating systems; the same order.
    for example `drishti-console/.venv/bin/python`): `<console-python> -m pip install --no-index --no-deps --force-reinstall lib/wheels/drishti_lake-0.9.4-py3-none-any.whl`;
    then `python tools/lake/lakewheel.py` says `(ok)`. Rachana 1.5.0 and Elements 3.6.0 are in the release.
 5. **Install the application you run:** `python3 tools/app.py --framework <install> --risk-home <risk-folder> --maven-repo <maven-repo> check`, `build`, `pack`, `install` from its repository at its tag
-   (`drishti-banking v1.0.0` or `drishti-genomics v0.1.0`); a site with the banking module in the old install follows `UPGRADE_FROM_SINGLE_INSTALL.md`.
+   (`drishti-genomics v0.1.0`). Banking 1.0.0 is not released yet: a site that runs banking stays on `v2.9.11.i_9d` until it is.
 6. **Environment:** a service file that sets a retired name (the table above: the first column) is changed to the second column's name; `DRISHTI_VAR_REPORTING_CURRENCY`, `DRISHTI_VAR_ROUTE` and `DRISHTI_VAR_CONSUMERS_ROUTE` stay as they are.
 7. **Console:** set `plugins.dirs` to the application's plugin folder.
 8. **Start and read the report:** `module resources, upgrade: ...` lines (Admin -> Health) name each file to move to the override folder or delete.

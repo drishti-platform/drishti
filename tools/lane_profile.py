@@ -156,6 +156,12 @@ def trade(day: str, i: int) -> dict:
             "TRADER_ID": f"TRDR-{TRADERS[i % 3]}-{i:03d}", "QUANTITY": 100 * (1 + i % 11)}
 
 
+def pin_trade(day: str, i: int) -> dict:
+    """Trade ``i`` of ``day`` with its ``lines`` (connector test-trades-pin: the collab files): four records under the trade, so a view of it,
+    inferred without a Sutra, holds a table whose ``status`` column repeats (test_share_view_state_browser.py filters that column)."""
+    return {**trade(day, i), "lines": [{"line": n, "status": ["Open", "Closed"][n % 2], "amount": 1_000.0 * (n + 1 + i % 5)} for n in range(4)]}
+
+
 def valuation(t: dict) -> dict:
     """A trade as a valuation (kind trade-valuation, UPPER_SNAKE names; connector test-valuations)."""
     return {"id": "TVAL-" + t["tradeId"], "VALUATION_ID": "TVAL-" + t["tradeId"], "TRADE_ID": t["tradeId"], "SOURCE_SYSTEM": "ENDUR", "DESK": t["desk"],
@@ -165,7 +171,7 @@ def valuation(t: dict) -> dict:
 
 def write_lake(root: Path, days=DAYS, rows=ROWS, trade_days=PIN_DAYS) -> None:
     """``root/risk`` the valuations, ``root/trade`` the trades (JSON lines, one folder a business day); ``root/pin/<day>`` the SAME trades
-    (those of ``trade_days[0]``: same ids, same tradeDate) on every day of ``trade_days`` (the connector test-trades-pin: the collab files)."""
+    (those of ``trade_days[0]``: same ids, same tradeDate, with their lines: :func:`pin_trade`) on every day of ``trade_days`` (the connector test-trades-pin: the collab files)."""
     for day in days:
         for sub, name, row in (("risk", "trade-valuation.jsonl", valuation), ("trade", "trade.jsonl", lambda t: t)):
             folder = root / sub / day
@@ -178,7 +184,7 @@ def write_lake(root: Path, days=DAYS, rows=ROWS, trade_days=PIN_DAYS) -> None:
         folder.mkdir(parents=True, exist_ok=True)
         with open(folder / "trade.jsonl", "w", encoding="utf-8") as f:
             for i in range(rows):
-                f.write(json.dumps(trade(trade_days[0], i)) + "\n")
+                f.write(json.dumps(pin_trade(trade_days[0], i)) + "\n")
 
 
 VALUATION_CONNECTOR = """plugin: file

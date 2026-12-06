@@ -67,12 +67,11 @@ def api(pg, base, path, body):
 
 @pytest.fixture(scope="module")
 def people(browser, stack):
-    """The administrator makes the cast: ann (author, market-risk), ravi (trader, masked), rng (market-risk)."""
+    """The administrator makes the cast: ann (author, raw), ravi (masked), rng (raw)."""
     base = str(stack)
     admin = sign_in(browser, base, "drishti-dev-admin", "drishti-dev-admin123")
-    for name, display, roles in ((ANN, "Ann Author", ["market-risk"]), (RAVI, "Ravi Kumar", ["trader"]), (RNG, "Rachel Ng", ["market-risk"])):
-        status, out = api(admin, base, "/admin/api/users", {"username": name, "displayName": display, "roles": roles, "packs": ["trading", "counterparty-risk", "market-risk"], "enabled": True,
-                                                            "password": PASSWORD, "mustChangePassword": False})
+    for name, display, roles in ((ANN, "Ann Author", [collab_cast.RAW]), (RAVI, "Ravi Kumar", [collab_cast.MASKED]), (RNG, "Rachel Ng", [collab_cast.RAW])):
+        status, out = api(admin, base, "/admin/api/users", collab_cast.user(name, display, roles, PASSWORD))
         assert status == 201, out
     yield admin
     admin.context.close()

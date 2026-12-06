@@ -19,9 +19,11 @@ cmp and the demo's trade 1000001. On the lane's common server S1 every worker of
 
 - its own people: ``ann`` is ``ann-<tag>`` (``tag``: 6 hex of the lane, the worker and the file), with the same display names (Ann Author,
   Ravi Kumar, Rachel Ng, Cora Compliance); a test signs in and picks them by their own names, never by a prefix two workers share;
-- its own trade, so its threads, shares and bells are its own: a trade of the shared lake like the demo's 1000001 (book BOOK-COMM-2, a
-  ComSwap, its TRADER_ID masked for a reader without raw), the ``FILES.index(file) + len(FILES) * worker``-th of them; its TRADER_ID is the
-  file's SECRET;
+- its own trade, so its threads, shares and bells are its own: a trade of the lane fixture (kind ``trade`` of the pack ``test-trades``,
+  its TRADER_ID masked for a reader without raw), the ``FILES.index(file) + len(FILES) * worker``-th of them; its TRADER_ID is the file's
+  SECRET;
+- the lane's own roles and packs (tools/lane_profile.py ROLES, PACKS), never an application's: RAW for a person who sees TRADER_ID
+  as it is (the author), MASKED for one who sees it masked; :func:`user` is the body every file's ``people`` fixture posts;
 - the pinned date ``PIN``: the shared lake's business date before its last (the demo's 2026-09-29 is not in the lake).
 
 Each file binds them with :func:`bind` in a module fixture (its module's TRADE, SECRET, PIN, ANN, RAVI, RNG, CMP and AUDITOR)."""
@@ -41,6 +43,18 @@ PIN = "2026-11-05"
 #: without raw sees its TRADER_ID masked)
 KIND = "trade"
 LIKE = {"book": "BOOK-FX-1", "tradeDate": PIN}
+#: the lane roles of the cast (tools/lane_profile.py ROLES; both may collaborate, the default of a role): RAW opens every kind and sees masked
+#: fields as they are; MASKED opens every kind and sees them masked. Moderation is the administrator's; the compliance hold a file's own role's
+RAW, MASKED = "risk", "risk-reader"
+#: the packs of the cast: the lane's people's framework packs (lane_profile.PACKS); the fixture pack is not an installed pack of the lane's
+#: server, so no pack owns the kind ``trade`` there and every role that lists it opens it
+PACKS = list(lane_profile.PACKS)
+
+
+def user(name: str, display: str, roles: list[str], password: str) -> dict:
+    """The body of ``POST /admin/api/users`` for one person of the cast (the lane's packs, enabled, no password change asked)."""
+    return {"username": name, "displayName": display, "roles": roles, "packs": PACKS, "enabled": True, "password": password,
+            "mustChangePassword": False}
 
 
 def _worker() -> int:

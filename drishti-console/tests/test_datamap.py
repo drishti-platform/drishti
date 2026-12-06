@@ -141,6 +141,29 @@ def test_datamap_in_the_type_ahead_the_views_menu_and_help(client, shipped):
     assert 'id="205-the-data-map"' in guide
 
 
+def test_a_modules_contract_pages_give_the_map_links_into_its_help(tmp_path):
+    """A hosted module's ``docs/contracts/`` pages (listed in its help.yaml) feed the map's contract links, after the framework's own."""
+    from types import SimpleNamespace
+    fw, mod = tmp_path / "docs", tmp_path / "modules" / "greeter" / "docs"
+    (fw / "contracts" / "packs").mkdir(parents=True)
+    (mod / "contracts" / "packs").mkdir(parents=True)
+    page = mod / "contracts" / "packs" / "greeter.md"
+    page.write_text("# Greeter\n\n## GRT: Greeting (`greeter-greeting`)\n", encoding="utf-8")
+    own = mod / "contracts" / "GRT.md"
+    own.write_text("# GRT\n", encoding="utf-8")
+    lib = SimpleNamespace(by_file={page.resolve(): "module-greeter-1", own.resolve(): "module-greeter-2"}, guides={}, moved={})
+    server = {"state": "ready", "packs": [{"name": "greeter", "title": "Greeter"}],
+              "kinds": [{"kind": "greeter-greeting", "pack": "greeter", "code": "GRT", "label": "Greeting", "count": 1},
+                        {"kind": "greeter-other", "pack": "greeter", "label": "Other", "count": 1}], "joins": []}
+    none = datamap.build(server, {}, {}, [], lib, None, {}, fw)
+    assert all(not k["links"] for k in none["kinds"]), "the framework's docs alone know no contract page of the module"
+    m = datamap.build(server, {}, {}, [], lib, None, {}, fw, [mod])
+    by = {k["kind"]: k["links"] for k in m["kinds"]}
+    assert by["greeter-greeting"] == [{"label": "Data contract", "href": "/help/module-greeter-2"}], "its own page by code"
+    assert by["greeter-other"] == [{"label": "Data contract", "href": "/help/module-greeter-1"}]   # no page of its own: the pack's page, no section
+    assert m["domains"][0]["links"] == [{"label": "Data contracts", "href": "/help/module-greeter-1"}]
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

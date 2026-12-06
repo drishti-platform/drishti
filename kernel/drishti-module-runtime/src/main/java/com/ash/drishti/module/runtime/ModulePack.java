@@ -833,7 +833,7 @@ public final class ModulePack {
         for (Path old : sortedChildren(modules)) {
             String n = name(old);
             if (n.startsWith(stem + "-") && n.endsWith(PACKAGE) && !n.equals(file) && n.length() > stem.length() + 1
-                    && Character.isDigit(n.charAt(stem.length() + 1))) {                // banking-1.0.0, never banking-risk-1.0.0
+                    && Character.isDigit(n.charAt(stem.length() + 1))) {                // sample-1.0.0, never sample-extra-1.0.0
                 Files.delete(old);
             }
         }

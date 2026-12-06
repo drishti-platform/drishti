@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * <ol>
  *   <li>Lists {@code <modulesHome>/*.dmod} (files only; source folders beside them are not read). A file must be named
  *       {@code <id>-<version>.dmod} after its own manifest, else it is refused in words.</li>
- *   <li>Two files of one id: both refused (<i>banking: two packages in &lt;folder&gt; (1.0.0, 1.1.0); remove one and restart</i>).</li>
+ *   <li>Two files of one id: both refused (<i>sample: two packages in &lt;folder&gt; (1.0.0, 1.1.0); remove one and restart</i>).</li>
  *   <li>The SHA-256 of the file addresses its unpacked copy, {@code <cacheRoot>/<id>/<version>-<first 16 hex>/}. Missing: unpacked through
  *       a {@code .part-<pid>} folder and one atomic move (a lost race uses the winner's folder). Present: checked against its
  *       {@code META-INF/DMOD.MF} (V2); a mismatch is deleted and unpacked again.</li>

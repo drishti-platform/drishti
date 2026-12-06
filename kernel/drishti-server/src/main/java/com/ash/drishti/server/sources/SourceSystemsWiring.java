@@ -55,7 +55,7 @@ public class SourceSystemsWiring {
     }
 
     /**
-     * The pack switch (Admin -> Artifacts): a source system is the pack of its name ({@code murex} for MUREX) of the trading-systems module; the
+     * The pack switch (Admin -> Artifacts): a source system is the pack of its name ({@code alpha} for ALPHA) of the application module that holds them; the
      * pack off, the system is off (its connectors serve nothing, its rows leave every read, its live feed stops). A system with no pack of its name
      * (a site's own source module) follows its module's switch as before.
      */

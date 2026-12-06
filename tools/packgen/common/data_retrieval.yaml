@@ -159,8 +159,8 @@ feeds:
 generators:
   testdata: { run: "python3 tools/testdata/make_testdata.py", check: "python3 tools/testdata/make_testdata.py --check",
               what: "sixty business days of every dataset of the seven packs into data/testdata/<pack>/<kind>/ (the universe: tools/testdata/universe.py; deterministic, fictitious names)" }
-  banking-samples: { run: "python3 tools/packgen/banking/make_data.py", check: "python3 tools/packgen/banking/make_data.py --check",
-                     what: "the pack's few reference documents in samples/ (from the taxonomy, tools/packgen/banking/taxonomy.py)" }
+  banking-samples: { run: "make_data.py (tools/packgen)", check: "make_data.py (tools/packgen) --check",
+                     what: "the pack's few reference documents in samples/ (from the taxonomy, taxonomy.py (tools/packgen))" }
   news-reference: { run: "python3 modules/news-and-events/packs/news-and-markets/tools/make_samples.py", label: "hand-written reference data",
                     what: "hand-written reference data (topics and listed companies) into the pack's samples/" }
   compute-demo: { run: "python3 examples/packs/compute-demo/tools/make_samples.py",

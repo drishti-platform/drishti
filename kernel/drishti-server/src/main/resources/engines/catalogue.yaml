@@ -25,7 +25,7 @@
 # words (command words; "PLAY VAR" is two), menus (item ids of drishti-console/config/sitemap.yaml), help (help.yaml slugs), landings, tiles
 # (Home quick cards by title), lenses, bi (BI dataset id prefixes), cli (drishti.py commands), playgrounds, connectors (its own), kinds
 # (computed here), inputs (engine-input kinds it reads: not read ahead on a node where no running engine reads them), ai-tools.
-# The banking module's engines (VaR, exposure, sensitivities, FRTB-SA, SIMM, the MR cube) are in its jar's
+# A domain module's engines are in its jar's
 # META-INF/drishti/engines.yaml (the same shape; the console's copy: its plugin's engines.yaml): a module's entries come first.
 engines:
   - id: memory-lake

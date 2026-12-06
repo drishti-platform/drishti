@@ -36,7 +36,7 @@ import org.duckdb.DuckDBConnection;
 
 /**
  * One DuckDB database file opened read-only, shared by every connector of the process that reads it (the six data
- * domains of the banking packs are six schemas of one file): one DuckDB instance, one memory limit, one buffer pool.
+ * domains of an application's packs are schemas of one file): one DuckDB instance, one memory limit, one buffer pool.
  *
  * <p>DuckDB lets one process write a file or several processes read it, never both, so {@link DuckDbLoader} writes a
  * new file beside it and renames it over the old one. {@link #check()} notices that (the file's identity or

@@ -135,7 +135,7 @@ drishti:
   # Drishti All, exactly as before. Also --distribution=<name> on the command line (drishti.py start server --distribution <name>).
   distribution: ${DRISHTI_DISTRIBUTION:}
   distributions-dir: ${DRISHTI_DISTRIBUTIONS_DIR:${drishti.config.dir}/distributions}   # the distribution files and kernel.yaml (the kernel's packs and words)
-  # Lenses (LENSES.md): workspaces a person may open ("Open Drishti Risk"), for their own session: each arranges Home and the menus for a
+  # Lenses (LENSES.md): workspaces a person may open ("Open Markets"), for their own session: each arranges Home and the menus for a
   # role and never hides anything (what exists is the distribution's). default: every lens of the modules that are on (a lens file under
   # config/lenses not marked offered-by-default: false); a list names them (it may hold the word default); DRISHTI_LENSES= (empty) offers
   # none. A lens named that cannot be offered is left out, with an ERROR in the log and a red line on Admin -> Health; the start goes on.
@@ -728,7 +728,7 @@ drishti:
     # depth, in any case and convention (counterpartyId masks COUNTERPARTY_ID); an entry with dots masks by the end of the path.
     # An entry that names no field of the loaded packs' samples is logged at start-up (DRS-6011) and listed in Admin -> Health.
     # trader, patientName and lifecycle.timeline.description are the camelCase example packs' (examples/packs); counterpartyId
-    # masks the core pack's COUNTERPARTY_ID as it masked banking-core's counterpartyId before its rename.
+    # masks the core pack's COUNTERPARTY_ID as it masked the old camelCase counterpartyId before its rename.
     redact: [trader, TRADER_ID, TRADER_FIRST_NAME, TRADER_LAST_NAME, counterpartyId, patientName, lifecycle.timeline.description]
     # Opt-in: also replace exact copies of a masked field's value found in the OTHER text of the same document (best effort: exact,
     # case-sensitive; text of at least min-length characters, numbers of 4+ digits). Documents over max-nodes are not scanned.
@@ -1219,7 +1219,7 @@ drishti:
     # Site settings below always override what a pack contributes.
     dir: ${DRISHTI_PACKS_DIR:${drishti.config.dir}/packs}
     # Further pack folders, comma-separated, looked in after dir: examples/packs holds the retired example packs (finance,
-    # logistics, retail-banking, climate-risk, operational-risk, liquidity-risk); name one in enabled to load it.
+    # logistics and the others there); name one in enabled to load it.
     extra-dirs: ${DRISHTI_PACKS_EXTRA_DIRS:}
     # Packs loaded from Admin → Packs are listed here (drishti.packs.added) and read at every start; see spring.config.import.
     overlay: ${DRISHTI_PACKS_OVERLAY:${drishti.data.dir}/packs/added.yaml}

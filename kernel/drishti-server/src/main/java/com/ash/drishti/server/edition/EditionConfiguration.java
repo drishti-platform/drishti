@@ -148,7 +148,7 @@ public class EditionConfiguration {
                 if (all) {
                     loaded.forEach((k, v) -> modules.put(k, Boolean.TRUE.equals(v) ? "loaded" : "off"));
                 } else {
-                    for (String pair : domains) {                       // market-data=banking: the module and the domain module carrying it
+                    for (String pair : domains) {                       // market-data=market-data: the module and the domain module carrying it
                         String d = pair.substring(pair.indexOf('=') + 1);
                         modules.put(pair.substring(0, pair.indexOf('=') < 0 ? pair.length() : pair.indexOf('=')),
                                 Boolean.TRUE.equals(loaded.get(d)) ? "loaded" : loaded.containsKey(d) ? "off" : "not installed");

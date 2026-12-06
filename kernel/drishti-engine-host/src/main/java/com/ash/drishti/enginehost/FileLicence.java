@@ -35,8 +35,8 @@ import java.util.TreeMap;
  * <pre>
  * licence:
  *   customer: Example Bank
- *   products: [ drishti-risk, drishti-engine-samples ]
- *   limits: { drishti-risk: { nodes: 3 } }      # read and shown; enforced with module licensing
+ *   products: [ acme-engines, drishti-engine-samples ]
+ *   limits: { acme-engines: { nodes: 3 } }      # read and shown; enforced with module licensing
  * </pre>
  *
  * No file: the development licence, every product granted (as the module licence without its file). The format is signed later, with module

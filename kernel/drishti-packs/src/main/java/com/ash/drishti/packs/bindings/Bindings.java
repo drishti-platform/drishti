@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
  *   bindings:
  *     trade:       { read: [trade-endur, trade-calypso], union: true, live: [trade-endur-kafka, trade-calypso-kafka] }
  *     scenario-pv: { read: [risk-store] }
- *     var-official: { write: { lake: risklake, table: banking.var-official } }
+ *     sample-official: { write: { lake: samplelake, table: sample.sample-official } }
  *     pnl-vector:  { demo: true }
  * </pre>
  */
@@ -325,7 +325,7 @@ public record Bindings(Map<String, Binding> byKind) {
             lake = w.get("lake") == null ? null : String.valueOf(w.get("lake")).trim();
             table = w.get("table") == null ? null : String.valueOf(w.get("table")).trim();
             if (lake == null || table == null || !NAME.matcher(lake).matches() || !NAME.matcher(table.toLowerCase(Locale.ROOT)).matches()) {
-                throw new Invalid(kind + ": 'write' names a lake and a table ({lake: risklake, table: banking.var-official})");
+                throw new Invalid(kind + ": 'write' names a lake and a table ({lake: samplelake, table: sample.results})");
             }
         } else if (m.get("write") != null) {
             throw new Invalid(kind + ": 'write' is {lake, table}, {connector} or {connectors: {SYSTEM: connector}}");

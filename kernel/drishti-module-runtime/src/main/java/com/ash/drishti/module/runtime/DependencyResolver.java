@@ -25,7 +25,7 @@ import java.util.TreeSet;
 /**
  * V4, the dependencies (KERNEL_AND_MODULES.md section 4.3): every required module present, in range and not refused; no cycle; no
  * conflict. The load order is topological by {@code requires} (optional ones too, when present), then by id for a stable order. A refusal
- * propagates to every module that requires it (<i>refused: requires banking, which is refused</i>).
+ * propagates to every module that requires it (<i>refused: requires sample, which is refused</i>).
  */
 public final class DependencyResolver {
 

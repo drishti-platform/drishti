@@ -61,7 +61,7 @@ fields:
 - name: SECTOR
   type: text
   presence: optional
-  description: 'The counterparty''s industry sector (Pensions, Banking, Utilities …).'
+  description: 'The counterparty''s industry sector (Pensions, Insurance, Utilities …).'
   example: Pensions
 - name: COUNTRY
   type: text
@@ -124,7 +124,7 @@ fields:
 - name: CREDIT_LIMIT
   type: id
   presence: optional
-  description: 'Its credit limit: a LIMIT_ID of the counterparty-risk pack''s credit-limit kind (LIM-…).'
+  description: 'Its credit limit: a LIMIT_ID of an application''s credit-limit kind (LIM-…).'
   example: LIM-ALDERSHOT
   pattern: ^LIM-
   link: credit-limit
@@ -152,12 +152,12 @@ nested:
   - name: ID
     type: id
     presence: required
-    description: 'The netting set: a NETTING_SET_ID of the counterparty-risk pack''s netting-set kind (NS-…).'
+    description: 'The netting set: a NETTING_SET_ID of an application''s netting-set kind (NS-…).'
     example: NS-ALDERSHOT-FRA
   - name: AGREEMENT
     type: id
     presence: required
-    description: 'The master agreement governing it: an AGREEMENT_ID of the counterparty-risk pack''s agreement kind (AGR-…).'
+    description: 'The master agreement governing it: an AGREEMENT_ID of an application''s agreement kind (AGR-…).'
     example: AGR-ALDERSHOT-ISDA
     pattern: ^AGR-
     link: agreement

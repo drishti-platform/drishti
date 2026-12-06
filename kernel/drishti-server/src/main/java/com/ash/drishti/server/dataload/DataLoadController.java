@@ -134,7 +134,7 @@ public class DataLoadController {
         boolean confirmed = id.equals(body.get("confirm") == null ? null : String.valueOf(body.get("confirm")).trim());
         String given = body.get("lake") == null ? null : String.valueOf(body.get("lake")).trim();
         if (given != null && !given.isEmpty() && !com.ash.lake.config.Lakes.validName(given)) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "give a lake of config/lakes/ by its name: {\"lake\": \"risklake\"}");
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "give a lake of config/lakes/ by its name: {\"lake\": \"referencelake\"}");
         }
         try {
             Map<String, Object> found = inbox.undo(id, given, !confirmed);

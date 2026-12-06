@@ -401,7 +401,7 @@ public class HealthController {
 
     /**
      * The lakes a pack's Delta and Iceberg connectors read, each with its connectors, sorted: the server's published results lakes
-     * ({@code var-official}, {@code ccr-official}: read-only results, never an input) left out.
+     * (a module's official-results lakes: read-only results, never an input) left out.
      */
     Map<String, List<String>> lakesOf(List<String> refs) {
         Map<String, List<String>> out = new java.util.TreeMap<>();
@@ -455,7 +455,7 @@ public class HealthController {
     }
 
     /**
-     * The modules row: the code modules (a domain's Java, e.g. banking) and the content modules (packs and functions only) with whether each
+     * The modules row: the code modules (a domain's Java) and the content modules (packs and functions only) with whether each
      * is on. The thin server jar has no code module: the summary says the kernel runs alone.
      */
     static Map<String, Object> modules(com.ash.drishti.registry.AccessRegistry access) {

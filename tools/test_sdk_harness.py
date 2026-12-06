@@ -133,12 +133,6 @@ def test_leak_kernel_only_shows_no_domain_in_any_catalogue(tmp_path):
                    "--leak-class", "foreign", "--leak-words", str(words), "--work", str(tmp_path / "w"), "--keep"])
     assert code == 0
 
-# --- test tags (tools/test_tags.py) ---
-import pytest as _tag_pytest  # noqa: E402
-_TAGGED = ['kernel']
-_mine = globals().get('pytestmark', [])
-pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]
-
 
 def test_a_failed_start_names_the_refusal_above_the_tail():
     trace = "\n".join(f"\tat x.Y.m{i}(Y.java:{i})" for i in range(400))
@@ -150,3 +144,9 @@ def test_a_failed_start_names_the_refusal_above_the_tail():
     assert out.index("why:") < out.index("last 1500 characters")
     assert "why: no refusal line" in H.not_ready_report("12:00 INFO starting\n")
 
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

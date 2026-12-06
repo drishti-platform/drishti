@@ -33,7 +33,7 @@ import org.springframework.beans.factory.ObjectProvider;
 
 /**
  * One Explain for every number (docs/architecture/THIN_CONSOLE_DESIGN.md section 8.3; USER_GUIDE.md, "Explain"): the registered
- * {@link Explainer}s by kind, asked as the person. The core knows no kind: each engine registers its own (banking's VaR, ES, parametric
+ * {@link Explainer}s by kind, asked as the person. The core knows no kind: each engine registers its own (a domain module's figures,
  * and exposure explainers live with it), and a kind whose engine is off is refused in words ({@code DRS-1020}), never half-answered.
  * A part an explainer has not built yet carries its under-construction registry entry (what, and the release that builds it).
  */

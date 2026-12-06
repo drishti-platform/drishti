@@ -94,7 +94,7 @@ fields:
 - name: REGULATORY_BOOK
   type: text
   presence: optional
-  description: 'Trading book or banking book, as the book is classified for regulatory capital.'
+  description: 'Trading book or non-trading book, as the book is classified for regulatory capital.'
   example: Trading book
 - name: VOLCKER
   type: text

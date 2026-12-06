@@ -60,7 +60,7 @@ public interface Kernel {
     /** One module asking another: operations, by the consumer's own interface. */
     Operations operations();
 
-    /** The hosted engines, asked as the person (R2: the banking module's risk figures come from the risk engines this way). */
+    /** The hosted engines, asked as the person (R2: a domain module's figures come from its engines this way). */
     default Engines engines() {
         throw new Refused(503, "ENG-5030", "this server hosts no engines");
     }

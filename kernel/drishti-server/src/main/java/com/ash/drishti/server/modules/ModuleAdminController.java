@@ -257,7 +257,13 @@ public class ModuleAdminController {
                 .map(this::loadedEntry).toList());
         // what is installed but not here is for the administrator: to anyone else it is not there
         out.put("off", who.admin() ? registry.modules().stream().filter(s -> !started.loaded(s.id())).map(this::offEntry).toList() : List.of());
-        out.put("lenses", registry.lensesFor(who).stream().map(ModuleAdminController::lens).toList());
+        ModuleActivation act = this.activation == null ? null : this.activation.getIfAvailable();
+        Set<String> active = act == null ? null : act.active(p);
+        out.put("lenses", registry.lensesFor(who).stream().map(l -> {
+            Map<String, Object> m = lens(l);
+            m.put("listed", active == null || active.containsAll(l.modules()));      // open when every module it needs is entitled; listed when all are active
+            return m;
+        }).toList());
         out.put("functions", Map.of("off", functionsOff(who)));
         ModuleWordController words = this.words == null ? null : this.words.getIfAvailable();
         if (words != null) {
@@ -267,6 +273,12 @@ public class ModuleAdminController {
     }
 
     private volatile ObjectProvider<ModuleWordController> words;
+    private volatile ObjectProvider<ModuleActivation> activation;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void activation(ObjectProvider<ModuleActivation> activation) {
+        this.activation = activation;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     void words(ObjectProvider<ModuleWordController> words) {
@@ -396,7 +408,7 @@ public class ModuleAdminController {
         return m;
     }
 
-    private static Map<String, Object> lens(Lens l) {
+    static Map<String, Object> lens(Lens l) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", l.id());
         m.put("title", l.title());

@@ -72,6 +72,14 @@ public class ModuleConfiguration {
         return r;
     }
 
+    /** Per-person module activation (MM11): the effective set, the person's document, the audit and the event. */
+    @Bean
+    public ModuleActivation moduleActivation(AccessRegistry registry, com.ash.drishti.identity.PreferenceStore store, Environment env,
+            com.ash.drishti.server.security.Entitlements entitlements, com.ash.drishti.identity.AuditLog audit,
+            org.springframework.context.ApplicationEventPublisher events) {
+        return new ModuleActivation(registry, store, env, entitlements, audit, events);
+    }
+
     /** The module switches from the server's switch ledger, live (decision S1); none on a server with no ledger (a test that makes its own). */
     @Bean(destroyMethod = "close")
     public ModuleSwitchLedger moduleSwitchLedger(Environment env, ObjectProvider<com.ash.drishti.identity.SwitchLedger> ledger,

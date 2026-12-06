@@ -58,7 +58,7 @@ public class GenUiController {
     @GetMapping("/fragments/{library}/{name}")
     public Map<String, Object> fragment(@PathVariable String library, @PathVariable String name,
             @RequestParam(name = "major", required = false) Integer major, @RequestAttribute(Principal.ATTRIBUTE) Principal who) {
-        return catalogue.get(library, name, major, Map.of(), visibility.of(who)).orElseThrow(() -> GenUiException.notFound("fragment"));
+        return catalogue.get(library, name, major, Map.of(), visibility.ofCall(who)).orElseThrow(() -> GenUiException.notFound("fragment"));
     }
 
     @ExceptionHandler(GenUiException.class)

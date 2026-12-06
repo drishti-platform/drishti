@@ -148,6 +148,7 @@ class ModuleDoorsInventoryTest {
             Map.entry("modules/ModuleGateFilter.java", "door: API_PREFIX, API_FUNCTION, API_MODULE_PATH, EXPORT, TOKEN, EMBED"),
             Map.entry("modules/ModuleAdminController.java", "door: MODULES_LIST (and the admin API, which the administrator only holds)"),
             Map.entry("modules/ModuleWordController.java", "door: WORD_ENDPOINT, COMMANDS_ENDPOINT"),
+            Map.entry("modules/ModuleActivation.java", "not a door: the effective set (entitled and active) the listing doors read; it never decides access"),
             Map.entry("genui/GenUiVisibility.java", "door: GENUI"),
             Map.entry("genui/GenUiConfiguration.java", "door: GENUI (the Access of the visibility)"),
             Map.entry("genui/GenUiAskCard.java", "door: GENUI (the card of the Ask loop reads the same visibility)"),
@@ -245,16 +246,16 @@ class ModuleDoorsInventoryTest {
             when(c.manifest()).thenReturn(mock(com.ash.drishti.module.runtime.DmodManifest.class));
             when(c.words()).thenReturn(List.of("QSR"));
             when(node.runtime().candidate(ID)).thenReturn(Optional.of(c));
-            return new ModuleWordController(node, registry, started, mock(PreferenceStore.class), new MockEnvironment(), entitlements);
+            return new ModuleWordController(node, registry, new ModuleActivation(registry, mock(PreferenceStore.class), new MockEnvironment(), entitlements, mock(AuditLog.class), null), entitlements);
         }
 
         GenUiVisibility visibility() throws Exception {
             var cfg = Class.forName("com.ash.drishti.server.genui.GenUiConfiguration").getDeclaredConstructor();
             cfg.setAccessible(true);
             var m = Class.forName("com.ash.drishti.server.genui.GenUiConfiguration").getDeclaredMethod("genUiVisibility", AccessRegistry.class,
-                    PackAccess.class, Entitlements.class);
+                    PackAccess.class, Entitlements.class, ObjectProvider.class);
             m.setAccessible(true);
-            return (GenUiVisibility) m.invoke(cfg.newInstance(), registry, packs, entitlements);
+            return (GenUiVisibility) m.invoke(cfg.newInstance(), registry, packs, entitlements, mock(ObjectProvider.class));
         }
     }
 

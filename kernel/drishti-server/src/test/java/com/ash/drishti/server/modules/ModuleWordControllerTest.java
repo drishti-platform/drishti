@@ -14,7 +14,6 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 package com.ash.drishti.server.modules;
-package com.ash.drishti.server.modules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -53,6 +52,7 @@ class ModuleWordControllerTest {
     private final MockEnvironment env = new MockEnvironment();
     private final Principal ann = new Principal("ann", List.of("trader"), null);
     private ModuleWordController controller;
+    private ModuleActivation activation;
 
     @BeforeEach
     void setUp() {
@@ -84,7 +84,11 @@ class ModuleWordControllerTest {
                 .thenAnswer(i -> Optional.ofNullable(prefs.get(i.getArgument(0) + "/" + i.getArgument(1) + "/" + i.getArgument(2))));
         org.mockito.Mockito.doAnswer(i -> prefs.put(i.getArgument(0) + "/" + i.getArgument(1) + "/" + i.getArgument(2), i.getArgument(3)))
                 .when(store).put(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
-        controller = new ModuleWordController(node, registry, started, store, env);
+        when(registry.moduleAllowed(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString())).thenAnswer(i -> !"gone".equals(i.getArgument(1)));
+        com.ash.drishti.server.security.Entitlements entitlements = mock(com.ash.drishti.server.security.Entitlements.class);
+        when(entitlements.subject(org.mockito.ArgumentMatchers.any())).thenReturn(new com.ash.drishti.registry.Subject("ann", java.util.Set.of(), java.util.Set.of("trader"), false));
+        activation = new ModuleActivation(registry, store, env, entitlements, mock(com.ash.drishti.identity.AuditLog.class), null);
+        controller = new ModuleWordController(node, registry, activation, entitlements);
     }
 
     private Map<String, Object> word(String text) {
@@ -96,7 +100,7 @@ class ModuleWordControllerTest {
         Map<String, Object> r = word("MODULE");
         assertThat(r.get("kind")).isEqualTo("mine");
         assertThat(r.get("address")).isEqualTo("/modules");
-        assertThat((List<?>) r.get("data")).containsExactly("geography", "energy");     // 'gone' is switched off: not entitled
+        assertThat((List<Object>) r.get("data")).containsExactly("geography", "energy");     // 'gone' is switched off: not entitled
     }
 
     @Test
@@ -125,14 +129,24 @@ class ModuleWordControllerTest {
 
     @Test
     void offStoresOnlyWhatDiffersFromThePolicyAndOnTakesItBack() {
+        assertThat(word("MODULE geography OFF").get("text")).isEqualTo("Geography is needed by Energy: turn those off first");      // energy is active
         Map<String, Object> off = word("MODULE energy OFF");
         assertThat(off.get("kind")).isEqualTo("changed");
         assertThat(prefs.get("ann/modules/activation").path("off").toString()).isEqualTo("[\"energy\"]");
         assertThat(mine().get(1).get("active")).isEqualTo(false);
-        assertThat(word("MODULE geography OFF").get("text")).isEqualTo("Geography is needed by Energy: turn those off first");
         word("MODULE energy ON");
         assertThat(prefs.get("ann/modules/activation").path("off").size()).isZero();          // back to the policy: nothing stored for it
         assertThat(prefs.get("ann/modules/activation").path("on").size()).isZero();
+    }
+
+    @Test
+    void thePutIsTheSameStepAsTheWordAndARefusalIsABadRequest() {
+        Map<String, Object> r = controller.switchMine(ann, "energy", new ModuleWordController.SwitchIn(false));
+        assertThat(r.get("text")).isEqualTo("Energy is out of your Drishti");
+        assertThat(prefs.get("ann/modules/activation").path("off").toString()).isEqualTo("[\"energy\"]");
+        assertThat(((List<?>) r.get("mine")).size()).isEqualTo(2);
+        assertThatThrownBy(() -> controller.switchMine(ann, "gone", new ModuleWordController.SwitchIn(true))).isInstanceOf(DrishtiException.class);
+        assertThatThrownBy(() -> controller.switchMine(ann, "energy", new ModuleWordController.SwitchIn(null))).isInstanceOf(DrishtiException.class);
     }
 
     @Test

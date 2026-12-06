@@ -370,7 +370,7 @@ public final class GenUiAsk {
                 throw GenUiException.bad("id is library/name@major");
             }
         }
-        Map<String, Object> f = new LinkedHashMap<>(catalogue.get(id.substring(0, slash), name, major, GenUiFit.tables(a.get("tables")), visibility.of(who))
+        Map<String, Object> f = new LinkedHashMap<>(catalogue.get(id.substring(0, slash), name, major, GenUiFit.tables(a.get("tables")), visibility.ofCall(who))
                 .orElseThrow(() -> GenUiException.notFound("fragment")));
         f.remove("source");
         return f;

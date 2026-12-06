@@ -42,6 +42,11 @@ public final class GenUiVisibility {
             return moduleOn(module);
         }
 
+        /** The module is in the caller's Drishti (activation, MM11): only what lists (the tool lists, the catalogue search) asks this; a call asks {@link #moduleAllowed}. */
+        default boolean moduleActive(Principal who, String module) {
+            return moduleAllowed(who, module);
+        }
+
         /** The module that owns the pack (a manifest lists it), or null. */
         String moduleOfPack(String pack);
     }
@@ -52,9 +57,22 @@ public final class GenUiVisibility {
         this.access = access;
     }
 
-    /** The test of one caller, for one request. */
+    /** The test of one caller for what is LISTED: entitled and active (activation only decides listings, i9f module model section 3.3). */
     public Predicate<GenUiCatalogue.Entry> of(Principal who) {
+        return e -> sees(who, e.pack(), e.module()) && listed(who, e.pack(), e.module());
+    }
+
+    /** The test of one caller for a CALL (fetching one fragment by name): entitled, active or not. */
+    public Predicate<GenUiCatalogue.Entry> ofCall(Principal who) {
         return e -> sees(who, e.pack(), e.module());
+    }
+
+    private boolean listed(Principal who, String pack, String module) {
+        if (pack == null) {
+            return true;
+        }
+        String owner = module != null ? module : access.moduleOfPack(pack);
+        return owner == null || access.moduleActive(who, owner);
     }
 
     /** Whether the caller sees what belongs to {@code pack} (null: platform or site vocabulary, everyone's) and {@code module} (null: none). */

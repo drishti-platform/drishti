@@ -41,11 +41,8 @@ from page_walk import go, new_page, open_page
 KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     "home": ("/", {}),
     "pivot": ("/pivot", {}),
-    # a live board: its trend's time axis moves with the clock (1%)
-    # the lane has no live feed (demo off: a live table follows its kind's change stream), so the tiles show their empty live state ("Listening");
-    # the capture waits until every tile has been answered once (each sets data-updated when it draws), never for a title that shows before any data
-    "bi-report": ("/bi/r/file:report:desk-wall", {"tolerance": 0.01,
-                  "wait": "(() => { const t = [...document.querySelectorAll('#main [data-tile]')]; return t.length > 0 && t.every(x => !!x.getAttribute('data-updated')); })()"}),
+    # a shipped report on the stock economies (the drawn signal: the page is quiet)
+    "bi-report": ("/bi/r/file:report:world-economics", {"tolerance": 0.01}),
     "form": ("/forms", {}),
     "curves": (go("CRV"), {}),
     "fund": (go("FUND"), {}),

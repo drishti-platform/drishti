@@ -92,7 +92,9 @@ class ImperfectDataTest {
     @Test
     void everySutraSurvivesImperfectDocuments() throws Exception {
         List<Sutra> sutras = allSutras();
-        assertThat(sutras).hasSizeGreaterThan(150);
+        // a floor against an empty registry: 76 Sutras in the stock packs once the banking and trading packs (about 150 more) left the
+        // framework with the banking module
+        assertThat(sutras).hasSizeGreaterThan(60);
         Object sample = mapper.readValue(com.ash.drishti.common.PackSamples.document(Path.of(TestRoots.repo(), "examples", "packs", "finance", "samples"), "trade", "IRS-48213")
                 .orElseThrow(), Object.class);
         int empties = 0;
@@ -119,7 +121,11 @@ class ImperfectDataTest {
         assertThat(empties).isPositive();
     }
 
-    /** The deep-documents Sutra (BUILD_GUIDE.md section 6, Sutras over deep documents), over a real, deeply nested trade from the trading pack: every panel has data. */
+    /**
+     * The deep-documents Sutra (BUILD_GUIDE.md section 6, Sutras over deep documents), over the real, deeply nested trade the guide teaches
+     * on: every panel has data. The trade ({@code MX-20000001}, synthetic) was a sample of the trading pack, which left the framework with the
+     * banking module; it is kept as this test's fixture ({@code testing/drishti-modules-it/src/test/resources/nested-documents/trade.jsonl}) so the guide stays proved.
+     */
     @Test
     void theNestedDocumentsTutorialWorksOnARealTrade() throws Exception {
         String guide = Files.readString(Path.of(TestRoots.repo(), "docs", "guides", "BUILD_GUIDE.md"));
@@ -127,7 +133,7 @@ class ImperfectDataTest {
         var m = java.util.regex.Pattern.compile("(?ms)^```yaml\\s*$\\n((?:#[^\\n]*\\n|\\s*\\n)*rachana:.*?)^```\\s*$").matcher(guide);
         assertThat(m.find()).isTrue();
         Sutra s = com.ash.drishti.rachana.DrishtiRachana.parser().parse(m.group(1), "BUILD_GUIDE.md", "docs");
-        DataNode trade = codec.read(com.ash.drishti.common.PackSamples.document(com.ash.drishti.api.resolution.ConfigResolution.repository(Path.of(TestRoots.repo())).packDir("trading").resolve("samples"), "trade", "MX-20000001").orElseThrow());
+        DataNode trade = codec.read(com.ash.drishti.common.PackSamples.document(Path.of(TestRoots.repo(), "testing", "drishti-modules-it", "src", "test", "resources", "nested-documents"), "trade", "MX-20000001").orElseThrow());
         ViewModel vm = pipeline.preview(Optional.of(s), new EntityDocument(EntityRef.of("trade", "MX-20000001"), trade,
                 new Provenance("test", 1, Instant.now(), false)));
         assertThat(vm.panels()).allSatisfy(p -> assertThat(p.empty()).as(p.id()).isFalse());

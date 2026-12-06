@@ -34,11 +34,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 /**
  * A module switched at run time (KERNEL_AND_MODULES.md section 18.7, inventory 8.6): one rebuild of the resolution, and the packs, the
  * connector templates and the inbox rules follow. Off: the module's packs unload, its templates and rules leave the resolution; on again: they
- * come back. The switches are entries of the switch ledger, as Admin records them.
+ * come back. The switches are entries of the switch ledger, as Admin records them. On the stock modules: external-data (world-economy) and
+ * news-and-events (official-news, whose pack declares the connector officialnews-store). No stock module ships inbox rules (the
+ * trading-systems module that did is the banking application's now), so the rules' part is not asserted here: the resolution rebuilds them
+ * by the same switch as the templates.
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
-        "drishti.packs.enabled=trading,world-economy", "drishti.modules.dir=${drishti.test.dir}/module-switches-${random.uuid}"})
+        "drishti.packs.enabled=official-news,world-economy", "drishti.modules.dir=${drishti.test.dir}/module-switches-${random.uuid}"})
 class ModuleSwitchFollowsTest {
 
     @Autowired PackRegistry packs;
@@ -78,30 +81,26 @@ class ModuleSwitchFollowsTest {
         return packs.packs().stream().flatMap(p -> p.connectorTemplates().keySet().stream()).collect(java.util.stream.Collectors.toSet());
     }
 
-    private boolean rulesOf(String module) {
-        return resolution().rules().stream().anyMatch(r -> module.equals(r.module()));
-    }
-
     @Test
     void aModuleSwitchedOffIsGoneEverywhereAndSwitchedOnComesBack() throws Exception {
-        assertThat(names()).contains("trading", "world-economy");
-        assertThat(connectors()).contains("trade-endur");
-        assertThat(rulesOf("trading-systems")).isTrue();
+        assertThat(names()).contains("official-news", "world-economy");
+        assertThat(connectors()).contains("officialnews-store", "macro-store");
 
         switchModule("external-data", false);
         // the packs unload from the server's new resolution, which is held a moment apart: wait for both
         until("world-economy to unload", () -> !names().contains("world-economy")
                 && resolution().packs().off().containsKey("world-economy"));
-        assertThat(names()).contains("trading");                                              // nothing else moves
+        assertThat(names()).contains("official-news");                                        // nothing else moves
+        assertThat(connectors()).contains("officialnews-store").doesNotContain("macro-store");
 
-        switchModule("trading-systems", false);                                 // the module: the source packs' templates and rules go with it
-        until("the trading-systems templates and rules to leave", () -> !connectors().contains("trade-endur")
-                && !connectors().contains("trade-murex") && !rulesOf("trading-systems"));
+        switchModule("news-and-events", false);                                 // the module: its packs' connectors go with it
+        until("the news-and-events packs and connectors to leave", () -> !names().contains("official-news")
+                && !connectors().contains("officialnews-store"));
 
         switchModule("external-data", true);
-        switchModule("trading-systems", true);
-        until("world-economy back", () -> names().contains("world-economy"));
-        until("trading-systems back", () -> connectors().contains("trade-endur") && rulesOf("trading-systems"));
+        switchModule("news-and-events", true);
+        until("world-economy back", () -> names().contains("world-economy") && connectors().contains("macro-store"));
+        until("news-and-events back", () -> names().contains("official-news") && connectors().contains("officialnews-store"));
         assertThat(follower.followed()).isPositive();
     }
 }

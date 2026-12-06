@@ -44,7 +44,8 @@ class ShippedDerivedStoreParityTest {
         DerivedParityKit.Committed reader = new DerivedParityKit.Committed(repo.resolve("modules"), repo.resolve("data/testdata"));
         Set<String> checked = new LinkedHashSet<>();
         List<String> differing = DerivedParityKit.sweep(packFiles(repo), reader, tmp, checked);
-        assertThat(checked).as("derived connectors with committed rows").hasSizeGreaterThanOrEqualTo(8);
+        // the stock modules' four (us-equities, world-economy, gleif x2); the banking packs' derived connectors left with the banking module
+        assertThat(checked).as("derived connectors with committed rows").hasSizeGreaterThanOrEqualTo(4);
         assertThat(differing).as("kinds whose pages differ between store: heap and store: disk").isEmpty();
     }
 

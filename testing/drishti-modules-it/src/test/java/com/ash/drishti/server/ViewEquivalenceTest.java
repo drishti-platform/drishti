@@ -69,7 +69,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * <p><b>The views</b> (every one through the REST routes, so the controllers' entitlements and row rules apply): the default page of each kind
  * with an entity in the demo data; every Sutra of the packs that are on, drawn by name ({@code ?sutra=}) on the demo entity of the kind it matches;
  * each default page as of an earlier business day ({@code ?asOf=}); the history answer of each entity; every Home (its page, its description and each
- * of its tables); and two GenUI boards over a table with a row rule and a masked column. <b>The readers</b>: an unmasked administrator, a masked
+ * of its tables); and two GenUI boards over a table with a row rule and a masked column (the reference-data counterparties; the packs are the
+ * stock modules' since the banking packs left, so the baseline was recorded again then). <b>The readers</b>: an unmasked administrator, a masked
  * reader (a role without the raw power, with masked columns) and a restricted reader (the raw power, but only four kinds and a row rule on the board's table).
  * <b>The demo entity of a kind</b>: the first of the pack's committed sample catalogue, the pack's advertised examples, and the sources' own listing, whose
  * page opens. Today is pinned (the business date and the lakes' days: 2026-12-04), so a run is the same on every day.
@@ -91,11 +92,11 @@ import org.springframework.test.web.servlet.MvcResult;
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.graph.link-budget=60s", "drishti.retry.connectors.enabled=false", "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
         "drishti.sources.plugins.file.enabled=false", "drishti.genui.enabled=true",
-        "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds,central-banks,national-statistics,oecd,world-development,official-news,gdelt-events,trading,market-risk,counterparty-risk",
+        "drishti.packs.enabled=core,world-economy,news-and-markets,us-equities,gleif,funds,central-banks,national-statistics,oecd,world-development,official-news,gdelt-events,market-data",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.identity.iterations=1000",
-        "drishti.security.redact=trader,mtm,dv01,productType,counterparty,NOTIONAL,COUNTERPARTY,TRADE_DATE,BOOK,PNL,VAR_99,nettingSet",
+        "drishti.security.redact=NET_MTM,CREDIT_LIMIT,KYC,REVENUE,NET_INCOME,BOOK,TEN_Y",
         "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false",
-        "drishti.security.roles.restricted.kinds[0]=trade", "drishti.security.roles.restricted.kinds[1]=counterparty",
+        "drishti.security.roles.restricted.kinds[0]=economy", "drishti.security.roles.restricted.kinds[1]=counterparty",
         "drishti.security.roles.restricted.kinds[2]=us-company", "drishti.security.roles.restricted.kinds[3]=fund", "drishti.security.roles.restricted.raw=true",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/view-equivalence-${random.uuid}/identity.db"})
 @AutoConfigureMockMvc
@@ -112,16 +113,16 @@ class ViewEquivalenceTest {
         System.setProperty("drishti.lake.today", TODAY);
         try {
             TABLES = Files.createTempDirectory("drishti-view-equivalence-tables");
-            Files.createDirectories(TABLES.resolve("trading"));
-            Files.writeString(TABLES.resolve("trading/trade_book.table.yaml"), """
+            Files.createDirectories(TABLES.resolve("core"));
+            Files.writeString(TABLES.resolve("core/counterparty_book.table.yaml"), """
                     rachana: 3
-                    table: trading.trade_book
-                    from: { kind: trade }
+                    table: core.counterparty_book
+                    from: { kind: counterparty }
                     columns:
-                      PRODUCT: { path: $.productType, type: string }
-                      MTM:     { path: $.mtm, type: decimal, masked: true }
+                      SECTOR:  { path: $.SECTOR, type: string }
+                      NET_MTM: { path: $.NET_MTM, type: decimal, masked: true }
                     rules:
-                      - { role: restricted, where: "$.productType == 'FUT'" }
+                      - { role: restricted, where: "$.SECTOR == 'Banking'" }
                       - { role: admin, where: "true" }
                       - { role: masked, where: "true" }
                     """);
@@ -156,7 +157,7 @@ class ViewEquivalenceTest {
         r.add("drishti.homes.data-dir", () -> TestRun.root().resolve("view-equivalence-homes").toString());
         r.add("drishti.homes.roles.admin[0]", () -> "administrator");
         r.add("drishti.homes.roles.masked[0]", () -> "operations");
-        r.add("drishti.homes.roles.restricted[0]", () -> "risk-controller");
+        r.add("drishti.homes.roles.restricted[0]", () -> "economist");
     }
 
     /** The readers: name, user, role. */
@@ -171,11 +172,11 @@ class ViewEquivalenceTest {
               - id: book
                 kind: table
                 title: The book
-                source: { table: trading.trade_book, limit: 200 }
+                source: { table: core.counterparty_book, limit: 200 }
                 rows: $src
                 columns:
-                  - { label: Product, bind: "@.PRODUCT" }
-                  - { label: MTM, bind: "@.MTM" }
+                  - { label: Sector, bind: "@.SECTOR" }
+                  - { label: Net MTM, bind: "@.NET_MTM" }
             """;
 
     static final String BOARD_SMALL = BOARD.replace("sutra: book-board", "sutra: book-small").replace("limit: 200", "limit: 5").replace("The book", "Five of the book");
@@ -262,7 +263,7 @@ class ViewEquivalenceTest {
         meta.put("sutraViews", sutraViews);
         meta.put("entityKinds", entities.size());
         meta.putPOJO("readers", List.of("admin: role admin (every kind, raw power)", "masked: role masked (every kind, no raw power, masked columns)",
-                "restricted: role restricted (raw power; kinds trade, counterparty, us-company, fund; a row rule on the board's table)"));
+                "restricted: role restricted (raw power; kinds economy, counterparty, us-company, fund; a row rule on the board's table)"));
         meta.putPOJO("entities", entities);
         meta.putPOJO("sutrasWithNoEntity", unreached);
         meta.putPOJO("volatileFieldsRemoved", ViewEquivalenceDiff.VOLATILE);
@@ -305,7 +306,7 @@ class ViewEquivalenceTest {
     private void boards(String[] reader, String auth, Map<String, JsonNode> all) throws Exception {
         String[][] texts = {{"book", BOARD}, {"small", BOARD_SMALL}};
         for (String[] t : texts) {
-            GenUiBoards.Board b = boards.create(reader[1], new GenUiBoards.Draft("book-" + t[0], t[1], "hash-" + reader[0] + t[0], "the book", List.of("trading.trade_book"), List.of(), false));
+            GenUiBoards.Board b = boards.create(reader[1], new GenUiBoards.Draft("book-" + t[0], t[1], "hash-" + reader[0] + t[0], "the book", List.of("core.counterparty_book"), List.of(), false));
             all.put(reader[0] + "|board " + t[0], answer(auth, "/api/v1/genui/boards/" + b.id() + "/view"));
         }
     }

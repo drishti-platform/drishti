@@ -24,7 +24,6 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 - trading-store.yaml
 doc: plugins/drishti-plugin-aerospike/README.md
 ---
@@ -99,7 +98,6 @@ seconds. The trading pack routes `trade` to `trade-endur`: save `trading-store.y
 | `credit-store.yaml` | `aerospike` | the plugin's own | credit-store read from aerospike (the former application-aerospike.yaml profile) |
 | `market-store.yaml` | `aerospike` | the plugin's own | market-store read from aerospike (the former application-aerospike.yaml profile) |
 | `reference-store.yaml` | `aerospike` | the plugin's own | reference-store read from aerospike (the former application-aerospike.yaml profile) |
-| `risk-store.yaml` | `aerospike` | the plugin's own | risk-store read from aerospike (the former application-aerospike.yaml profile) |
 | `trading-store.yaml` | `aerospike` | the plugin's own | trading-store read from aerospike (the former application-aerospike.yaml profile) |
 <!-- files:end -->
 

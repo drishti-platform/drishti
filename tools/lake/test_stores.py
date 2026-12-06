@@ -41,67 +41,6 @@ def test_where_the_iceberg_tables_go(tmp_path, monkeypatch):
     assert stores.iceberg_root(tmp_path / "data" / "delta") == (tmp_path / "ice").resolve()
 
 
-def test_switching_a_system_writes_a_partial_override_and_back_to_delta_removes_it(tmp_path, monkeypatch):
-    monkeypatch.delenv("DRISHTI_ICEBERG_ROOT", raising=False)
-    monkeypatch.delenv("DRISHTI_DELTA_ROOT", raising=False)
-    folder, data = tmp_path / "connectors", tmp_path / "data"
-    lake, ice = data / "delta" / "demo", data / "iceberg"
-    assert stores.current(folder) == {"endur": "delta", "calypso": "delta", "murex": "delta"}     # no files: the packs' Delta templates
-    assert "reads delta already" in stores.switch(folder, "calypso", "delta", lake, ice, data, dry=False)
-    assert not folder.exists()                                                                     # nothing written for an unchanged store
-    assert "would read iceberg" in stores.switch(folder, "calypso", "iceberg", lake, ice, data, dry=True) and not folder.exists()
-
-    assert "now reads iceberg, was delta" in stores.switch(folder, "calypso", "iceberg", lake, ice, data, dry=False)
-    doc = yaml.safe_load((folder / "trade-calypso.yaml").read_text(encoding="utf-8"))
-    # a partial override (KERNEL_AND_MODULES.md 18.5): only the keys that differ from the source module's template, which it names
-    assert doc == {"template": "pack calypso", "plugin": "iceberg", "settings": {"lake": stores.ICEBERG_LAKE}}
-    s = R.repository(connectors=folder).connectors.find("trade-calypso").settings     # as the Java resolver merges them
-    # the lake form (docs/guides/DATA_LAKE_GUIDE.md): the connector names the lake demo-iceberg; its file, beside the connector folder, holds
-    # the table (the pack's entry, the partition field kept as a promoted column) and the root
-    assert s["lake"] == stores.ICEBERG_LAKE and s["lake-tables"] == "trading.trade_calypso"
-    assert s["union"] == "true" and s["source-name"] == "trade-calypso" and "root" not in s
-    lf = yaml.safe_load((tmp_path / "lakes" / "demo-iceberg.yaml").read_text(encoding="utf-8"))
-    assert lf["format"] == "iceberg" and lf["root"] == stores.ICEBERG_DEFAULT  # the default data folder: the portable form the server resolves
-    entry = lf["tables"]["trading.trade_calypso"]
-    assert entry["kind"] == "trade" and "partition-by" not in entry and "PRODUCT_TYPE" in entry["promote"] and "TRADE_ID" in entry["promote"]
-    assert stores.current(folder)["calypso"] == "iceberg" and stores.current(folder)["endur"] == "delta"
-
-    assert "now reads delta, was iceberg" in stores.switch(folder, "calypso", "delta", lake, ice, data, dry=False)
-    assert not (folder / "trade-calypso.yaml").exists()                 # the template says it all: no file
-    assert stores.current(folder)["calypso"] == "delta" and not (data / "connectors" / "history").exists()
-
-
-def test_a_lake_elsewhere_is_named_in_full(tmp_path, monkeypatch):
-    monkeypatch.delenv("DRISHTI_ICEBERG_ROOT", raising=False)
-    body, _ = stores.connector_text("murex", "iceberg", tmp_path / "x" / "delta", tmp_path / "x" / "iceberg", tmp_path / "data")
-    assert body["settings"]["root"] == str(tmp_path / "x" / "iceberg") and body["plugin"] == "iceberg"
-
-
-def test_the_risk_domain_switches_its_connector_file_and_back(tmp_path, monkeypatch):
-    monkeypatch.delenv("DRISHTI_ICEBERG_ROOT", raising=False)
-    monkeypatch.delenv("DRISHTI_DELTA_ROOT", raising=False)
-    assert stores.split_domains(["calypso=iceberg", "risk=iceberg"]) == (["calypso=iceberg"], {"risk": "iceberg"})
-    with pytest.raises(ValueError, match="risk=delta or risk=iceberg"):
-        stores.split_domains(["risk=parquet"])
-    folder, data = tmp_path / "connectors", tmp_path / "data"
-    lake, ice = data / "delta" / "demo", data / "iceberg"
-    assert stores.current_domain(folder, "risk") == "delta"
-    assert "now reads iceberg, was delta" in stores.switch_domain(folder, "risk", "iceberg", lake, ice, data, dry=False)
-    doc = yaml.safe_load((folder / "risk-store.yaml").read_text(encoding="utf-8"))
-    assert doc["plugin"] == "iceberg" and doc["settings"]["lake"] == stores.ICEBERG_LAKE
-    assert "kinds" not in doc and "lake-tables" not in doc["settings"] and doc["template"] == "pack market-risk"   # inherited
-    lf = yaml.safe_load((tmp_path / "lakes" / "demo-iceberg.yaml").read_text(encoding="utf-8"))
-    assert lf["tables"]["risk.pnl-vector"]["vectors"]                  # the vector columns go with the lake entry
-    ex = yaml.safe_load((folder / "exposure-store.yaml").read_text(encoding="utf-8"))   # the CCR paths of the domain switch with it
-    assert ex["plugin"] == "iceberg" and "kinds" not in ex and lf["tables"] is not None
-    assert yaml.safe_load((tmp_path / "lakes" / "demo-iceberg.yaml").read_text(encoding="utf-8"))["tables"]["risk.exposure-path"]["vectors"]
-    assert "reads iceberg already" in stores.switch_domain(folder, "risk", "iceberg", lake, ice, data, dry=False)
-    assert "now reads delta, was iceberg" in stores.switch_domain(folder, "risk", "delta", lake, ice, data, dry=False)
-    assert not (folder / "risk-store.yaml").exists()                     # the pack's own Delta connector serves again
-    assert not (folder / "exposure-store.yaml").exists()
-    assert not (data / "connectors" / "history").exists()               # no history copies: the overrides are the tool's own
-
-
 def test_a_copy_into_iceberg_leaves_a_build_record(tmp_path):
     """A table copied into Iceberg (--store risk=iceberg) is Drishti's to maintain, as one lake build --format iceberg wrote: its build
     record under the Iceberg root carries the Delta table's pack and kind (Admin -> Lakes does not show it read only)."""

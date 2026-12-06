@@ -13,77 +13,128 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The hand-written text of config/connectors.examples/iceberg/README.md; tools/connector_readmes.py writes the README from this and the folder's files (`{{files}}` is their table). Edit here, not there.
-summary: |-
-  The banking data domains read from Apache Iceberg tables through the iceberg connector, path-based under a root or through a REST catalog; they replace the former application-iceberg.yaml profile.
+summary: The domain data domains read from Apache Iceberg tables through the iceberg connector, path-based under a root or through a REST catalog; they replace the former application-iceberg.yaml profile.
 doc: plugins/drishti-plugin-iceberg/README.md
-body: |
-  # Iceberg connector templates
+body: '# Iceberg connector templates
 
-  Ready-made connector files for the `iceberg` plugin: one file per banking data domain (`reference`, `market`, `risk`, `credit`,
+
+  Ready-made connector files for the `iceberg` plugin: one file per domain data domain (`reference`, `market`, `risk`, `credit`,
+
   `collateral`), all reading tables that `python tools/drishti.py data load --store iceberg` writes. `python tools/drishti.py start server --iceberg` reads them from here, as settings only (`DRISHTI_CONNECTORS_DIR` names this folder; nothing is copied or written). The loader runs on any system.
+
 
   ## What it reads
 
+
   Each file reads the tables of one domain: `<root>/<domain>/<kind>` with the default `catalog: hadoop`, or the namespace `<domain>` of a
+
   REST catalog with `catalog: rest`. The reference kinds are read in `effective` mode; every other kind in `snapshot` mode. Nothing is
+
   written. `risk-store.yaml` carries the
-  market-risk pack's kinds and layouts, its P&L and scenario-PV vectors as `list<double>` columns (`layout.<kind>.vectors`); the
+
+  markets-pack pack''s kinds and layouts, its P&L and scenario-value vectors as `list<double>` columns (`layout.<kind>.vectors`); the
+
   other domain files carry none. Delta is the default for every domain: a file here is copied in only to read that domain from Iceberg.
+
 
   ## Settings
 
+
   | Setting or variable | Default in the files | Meaning |
+
   |---|---|---|
+
   | `DRISHTI_ICEBERG_ROOT` (`root`) | `${drishti.data.dir}/iceberg` | The warehouse root for path-based tables (a folder or `s3://…`) |
+
   | `DRISHTI_ICEBERG_CATALOG` (`catalog`) | `hadoop` | `hadoop` (path-based) or `rest` |
-  | `DRISHTI_ICEBERG_URI` (`uri`) | empty | A REST catalog's URI |
-  | `DRISHTI_ICEBERG_WAREHOUSE` (`warehouse`) | empty | A REST catalog's warehouse |
-  | `DRISHTI_ICEBERG_CREDENTIAL` (`credential`) | empty | A REST catalog's OAuth2 `id:secret`, from the environment |
-  | `domain` | the file's domain (`trading`, …) | The domain folder, or the catalog namespace |
+
+  | `DRISHTI_ICEBERG_URI` (`uri`) | empty | A REST catalog''s URI |
+
+  | `DRISHTI_ICEBERG_WAREHOUSE` (`warehouse`) | empty | A REST catalog''s warehouse |
+
+  | `DRISHTI_ICEBERG_CREDENTIAL` (`credential`) | empty | A REST catalog''s OAuth2 `id:secret`, from the environment |
+
+  | `domain` | the file''s domain (`trading`, …) | The domain folder, or the catalog namespace |
+
   | `mode.<kind>` | `effective` for the 12 reference kinds | How a date is read |
+
 
   ## Data structure
 
+
   The root (or catalog) holds one Iceberg table per kind, in the layout of the
+
   [iceberg connector README](../../../plugins/drishti-plugin-iceberg/README.md): columns `id`, `doc`, `business_date` and the promoted
+
   fields, partitioned by `identity(business_date)`, sorted by `id`.
 
+
   | Folder or namespace | Tables (one per kind) |
+
   |---|---|
+
   | `trading` | `trade` |
+
   | `reference` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
+
   | `market` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
-  | `risk` | `var`, `stress-scenario`, `stress-result`, `frtb-sensitivity`, `pnl-explain` |
-  | `credit` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
-  | `collateral` | `collateral-balance`, `margin-call`, `simm` |
+
+  | `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
+
+  | `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
+
+  | `collateral` | `pledge-balance`, `call-notice`, `margin-model` |
+
 
   ## Examples
 
+
   Run these from the Drishti folder (the repository root, or the install folder of a release).
 
+
   ```bash
+
   python tools/drishti.py data load --store iceberg ./data/iceberg                        # the samples: 1,791 documents x 10 business days
+
   cp config/connectors.examples/iceberg/*.yaml config/connectors/
+
   ```
 
+
   For a REST catalog set `DRISHTI_ICEBERG_CATALOG=rest`, `DRISHTI_ICEBERG_URI`, `DRISHTI_ICEBERG_WAREHOUSE` and
-  `DRISHTI_ICEBERG_CREDENTIAL`. The Endur trades' template is `modules/trading-systems/packs/endur/connectors/examples/iceberg.yaml`; the trade kind is read from the source modules' connectors as a union:
-  copy that template as `trade-endur.yaml` to replace the Delta connector of Endur; the other systems stay as they are unless you add files for them too.
+
+  `DRISHTI_ICEBERG_CREDENTIAL`. The trading system trades'' template is `modules/<domain>/packs/endur/connectors/examples/iceberg.yaml`; the trade kind is read from the source modules'' connectors as a union:
+
+  copy that template as `trade-endur.yaml` to replace the Delta connector of trading system; the other systems stay as they are unless you add files for them too.
+
 
   <!-- files:begin (generated by tools/connector_readmes.py from the files in this folder) -->
+
   {{files}}
+
   <!-- files:end -->
+
 
   ## Troubleshooting
 
+
   - `DOWN: no Iceberg tables under …`: that domain was not loaded, or `DRISHTI_ICEBERG_ROOT` points elsewhere.
+
   - `DOWN: cannot reach …`: the root, bucket or catalog is not reachable; check the variables above and `s3.*`.
-  - On Windows nothing is needed beyond Java: the reader is Drishti Lake's (no Hadoop, no `winutils.exe`).
+
+  - On Windows nothing is needed beyond Java: the reader is Drishti Lake''s (no Hadoop, no `winutils.exe`).
+
 
   ## See also
 
+
   - [The Iceberg connector](../../../plugins/drishti-plugin-iceberg/README.md) and the [iceberg connector README](../../../plugins/drishti-plugin-iceberg/README.md).
-  - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+
+  - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.
+
 
   The Delta and Iceberg files here name a lake (`lake:`, `lake-tables:`); the lake itself, its root or catalog, storage and tables, is the matching
+
   file in [config/lakes.examples/iceberg/](../../lakes.examples/iceberg/): copy both (docs/guides/DATA_LAKE_GUIDE.md).
+
+  '

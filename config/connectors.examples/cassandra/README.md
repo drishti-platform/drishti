@@ -24,7 +24,6 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 doc: plugins/drishti-plugin-cassandra/README.md
 ---
 # The cassandra connector templates
@@ -99,7 +98,6 @@ not merged) and is applied within seconds; with the trading system Cassandra tem
 | `credit-store.yaml` | `cassandra` | the plugin's own | credit-store read from Apache Cassandra (loaded by python tools/drishti.py data load --store cassandra) |
 | `market-store.yaml` | `cassandra` | the plugin's own | market-store read from Apache Cassandra (loaded by python tools/drishti.py data load --store cassandra) |
 | `reference-store.yaml` | `cassandra` | the plugin's own | reference-store read from Apache Cassandra (loaded by python tools/drishti.py data load --store cassandra) |
-| `risk-store.yaml` | `cassandra` | the plugin's own | risk-store read from Apache Cassandra (loaded by python tools/drishti.py data load --store cassandra) |
 <!-- files:end -->
 
 ## Troubleshooting

@@ -29,7 +29,6 @@ import com.ash.drishti.packs.PackRegistry;
 import com.ash.drishti.server.api.RecordReads;
 import com.ash.drishti.server.api.Searches;
 import com.ash.drishti.server.security.PackAccess;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,9 +40,11 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * F-T2: the {@code home_fact} table, end to end below the engines: a pack's shipped {@code facts.yaml}, the person's active packs, an engine's
- * {@link FactSource} answering (the answer key's recorded answers), the rows of the fact equal to the key, computed once per person, date and
- * set of packs, and nothing for a person who does not have the pack on.
+ * F-T2: the {@code home_fact} table, end to end below the engines: a pack's {@code facts.yaml}, the person's active packs, an engine's
+ * {@link FactSource} answering, the rows of the fact as the file says, computed once per person, date and set of packs, and nothing for a
+ * person who does not have the pack on. The pack and its engine are fixtures (a temporary pack whose fact asks an engine {@code fixture}): the
+ * framework's stock packs ship no fact that asks an engine (the banking packs' VaR facts, with their recorded answer key, went to the banking
+ * application), and an engine-asked fact is what this table adds over the funds pack's search facts ({@code FactServiceTest}).
  */
 @Tag("kernel")
 class HomeFactTableTest {
@@ -51,6 +52,43 @@ class HomeFactTableTest {
     static final ObjectMapper JSON = new ObjectMapper();
     static final List<Runnable> WITHDRAW = new java.util.ArrayList<>();
     static final LocalDate DAY = LocalDate.of(2026, 9, 30);
+    static final String ENGINE = "fixture";
+
+    /** Two facts: one the engine answers, one whose path it refuses (so it does not hold and is left out). */
+    static final String FACTS = """
+            facts: 2
+            items:
+              - id: node-over-limit
+                domain: Fixture
+                title: A node over its limit
+                steps:
+                  - { as: base, fixture: /tree }
+                  - { as: top, let: "first(base.nodes)" }
+                  - { as: other, let: "base.nodes[1]" }
+                when: "top.load > 1"
+                text: "{top.name} is at **{top.load|pct}** of its limit."
+                why: "Its neighbour {other.name} is at {other.load|pct}."
+                picture:
+                  type: bars
+                  caption: "Share of the limit used, {asOf}"
+                  bars:
+                    - { label: "{top.name}", value: top.load, format: pct, tone: alert }
+                    - { label: "{other.name}", value: other.load, format: pct }
+                open: "NODE {top.id}"
+                what: Limit
+              - id: never-answered
+                domain: Fixture
+                steps:
+                  - { as: x, fixture: /unanswered }
+                text: "{x.name}"
+                open: "NODE X"
+            """;
+
+    static final Map<String, Object> TREE = Map.of("nodes", List.of(Map.of("id", "N-1", "name", "Alpha", "load", 2.5),
+            Map.of("id", "N-2", "name", "Beta", "load", 0.5)));
+
+    @org.junit.jupiter.api.io.TempDir
+    Path dir;
 
     @org.junit.jupiter.api.AfterEach
     void withdraw() {
@@ -58,13 +96,10 @@ class HomeFactTableTest {
         WITHDRAW.clear();
     }
 
-    private static JsonNode key(String id) throws Exception {
-        return JSON.readTree(Path.of(System.getProperty("lake.module.root")).resolve("src/test/resources/facts/recorded/" + id + ".json").toFile());
-    }
-
-    private static HomeFacts table(List<String> active, FactSource source) throws Exception {
-        Path pack = Path.of(System.getProperty("lake.repo.root")).resolve("modules/banking/packs/market-risk");
-        PackRegistry registry = PackRegistry.of(List.of(new Pack("market-risk", "1", "Market risk", "", pack, Map.of())));
+    private HomeFacts table(List<String> active, FactSource source) throws Exception {
+        Path pack = Files.createDirectories(dir.resolve("fixture-pack/config")).getParent();
+        Files.writeString(pack.resolve("config/facts.yaml"), FACTS);
+        PackRegistry registry = PackRegistry.of(List.of(new Pack("fixture-pack", "1", "Fixture pack", "", pack, Map.of())));
         PackAccess access = mock(PackAccess.class);
         when(access.active(any())).thenReturn(active);
         when(access.isEnabled(any())).thenReturn(true);
@@ -73,22 +108,19 @@ class HomeFactTableTest {
         return new HomeFacts(registry, access, mock(Searches.class), mock(RecordReads.class), JSON);
     }
 
-    private static FactSource recorded(JsonNode answers, AtomicInteger asked) {
+    private static FactSource answering(AtomicInteger asked) {
         return new FactSource() {
             @Override
             public String engine() {
-                return "var";
+                return ENGINE;
             }
 
             @Override
             public Object get(Principal p, LocalDate day, String path, Map<String, String> params) {
                 asked.incrementAndGet();
                 assertThat(day).isEqualTo(DAY);
-                for (JsonNode a : answers) {
-                    if (a.get("kind").asText().equals("var") && a.get("target").asText().equals(path)
-                            && JSON.convertValue(a.get("params"), Map.class).equals(params)) {
-                        return JSON.convertValue(a.get("answer"), Object.class);
-                    }
+                if (path.equals("/tree") && params.isEmpty()) {
+                    return TREE;
                 }
                 throw new IllegalStateException("not answered: " + path + params);
             }
@@ -97,17 +129,17 @@ class HomeFactTableTest {
 
     @Test
     void theFactIsARowEqualToTheKeyAndIsComputedOnce() throws Exception {
-        JsonNode rec = key("book-over-limit-desk-within");
         AtomicInteger asked = new AtomicInteger();
-        HomeFacts t = table(List.of("market-risk"), recorded(rec.get("answers"), asked));
+        HomeFacts t = table(List.of("fixture-pack"), answering(asked));
         Principal rita = new Principal("rita", List.of("risk"));
         List<Map<String, Object>> rows = t.rows(new HomeTable.Context(rita, null, DAY, DAY.minusDays(1)));
-        assertThat(rows).hasSize(1);       // desk-that-lowers-var has no recorded answer here: refused, so it does not hold
+        assertThat(rows).hasSize(1);       // never-answered is refused by the engine, so it does not hold
         Map<String, Object> r = rows.get(0);
-        assertThat(r.get("ID")).isEqualTo("book-over-limit-desk-within");
-        assertThat(r.get("TEXT")).isEqualTo(rec.get("expected").get("text").asText());
-        assertThat(r.get("WHY")).isEqualTo(rec.get("expected").get("why").asText());
-        assertThat(r.get("OPEN")).isEqualTo(rec.get("expected").get("command").asText());
+        assertThat(r.get("ID")).isEqualTo("node-over-limit");
+        assertThat(r.get("PACK")).isEqualTo("fixture-pack");
+        assertThat(r.get("TEXT")).isEqualTo("Alpha is at **250%** of its limit.");
+        assertThat(r.get("WHY")).isEqualTo("Its neighbour Beta is at 50%.");
+        assertThat(r.get("OPEN")).isEqualTo("NODE N-1");
         assertThat(r.get("PICTURE_KIND")).isEqualTo("bars");
         assertThat((List<?>) r.get("PICTURE")).hasSize(2);
         int calls = asked.get();
@@ -118,11 +150,11 @@ class HomeFactTableTest {
     @Test
     void aPersonWithoutThePackOnGetsNothing() throws Exception {
         AtomicInteger asked = new AtomicInteger();
-        HomeFacts t = table(List.of(), recorded(key("book-over-limit-desk-within").get("answers"), asked));
+        HomeFacts t = table(List.of(), answering(asked));
         assertThat(t.rows(new HomeTable.Context(new Principal("rita", List.of("risk")), null, DAY, DAY.minusDays(1)))).isEmpty();
         assertThat(asked.get()).isZero();
         assertThat(t.name()).isEqualTo("home_fact");
-        assertThat(Files.exists(Path.of(System.getProperty("lake.repo.root")).resolve("modules/banking/packs/market-risk/config/facts.yaml"))).isTrue();
+        assertThat(Files.exists(dir.resolve("fixture-pack/config/facts.yaml"))).isTrue();
     }
 
     @Test

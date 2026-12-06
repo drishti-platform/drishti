@@ -11,4 +11,15 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-enabled: false
+# A Kafka live stream of the market-data pack's interest rate curves (TradingStreamTest's fixture: the stream connector the kernel serves
+# Live from; the stock packs declare none). The broker is the test's embedded one, by name ([broker.default]).
+plugin: kafka
+kinds:
+- ir-curve
+settings:
+  broker: default
+  topics: drishti.test.curves
+  kind: ir-curve
+  id-field: CURVE_ID
+  stale-after: 15m
+  disk-cache.enabled: false

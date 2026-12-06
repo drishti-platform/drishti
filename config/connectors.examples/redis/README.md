@@ -24,7 +24,6 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 - trading-store.yaml
 doc: plugins/drishti-plugin-redis/README.md
 ---
@@ -87,7 +86,6 @@ other two off. Over TLS, see `config/connectors.examples/other/redis-tls.yaml`.
 | `credit-store.yaml` | `redis` | the plugin's own | credit-store read from redis (the former application-redis.yaml profile) |
 | `market-store.yaml` | `redis` | the plugin's own | market-store read from redis (the former application-redis.yaml profile) |
 | `reference-store.yaml` | `redis` | the plugin's own | reference-store read from redis (the former application-redis.yaml profile) |
-| `risk-store.yaml` | `redis` | the plugin's own | risk-store read from redis (the former application-redis.yaml profile) |
 | `trading-store.yaml` | `redis` | the plugin's own | trading-store read from redis (the former application-redis.yaml profile) |
 <!-- files:end -->
 

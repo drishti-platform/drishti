@@ -13,75 +13,125 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The hand-written text of config/connectors.examples/postgres/README.md; tools/connector_readmes.py writes the README from this and the folder's files (`{{files}}` is their table). Edit here, not there.
-summary: |-
-  The six banking data domains read from PostgreSQL through the jdbc connector in table mode, one partitioned entities table per domain; they replace the former application-postgres.yaml profile.
+summary: The six domain data domains read from PostgreSQL through the jdbc connector in table mode, one partitioned entities table per domain; they replace the former application-postgres.yaml profile.
 doc: plugins/drishti-plugin-jdbc/README.md
-body: |
-  # PostgreSQL connector templates
+body: '# PostgreSQL connector templates
 
-  Ready-made connector files for the `jdbc` plugin in table mode: one file per banking data domain (`trading`, `reference`, `market`,
+
+  Ready-made connector files for the `jdbc` plugin in table mode: one file per domain data domain (`trading`, `reference`, `market`,
+
   `risk`, `credit`, `collateral`), all reading one PostgreSQL database that `python tools/drishti.py data load --store postgres` fills.
+
 
   ## What it reads
 
+
   Each file reads one schema of the database, the table `<domain>.entities`, and serves the kinds listed in it. The reference kinds
+
   are read in `effective` mode (a row when an entity changes); every other kind in `snapshot` mode (every entity every day). Nothing is
-  written. The files carry no promoted columns: a pack's `layout.<kind>.columns` must be added to a copied file, since a file replaces
-  the pack's template wholesale.
+
+  written. The files carry no promoted columns: a pack''s `layout.<kind>.columns` must be added to a copied file, since a file replaces
+
+  the pack''s template wholesale.
+
 
   ## Settings
 
+
   | Setting or variable | Default in the files | Meaning |
+
   |---|---|---|
+
   | `DRISHTI_PG_URL` (`url`) | `jdbc:postgresql://localhost:5432/drishti` | The JDBC URL; never put a password in it |
+
   | `DRISHTI_PG_USER` (`user`) | `drishti` | The database user (needs `SELECT` only) |
+
   | `DRISHTI_PG_PASSWORD` (`password`) | none: must be set | The password, from the environment (or replace with `file:/path`) |
-  | `domain` | the file's domain (`trading`, …) | The data domain |
-  | `table` | `<domain>.entities` | The domain's table; setting it turns table mode on |
+
+  | `domain` | the file''s domain (`trading`, …) | The data domain |
+
+  | `table` | `<domain>.entities` | The domain''s table; setting it turns table mode on |
+
   | `mode.<kind>` | `effective` for the 12 reference kinds | How a date is read |
-  | `pool-size` | the site's `drishti.db.pool.size` (20), commented out | Uncomment to size one connector's pool |
+
+  | `pool-size` | the site''s `drishti.db.pool.size` (20), commented out | Uncomment to size one connector''s pool |
+
 
   ## Data structure
 
+
   The database holds, per domain, the table mode layout (see the [jdbc connector README](../../../plugins/drishti-plugin-jdbc/README.md)):
+
   `<domain>.entities (kind, id, business_date, doc jsonb, promoted columns…)`, partitioned by month on `business_date`, primary key
+
   `(kind, id, business_date)`, the index `(kind, business_date, id)`, and `<domain>.entity_dates (kind, business_date, rows, loaded_at)`.
 
+
   | Schema | Kinds the file serves |
+
   |---|---|
+
   | `trading` | `trade` |
+
   | `reference` | `counterparty`, `counterparty-group`, `issuer`, `agreement`, `ccp`, `legal-entity`, `book`, `desk`, `trader`, `calendar`, `csa`, `clearing-account` |
+
   | `market` | 20 kinds: curves (`ir-curve`, `repo-curve`, `fx-forward-curve`, `credit-curve`, …), surfaces, `fx-spot`, `equity`, `bond`, `rate-fixing`, `correlation-matrix` |
-  | `risk` | `var`, `stress-scenario`, `stress-result`, `frtb-sensitivity`, `pnl-explain` |
-  | `credit` | `netting-set`, `credit-limit`, `cva`, `sa-ccr` |
-  | `collateral` | `collateral-balance`, `margin-call`, `simm` |
+
+  | `risk` | `var`, `shock-scenario`, `stress-result`, `regulatory-capital-sensitivity`, `pnl-explain` |
+
+  | `credit` | `grouping`, `credit-limit`, `valuation-adjustment`, `standardised-exposure-method` |
+
+  | `collateral` | `pledge-balance`, `call-notice`, `margin-model` |
+
 
   ## Examples
 
+
   Run these from the Drishti folder (the repository root, or the install folder of a release).
 
+
   ```bash
+
   export DRISHTI_PG_URL=jdbc:postgresql://db.example.com:5432/drishti DRISHTI_PG_USER=drishti DRISHTI_PG_PASSWORD=...
+
   python tools/drishti.py data load --store postgres "$DRISHTI_PG_URL"                       # the samples: 1,791 documents x 10 business days
+
   cp config/connectors.examples/postgres/risk-store.yaml config/connectors/
+
   ```
 
+
   The server starts the copied connector within seconds. `trading-store.yaml` is a single trade connector, while the trading pack routes
+
   `trade` to `trade-endur`, `trade-calypso` and `trade-murex` as a union: save it as `trade-endur.yaml` (and the other two, each with
+
   `union: "true"`), or keep one file and switch the other two off.
 
+
   <!-- files:begin (generated by tools/connector_readmes.py from the files in this folder) -->
+
   {{files}}
+
   <!-- files:end -->
+
 
   ## Troubleshooting
 
+
   - `DOWN: <driver message> (reconnecting)`: the database is unreachable or `DRISHTI_PG_PASSWORD` is not set or wrong.
+
   - `UP (catalogue not refreshed: …)`: the schema or table is missing; load that domain with `python tools/drishti.py data load --store postgres`.
-  - `UP (not laid out as the pack declares: …; searches read documents)`: add the pack's `layout.<kind>.columns` and reload.
+
+  - `UP (not laid out as the pack declares: …; searches read documents)`: add the pack''s `layout.<kind>.columns` and reload.
+
   - Trades still come from Delta: the trading pack does not read `trading-store`; see the note above.
+
 
   ## See also
 
+
   - [The PostgreSQL connector](../../../plugins/drishti-plugin-jdbc/README.md) and the [jdbc connector README](../../../plugins/drishti-plugin-jdbc/README.md).
-  - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and [Demo data](../../../modules/banking/guides/BANK_DATA_GUIDE.md#9-the-demo-data).
+
+  - [Connector files](../../../docs/guides/DATA_GUIDE.md#9-connector-files-and-admin--connectors) (copying examples, the trade union note) and Demo data.
+
+  '

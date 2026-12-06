@@ -51,17 +51,18 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * K3 (KERNEL_AND_MODULES.md section 2.3): operations a module serves from the beans of its own child context, asked in process through
  * the doors of the REST path each answers as. Each row asks the same thing typed (a probe endpoint, inside a request of the person) and over
- * REST, and the answers or refusals are the same: a local call; the module off ({@code 404 DRS-1025}, external-data switched off); the engine
+ * REST, and the answers or refusals are the same: a local call; the module off ({@code 404 DRS-1025}, market-data switched off: a stock module that
+ * declares an API prefix); the engine
  * off ({@code 404 DRS-1020}, the in-memory lake); a read-only API token on a write ({@code 403 DRS-5002}); the provider's own refusal
  * ({@code 404 DRS-1001}). Then: an operation nobody serves, two of one name, and withdrawal with the module's context.
  */
 @Tag("kernel")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading", "drishti.rachana.hot-reload=false",
+        "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=core", "drishti.rachana.hot-reload=false",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db", "drishti.identity.iterations=1000",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-        "drishti.security.roles.reader.kinds[0]=trade", "drishti.security.roles.reader.raw=true",
-        "drishti.modules.external-data.enabled=false", "drishti.engines.memory-lake.enabled=false"})
+        "drishti.security.roles.reader.kinds[0]=counterparty", "drishti.security.roles.reader.raw=true",
+        "drishti.modules.market-data.enabled=false", "drishti.engines.memory-lake.enabled=false"})
 class OperationsTest {
 
     static final ObjectMapper JSON = new ObjectMapper();
@@ -255,10 +256,10 @@ class OperationsTest {
         assertThat(local.path("answer").path("asOf").asText()).isEqualTo("2026-11-02");
 
         // the module off: its API and its operations refuse alike
-        JsonNode off = typed("external-data", "echo", "x", reader);
-        assertThat(off).isEqualTo(rest("GET", "/api/v1/external-data/anything", reader));
+        JsonNode off = typed("market-data", "echo", "x", reader);
+        assertThat(off).isEqualTo(rest("GET", "/api/v1/market-data/anything", reader));
         assertThat(off.path("refused").path("code").asText()).isEqualTo("DRS-1025");
-        assertThat(kernel.operations().available("external-data")).isFalse();
+        assertThat(kernel.operations().available("market-data")).isFalse();
         assertThat(kernel.operations().available("opfixture")).isTrue();
 
         // the engine off: the in-memory lake's path refuses before anything runs, typed too

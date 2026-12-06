@@ -35,51 +35,34 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Declarations are checked at load (docs/guides/USER_GUIDE.md, Live results and blotters: The declaration; the liveset engine's {@code LiveSetValidationTest},
- * ported): named formats exist in formats.yaml, columns exist in the kind's data contract, an edit form names where its changes go; a bad
- * one is set aside and listed for Admin, never half-served. The shipped trade blotter ({@code trade.live.yaml}) passes against the trading
- * pack's contract and formats, and its edit rules carry the book's pattern.
+ * ported): named formats exist in formats.yaml, columns exist in the kind's data contract; a bad one is set aside and listed for Admin,
+ * never half-served. The contract and formats are a stock pack's (us-equities, kind us-company). The shipped trade blotter's own check
+ * ({@code trade.live.yaml} against the trading pack) went to the banking application with the trading-systems module.
  */
 @Tag("kernel")
 class LiveTableValidationTest {
 
     static final Path ROOT = Path.of(TestRoots.repo()).toAbsolutePath().normalize();
-    static final Path TRADE = ROOT.resolve("modules/trading-systems/blotters/trade.live.yaml");
-    static final Path CONTRACT = ROOT.resolve("modules/trading-systems/packs/trading/contracts/trade.contract.yaml");
-    static final Formats FORMATS = Formats.load(null, List.of(ROOT.resolve("modules/trading-systems/packs/trading/config/formats.yaml").toString()));
-
-    @Test
-    void theShippedTradeBlotterPassesAndItsEditRulesCarryThePattern() throws Exception {
-        LiveTableSpec spec = LiveTableSpec.read(Files.readString(TRADE), "trade.live.yaml", DrishtiLiveTables.PROFILE_KEYS, FORMATS::has);
-        assertThat(DrishtiLiveTables.contractFields(CONTRACT)).isPresent();
-        assertThat(DrishtiLiveTables.problems(spec, FORMATS::has, k -> DrishtiLiveTables.contractFields(CONTRACT))).isEmpty();
-        assertThat(spec.key()).containsExactly("TRADE_ID");
-        assertThat(spec.version()).isEqualTo("TRADE_VERSION");
-        assertThat(spec.editableColumns()).contains("PORTFOLIO", "PRICE", "QUANTITY", "TRADE_STATUS").doesNotContain("TRADE_ID");
-        assertThat(DrishtiLiveTables.form(spec).fields()).anySatisfy(f -> {
-            assertThat(f.recordField()).isEqualTo("PORTFOLIO");
-            assertThat(String.valueOf(f)).contains("BOOK-[A-Z0-9-]+");
-        });
-        assertThat(DrishtiLiveTables.rules(List.of(spec))).extracting(r -> r.field().recordField())
-                .containsExactlyInAnyOrder("PORTFOLIO", "PRICE", "QUANTITY", "TRADE_STATUS");
-    }
+    static final Path CONTRACT = ROOT.resolve("modules/external-data/packs/us-equities/contracts/us-company.contract.yaml");
+    static final Formats FORMATS = Formats.load(null, List.of(ROOT.resolve("modules/external-data/packs/us-equities/config/formats.yaml").toString()));
 
     @Test
     void aBadDeclarationIsSetAsideWithItsProblemsAndNeverServed(@TempDir Path dir) throws Exception {
         Files.writeString(dir.resolve("bad.live.yaml"), String.join("\n",
                 "rachana: 1",
                 "live-table: bad",
-                "kind: trade",
-                "snapshot: trade",
-                "key: TRADE_ID",
+                "kind: us-company",
+                "snapshot: us-company",
+                "key: TICKER",
                 "columns:",
-                "- { name: TRADE_ID }",
-                "- { name: PRICE, fmt: number4 }",
+                "- { name: TICKER }",
+                "- { name: REVENUE, fmt: number4 }",
                 ""));
-        Files.writeString(dir.resolve("stray.live.yaml"), "rachana: 1\nlive-table: stray\nkind: trade\nsnapshot: trade\nkey: TRADE_ID\n"
-                + "columns: [ { name: TRADE_ID }, { name: NOT_A_FIELD } ]\n");
-        Files.writeString(dir.resolve("good.live.yaml"), "rachana: 1\nlive-table: good\nkind: trade\nsnapshot: trade\nkey: TRADE_ID\n"
-                + "columns: [ { name: TRADE_ID }, { name: PRICE } ]\n");
-        Files.writeString(dir.resolve("broken.live.yaml"), "rachana: 1\nlive-table: broken\nkind: trade\n");
+        Files.writeString(dir.resolve("stray.live.yaml"), "rachana: 1\nlive-table: stray\nkind: us-company\nsnapshot: us-company\nkey: TICKER\n"
+                + "columns: [ { name: TICKER }, { name: NOT_A_FIELD } ]\n");
+        Files.writeString(dir.resolve("good.live.yaml"), "rachana: 1\nlive-table: good\nkind: us-company\nsnapshot: us-company\nkey: TICKER\n"
+                + "columns: [ { name: TICKER }, { name: REVENUE } ]\n");
+        Files.writeString(dir.resolve("broken.live.yaml"), "rachana: 1\nlive-table: broken\nkind: us-company\n");
         Map<String, LiveTableSpec> specs = new LinkedHashMap<>();
         try (LiveTables lt = new LiveTables(new LiveTables.Resolver() {
             public com.ash.rachana.live.spi.SnapshotSource snapshot(String kind) { return null; }
@@ -94,7 +77,7 @@ class LiveTableValidationTest {
             assertThat(lt.has("stray")).isFalse();
             assertThat(String.join("; ", DrishtiLiveTables.ASIDE.get("bad.live.yaml"))).contains("number4");          // Rachana's own check
             assertThat(String.join("; ", DrishtiLiveTables.ASIDE.get("stray.live.yaml")))                            // Drishti's: the contract
-                    .contains("field NOT_A_FIELD is not in the trade data contract");
+                    .contains("field NOT_A_FIELD is not in the us-company data contract");
             assertThat(DrishtiLiveTables.ASIDE.get("broken.live.yaml")).isNotEmpty();
         }
     }

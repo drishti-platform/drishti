@@ -29,10 +29,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** S2-11 default: with {@code mask-copies} off (the default) a copy of a masked value in other text is shown, as documented. */
+/** S2-11 default: with {@code mask-copies} off (the default) a copy of a masked value in other text is shown, as documented (core's
+ * CP-HALCYON: its name repeated as its node's label). */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
-        "drishti.packs.enabled=trading,counterparty-risk",
+        "drishti.packs.enabled=core",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
         "drishti.security.redact=NAME",
         "drishti.security.roles.masked.kinds[0]=*", "drishti.security.roles.masked.raw=false"})
@@ -44,8 +45,8 @@ class MaskCopiesOffTest {
 
     @Test
     void theCopyIsUnchangedWhileTheFieldIsMasked() throws Exception {
-        String body = mvc.perform(get("/api/v1/entities/counterparty/CP-MERIDIAN-RE/raw").header("Authorization", "Bearer " + tokens.mint("u", List.of("masked"), 300)))
+        String body = mvc.perform(get("/api/v1/entities/counterparty/CP-HALCYON/raw").header("Authorization", "Bearer " + tokens.mint("u", List.of("masked"), 300)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(body).contains("\"LABEL\":\"Meridian Reinsurance Ltd\"").contains("\"NAME\":\"•••\"");
+        assertThat(body).contains("\"LABEL\":\"Halcyon Shipping plc\"").contains("\"NAME\":\"•••\"");
     }
 }

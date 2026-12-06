@@ -65,19 +65,20 @@ import org.springframework.web.bind.annotation.RestController;
  * of this test). Rows: an administrator, a masked role, a row-ruled role, a role the kind is closed to, a lens, an earlier date box, another
  * language, a read-only API token and a token with the scope that opens the one POST; a refusal is the same status, code and words both
  * ways. The rows run several people at once on shared threads (session isolation). {@link FixedToday}: the same with
- * {@code drishti.business-date.today} fixed.
+ * {@code drishti.business-date.today} fixed. The rows are the market-data pack's interest rate curves (CRV, kind ir-curve: four per currency),
+ * the lens is the market-data module's (market); the trades of the trading pack the test read before went with the banking module.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading",
+        "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-data",
         "drishti.lenses-dir=../../config/lenses", "drishti.rachana.hot-reload=false",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db", "drishti.identity.iterations=1000",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-        "drishti.security.redact=COUNTERPARTY",
-        "drishti.security.roles.full.kinds[0]=trade", "drishti.security.roles.full.raw=true",
-        "drishti.security.roles.masked.kinds[0]=trade", "drishti.security.roles.masked.raw=false",
-        "drishti.security.roles.ruled.kinds[0]=trade", "drishti.security.roles.ruled.raw=true",
-        "drishti.security.roles.ruled.rows.trade=CURRENCY = 'EUR'",
-        "drishti.security.roles.nothing.kinds[0]=curve",
+        "drishti.security.redact=INDEX",
+        "drishti.security.roles.full.kinds[0]=ir-curve", "drishti.security.roles.full.raw=true",
+        "drishti.security.roles.masked.kinds[0]=ir-curve", "drishti.security.roles.masked.raw=false",
+        "drishti.security.roles.ruled.kinds[0]=ir-curve", "drishti.security.roles.ruled.raw=true",
+        "drishti.security.roles.ruled.rows.ir-curve=CURRENCY = 'EUR'",
+        "drishti.security.roles.nothing.kinds[0]=counterparty",
         // the inline pivot needs a scope here (it is a read-only POST in the shipped settings), so a token's refusal has a row
         "drishti.security.token-read-posts[0]=/api/v1/explain",
         "drishti.security.token-scopes.pivot-inline.description=the pivot of rows a caller holds",
@@ -183,14 +184,14 @@ class TypedCallParityTest {
         return out;
     }
 
-    String tradeId;
+    String curveId;
     String previousDay;
 
     @BeforeEach
-    void someTrade() throws Exception {
-        if (tradeId == null) {
-            JsonNode s = send("GET", "/api/v1/search?q=" + enc("TRD where CURRENCY = 'EUR' limit 3"), Map.of("Authorization", jwt("p-full", "full")), null);
-            tradeId = s.path("rows").get(0).path("ref").path("id").asText();
+    void someCurve() throws Exception {
+        if (curveId == null) {
+            JsonNode s = send("GET", "/api/v1/search?q=" + enc("CRV where CURRENCY = 'EUR' limit 3"), Map.of("Authorization", jwt("p-full", "full")), null);
+            curveId = s.path("rows").get(0).path("ref").path("id").asText();
             previousDay = send("GET", "/api/v1/business-date", Map.of("Authorization", jwt("p-full", "full")), null).path("previous").asText();
         }
     }
@@ -198,17 +199,17 @@ class TypedCallParityTest {
     /** Every call the landings make, for one person. */
     List<String[]> calls() {
         return List.of(
-                new String[] {"search", "q=" + enc("TRD where CURRENCY = 'EUR' or CURRENCY = 'USD' order by QUANTITY desc limit 20")},
-                new String[] {"search", "q=" + enc("TRD " + tradeId)},
-                new String[] {"raw", "kind=trade&id=" + enc(tradeId)},
-                new String[] {"raw", "kind=trade&id=NO-SUCH-TRADE"},
-                new String[] {"series", "kind=trade&id=" + enc(tradeId) + "&path=QUANTITY&days=5"},
+                new String[] {"search", "q=" + enc("CRV where CURRENCY = 'EUR' or CURRENCY = 'USD' order by TEN_Y desc limit 20")},
+                new String[] {"search", "q=" + enc("CRV " + curveId)},
+                new String[] {"raw", "kind=ir-curve&id=" + enc(curveId)},
+                new String[] {"raw", "kind=ir-curve&id=NO-SUCH-CURVE"},
+                new String[] {"series", "kind=ir-curve&id=" + enc(curveId) + "&path=TEN_Y&days=5"},
                 new String[] {"dates", null},
                 new String[] {"settings", null},
-                new String[] {"live", "q=" + enc("TRD where CURRENCY = 'EUR' limit 40") + "&limit=1000"},
+                new String[] {"live", "q=" + enc("CRV where CURRENCY = 'EUR' limit 40") + "&limit=1000"},
                 new String[] {"pivot", null},
                 new String[] {"figures", null},
-                new String[] {"lens", "lens=trading&block=trading"});
+                new String[] {"lens", "lens=market&block=menus"});
     }
 
     void allCalls(List<Who> people) throws Exception {
@@ -248,7 +249,7 @@ class TypedCallParityTest {
                 new Who("masked", Map.of("Authorization", jwt("p-masked", "masked"))),
                 new Who("row-ruled", Map.of("Authorization", jwt("p-ruled", "ruled"))),
                 new Who("closed kind", Map.of("Authorization", jwt("p-nothing", "nothing"))),
-                new Who("lens", Map.of("Authorization", jwt("p-lens", "full"), "X-Drishti-Lens", "trading")),
+                new Who("lens", Map.of("Authorization", jwt("p-lens", "full"), "X-Drishti-Lens", "market")),
                 new Who("earlier date box", Map.of("Authorization", jwt("p-earlier", "full"), "X-Drishti-As-Of", previousDay)),
                 new Who("language", Map.of("Authorization", jwt("p-fr", "full"), "Accept-Language", "fr-FR,fr;q=0.9")),
                 new Who("read-only token", Map.of("Authorization", readOnly)),
@@ -260,24 +261,24 @@ class TypedCallParityTest {
         Who full = new Who("full", Map.of("Authorization", jwt("p-full", "full")));
         Who masked = new Who("masked", Map.of("Authorization", jwt("p-masked", "masked")));
         Who ruled = new Who("ruled", Map.of("Authorization", jwt("p-ruled", "ruled")));
-        String eurOrUsd = "q=" + enc("TRD where CURRENCY = 'EUR' or CURRENCY = 'USD' order by QUANTITY desc limit 20");
+        String eurOrUsd = "q=" + enc("CRV where CURRENCY = 'EUR' or CURRENCY = 'USD' order by TEN_Y desc limit 20");
         JsonNode all = probe(full, "search", eurOrUsd).path("typed");
         assertThat(all.path("rows").size()).isPositive();
         assertThat(all.path("rows").findValuesAsText("$.CURRENCY")).contains("USD");
         // the row rule joins the condition: only EUR
         assertThat(probe(ruled, "search", eurOrUsd).path("typed").path("rows").findValuesAsText("$.CURRENCY")).isNotEmpty().containsOnly("EUR");
-        // the mask: the raw record's counterparty is not the full person's
-        String raw = "kind=trade&id=" + enc(tradeId);
+        // the mask: the raw record's index is not the full person's
+        String raw = "kind=ir-curve&id=" + enc(curveId);
         JsonNode open = probe(full, "raw", raw).path("typed").path("data");
         JsonNode hidden = probe(masked, "raw", raw).path("typed").path("data");
-        assertThat(open.path("COUNTERPARTY").asText()).isNotBlank();
-        assertThat(hidden.path("COUNTERPARTY")).isNotEqualTo(open.path("COUNTERPARTY"));
+        assertThat(open.path("INDEX").asText()).isNotBlank();
+        assertThat(hidden.path("INDEX")).isNotEqualTo(open.path("INDEX"));
         // a closed kind refuses both ways with the same code
         JsonNode closed = probe(new Who("nothing", Map.of("Authorization", jwt("p-nothing", "nothing"))), "search", eurOrUsd);
         assertThat(closed.path("typed").path("refused").path("status").asInt()).isEqualTo(403);
         assertThat(closed.path("typed")).isEqualTo(closed.path("rest"));
         // no source holds it: typed empty, the REST path 404
-        assertThat(probe(full, "raw", "kind=trade&id=NO-SUCH-TRADE").path("typed").path("absent").asBoolean()).isTrue();
+        assertThat(probe(full, "raw", "kind=ir-curve&id=NO-SUCH-CURVE").path("typed").path("absent").asBoolean()).isTrue();
         // the read-only token is refused the inline pivot both ways, with the token filter's words; the scoped one is answered
         JsonNode ro = probe(new Who("ro", Map.of("Authorization", apiToken("parity-ro2", "full"))), "pivot", null);
         assertThat(ro.path("typed").path("refused").path("code").asText()).isEqualTo("DRS-5002");
@@ -286,7 +287,7 @@ class TypedCallParityTest {
         assertThat(probe(full, "pivot", null).path("typed").path("cellCount").asInt()).isPositive();
         assertThat(probe(full, "figures", null).path("typed").path("EUR").asDouble()).isEqualTo(4.0);
         // the lens's block is there
-        assertThat(probe(full, "lens", "lens=trading&block=trading").path("typed").size()).isPositive();
+        assertThat(probe(full, "lens", "lens=market&block=menus").path("typed").size()).isPositive();
         // the date box moves the person's date
         JsonNode earlier = probe(new Who("earlier", Map.of("Authorization", jwt("p-full", "full"), "X-Drishti-As-Of", previousDay)), "dates", null);
         assertThat(earlier.path("typed").path("selected").asText()).isEqualTo(previousDay);
@@ -335,11 +336,11 @@ class TypedCallParityTest {
     @org.springframework.context.annotation.Import(Probes.class)
     @NestedTestConfiguration(NestedTestConfiguration.EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-            "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading",
+            "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-data",
             "drishti.lenses-dir=../../config/lenses", "drishti.rachana.hot-reload=false", "drishti.business-date.today=2026-11-06",
             "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db",
             "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-            "drishti.security.roles.full.kinds[0]=trade", "drishti.security.roles.full.raw=true"})
+            "drishti.security.roles.full.kinds[0]=ir-curve", "drishti.security.roles.full.raw=true"})
     class FixedToday {
 
         @Autowired TokenVerifier fixedTokens;
@@ -353,8 +354,8 @@ class TypedCallParityTest {
             assertThat(d.path("typed").path("current").asText()).isEqualTo("2026-11-06");
             assertThat(clean(d.path("typed"))).isEqualTo(clean(d.path("rest")));
             assertThat(d.path("typed").path("live").asBoolean()).isTrue();
-            JsonNode s = send("GET", "/api/v1/search?q=" + enc("TRD where CURRENCY = 'EUR' limit 3"), full.headers(), null);
-            tradeId = s.path("rows").get(0).path("ref").path("id").asText();
+            JsonNode s = send("GET", "/api/v1/search?q=" + enc("CRV where CURRENCY = 'EUR' limit 3"), full.headers(), null);
+            curveId = s.path("rows").get(0).path("ref").path("id").asText();
             previousDay = send("GET", "/api/v1/business-date", full.headers(), null).path("previous").asText();
             allCalls(List.of(full, new Who("earlier date box", Map.of("Authorization", jwt("p-earlier", "full"), "X-Drishti-As-Of", previousDay)),
                     new Who("language", Map.of("Authorization", jwt("p-fr", "full"), "Accept-Language", "de-DE"))));

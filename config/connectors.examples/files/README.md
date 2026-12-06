@@ -24,7 +24,6 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 - trading-store.yaml
 doc: docs/connectors/types/file/README.md
 ---
@@ -82,7 +81,6 @@ Set `DRISHTI_FILES_ROOT` when the folders are elsewhere. `trading-store.yaml` is
 | `credit-store.yaml` | `file` | the plugin's own | credit-store read from files (the former application-files.yaml profile) |
 | `market-store.yaml` | `file` | the plugin's own | market-store read from files (the former application-files.yaml profile) |
 | `reference-store.yaml` | `file` | the plugin's own | reference-store read from files (the former application-files.yaml profile) |
-| `risk-store.yaml` | `file` | the plugin's own | risk-store read from files (the former application-files.yaml profile) |
 | `trading-store.yaml` | `file` | the plugin's own | trading-store read from files (the former application-files.yaml profile) |
 <!-- files:end -->
 

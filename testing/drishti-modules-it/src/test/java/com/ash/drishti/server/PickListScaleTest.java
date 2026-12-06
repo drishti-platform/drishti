@@ -28,11 +28,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * A book far larger than the scan limit (here 750 trades against a limit of 3, as 500,000 against 20,000): a pick
- * list still finds what it names, because the sources' indexes narrow by it before the limit applies.
+ * A kind far larger than the scan limit (here the market-data pack's 28 sample curves against a limit of 3, as 500,000 against 20,000): a
+ * pick list still finds what it names, because the sources' indexes narrow by it before the limit applies. The USD curves come last in the
+ * samples, so a scan of the first 3 would never reach them. (The trading pack's 750 trades the test read before left with the banking module.)
  */
 @Tag("kernel")
-@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/pick-list-scale", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=trading",
+@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/pick-list-scale", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=market-data",
         "drishti.search.max-scan=3"})
 @AutoConfigureMockMvc
 class PickListScaleTest {
@@ -45,10 +46,10 @@ class PickListScaleTest {
 
     @Test
     void aPickListFindsWhatItNamesBeyondTheScanLimit() throws Exception {
-        mvc.perform(get("/api/v1/search").param("q", "TRD MX-2000017")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[*].ref.id").value(hasItem("MX-20000170")))
-                .andExpect(jsonPath("$.partial").value(true));                  // MX-2000017 … names 10 trades; 3 are read
-        mvc.perform(get("/api/v1/search").param("q", "TRD CLY-3000100")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[0].ref.id").value("CLY-3000100")).andExpect(jsonPath("$.partial").value(false));
+        mvc.perform(get("/api/v1/search").param("q", "CRV CRV-USD")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[*].ref.id").value(hasItem("CRV-USD-BASIS")))
+                .andExpect(jsonPath("$.partial").value(true));                  // CRV-USD … names 4 curves; 3 are read
+        mvc.perform(get("/api/v1/search").param("q", "CRV CRV-USD-PROJ")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].ref.id").value("CRV-USD-PROJ")).andExpect(jsonPath("$.partial").value(false));
     }
 }

@@ -35,6 +35,9 @@ import org.springframework.test.web.servlet.MvcResult;
 /**
  * The demo profile (docs/guides/ADMIN_GUIDE.md, "Two demo users"): the development administrator and two demo users are made on the
  * first start with their roles and packs, each user opens only its packs' kinds, and the default-password warning names them all.
+ * Since the banking module left the framework the risk user's packs that load here are the stock ones (core, market-data; DemoAccounts
+ * still lists the banking packs, which a server without them leaves out), and the kind that tells the two users apart is core's
+ * counterparty (the risk user's, not the market-data reader's) instead of the trading pack's trade.
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.profile=demo", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
@@ -58,14 +61,14 @@ class DemoUsersTest {
                 .andExpect(jsonPath("$[*].username").value(hasItems("drishti-dev-admin", "drishti-dev-risk", "drishti-dev-market")));
         mvc.perform(get("/api/v1/admin/users/drishti-dev-risk").header("Authorization", admin))
                 .andExpect(jsonPath("$.roles").value(hasItem("risk-trading")))
-                .andExpect(jsonPath("$.packs").value(hasItems("core", "trading", "market-data", "market-risk", "counterparty-risk")));
+                .andExpect(jsonPath("$.packs").value(hasItems("core", "market-data")));
         mvc.perform(get("/api/v1/admin/users/drishti-dev-market").header("Authorization", admin))
                 .andExpect(jsonPath("$.roles").value(hasItem("market-data-reader")))
                 .andExpect(jsonPath("$.packs.length()").value(1));
         mvc.perform(get("/api/v1/admin/role-definitions/market-data-reader").header("Authorization", admin))
-                .andExpect(jsonPath("$.kinds").value(hasItem("fx-spot"))).andExpect(jsonPath("$.kinds").value(not(hasItem("trade"))));
+                .andExpect(jsonPath("$.kinds").value(hasItem("fx-spot"))).andExpect(jsonPath("$.kinds").value(not(hasItem("counterparty"))));
         mvc.perform(get("/api/v1/admin/role-definitions/risk-trading").header("Authorization", admin))
-                .andExpect(jsonPath("$.kinds").value(hasItems("trade", "fx-spot")));
+                .andExpect(jsonPath("$.kinds").value(hasItems("counterparty", "fx-spot")));
         mvc.perform(get("/api/v1/admin/status").header("Authorization", admin))
                 .andExpect(jsonPath("$.defaultAdminPasswordInUse").value(true))
                 .andExpect(jsonPath("$.defaultPasswordUsers").value(hasItems("drishti-dev-admin", "drishti-dev-risk", "drishti-dev-market")));
@@ -74,9 +77,9 @@ class DemoUsersTest {
     @Test
     void eachDemoUserOpensOnlyItsKinds() throws Exception {
         String market = as("drishti-dev-market", "market-data-reader");
-        mvc.perform(get("/api/v1/views/trade/T-1").header("Authorization", market)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/views/counterparty/CP-HALCYON").header("Authorization", market)).andExpect(status().isForbidden());
         String risk = as("drishti-dev-risk", "risk-trading");
-        MvcResult trade = mvc.perform(get("/api/v1/views/trade/T-1").header("Authorization", risk)).andReturn();
-        org.junit.jupiter.api.Assertions.assertNotEquals(403, trade.getResponse().getStatus(), "drishti-dev-risk opens trades");
+        MvcResult cp = mvc.perform(get("/api/v1/views/counterparty/CP-HALCYON").header("Authorization", risk)).andReturn();
+        org.junit.jupiter.api.Assertions.assertNotEquals(403, cp.getResponse().getStatus(), "drishti-dev-risk opens counterparties");
     }
 }

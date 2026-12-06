@@ -1,4 +1,4 @@
-# i9e: items of merged sources whose text left the framework with the banking application (and Genomics): the domain's examples, headings and
+# i9e: items of merged sources whose text left the framework with the domain applications: their examples, headings and
 # mock-ups now live in the application's repository; a home that left the framework as a whole is not audited here (merge_audit.py)
 deploy/aws/delta-s3/README.md | ```deploy/aws/delta-s3/delta-s3.sh create --bucket acme-drishti-lake --prefix delta --role drishti-server --dry-run | the example left the framework with the domain applications (i9e; was merged into docs/guides/CLUSTER_GUIDE.md)
 deploy/aws/s3-tables/README.md | ```deploy/aws/s3-tables/s3-tables.sh create --bucket drishti-risk --namespace risk --role drishti-server --dry-run | the example left the framework with the domain applications (i9e; was merged into docs/guides/CLUSTER_GUIDE.md)

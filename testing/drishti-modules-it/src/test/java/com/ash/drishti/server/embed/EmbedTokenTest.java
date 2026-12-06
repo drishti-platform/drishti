@@ -58,10 +58,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
-        "drishti.packs.enabled=trading,counterparty-risk",
+        "drishti.packs.enabled=core,market-data",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/identity-${random.uuid}/identity.db",
         "drishti.security.enabled=true", "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long",
-        "drishti.security.redact=trader,counterparty,mtm,COUNTERPARTY", "drishti.security.registered-users-only=false",
+        "drishti.security.redact=ISSUER_NAME,SENIORITY", "drishti.security.registered-users-only=false",
         "drishti.security.roles.full.kinds[0]=*", "drishti.security.roles.full.raw=true",
         "drishti.security.oidc.enabled=true", "drishti.security.oidc.client-id=drishti",
         "drishti.embed.enabled=true", "drishti.embed.issuer=https://drishti.test", "drishti.embed.audiences[0]=https://console.test",
@@ -73,7 +73,8 @@ class EmbedTokenTest {
 
     static final String MASK = "•••";
     static final String CRM = "https://crm.bank.example";
-    static final String VIEW = "/api/v1/views/trade/MX-20000001";
+    /** A stock document (market-data's bond): its issuer's name in the strip and its seniority in the Terms panel are masked fields. */
+    static final String VIEW = "/api/v1/views/bond/BND-BRVERD054608";
     static final FakeProvider IDP = idp();
     static KeyPair host;
 
@@ -229,16 +230,16 @@ class EmbedTokenTest {
         // the same user, signed in the usual way, has raw; through the embed token the masks always apply
         String own = "Bearer " + tokens.mint(u, List.of("full"), 300);
         JsonNode plain = json.readTree(mvc.perform(get(VIEW).header("Authorization", own)).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
-        assertThat(plain.toString()).contains("CP-MERIDIAN-RE");
+        assertThat(plain.toString()).contains("Senior unsecured");
         assertThat(plain.path("provenance").path("masked").asInt()).isZero();
 
         MvcResult shown = call(tok, CRM, VIEW);
         assertThat(shown.getResponse().getStatus()).isEqualTo(200);
         JsonNode view = body(shown);
-        assertThat(view.toString()).doesNotContain("CP-MERIDIAN-RE").contains(MASK);
+        assertThat(view.toString()).doesNotContain("Senior unsecured").contains(MASK);
         JsonNode prov = view.path("provenance");
         assertThat(prov.path("masked").asInt()).isGreaterThan(0);
-        assertThat(prov.path("maskedPanels").toString()).contains("ticket");
+        assertThat(prov.path("maskedPanels").toString()).contains("terms");
     }
 
     @Test
@@ -401,7 +402,7 @@ class EmbedTokenTest {
         refused(call(tok, CRM, VIEW + "/explain"), 403, "DRS-5002");                                       // embed:about was not granted
         MvcResult post = run(post("/api/v1/builder/designs").header("Authorization", "Bearer " + tok).contentType(MediaType.APPLICATION_JSON).content("{}"));
         refused(post, 403, "DRS-5002");
-        MvcResult del = run(delete("/api/v1/views/trade/MX-20000001").header("Authorization", "Bearer " + tok));
+        MvcResult del = run(delete(VIEW).header("Authorization", "Bearer " + tok));
         assertThat(del.getResponse().getStatus()).isEqualTo(403);
     }
 
@@ -412,10 +413,10 @@ class EmbedTokenTest {
         user(u, "full");
         String tok = token(app, secret, u);
         MvcResult r = run(post("/api/v1/command").header("Authorization", "Bearer " + tok).header("Origin", CRM).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"text\":\"TRD MX-20000001\"}"));
+                .content("{\"text\":\"BND BND-BRVERD054608\"}"));
         assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(200);
         String history = run(get("/api/v1/command/history").header("Authorization", "Bearer " + tokens.mint(u, List.of("full"), 60))).getResponse().getContentAsString();
-        assertThat(history).doesNotContain("MX-20000001");
+        assertThat(history).doesNotContain("BND-BRVERD054608");
     }
 
     @Test
@@ -425,7 +426,7 @@ class EmbedTokenTest {
         user(u, "full");
         String tok = token(app, secret, u);
         refused(call(tok, CRM, VIEW), 400, "DRS-8005");
-        assertThat(call(tok, CRM, "/api/v1/views/counterparty/CP-MERIDIAN-RE").getResponse().getStatus()).isEqualTo(200);
+        assertThat(call(tok, CRM, "/api/v1/views/counterparty/CP-HALCYON").getResponse().getStatus()).isEqualTo(200);
     }
 
     @Test
@@ -485,8 +486,8 @@ class EmbedTokenTest {
         List<AccessLog.Event> seen = accessLog.find(new AccessLog.Filter(u, "view", null, null, null, null, 10));
         assertThat(seen).anySatisfy(e -> {
             assertThat(e.detail()).isEqualTo("embed:" + app);
-            assertThat(e.kind()).isEqualTo("trade");
-            assertThat(e.entityId()).isEqualTo("MX-20000001");
+            assertThat(e.kind()).isEqualTo("bond");
+            assertThat(e.entityId()).isEqualTo("BND-BRVERD054608");
         });
         assertThat(audit.recent(50, app)).extracting(AuditLog.Event::action).contains("embed-app-created", "embed-token");
         run(exchange(app, "wrong", "x", EmbedTokenService.JWT));

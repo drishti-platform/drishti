@@ -85,7 +85,7 @@ class ConsoleAnswersRecordTest {
         rec.assertCurrent();
     }
 
-    /** The product's engine catalogue and each module's (banking's jar resource), every engine running. */
+    /** The product's engine catalogue and each module's (a module jar part's resource), every engine running. */
     static List<Map<String, Object>> engines(boolean kernelOnly) throws Exception {
         List<Map<String, Object>> out = new ArrayList<>();
         Map<String, com.ash.drishti.server.engines.EngineCatalogue.Entry> all = new LinkedHashMap<>();
@@ -104,8 +104,10 @@ class ConsoleAnswersRecordTest {
                 }
             }
         }
-        assertThat(all).as("the modules' engines (modules/<module>/java/<part>/src/main/resources/META-INF/drishti/engines.yaml)").isNotEmpty();
+        // no stock module ships an engines.yaml since the banking module left the framework (its engines were the only module engines), so
+        // the modules may add none here; the kernel's catalogue below is never empty, and an engines.yaml a module ships later is read above
         com.ash.drishti.server.engines.EngineCatalogue.load().all().forEach(e -> all.putIfAbsent(e.id(), e));
+        assertThat(all).as("the engine catalogue (the kernel's, and the modules' engines.yaml)").isNotEmpty();
         all.values().forEach(e -> out.add(com.ash.drishti.server.engines.EngineCluster.consoleRow(e, true, true)));
         return out;
     }

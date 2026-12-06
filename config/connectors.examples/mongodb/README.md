@@ -24,7 +24,6 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 - trading-store.yaml
 doc: plugins/drishti-plugin-mongodb/README.md
 ---
@@ -84,7 +83,6 @@ other two off. Over TLS, see `config/connectors.examples/other/positions-mongo.y
 | `credit-store.yaml` | `mongodb` | the plugin's own | credit-store read from mongodb (the former application-mongodb.yaml profile) |
 | `market-store.yaml` | `mongodb` | the plugin's own | market-store read from mongodb (the former application-mongodb.yaml profile) |
 | `reference-store.yaml` | `mongodb` | the plugin's own | reference-store read from mongodb (the former application-mongodb.yaml profile) |
-| `risk-store.yaml` | `mongodb` | the plugin's own | risk-store read from mongodb (the former application-mongodb.yaml profile) |
 | `trading-store.yaml` | `mongodb` | the plugin's own | trading-store read from mongodb (the former application-mongodb.yaml profile) |
 <!-- files:end -->
 

@@ -24,7 +24,6 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 doc: plugins/drishti-plugin-iceberg/README.md
 ---
 # Iceberg connector templates
@@ -87,7 +86,6 @@ copy that template as `trade-endur.yaml` to replace the Delta connector of tradi
 | `credit-store.yaml` | `iceberg` | the plugin's own | credit-store read from iceberg (the former application-iceberg.yaml profile) |
 | `market-store.yaml` | `iceberg` | the plugin's own | market-store read from iceberg (the former application-iceberg.yaml profile) |
 | `reference-store.yaml` | `iceberg` | the plugin's own | reference-store read from iceberg (the former application-iceberg.yaml profile) |
-| `risk-store.yaml` | `iceberg` | the plugin's own | risk-store read from Iceberg (the markets-pack pack's risk domain; Delta stays the default) |
 <!-- files:end -->
 
 ## Troubleshooting

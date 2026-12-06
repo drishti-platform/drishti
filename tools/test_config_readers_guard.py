@@ -50,7 +50,6 @@ ALLOWED = {
     "tools/docs/corpus.py": "classifies the documents' own paths by pattern (where a pack's guide lived); it reads no configuration",
     "tools/test_retired_settings_unset.py": "a guard over the shipped modules' manifests (the setting names each retired); it reads the shipped files to check them",
     "tools/domain_boundary.py": "the domain-boundary guard reads the shipped modules' manifests for their vocabulary; it reads the shipped files to check them",
-    "drishti-console/tests/test_source_systems_contract.py": "a test that pins the shipped source-system packs' connectors against the SOURCE_SYSTEM contract",
     "tools/packdiff.py": "compares two pack archives the user names (their own pack.yaml files, not the site's)",
 }
 #: Harnesses and tests build scratch sites (a tree of their own, never the checkout's files) and start servers with settings: they may

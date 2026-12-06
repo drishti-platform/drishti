@@ -191,7 +191,7 @@ class MaintainTest(unittest.TestCase):
     def test_nightly_maintenance_keeps_a_laid_out_table_sorted(self):
         from samplegen.layout import write_partition
         with tempfile.TemporaryDirectory() as tmp:
-            uri = str(Path(tmp) / "trading" / "trade_endur")            # trade-endur's table: the trading pack declares its layout
+            uri = str(Path(tmp) / "funds" / "fund")                     # funds-store's fund table: the funds pack declares its layout
             lay = maintain.layout_of(uri)
             self.assertIsNotNone(lay)
             for n, day in enumerate((date(2026, 9, 29), date(2026, 9, 30))):
@@ -210,44 +210,6 @@ class MaintainTest(unittest.TestCase):
             self.assertNotIn("min.doc", day[0])                                                # no document in the log
             again = maintain.maintain(uri, conf, date(2026, 9, 30), dry_run=False)
             self.assertEqual(again["compact"]["relaid-dates"], [])
-
-    def test_a_per_source_trade_table_partitioned_by_product_type_is_laid_out_by_its_connector(self):
-        """The trading pack's tables are trade_endur, trade_calypso and trade_murex (connectors trade-endur ... with
-        table.trade), partitioned by business_date and PRODUCT_TYPE: maintenance finds their layout by the table's folder
-        (it once looked up the folder as a kind, found none and only compacted, out of id order), and relayout keeps both
-        partition columns."""
-        import pyarrow as pa
-        from deltalake import DeltaTable, write_deltalake
-        from samplegen.layout import layouts_by_table
-        tables = layouts_by_table("trading")
-        # one table per source system (the trade connectors live in the source modules; the trading pack lays out each table)
-        self.assertEqual({t: k for t, (k, _l) in tables.items() if k == "trade"},
-                         {f"trade_{s}": "trade" for s in ("endur", "calypso", "murex", "wss", "swapone", "ici")})
-        with tempfile.TemporaryDirectory() as tmp:
-            uri = str(Path(tmp) / "trading" / "trade_calypso")
-            lay = maintain.layout_of(uri)
-            self.assertIsNotNone(lay)
-            self.assertIn("PRODUCT_TYPE", lay.columns)
-            day = date(2026, 9, 30)
-            for part in range(3):                                       # intraday loads: unsorted, small, both product types
-                ids = [f"CA-{(7 * i + part) % 30:05d}" for i in range(10)]
-                docs = [json.dumps({"TRADE_ID": i, "PRODUCT_TYPE": "ComSwap" if n % 2 else "ComFut"}) for n, i in enumerate(ids)]
-                write_deltalake(uri, pa.table({"id": ids, "doc": docs, "business_date": pa.array([day] * 10, pa.date32()),
-                                               "PRODUCT_TYPE": ["ComSwap" if n % 2 else "ComFut" for n in range(10)]}),
-                                mode="append", partition_by=["business_date", "PRODUCT_TYPE"])
-            own(uri, kind="trade")
-            conf = {**maintain.DEFAULTS, "checkpoint": False, "vacuum-hours": None}
-            done = maintain.maintain(uri, conf, day, dry_run=False)
-            self.assertEqual(done["compact"].get("relaid-dates"), ["2026-09-30"], done["compact"])   # laid out, not a plain compaction
-            dt = DeltaTable(uri)
-            self.assertEqual(dt.metadata().partition_columns, ["business_date", "PRODUCT_TYPE"])
-            rows = dt.to_pyarrow_table().to_pylist()
-            self.assertEqual(len(rows), 24)         # 30 rows loaded, six ids twice: after Lake 0.9.1 compaction the table holds what readers see, 24
-            self.assertTrue(all(r["PRODUCT_TYPE"] == json.loads(r["doc"])["PRODUCT_TYPE"] for r in rows))
-            for a in actions(uri):
-                self.assertIn(a["partition.PRODUCT_TYPE"], ("ComSwap", "ComFut"))
-                self.assertIsNotNone(a.get("min.id"))                                          # each file its own id range, by statistics
-            self.assertEqual(maintain.maintain(uri, conf, day, dry_run=False)["compact"].get("relaid-dates"), [])   # in the layout now
 
     def test_there_is_no_daemon_the_server_runs_the_schedules(self):
         self.assertFalse(hasattr(maintain, "daemon") or hasattr(maintain, "next_run"))

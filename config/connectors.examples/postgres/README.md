@@ -24,7 +24,6 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 - trading-store.yaml
 doc: plugins/drishti-plugin-jdbc/README.md
 ---
@@ -88,7 +87,6 @@ The server starts the copied connector within seconds. `trading-store.yaml` is a
 | `credit-store.yaml` | `jdbc` | the plugin's own | credit-store read from postgres (the former application-postgres.yaml profile) |
 | `market-store.yaml` | `jdbc` | the plugin's own | market-store read from postgres (the former application-postgres.yaml profile) |
 | `reference-store.yaml` | `jdbc` | the plugin's own | reference-store read from postgres (the former application-postgres.yaml profile) |
-| `risk-store.yaml` | `jdbc` | the plugin's own | risk-store read from postgres (the former application-postgres.yaml profile) |
 | `trading-store.yaml` | `jdbc` | the plugin's own | trading-store read from postgres (the former application-postgres.yaml profile) |
 <!-- files:end -->
 

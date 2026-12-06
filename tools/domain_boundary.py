@@ -268,7 +268,8 @@ def _words() -> dict:
 
 FOREIGN = re.compile("|".join(re.escape(w) for w in _words()["foreign"]["any_case"]), re.IGNORECASE)
 FOREIGN_EXEMPT = {"CHANGELOG.md", "RELEASE_NOTES.md", "tools/domain_boundary.py", "tools/test_domain_boundary.py",
-                 "tools/domain_foreign_words.yaml"}
+                 "tools/domain_foreign_words.yaml",
+                 "tools/docs/merge_log_N_I9E.txt"}   # history, as the change log: the merged headings that left with the domain applications
 
 
 def _tracked() -> list[Path]:

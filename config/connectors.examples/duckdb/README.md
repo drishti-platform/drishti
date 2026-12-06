@@ -24,7 +24,6 @@ files:
 - credit-store.yaml
 - market-store.yaml
 - reference-store.yaml
-- risk-store.yaml
 - trading-store.yaml
 doc: plugins/drishti-plugin-duckdb/README.md
 ---
@@ -86,7 +85,6 @@ Set `DRISHTI_DUCKDB_PATH` when the file is elsewhere. `trading-store.yaml` is a 
 | `credit-store.yaml` | `duckdb` | the plugin's own | credit-store read from duckdb (the former application-duckdb.yaml profile) |
 | `market-store.yaml` | `duckdb` | the plugin's own | market-store read from duckdb (the former application-duckdb.yaml profile) |
 | `reference-store.yaml` | `duckdb` | the plugin's own | reference-store read from duckdb (the former application-duckdb.yaml profile) |
-| `risk-store.yaml` | `duckdb` | the plugin's own | risk-store read from duckdb (the former application-duckdb.yaml profile) |
 | `trading-store.yaml` | `duckdb` | the plugin's own | trading-store read from duckdb (the former application-duckdb.yaml profile) |
 <!-- files:end -->
 

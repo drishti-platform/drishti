@@ -221,6 +221,14 @@ public class AlertController {
         this.switches = s;
     }
 
+    private volatile com.ash.drishti.server.modules.ModuleEvents moduleEvents;
+
+    /** A person's module lists changed (an activation, a grant or a deny): told on the stream as {@code modules}, so the console draws again. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void moduleEvents(com.ash.drishti.server.modules.ModuleEvents m) {
+        this.moduleEvents = m;
+    }
+
     private com.ash.drishti.server.edit.EditFeed edits;
 
     /** Write-back: a change's steps to its submitter and approvers, and to every reader of the kind that it was applied ({@code edit}). */
@@ -246,6 +254,8 @@ public class AlertController {
         Subscription notices = hub.listen(p.user(), put::accept);
         com.ash.drishti.server.switches.SwitchEvents sw = switches;
         AutoCloseable switched = sw == null ? () -> { } : sw.listen(put::accept);
+        com.ash.drishti.server.modules.ModuleEvents me = moduleEvents;
+        AutoCloseable moved = me == null ? () -> { } : me.listen(put::accept);
         com.ash.drishti.server.edit.EditFeed ed = edits;
         AutoCloseable edited = ed == null ? () -> { } : ed.listen(put::accept);
         executor.execute(() -> {
@@ -261,6 +271,10 @@ public class AlertController {
                         emitter.send(SseEmitter.event().name("notice").id(Long.toString(n.seq())).data(row, MediaType.APPLICATION_JSON));
                     } else if (e instanceof com.ash.drishti.server.switches.SwitchEvents.Changed c) {
                         emitter.send(SseEmitter.event().name("switches").data(c, MediaType.APPLICATION_JSON));
+                    } else if (e instanceof com.ash.drishti.server.modules.ModuleEvents.Changed c) {
+                        if (com.ash.drishti.server.modules.ModuleEvents.concerns(c, p.user())) {
+                            emitter.send(SseEmitter.event().name("modules").data(Map.of("modules", c.modules()), MediaType.APPLICATION_JSON));
+                        }
                     } else if (e instanceof com.ash.drishti.server.edit.EditFeed.Event ev && ed != null) {
                         Map<String, Object> mine = ed.forReader(ev, p);    // shaped for this reader: no values, names only for who may see them
                         if (mine != null) {
@@ -276,6 +290,7 @@ public class AlertController {
                 notices.close();
                 try {
                     switched.close();
+                    moved.close();
                     edited.close();
                 } catch (Exception ignored) {
                     // a listener removed from a list: nothing to fail

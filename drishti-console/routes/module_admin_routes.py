@@ -108,6 +108,42 @@ async def module_switch(request: Request):
     return JSONResponse(got, headers={"Cache-Control": "no-store"})
 
 
+@router.post("/admin/api/modules/access")
+async def module_access(request: Request):
+    """One grant or deny for one module (``POST /api/v1/admin/modules`` with a ``grantee``): ``{module, grantee: "role:<r>" | "role:*", enabled, reason}``.
+    The server checks the administrator, the reason and the role, writes the ledger rows (a grant also grants what the module requires), audits it as
+    ``module-grant`` / ``module-deny`` (the Activity tab) and tells every console; this passes its answer back (``dependents`` on a deny)."""
+    me = _admin(request)
+    if me is None:
+        return JSONResponse({"code": "DRS-1001", "detail": "administrators only"}, status_code=403)
+    try:
+        body = await json_body(request, limit=2048)
+    except BodyError as e:
+        return JSONResponse({"code": "DRS-5001", "detail": str(e)}, status_code=400)
+    grantee = str(body.get("grantee") or "")
+    if not grantee.startswith("role:"):
+        return JSONResponse({"code": "DRS-5001", "detail": "the grantee is role:<role> or role:* (everyone)"}, status_code=400)
+    try:
+        got = await request.app.state.backend.admin("POST", "/modules", me, {"module": str(body.get("module") or ""), "enabled": bool(body.get("enabled")),
+                                                                              "reason": str(body.get("reason") or ""), "grantee": grantee})
+    except BackendError as e:
+        return JSONResponse({"code": e.code, "detail": e.detail}, status_code=e.status if 400 <= (e.status or 0) < 600 else 502)
+    request.app.state.packs.forget_all()                      # what every person may list may differ now (on every worker, at once)
+    return JSONResponse(got, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/modules/refresh")
+async def modules_refresh(request: Request):
+    """The server told this person's browser (event ``modules`` on the live feed) that what they may list changed: forget the person's cached answer, on
+    every worker, so the next page is drawn from the server's new answer without waiting for ``ui.user_cache_seconds``. Only the caller's own copy; nothing is
+    kept per person here."""
+    me = ident(request)
+    if me is None:
+        return JSONResponse({"code": "DRS-1001", "detail": "sign in first"}, status_code=401)
+    request.app.state.packs.forget(me)
+    return JSONResponse({"refreshed": True}, headers={"Cache-Control": "no-store"})
+
+
 async def saved_needing_modules(request: Request) -> list[dict]:
     """Saved work (the Build home's kinds) that needs a module that is off or not installed: ``[{ref, name, kind, needs: [{module, words}]}]``;
     empty when the server or a source cannot say, so the page never breaks on it."""

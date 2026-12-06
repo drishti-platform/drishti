@@ -16,6 +16,7 @@
 package com.ash.drishti.server.modules;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -108,5 +109,28 @@ class ModuleSwitchApiTest {
         change(admin, "{\"module\":\"sample\",\"enabled\":true,\"reason\":\"back\"}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.on").value(true)).andExpect(jsonPath("$.switchSource").value("switch ledger"));
         assertThat(Files.readString(file)).as("the hand-edited file is left as it was").isEqualTo(declared + "enabled: true\n");
+    }
+    @Test
+    void theAccessTabListsWhatGrantAndDenyWrote() throws Exception {
+        String admin = as("drishti-dev-admin", "admin");
+        Path file = Path.of(env.getProperty("drishti.modules.dir")).resolve("sample.yaml");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "id: sample\ndomain: sample\ncode: false\nenabled: true\n");
+        ((EmbeddedAccessRegistry) registry).refresh();
+        mvc.perform(get("/api/v1/admin/modules/access").header("Authorization", as("tina", "viewer"))).andExpect(status().isForbidden());
+        change(admin, "{\"module\":\"sample\",\"enabled\":true,\"reason\":\"desk\",\"grantee\":\"role:author\"}").andExpect(status().isOk());
+        change(admin, "{\"module\":\"sample\",\"enabled\":false,\"reason\":\"no\",\"grantee\":\"role:viewer\"}").andExpect(status().isOk());
+        change(admin, "{\"module\":\"sample\",\"enabled\":true,\"reason\":\"x\",\"grantee\":\"role:ghost\"}").andExpect(status().isBadRequest());
+        change(admin, "{\"module\":\"sample\",\"enabled\":true,\"reason\":\"\",\"grantee\":\"role:author\"}").andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/admin/modules/access").header("Authorization", admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles").value(org.hamcrest.Matchers.hasItems("author", "viewer", "admin")))
+                .andExpect(jsonPath("$.modules[?(@.id=='sample')].entitled[0]").value("author"))
+                .andExpect(jsonPath("$.modules[?(@.id=='sample')].denied[0]").value("viewer"))
+                .andExpect(jsonPath("$.modules[?(@.id=='sample')].everyone[0]").value(false))
+                .andExpect(jsonPath("$.modules[?(@.id=='sample')].policy[0]").exists());
+        change(admin, "{\"module\":\"sample\",\"enabled\":true,\"reason\":\"all\",\"grantee\":\"role:*\"}").andExpect(status().isOk());
+        mvc.perform(get("/api/v1/admin/modules/access").header("Authorization", admin))
+                .andExpect(jsonPath("$.modules[?(@.id=='sample')].everyone[0]").value(true));
+        assertThat(audit.recent(20, "module/sample")).anySatisfy(ev -> assertThat(ev.action()).isEqualTo("module-deny"));
     }
 }

@@ -218,7 +218,7 @@ def test_admin_modules_draws_the_available_and_access_tabs_when_the_server_answe
     page = client.get("/admin/modules").text
     assert 'data-available="retail"' in page and "geography" in page.split('data-available="retail"', 1)[1].split("</tr>")[0]
     row = page.split('data-access="geography"', 1)[1].split("</tr>")[0]
-    assert 'data-role="analyst">yes' in row and 'data-role="contractor">denied' in row
+    assert 'data-role="analyst" data-state="granted"' in row and 'data-role="contractor" data-state="denied"' in row
     assert "data-pending=" not in page
 
 

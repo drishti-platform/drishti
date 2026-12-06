@@ -1552,8 +1552,20 @@ data is `GET /api/v1/admin/modules` (contract `admin-modules/1`, [KERNEL_AND_MOD
 |---|---|---|
 | **Installed** | the tiles, the *Nodes disagree* banner, the nodes × modules matrix, the install commands and the saved work that needs a module | built |
 | **Available** | packages found in the module folders that are not part of the set (title, family, version, origin, needs, data sources, landing) | waits for add and remove on a running install (MM05, MM06); the tab says *Not available on this server yet* and names the endpoint it will read, `GET /api/v1/admin/modules/available` |
-| **Access** | modules × roles with each module's activation policy | waits for the grid's own endpoint, `GET /api/v1/admin/modules/access`; the activation policy it will show is section 22.2 |
+| **Access** | modules × roles: the role each module is granted or denied to, Everyone on or off, and each module's activation policy | built: it reads `GET /api/v1/admin/modules/access`; on a server that does not have it the tab says *Not available on this server yet* |
 | **Activity** | the module events of the audit log, newest first: who switched what and why | built (it reads the audit log) |
+
+**Access.** Each module is a row; the columns are its activation policy (section 22.2), **Everyone**, and one per role. A cell says `granted`, `denied` or `-` (no row for that
+role); a module with no row at all says *no rows: the default decides* (`drishti.modules.entitlement.default`, section 22.1). Click a cell to open the small form under the table: **Grant**
+or **Deny** for a role, **Everyone on** or **Everyone off** for the last column, and a **reason**, which is required. *Apply* sends it to the same Admin API as section 22.1
+(`POST /api/v1/admin/modules` with a `grantee`; the page has no second one). A grant also grants the modules the module requires, and those rows turn to `granted` too. A deny names the
+modules that require this one once it is applied (they keep their own entitlement; this one stops for that role). Administrators are not affected by a deny. Every change appears at once in
+**Activity** as `module-grant` or `module-deny` with its reason. Open consoles learn of it through the live feed (the `modules` event, below), so a person's menus and lists follow at once.
+
+**Live lists.** The server tells every signed-in person's live feed (`GET /api/v1/alerts/stream`) a `modules` event when what they may list changes: a grant or a deny (every person, on every node:
+each node tells its own feeds when its ledger learns the row) or a person's own activation (only that person). The console then forgets that person's cached answer on every worker and draws the
+page again, instead of waiting for `ui.user_cache_seconds` (10 s). The event carries module ids at most, never anything of a person. On the Access page itself the page is not redrawn under the
+administrator's hands. A person's own activation made on another node reaches this node's feeds when that node sees the change; until then the cache window applies.
 
 The **node strip** shows each node with the first characters of its module fingerprint and whether it agrees with the others. A click on a module opens
 its **drawer** beside the page: version, origin, content hash, file, where the switch comes from, the parts placed and the problems, and a form to

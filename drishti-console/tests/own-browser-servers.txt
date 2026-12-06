@@ -31,4 +31,3 @@ test_server_watch_browser.py own: starts and stops the server under a running co
 test_upgrade_counts.py own: two starts, a fresh and an upgraded site
 test_w1_model_designer_browser.py not yet converted (group 5, w1 decide): DRISHTI_LAKE_ENABLED=false with file overrides of the packs' Delta connectors
 test_wave_d_browser.py own (group own-mail, one server with test_dist): the SMTP host, webhook and text gateway fixed at start
-test_write_back_browser.py not yet converted (group 5 decide): write-back changes lake rows -> the profile's writable table test-edit

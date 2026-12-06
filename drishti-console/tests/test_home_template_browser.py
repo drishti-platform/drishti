@@ -13,8 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 """The Home template in a real browser, on the lane's shared server (docs/architecture/ROLE_HOME_SUTRAS.md 7; TEST_HARNESS 3.32):
-all eleven Homes (risk manager, trader, operations, risk officer, credit officer, desk head, risk controller, quant, market data, economist,
-administrator), each drawn dense by the Drishti Elements painter, and the density guard in both
+the stock modules' Homes (operations, market data, economist, administrator), each drawn dense by the Drishti Elements painter, and the density guard in both
 directions at 1366x768 and 1920x1080: at least the Home's minimum of panels and figures above the fold (not sparse), no panel taller than the
 fold with fewer than ten figures and nothing scrolling sideways (not cluttered into overflow), every KPI tile with a change or a note. Signed in,
 ``/`` opens the Home; a row opens its command; a layout can be picked. Pictures go to $DRISHTI_HOME_SHOTS (default a temporary folder of the run; set it to snapshots/homes to record the committed ones).
@@ -110,7 +109,7 @@ def test_each_home_is_dense_and_not_cluttered_at_both_sizes(browser, live_consol
 
 def test_every_kpi_tile_says_its_change_or_its_note_and_rows_open_their_command(browser, live_console):  # noqa: F811
     base = str(live_console)
-    pg = open_home(browser, base, "risk-manager", SIZES[0])
+    pg = open_home(browser, base, "operations", SIZES[0])
     tiles = pg.locator("[data-role-home] .dv-tile")
     assert tiles.count() >= 4, "the KPI strip draws tiles"
     said = pg.evaluate("""() => [...document.querySelectorAll('[data-role-home] .dv-tile')].map(t => ({
@@ -118,8 +117,9 @@ def test_every_kpi_tile_says_its_change_or_its_note_and_rows_open_their_command(
         more: [...t.querySelectorAll('.dv-tile-d, .dv-tile-c')].map(x => x.textContent.trim()).join('')}))""")
     for t in said:
         assert t["value"].strip() and t["more"], f"a tile with its value and a change or a note: {t}"
-    row = pg.locator("[data-role-home] .dv-panel[data-panel='desk-limits'] tbody tr").first
-    assert row.count() == 1, "the risk manager's Home has VaR by desk (VAR is an engine function, active)"
+    rows = [pg.locator(f"[data-role-home] .dv-panel[data-panel='{panel}'] tbody tr").first for panel in ROWS["operations"]]
+    row = next((r for r in rows if r.count() == 1), rows[0])
+    assert row.count() == 1, "the operations Home has a panel with a first row"
     with pg.expect_navigation():
         row.click()
     assert "/home" not in pg.url, f"a row opens its command: {pg.url}"
@@ -169,7 +169,7 @@ def restricted_values(node) -> int:
 
 
 def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restricted_chip(browser, live_console, tmp_path):  # noqa: F811
-    """The risk manager role with no raw access (``rik``): the masked columns of the Home's tables reach the page as drishti-core's mask chip
+    """A role with no raw access (``rik``): the masked columns of the Home's tables reach the page as drishti-core's mask chip
     (Restricted for the eye, an accessible label), never as bare dots, in every panel that has one."""
     base = str(live_console)
     context = browser.new_context(viewport=SIZES[1])
@@ -178,7 +178,7 @@ def test_a_restricted_person_sees_every_masked_cell_of_a_home_as_the_one_restric
     pg.fill("#lu", "rik")
     pg.fill("#lp", "long-enough-pass-1")
     pg.click("button[type=submit]")
-    pg.wait_for_url(lambda u: u.split("?")[0].rstrip("/").endswith("/home"), timeout=30000)
+    pg.wait_for_url(lambda u: u.split("?")[0].rstrip("/").endswith("/home"), timeout=30000)   # the role's own Home (operations)
     wait(pg, "document.querySelectorAll('[data-role-home] .dv-panel').length > 3")
     pg.wait_for_timeout(1500)   # wait-ok: the painter's lazy libraries settle before the cells are read
     view = json.loads(pg.evaluate("() => fetch('/api/home/view', {credentials: 'same-origin'}).then(r => r.text())"))
@@ -252,8 +252,8 @@ def test_the_administrator_is_offered_the_homes_whose_modules_are_on(browser, li
     """The worker's user is an administrator: its picker lists every Home whose modules are on, the platform's own (no module) among them."""
     pg = open_home(browser, str(live_console), "operations", SIZES[0])
     offered = set(pg.evaluate("() => [...document.querySelectorAll('[data-home-viewas] button')].map(b => b.textContent.trim())"))
-    assert {"Operations", "Risk controller", "Administrator"} <= offered, f"the Homes with no module are offered: {sorted(offered)}"
-    assert len(offered - {"My Home"}) <= len(FOLD), f"more Homes than the eleven: {sorted(offered)}"
+    assert {"Operations", "Economist", "Market data", "Administrator"} <= offered, f"the Homes with no module are offered: {sorted(offered)}"
+    assert len(offered - {"My Home"}) <= len(FOLD), f"more Homes than the four: {sorted(offered)}"
     pg.close()
 
 

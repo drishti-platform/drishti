@@ -70,7 +70,7 @@ def test_a_notebook_has_one_title_and_promotes_once_and_fits_a_phone(stack, brow
     assert "trade.PNL_1D" in page.eval_on_selector_all("[data-fields] input:checked", "xs => xs.map(x => x.value)")      # the numeric columns are ticked, not only the first eight
     page.click("[data-tab=sql]")
     page.click("[data-cells=sql] [data-promote-report]")
-    expect(page.locator("[data-cells=sql] [data-promote-report] + .bi-near")).to_contain_text("Trades, the basics SQL", timeout=30000)
+    expect(page.locator("[data-cells=sql] [data-promote-report] + .bi-near")).to_contain_text("Test trades SQL", timeout=30000)
     page.click("[data-cells=sql] [data-promote-report]")
     page.click("[data-promote-update]")
     expect(page.locator("[data-cells=sql] .bi-near").last).to_contain_text("updated", timeout=30000)
@@ -113,8 +113,9 @@ def test_a_dataset_can_be_created_from_pasted_yaml(stack, browser):
 
 def test_a_steward_outside_the_audience_approves_and_is_told_instead_of_seeing_an_error(stack, browser):
     assert admin("PUT", "/admin/role-definitions/bi-stew", {"kinds": ["*"], "bi": ["bi", "bi-steward"]})[0] == 200
-    assert admin("POST", "/admin/users", {"username": "stew", "displayName": "Stew", "email": "stew@desk.test", "roles": ["bi-stew"], "packs": ["trading"], "password": PASSWORD,
-                                          "mustChangePassword": False})[0] in (200, 201, 409)
+    status, said = admin("POST", "/admin/users", {"username": "stew", "displayName": "Stew", "email": "stew@desk.test", "roles": ["bi-stew"], "packs": ["core", "market-data"],
+                                                  "password": PASSWORD, "mustChangePassword": False})
+    assert status in (200, 201, 409), said
     wes = sign_in(browser, "wes", "/bi/catalogue")
     ws = wes.evaluate("() => window.drishtiBi.api('POST', '/workspaces', {name: 'Review desk', description: 'r'}).then(w => w.id)")
     wes.evaluate("(w) => window.drishtiBi.api('PUT', '/workspaces/' + w, {reviewRequired: true})", ws)

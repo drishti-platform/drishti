@@ -27,6 +27,8 @@ work packages; this guide describes what exists now and grows with each one.
 | `drishti_sdk.settings` | the settings files, the layered folder of one install, the one guarded writer | yes |
 | `drishti_sdk.conformance` | rules P1 to P8: does an application use only the SDK | yes |
 | `drishti_sdk.paths` | the framework, the application, launch roots, jar, data folder, Maven arguments (the resolver half is not built yet) | yes |
+| `drishti_sdk.run` | `java` (find and start a JVM), `procs` (pid files, stop by exact pid), `host` (this machine's real address), `server` (boot an install with modules), `harness` (start-check), `packer` (`module pack`) | yes |
+| `drishti_sdk.docs.guards` | links, anchors, headers, rot, machine-paths, pdf: `python -m drishti_sdk.docs.guards <root>` | yes |
 | `drishti_sdk.cli` | the contract behind `cli:` in `module.yaml`: `register`, `Context`, `Api`, table and URL helpers | yes |
 
 The pinned surface is `drishti_sdk/surface-1.0.txt`. `tests/test_sdk_surface.py` checks every built module against it.
@@ -101,6 +103,22 @@ python -m drishti_sdk.conformance <application root> --count   # the breaches pe
 
 `sdk-allowance.txt` at your root lists what is still allowed: `file | rule | count | reason`. It only shrinks: a line whose count
 is higher than what is found fails. P6, P7 and P8 take no allowance.
+
+## Start a server for a test
+
+```python
+from drishti_sdk.run.server import server
+with server(modules=[dmod], seconds=120) as s:           # free port, scratch data folder, demo and network off; stopped by exact pid
+    print(s.url)
+```
+
+`python -m drishti_sdk.run.harness start-check --home <install> --module m.dmod --expect-module m --only-modules` boots, reads the public
+answers and prints each failed check (exit 0 passed, 1 failed, 2 did not start). Leak words are read from `<home>/sdk/resources/leak-words.json`.
+
+## Documentation guards
+
+`python -m drishti_sdk.docs.guards <repository root>` runs six rules over the tracked files; `--rule links --rule headers` runs some.
+`docs-allowance.txt` at the root (`file | rule | count | reason`) lists what is still allowed and only shrinks.
 
 ## Examples
 

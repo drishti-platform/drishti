@@ -19,7 +19,7 @@ a panel can be hidden and brought back, "Arrange my Home" is offered only where 
 phone, and a click event from a figure opens its mnemonic in the terminal. The figures themselves are the engines' and are tested there."""
 import pytest
 
-from test_designer_browser import page_in, stack  # noqa: F401 - the stack and pages
+from test_screen_grid_browser import page_in, stack  # noqa: F401 - a stock-data stack with the designer on, and its pages
 from test_workbench_browser import browser, wait  # noqa: F401
 
 

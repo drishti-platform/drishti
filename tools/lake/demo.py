@@ -147,6 +147,11 @@ class Packs:
         sys.path.insert(0, str(ROOT / "tools"))
         import packlake                               # a lake-form template read with the pack's lake: entries
         folders = dict(pack_dirs(packs_dir))
+        if (os.environ.get("DRISHTI_MODULES_HOME") or "").strip():
+            # a modules folder named on purpose (a settings file, the launch roots): its installed modules' packs too, as the server
+            # resolves them (an application's modules, packed elsewhere, are not in this checkout)
+            for name, p in R.current().packs.items():
+                folders.setdefault(name, p.folder)
         for name in EXAMPLE_PACKS:                    # an example pack the saved test data fills (it belongs to no module: examples/packs)
             if name not in folders and (ROOT / "examples" / "packs" / name / "pack.yaml").is_file():
                 folders[name] = ROOT / "examples" / "packs" / name

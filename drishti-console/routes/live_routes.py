@@ -35,7 +35,6 @@ router = APIRouter(include_in_schema=False)
 NAME = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,127}$")
 SUB = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 LIMIT = 256 * 1024
-LIVE_MODULE = "trading-systems"                 # the module whose blotters are the shipped live tables (modules/trading-systems/blotters)
 
 
 def _problem(e: BackendError) -> JSONResponse:
@@ -74,14 +73,8 @@ async def page(request: Request, name: str):
         return _missing(request)
     try:
         schema = await request.app.state.backend._send("GET", f"/rdp/tables/{quote(name, safe='')}", ident(request))
-    except BackendError as e:
-        if e.status != 404:
-            return _missing(request)
-        from core import modules
-        if not modules.module_on(LIVE_MODULE):          # the module that declares the tables is not part of this distribution: say so, plainly
-            return render(request, "module_unavailable.html", route={"status": 200, "state": "absent", "module": LIVE_MODULE, "title": "Trading",
-                                                                   "what": f"The live table '{name}'"}, path=request.url.path, me=ident(request))
-        return _missing(request)
+    except BackendError:
+        return _missing(request)                        # no such table for this person (the module that declares a table says so through the server)
     return render(request, "live/live.html", live_id=name, spec=live_results.table_spec(name, schema or {}), screen="live")
 
 

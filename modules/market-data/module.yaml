@@ -18,8 +18,8 @@ format: 1
 id: market-data
 version: 1.0.0
 title: Market data
-about: 'Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds: the market data both Drishti Risk and Drishti
-  Finance show'
+about: 'Curves, volatility surfaces, FX, equities, credit, inflation, commodities, fixings and bonds: the market data any domain application
+  shows'
 domain: market-data
 origin: first-party
 publisher:

@@ -38,7 +38,7 @@ import java.util.function.Predicate;
  * @param packs     the packs
  * @param templates the modules' connector templates, by name
  * @param rules     the modules' inbox rules, in module order
- * @param resources the module resources (lenses, homes, feeds, tables, bi, reports, lakes, engines): {@link ModuleResources}
+ * @param resources the module resources (lenses, homes, feeds, tables, bi, reports, lakes, engines, acceptance): {@link ModuleResources}
  * @param problems  every problem, in words
  * @param version   changes whenever anything above does
  */

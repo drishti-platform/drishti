@@ -35,7 +35,7 @@ import java.util.stream.Stream;
 
 /**
  * Where every module resource is (KERNEL_AND_MODULES.md section 18.3, "Module resources"): the definition and settings files of the kinds
- * {@code module-layout.yaml} declares ({@code resources:}: lenses, homes, feeds, tables, bi, reports, lakes, engines), resolved with the
+ * {@code module-layout.yaml} declares ({@code resources:}: lenses, homes, feeds, tables, bi, reports, lakes, engines, acceptance), resolved with the
  * packs' waterfall. Three layers:
  * <ol>
  *   <li><b>the site</b>: the kind's site folder ({@code config/lenses}, its setting, e.g. {@code drishti.lenses-dir});</li>

@@ -1098,8 +1098,15 @@ def cmd_doctor(a, extra) -> int:
         sys.path.insert(0, str(ROOT / "tools" / "launch"))
         import devsecrets
         password = (os.environ.get("DRISHTI_SEED_PASSWORD") or "").strip() or devsecrets.DEV["DRISHTI_SEED_PASSWORD"]
-        results = doctor.acceptance(a.console or f"http://127.0.0.1:{port}", password, a.expect_var or doctor.ACCEPT_VAR,
-                                    a.expect_es or doctor.ACCEPT_ES, a.wait, server=(a.server or os.environ.get("DRISHTI_SERVER") or "").split(",")[0].strip() or None)
+        expect = {}
+        for e in a.expect or []:
+            k, sep, v = e.rpartition("=")
+            if not sep or not k.strip():
+                raise SystemExit(f"--expect takes CHECK=VALUE (the name the check prints), not {e!r}")
+            v = v.strip()
+            expect[k.strip()] = int(v) if re.fullmatch(r"-?\d+", v) else float(v) if re.fullmatch(r"-?\d+\.\d*", v) else v
+        results = doctor.acceptance(a.console or f"http://127.0.0.1:{port}", password, a.wait,
+                                    server=(a.server or os.environ.get("DRISHTI_SERVER") or "").split(",")[0].strip() or None, expect=expect)
         say_json({"ok": doctor.exit_code(results) == 0, "checks": results}) if a.json else doctor.render(results)
         return doctor.exit_code(results)
     api = Api.from_args(a) if settingsfile.named_server(a.server, javacmd.settings()[1]) else None

@@ -50,3 +50,5 @@ resources:
   - {kind: reports, module: reports,   site: {settings: [drishti.regulatory.reports-dir], default: "config:reports"}, files: ["*.yaml", "*/*.yaml"], rule: unique}
   - {kind: lakes,   module: lakes,     site: {settings: [lake.lakes.dir], default: "site:lakes"}, files: ["*.yaml", "*/*.yaml"], rule: unique}
   - {kind: engines, module: engines,   site: {settings: [drishti.engines.dir], default: "site:engines"}, files: ["*.yaml"], rule: merge}
+  # the acceptance checks (tools/doctor.py --acceptance): the release's own (config/acceptance) and each module's (tests/<id>.acceptance.yaml)
+  - {kind: acceptance, module: tests, site: {settings: [], default: "config:acceptance"}, files: ["*.acceptance.yaml"], rule: unique}

@@ -114,7 +114,7 @@ pycharm:
     kind: tool
     profile: demo
     command: doctor --acceptance
-    what: "the end-to-end check: signs in to the console on 17480 as the development administrator, asks VAR BANK through it and compares both figures with the release's"
+    what: "the end-to-end check: signs in to the console on 17480 as the development administrator, then asks every check the release and the loaded modules declare (*.acceptance.yaml)"
     when: "after **Drishti: run server (demo)** and **Drishti: run console** are up"
   - name: "Drishti: check environment"
     group: "PyCharm-console-check"

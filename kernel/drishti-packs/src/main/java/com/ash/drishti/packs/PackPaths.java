@@ -146,7 +146,7 @@ public final class PackPaths {
     }
 
     /**
-     * The files of a module resource kind (lenses, homes, feeds, tables, bi, reports, lakes, engines), read now through the one resolution:
+     * The files of a module resource kind (lenses, homes, feeds, tables, bi, reports, lakes, engines, acceptance), read now through the one resolution:
      * the site's folder and the kernel's of this environment, the folders of the modules of this context's resolution that are on
      * ({@link com.ash.drishti.api.resolution.ModuleResources}). A file added or removed since the start is seen.
      */
@@ -156,7 +156,7 @@ public final class PackPaths {
     }
 
     /**
-     * The folders of a module resource kind inside the modules that are on (lenses, homes, feeds, tables, bi, reports, lakes, engines): where a
+     * The folders of a module resource kind inside the modules that are on (lenses, homes, feeds, tables, bi, reports, lakes, engines, acceptance): where a
      * watcher listens for a file added, changed or removed there. Only folders that exist now.
      */
     public static java.util.List<java.nio.file.Path> moduleDirs(Environment env, String kind) {

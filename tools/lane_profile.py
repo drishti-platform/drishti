@@ -33,7 +33,7 @@ What the profile holds, in one place:
   BI query store inside the server's folder).
 - ``prepare(work)``: the server's own config folders: ``config/bi`` and ``config/tables`` are copies of the committed ones (a test adds its own
   named items there; the folder is watched), with the read-only test fixtures beside the shipped content: the connectors ``test-trades`` (60
-  trades x 2 days under the tests' lower-case names, kind trade) and ``test-valuations`` (the same trades as market-risk valuations, kind
+  trades x 2 days under the tests' lower-case names, kind trade) and ``test-valuations`` (the same trades as valuations, kind
   trade-valuation), and the model ``test-trades-basic`` and report ``test-trades-overview`` (tools/lanefixture: the lane's own, over
   ``test-valuations``). No fixture connector is a route of its kind (config/bindings.yaml is not touched): a kind reads the shared lake.
 - ``ROLES`` and ``USERS``: the cast, seeded once when a sign-in server starts (wb_live): the BI people of the BI tests and one user per
@@ -150,7 +150,7 @@ def trade(day: str, i: int) -> dict:
 
 
 def valuation(t: dict) -> dict:
-    """A trade as the risk engine's valuation (market-risk kind trade-valuation, UPPER_SNAKE names; connector test-valuations)."""
+    """A trade as a valuation (kind trade-valuation, UPPER_SNAKE names; connector test-valuations)."""
     return {"id": "TVAL-" + t["tradeId"], "VALUATION_ID": "TVAL-" + t["tradeId"], "TRADE_ID": t["tradeId"], "SOURCE_SYSTEM": "ENDUR", "DESK": t["desk"],
             "PORTFOLIO": t["book"], "PRODUCT_TYPE": t["productType"], "CURRENCY": t["currency"], "TRADE_STATUS": t["status"], "NOTIONAL": t["notional"],
             "MTM": t["mtm"], "PNL_1D": t["pnl1d"], "TRADE_DATE": t["tradeDate"]}
@@ -197,11 +197,13 @@ FIXTURE_REPORT = "test-trades-overview"
 FIXTURE_DIR = ROOT / "tools" / "lanefixture"
 
 
-def fixture_content(config: Path) -> None:
-    """The model, its table and the report over test-valuations (tools/lanefixture: the lane's own, never shipped) in ``config`` (a server's config folder)."""
-    for rel, name in ((f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", f"{FIXTURE_TABLE.split('.')[1]}.table.yaml"),
-                      (f"tables/bi/{FIXTURE_MODEL}.model.yaml", f"{FIXTURE_MODEL}.model.yaml"),
-                      (f"bi/reports/{FIXTURE_REPORT}.report.yaml", f"{FIXTURE_REPORT}.report.yaml")):
+def fixture_content(config: Path, report: bool = True) -> None:
+    """The model, its table and (unless ``report`` is false) the report over test-valuations (tools/lanefixture: the lane's own, never shipped) in ``config`` (a server's config folder)."""
+    files = [(f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", f"{FIXTURE_TABLE.split('.')[1]}.table.yaml"),
+             (f"tables/bi/{FIXTURE_MODEL}.model.yaml", f"{FIXTURE_MODEL}.model.yaml")]
+    if report:
+        files.append((f"bi/reports/{FIXTURE_REPORT}.report.yaml", f"{FIXTURE_REPORT}.report.yaml"))
+    for rel, name in files:
         (config / rel).parent.mkdir(parents=True, exist_ok=True)
         (config / rel).write_bytes((FIXTURE_DIR / name).read_bytes())
 

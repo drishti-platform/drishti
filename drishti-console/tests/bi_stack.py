@@ -81,7 +81,7 @@ def wait(url: str, seconds: float = START_S, proc: subprocess.Popen | None = Non
 
 
 def wait_ready(server: str, seconds: float = START_S, proc: subprocess.Popen | None = None) -> None:
-    """Polls the server's readiness until it answers 200: Spring's own state turns ready only once the modules loaded at start (banking,
+    """Polls the server's readiness until it answers 200: Spring's own state turns ready only once the modules loaded at start (the application modules,
     its engines and lakes) are in, which is after the server listens and /actuator/health answers. Fails at once when ``proc`` has exited."""
     url, end = server.rstrip("/") + "/actuator/health/readiness", time.time() + seconds
     while time.time() < end:
@@ -180,7 +180,7 @@ class Stack:
             (work / "config" / "bi" / rel).write_text(text)
         sys.path.append(str(ROOT / "tools"))
         import lane_profile
-        lane_profile.fixture_content(work / "config")                    # publishing checks a report can be drawn: the model it names must exist (the lane fixture's)
+        lane_profile.fixture_content(work / "config", report=False)                  # publishing checks a report can be drawn: the model it names must exist (the lane fixture's)
         env = clean_env(DRISHTI_PACKS=",".join(PACKS), DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
                    DRISHTI_BI_DIR=str(work / "config" / "bi"))
         self.procs["server"] = subprocess.Popen(java_cmd(java, ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false"], tmp=self.tmp / "jvm-tmp", cwd=work, env=env), cwd=work,

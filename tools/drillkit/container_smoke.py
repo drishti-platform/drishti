@@ -16,7 +16,7 @@
 
   container_smoke.py run [--keep]      build both images (deploy/docker/server.Dockerfile, console.Dockerfile), boot a server and a
                                        console from them over the page walk's cached demo lake (read-only), then check: the server's
-                                       health, the kernel's public answers (container_smoke.json: the product and the modules the
+                                       health, the kernel's public answers (container_smoke.json: the modules the
                                        framework image loads, from /public/about and /public/modules/manifests), and a few console pages
                                        through Chromium (each answers 200, draws, and raises no page error). The image is the framework's:
                                        no module's own API is asked (an application's drill smokes its own). Containers removed at the end
@@ -157,16 +157,18 @@ def logs(container: str) -> str:
 
 
 def answers(server: str) -> dict:
-    """What the golden holds: the product's name and the modules the image loaded (from /public/about and /public/modules/manifests,
-    sorted): the kernel's answers, the same on any framework image of this revision."""
+    """What the golden holds: the modules the image loaded (from /public/about and /public/modules/manifests, sorted, the core left out):
+    the kernel's answers, the same on any framework image of this revision. The about answer must name a product."""
     status, about = get(server + ABOUT, timeout=60)
     if status != 200 or not isinstance(about, dict):
         raise SystemExit(f"smoke: FAILED: {ABOUT} answered {status}: {str(about)[:300]}")
     status, man = get(server + MANIFESTS, timeout=60)
     if status != 200 or not isinstance(man, dict):
         raise SystemExit(f"smoke: FAILED: {MANIFESTS} answered {status}: {str(man)[:300]}")
-    return {"product": about.get("product"), "modules": sorted(about.get("modules") or []),
-            "manifests": sorted(str(m.get("id")) for m in man.get("modules") or [] if isinstance(m, dict))}
+    if not str(about.get("product") or "").strip():
+        raise SystemExit(f"smoke: FAILED: {ABOUT} names no product: {str(about)[:300]}")
+    return {"modules": sorted(m for m in about.get("modules") or [] if m != "core"),      # the core is the kernel's own, always there
+            "manifests": sorted(str(m.get("id")) for m in man.get("modules") or [] if isinstance(m, dict) and m.get("id") != "core")}
 
 
 def modules_up(server: str) -> bool:

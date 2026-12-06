@@ -138,7 +138,7 @@ class KernelSmoke(unittest.TestCase):
     def test_the_golden_is_the_kernels_answers(self):
         import json
         want = json.loads(C.GOLDEN.read_text(encoding="utf-8"))
-        self.assertEqual(set(want), {"product", "modules", "manifests"})
+        self.assertEqual(set(want), {"modules", "manifests"})
         self.assertEqual(want["modules"], sorted(want["modules"]))
         stock = sorted(p.parent.name for p in (ROOT / "modules").glob("*/module.yaml"))
         self.assertEqual(want["modules"], stock, "the framework image loads the stock modules of this tree")
@@ -153,8 +153,8 @@ class KernelSmoke(unittest.TestCase):
                 pass
 
             def do_GET(self):
-                body = {C.ABOUT: {"product": "Drishti", "modules": ["b", "a"]},
-                        C.MANIFESTS: {"modules": [{"id": "b"}, {"id": "a"}]}}.get(self.path)
+                body = {C.ABOUT: {"product": "Drishti", "modules": ["b", "core", "a"]},
+                        C.MANIFESTS: {"modules": [{"id": "b"}, {"id": "a"}, {"id": "core"}]}}.get(self.path)
                 data = json.dumps(body).encode()
                 self.send_response(200 if body else 404)
                 self.send_header("Content-Type", "application/json")
@@ -167,7 +167,7 @@ class KernelSmoke(unittest.TestCase):
         try:
             base = f"http://127.0.0.1:{srv.server_port}"
             self.assertTrue(C.modules_up(base))
-            self.assertEqual(C.answers(base), {"product": "Drishti", "modules": ["a", "b"], "manifests": ["a", "b"]})
+            self.assertEqual(C.answers(base), {"modules": ["a", "b"], "manifests": ["a", "b"]})
         finally:
             srv.shutdown()
             srv.server_close()

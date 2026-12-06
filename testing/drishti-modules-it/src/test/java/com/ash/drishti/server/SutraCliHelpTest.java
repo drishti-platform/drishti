@@ -47,7 +47,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  */
 @Tag("kernel")
 @SpringBootTest(properties = {"drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false",
-        "drishti.packs.enabled=market-risk",
+        "drishti.packs.enabled=world-economy",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/sutra-cli-help-${random.uuid}/identity.db",
         "drishti.builder.designs.dir=${drishti.test.dir}/sutra-cli-help-files-${random.uuid}"})
 class SutraCliHelpTest {

@@ -63,9 +63,18 @@ def _java_ish(node) -> bool:
     return False
 
 
+def _tmpdir(e) -> bool:
+    """An element that passes the temp-folder flag itself: "-Djava.io.tmpdir=..." or f"-Djava.io.tmpdir={...}" (a standalone tool such as
+    the SDK's start harness, which cannot import tools/javacmd.py)."""
+    if isinstance(e, ast.Constant) and isinstance(e.value, str):
+        return e.value.startswith("-Djava.io.tmpdir=")
+    return isinstance(e, ast.JoinedStr) and bool(e.values) and isinstance(e.values[0], ast.Constant) \
+        and str(e.values[0].value).startswith("-Djava.io.tmpdir=")
+
+
 def _exempt(lst: ast.List) -> bool:
     return any(isinstance(e, ast.Constant) and isinstance(e.value, str) and (e.value == "-version" or e.value.startswith("-XshowSettings"))
-               for e in lst.elts)
+               or _tmpdir(e) for e in lst.elts)
 
 
 def violations_in_python(path: Path, text: str) -> list:

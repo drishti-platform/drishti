@@ -66,9 +66,9 @@ class StructuredSearchTest {
                 .andExpect(jsonPath("$.kind").value("trade"))
                 .andExpect(jsonPath("$.rows", hasSize(5)))
                 .andExpect(jsonPath("$.matched").value(10))
-                .andExpect(jsonPath("$.rows[*].values['$.notional']", everyItem(greaterThan(19_999_999.0))))
                 .andReturn().getResponse().getContentAsString();
         JsonNode rows = new ObjectMapper().readTree(body).get("rows");
+        rows.forEach(r -> Assertions.assertThat(r.path("values").path("$.notional").asDouble()).isGreaterThan(19_999_999.0));   // a number of either JSON form
         for (int i = 1; i < rows.size(); i++) {
             Assertions.assertThat(rows.get(i - 1).get("values").get("$.notional").asDouble()).isGreaterThanOrEqualTo(rows.get(i).get("values").get("$.notional").asDouble());
         }
@@ -202,8 +202,10 @@ class StructuredSearchTest {
                 .andExpect(jsonPath("$.steps[0].meaning").value(org.hamcrest.Matchers.containsString("TRD")))
                 .andReturn().getResponse().getContentAsString();
         String query = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("query").asText();
-        mvc.perform(get("/api/v1/search").param("q", query).header("Authorization", as("searcher"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.rows[0].values['$.mtm']").value(org.hamcrest.Matchers.greaterThan(1000000.0)));
+        String found = mvc.perform(get("/api/v1/search").param("q", query).header("Authorization", as("searcher"))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Assertions.assertThat(new com.fasterxml.jackson.databind.ObjectMapper().readTree(found).path("rows").path(0).path("values").path("$.mtm").asDouble())
+                .isGreaterThan(1000000.0);
         mvc.perform(get("/api/v1/phrase").param("text", "the weather tomorrow").header("Authorization", as("searcher")))
                 .andExpect(jsonPath("$.query").doesNotExist()).andExpect(jsonPath("$.problem").exists());
     }

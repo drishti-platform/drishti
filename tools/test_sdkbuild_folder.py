@@ -205,6 +205,18 @@ def test_two_builds_are_refused():
             sdkbuild.check_one_build(jar, repo, "1.2.3")
 
 
+def test_the_module_parent_is_published_by_both_sdk_builds():
+    """The parent pom of a module project goes into the SDK's own repository, in the product SDK and in the framework one (MM02)."""
+    assert ("drishti-sdk/drishti-module-parent", "drishti-module-parent", "pom") in sdkbuild.ARTIFACTS
+    assert any(a == "drishti-module-parent" for _, a, _ in sdkbuild.framework_artifacts(ROOT))
+
+
+def test_the_module_parent_passes_the_modules_path_to_conformance():
+    pom = (ROOT / "drishti-sdk" / "drishti-module-parent" / "pom.xml").read_text(encoding="utf-8")
+    assert "<argument>--modules-path</argument><argument>${drishti.modules.path}</argument>" in pom
+    assert "<drishti.modules.path>${drishti.modules.repo.dmod},${drishti.home}/modules</drishti.modules.path>" in pom
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']
@@ -228,4 +240,3 @@ def test_the_harness_folder_carries_every_module_the_harness_imports(tmp_path):
 def test_the_real_harness_closure_holds_javacmd():
     names = {p.name for p in sdkbuild.harness_files(ROOT)}
     assert {"sdk_harness.py", "javacmd.py"} <= names, names
-

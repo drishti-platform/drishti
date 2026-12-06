@@ -26,6 +26,7 @@ import com.ash.drishti.module.runtime.KernelFacts;
 import com.ash.drishti.module.runtime.ModuleHealth;
 import com.ash.drishti.module.runtime.ModuleRuntime;
 import com.ash.drishti.module.runtime.RouteTable;
+import com.ash.drishti.module.runtime.VersionRange;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
@@ -49,7 +50,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * The conformance suite of section 8.6: fifteen checks, C1 to C15, run on a packed {@code .dmod} (and, for C10, the project's sources).
+ * The conformance suite of section 8.6: seventeen checks, C1 to C17, run on a packed {@code .dmod} (and, for C10, the project's sources).
  * C1-C10, C12 and C15 read the files; C11, C13 and C14 load the module into the module runtime (load, route, unload). Every failure is a sentence
  * that names the file and says what to do. Signing (and the publisher key's refusal of a module that has not passed) comes in release j.
  */
@@ -58,7 +59,7 @@ public final class ModuleConformance {
     /** A check's outcome. */
     public enum Status { PASS, FAIL }
 
-    /** One check: its id (C1-C15), its title, its outcome and the problems in plain words. */
+    /** One check: its id (C1-C17), its title, its outcome and the problems in plain words. */
     public record Check(String id, String title, Status status, List<String> problems) {
 
         /** One line for the build log. */
@@ -93,7 +94,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * Runs C1-C15 on a package. {@code project} is the module project's folder (C10 reads its Java sources; null: only the package's
+     * Runs C1-C17 on a package. {@code project} is the module project's folder (C10 reads its Java sources; null: only the package's
      * scripts and styles are read); {@code work} an empty folder for the runtime's checks.
      */
     public static List<Check> run(Path dmod, Path project, Path work) {
@@ -101,7 +102,7 @@ public final class ModuleConformance {
     }
 
     /**
-     * Runs C1-C15 for a kernel: its build and first-party list decide whether a kernel-internals allowance is honoured (C1) and the
+     * Runs C1-C17 for a kernel: its build and first-party list decide whether a kernel-internals allowance is honoured (C1) and the
      * runtime checks load the module as that kernel would.
      */
     public static List<Check> run(Path dmod, Path project, Path work, KernelFacts facts) {
@@ -110,6 +111,15 @@ public final class ModuleConformance {
 
     /** As above, with the packages of the modules it requires installed beside it for the runtime checks ({@code --with}). */
     public static List<Check> run(Path dmod, Path project, Path work, KernelFacts facts, List<Path> with) {
+        return run(dmod, project, work, facts, with, List.of());
+    }
+
+    /**
+     * As above, with the folders the required modules are looked for in ({@code --modules-path}: the list form of {@code drishti.modules.home};
+     * each folder's {@code .dmod} files, those one folder down, and those in a {@code target/dmod} there). A required module found in none of
+     * {@code with}, {@code modulesPath} and the package's own folder is a failure that names it.
+     */
+    public static List<Check> run(Path dmod, Path project, Path work, KernelFacts facts, List<Path> with, List<Path> modulesPath) {
         Path dir;
         DmodManifest m;
         try {
@@ -132,9 +142,12 @@ public final class ModuleConformance {
         out.add(check("C8", "Data contracts present", contractsPresent(dir, m, files)));
         out.add(check("C9", "No secrets, no connectors, pure Python", noSecrets(dir, files, m)));
         out.add(check("C10", "Licence headers", licenceHeaders(dir, files, project)));
-        out.addAll(runtimeChecks(dmod, m, work, facts, with));
+        out.addAll(runtimeChecks(dmod, m, work, facts, with, modulesPath, dir));
         out.add(11, check("C12", "Two people at once", twoPeople(dir, m)));
-        out.add(check("C15", "No thread of its own", threads(classes(dir, m))));
+        List<ClassFiles.Info> classes = classes(dir, m);
+        out.add(check("C15", "No thread of its own", threads(classes)));
+        out.add(check("C16", "Leaves nothing behind", leavesNothing(classes)));
+        out.add(check("C17", "Landing resolves", landing(dir, m, files, facts)));
         return out;
     }
 
@@ -219,6 +232,96 @@ public final class ModuleConformance {
             }
         }
         return out;
+    }
+
+    /** What a module's class may not reach: something the JVM keeps after its class loader is dropped (it would hold the loader's classes). */
+    private static final Map<String, String> LEAVES = Map.of(
+            "java/lang/Runtime.addShutdownHook", "a shutdown hook (it outlives the module)",
+            "java/sql/DriverManager.registerDriver", "a JDBC driver registration (the driver manager keeps it)",
+            "java/lang/System.setProperty", "a JVM-wide system property",
+            "java/lang/System.setProperties", "the JVM-wide system properties",
+            "javax/management/MBeanServer.registerMBean", "an MBean registration",
+            "java/lang/management/ManagementFactory.getPlatformMBeanServer", "the platform MBean server");
+
+    /**
+     * C16: a class that parks something in a JDK-wide place leaks its class loader when the module is removed: a shutdown hook, a JDBC
+     * driver, a system property, an MBean, java.util.logging (its handlers and levels), or a {@code ThreadLocal} that is set and never removed.
+     */
+    static List<String> leavesNothing(List<ClassFiles.Info> classes) {
+        List<String> out = new ArrayList<>();
+        for (ClassFiles.Info c : classes) {
+            String cls = c.name().replace('/', '.');
+            boolean tlSet = false;
+            boolean tlRemove = false;
+            boolean logging = false;
+            for (String ref : c.members()) {
+                String what = LEAVES.get(ref);
+                if (what != null) {
+                    out.add(cls + " refers to " + ref.substring(ref.lastIndexOf('/') + 1) + ": " + what + "; a module leaves nothing behind in the JVM "
+                            + "(its class loader could not be freed): keep the state in beans of its context, which the kernel closes");
+                }
+                tlSet |= ref.equals("java/lang/ThreadLocal.set") || ref.equals("java/lang/ThreadLocal.withInitial")
+                        || ref.equals("java/lang/InheritableThreadLocal.set");
+                tlRemove |= ref.equals("java/lang/ThreadLocal.remove") || ref.equals("java/lang/InheritableThreadLocal.remove");
+                logging |= ref.startsWith("java/util/logging/");
+            }
+            if (tlSet && !tlRemove) {
+                out.add(cls + " sets a ThreadLocal and never removes it: the kernel's threads would keep the module's classes; call remove() in a finally");
+            }
+            if (logging) {
+                out.add(cls + " uses java.util.logging, whose handlers and levels the JVM keeps: log through SLF4J, as the kernel does");
+            }
+        }
+        return out;
+    }
+
+    private static final Pattern LANDING = Pattern.compile("(home|route|sutra):(.+)");
+
+    /**
+     * C17: {@code landing:} names something of the module's own package: {@code home:<id>} a Home it ships (its {@code home:} section, or
+     * {@code homes/<id>.home.yaml}), {@code route:<id>} a route of its console plugin, {@code sutra:<kind>} a kind it provides. Pointing into
+     * another module or the kernel, or at nothing, is a finding. A manifest with none passes until the kernel API 1.0, where it is required.
+     */
+    static List<String> landing(Path dir, DmodManifest m, List<String> files, KernelFacts facts) {
+        String landing = m.landing();
+        if (landing == null) {
+            String api = facts.versions().get("kernel");
+            return api != null && VersionRange.parse(">=1.0").contains(api)
+                    ? List.of("module.yaml has no `landing:`: every module has a landing page (landing: \"home:" + m.id() + "\")") : List.of();
+        }
+        Matcher t = LANDING.matcher(landing);
+        if (!t.matches()) {
+            return List.of("module.yaml: `landing: " + landing + "` is home:<id>, route:<id> or sutra:<kind>");
+        }
+        String id = t.group(2);
+        switch (t.group(1)) {
+            case "home" -> {
+                Map<String, Object> home = map(m.section("home"));
+                String file = str(home.get("file"));
+                boolean declared = id.equals(str(home.get("home"))) && file != null && files.contains(file);
+                if (!declared && !files.contains("homes/" + id + ".home.yaml")) {
+                    return List.of("module.yaml: `landing: " + landing + "`: the package has no Home " + id + " (a `home:` section naming homes/<file>, or homes/"
+                            + id + ".home.yaml); a landing points into the module's own package, never into another module or the kernel");
+                }
+            }
+            case "route" -> {
+                String plugin = str(map(m.console()).get("plugin"));
+                boolean found = false;
+                if (plugin != null && files.contains(plugin)) {
+                    Object routes = yaml(dir, plugin).get("routes");
+                    found = routes instanceof List<?> l && l.stream().anyMatch(r -> id.equals(str(map(r).get("id"))));
+                }
+                if (!found) {
+                    return List.of("module.yaml: `landing: " + landing + "`: its console plugin (" + plugin + ") has no route " + id);
+                }
+            }
+            default -> {
+                if (m.kinds().values().stream().noneMatch(k -> k.contains(id))) {
+                    return List.of("module.yaml: `landing: " + landing + "`: the module provides no kind " + id + " (provides.kinds)");
+                }
+            }
+        }
+        return List.of();
     }
 
     private static List<String> twoPeople(Path dir, DmodManifest m) {
@@ -648,22 +751,30 @@ public final class ModuleConformance {
 
     // ---- C11, C13, C14: the module in the runtime ------------------------------------------------------------------------------
 
-    private static List<Check> runtimeChecks(Path dmod, DmodManifest m, Path work, KernelFacts facts, List<Path> with) {
+    private static List<Check> runtimeChecks(Path dmod, DmodManifest m, Path work, KernelFacts facts, List<Path> with, List<Path> modulesPath, Path dir) {
         List<String> answer = new ArrayList<>();
         List<String> off = new ArrayList<>();
         List<String> absent = new ArrayList<>();
         try {
             // C11 and C13: load, every word answers through a route; switched off, every route answers 404
-            List<Path> modules = install(dmod, m, work.resolve("run-off"), with);
+            Installed set = install(dmod, m, work.resolve("run-off"), with, modulesPath);
+            List<Path> modules = set.dirs();
+            if (!set.missing().isEmpty()) {                       // a required module nobody offered: a failure that names it, in all three checks
+                answer.addAll(set.missing());
+                off.add("not run: " + set.missing().get(0));
+                absent.add("not run: " + set.missing().get(0));
+            }
             try (ModuleRuntime rt = runtime(facts)) {
-                if (load(rt, modules, m, answer)) {
+                if (!set.missing().isEmpty()) {
+                    // nothing to load: the words above say what to supply
+                } else if (load(rt, modules, m, answer)) {
                     Map<String, RouteTable.Route> byWord = new LinkedHashMap<>();
                     rt.routes().snapshot().of(m.id()).forEach(r -> {
                         if (r.function() != null) {
                             byWord.put(r.function().toUpperCase(Locale.ROOT), r);
                         }
                     });
-                    for (String w : words(m)) {
+                    for (String w : commandWords(dir, m, answer)) {
                         RouteTable.Route r = byWord.get(w);
                         if (r == null) {
                             answer.add("function " + w + " has no route: give one route in plugin.yaml `function: " + w + "`");
@@ -671,6 +782,7 @@ public final class ModuleConformance {
                             answer.add("function " + w + " answers " + status(rt, r) + " at " + r.path());
                         }
                     }
+                    answer.addAll(workedLines(dir, m, rt));
                     ModuleRuntime.UnloadReport rep = rt.unload(m.id(), true);
                     off.addAll(rep.failures());
                     for (RouteTable.Route r : rt.routes().snapshot().of(m.id())) {
@@ -685,8 +797,11 @@ public final class ModuleConformance {
                     off.add("the module did not load (see C11)");
                 }
             }
+            if (!set.missing().isEmpty()) {
+                return List.of(check("C11", "Functions answer", answer), check("C13", "Off means gone", off), check("C14", "Absent everywhere", absent));
+            }
             // C14: stopped for good, every surface gone: nothing contributed is left and the class loader is collected
-            modules = install(dmod, m, work.resolve("run-remove"), with);
+            modules = install(dmod, m, work.resolve("run-remove"), with, modulesPath).dirs();
             try (ModuleRuntime rt = runtime(facts)) {
                 if (load(rt, modules, m, absent)) {
                     ModuleRuntime.UnloadReport rep = rt.unload(m.id(), true);
@@ -714,11 +829,12 @@ public final class ModuleConformance {
      * module, then every module its manifest requires (not optional), found among the {@code --with} packages and the packages in the
      * checked package's own folder. A required module found nowhere is left out, so the runtime refuses the module with its reason.
      */
-    private static List<Path> install(Path dmod, DmodManifest m, Path run, List<Path> with) throws IOException {
+    private static Installed install(Path dmod, DmodManifest m, Path run, List<Path> with, List<Path> modulesPath) throws IOException {
         ModuleFolder.delete(run);
         Path modules = run.resolve("modules");
-        Map<String, List<Path>> offered = offered(dmod, run, with);
+        Map<String, List<Path>> offered = offered(dmod, run, with, modulesPath);
         List<Path> dirs = new ArrayList<>();
+        List<String> missing = new ArrayList<>();
         Set<String> done = new java.util.HashSet<>(List.of(m.id()));
         java.util.ArrayDeque<DmodManifest> todo = new java.util.ArrayDeque<>(List.of(m));
         while (!todo.isEmpty()) {
@@ -726,27 +842,47 @@ public final class ModuleConformance {
                 if (r.optional() || !done.add(r.id())) {
                     continue;
                 }
+                boolean found = false;
+                List<String> versions = new ArrayList<>();
                 for (Path p : offered.getOrDefault(r.id(), List.of())) {
                     DmodManifest rm = peek(p, run);
+                    versions.add(rm.version());
                     if (r.range().contains(rm.version())) {
                         Path at = modules.resolve(rm.id()).resolve(rm.version());
                         Dmod.unpack(p, at);
                         dirs.add(at);
                         todo.add(rm);
+                        found = true;
                         break;
                     }
+                }
+                if (!found) {
+                    missing.add("required module " + r.id() + " " + r.range() + " is not available: " + (versions.isEmpty() ? "no package of it was found"
+                            : "found only version " + String.join(", ", versions)) + "; give it with --with <" + r.id() + ".dmod> or put its folder on "
+                            + "--modules-path (the SDK parent pom passes the repository's target/dmod and the install's modules folder)");
                 }
             }
         }
         Path at = modules.resolve(m.id()).resolve(m.version());
         Dmod.unpack(dmod, at);
         dirs.add(at);
-        return dirs;
+        return new Installed(dirs, missing);
+    }
+
+    /** The module set of a runtime check: the unpacked folders, and a sentence for each required module nobody offered. */
+    private record Installed(List<Path> dirs, List<String> missing) {
     }
 
     /** The packages a required module may come from, by id: the {@code --with} ones first, then those beside the checked package. */
-    private static Map<String, List<Path>> offered(Path dmod, Path run, List<Path> with) throws IOException {
+    private static Map<String, List<Path>> offered(Path dmod, Path run, List<Path> with, List<Path> modulesPath) throws IOException {
         List<Path> all = new ArrayList<>(with);
+        for (Path folder : modulesPath) {
+            for (Path p : packagesIn(folder)) {
+                if (!p.toAbsolutePath().equals(dmod.toAbsolutePath()) && !all.contains(p)) {
+                    all.add(p);
+                }
+            }
+        }
         Path folder = dmod.toAbsolutePath().getParent();
         if (folder != null && Files.isDirectory(folder)) {
             try (Stream<Path> s = Files.list(folder)) {
@@ -756,6 +892,29 @@ public final class ModuleConformance {
         Map<String, List<Path>> out = new LinkedHashMap<>();
         for (Path p : all) {
             out.computeIfAbsent(peek(p, run).id(), k -> new ArrayList<>()).add(p);
+        }
+        return out;
+    }
+
+    /** The packages a {@code --modules-path} folder offers: its {@code .dmod} files, those one folder down and those in a {@code target/dmod} there. */
+    static List<Path> packagesIn(Path folder) throws IOException {
+        List<Path> out = new ArrayList<>();
+        if (!Files.isDirectory(folder)) {
+            return out;
+        }
+        List<Path> where = new ArrayList<>(List.of(folder));
+        try (Stream<Path> s = Files.list(folder)) {
+            s.filter(Files::isDirectory).sorted().forEach(d -> {
+                where.add(d);
+                where.add(d.resolve("target").resolve("dmod"));
+            });
+        }
+        for (Path d : where) {
+            if (Files.isDirectory(d)) {
+                try (Stream<Path> s = Files.list(d)) {
+                    s.filter(p -> p.getFileName().toString().endsWith(".dmod") && Files.isRegularFile(p)).sorted().forEach(out::add);
+                }
+            }
         }
         return out;
     }
@@ -881,16 +1040,84 @@ public final class ModuleConformance {
         return rt.routes().lookup(path).map(RouteTable.Match::status).orElse(404);
     }
 
-    private static List<String> words(DmodManifest m) {
+    /** The command words of C11: from {@code functions.yaml} (or the inline list); a catalogue that does not read is a finding. */
+    private static List<String> commandWords(Path dir, DmodManifest m, List<String> problems) {
+        try {
+            return new ModuleCandidate(m, dir, null).words();
+        } catch (ModuleRefusedException e) {
+            problems.add(e.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
+     * C11, the worked lines: every {@code calc} and {@code engines} row of the catalogue has a {@code worked} line; a {@code calc} line is run
+     * against the module's {@link com.ash.drishti.kernel.api.function.FunctionProvider}s and must give its result. (An engine's line is
+     * checked for its form only: a Python engine runs in the kernel's pool, which the harness does not have.)
+     */
+    private static List<String> workedLines(Path dir, DmodManifest m, ModuleRuntime rt) {
         List<String> out = new ArrayList<>();
-        Object f = m.section("functions");
-        if (f instanceof List<?> l) {
-            for (Object x : l) {
-                String w = x instanceof Map<?, ?> mm ? str(mm.get("word")) : str(x);
-                if (w != null) {
-                    out.add(w.toUpperCase(Locale.ROOT));
+        com.ash.drishti.module.runtime.FunctionsFile f;
+        try {
+            f = new ModuleCandidate(m, dir, null).functionsFile().orElse(null);
+        } catch (ModuleRefusedException e) {
+            return out;                                           // reported by commandWords
+        }
+        if (f == null) {
+            return out;
+        }
+        Map<String, com.ash.drishti.kernel.api.function.FunctionProvider.Provided> provided = providedFunctions(rt, m, out);
+        for (String section : List.of("calc", "engines")) {
+            for (Map<String, Object> row : f.rows(section)) {
+                String name = str(row.get("name"));
+                String line = str(row.get("worked"));
+                if (line == null) {
+                    out.add("functions.yaml " + section + " " + name + " has no `worked` line: give one example with its result, name(arguments) = result");
+                    continue;
+                }
+                WorkedLine w;
+                try {
+                    w = WorkedLine.parse(line);
+                } catch (IllegalArgumentException e) {
+                    out.add("functions.yaml " + section + " " + name + ": the worked line `" + line + "` " + e.getMessage());
+                    continue;
+                }
+                if ("engines".equals(section)) {
+                    continue;
+                }
+                var fn = provided.get(w.name());
+                if (fn == null) {
+                    out.add("functions.yaml calc " + name + ": the worked line calls " + w.name() + ", which no FunctionProvider of the module provides");
+                    continue;
+                }
+                try {
+                    Object got = fn.body().apply(w.args());
+                    if (!w.matches(got)) {
+                        out.add("functions.yaml calc " + name + ": the worked line `" + line + "` gives " + got);
+                    }
+                } catch (RuntimeException e) {
+                    out.add("functions.yaml calc " + name + ": the worked line `" + line + "` throws " + e);
                 }
             }
+        }
+        return out;
+    }
+
+    private static Map<String, com.ash.drishti.kernel.api.function.FunctionProvider.Provided> providedFunctions(ModuleRuntime rt, DmodManifest m, List<String> problems) {
+        Map<String, com.ash.drishti.kernel.api.function.FunctionProvider.Provided> out = new LinkedHashMap<>();
+        var loaded = rt.loaded(m.id());
+        if (loaded.isEmpty() || loaded.get().context() == null) {
+            return out;
+        }
+        List<com.ash.drishti.kernel.api.function.FunctionProvider> providers = new ArrayList<>();
+        try {
+            providers.addAll(loaded.get().context().getBeansOfType(com.ash.drishti.kernel.api.function.FunctionProvider.class).values());
+            java.util.ServiceLoader.load(com.ash.drishti.kernel.api.function.FunctionProvider.class, loaded.get().loader()).forEach(providers::add);
+        } catch (RuntimeException | LinkageError e) {
+            problems.add("the module's FunctionProviders do not start: " + e);
+        }
+        for (var p : providers) {
+            p.functions().forEach(fn -> out.putIfAbsent(fn.name().toLowerCase(Locale.ROOT), fn));
         }
         return out;
     }

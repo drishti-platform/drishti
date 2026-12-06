@@ -12,10 +12,10 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""Rupaka phase 5 (streaming BI) in Chromium, over the real server and console (tests/bi_live_stack.py: ports 18995 and 17995, security on, the trading and
-counterparty-risk packs, the demo source ticking every 200 ms: the market-risk pack's 765 trade valuations, and 66 netting sets; never more): the sample report "Live trading desk" opens and
-redraws in place as the trades tick (the same chart, new numbers), says when the last update arrived, pauses and resumes, says when the connection drops and recovers;
-the 2.1 Perspective grid and pivot visuals are Drishti's own grid of the server's answer under the strict policy (wave B: no WebAssembly on a BI page); the mask reads the same in every visual for a reader without raw; the sample board "Desk wall" colours tiles by threshold, fills the screen in kiosk
+"""Rupaka phase 5 (streaming BI) in Chromium, over the real server and console (tests/bi_live_stack.py: ports 18995 and 17995, security on, the stock core and
+market-data packs, the demo source ticking every 200 ms: the market-data pack's 32 bonds and 12 FX spot pairs; never more): the report "Live bond desk" opens and
+redraws in place as the bonds tick (the same chart, new numbers), says when the last update arrived, pauses and resumes, says when the connection drops and recovers;
+the 2.1 Perspective grid and pivot visuals are Drishti's own grid of the server's answer under the strict policy (wave B: no WebAssembly on a BI page); the mask reads the same in every visual for a reader without raw; the board "Market wall" colours tiles by threshold, fills the screen in kiosk
 mode and turns its pages by itself; and a phone (390 px) shows reports and boards with finger-sized controls.
 
 Skipped when Playwright, Chromium or the built server jar is missing, or a scratch port is in use. Never run with pytest -n (the ports are fixed)."""
@@ -28,7 +28,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 import bi_live_stack as S  # noqa: E402
-from bi_live_stack import BOARD, CONSOLE_URL, EXPOSURE, PASSWORD, REPORT, TRADE_IDS, TRADES  # noqa: E402
+from bi_live_stack import BOARD, BOND_IDS, BONDS, CONSOLE_URL, FX, PASSWORD, PAIRS, REPORT  # noqa: E402
 
 VIOLATIONS = "window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));"
 ROUND = "() => Number(document.getElementById('biCanvas').getAttribute('data-live-round') || 0)"
@@ -131,27 +131,27 @@ def clean(page):
 
 # ---- live visuals -------------------------------------------------------------------------------------------------------------
 
-def test_the_live_report_redraws_in_place_as_the_trades_tick_and_says_when(stack, browser):
+def test_the_live_report_redraws_in_place_as_the_bonds_tick_and_says_when(stack, browser):
     page = sign_in(browser)
     open_report(page)
     wait_state(page, "live")
-    page.wait_for_selector('[data-visual="by-desk"] .bi-chart')
-    assert card(page, "trades") == TRADES
-    assert re.search(r"· live( \(\w+\))?$", page.inner_text('[data-visual="trades"] .bi-vis-foot').strip(), re.M)                 # the layer that answered
-    mtm = card(page, "mtm")
-    page.evaluate("document.querySelector('[data-visual=\"by-desk\"] .bi-chart').setAttribute('data-mark', 'same-element')")
-    page.evaluate("document.querySelector('[data-visual=\"mtm\"] .bi-card-value').closest('.bi-vis').setAttribute('data-mark', 'same-frame')")
+    page.wait_for_selector('[data-visual="by-rating"] .bi-chart')
+    assert card(page, "bonds") == BONDS
+    assert re.search(r"· live( \(\w+\))?$", page.inner_text('[data-visual="bonds"] .bi-vis-foot').strip(), re.M)                 # the layer that answered
+    price = card(page, "avg-price")
+    page.evaluate("document.querySelector('[data-visual=\"by-rating\"] .bi-chart').setAttribute('data-mark', 'same-element')")
+    page.evaluate("document.querySelector('[data-visual=\"avg-price\"] .bi-card-value').closest('.bi-vis').setAttribute('data-mark', 'same-frame')")
     rounds(page, 3)
-    page.wait_for_function("(v) => Number(document.querySelector('[data-visual=\"mtm\"] .bi-card-value').getAttribute('data-value')) !== v", arg=mtm, timeout=60000)
-    assert page.query_selector('[data-visual="by-desk"] .bi-chart[data-mark="same-element"]'), "the chart was redrawn in place, not rebuilt"
-    assert page.query_selector('[data-visual="mtm"][data-mark="same-frame"]')
+    page.wait_for_function("(v) => Number(document.querySelector('[data-visual=\"avg-price\"] .bi-card-value').getAttribute('data-value')) !== v", arg=price, timeout=60000)
+    assert page.query_selector('[data-visual="by-rating"] .bi-chart[data-mark="same-element"]'), "the chart was redrawn in place, not rebuilt"
+    assert page.query_selector('[data-visual="avg-price"][data-mark="same-frame"]')
     assert TIME.search(page.inner_text("[data-live-bar]")), page.inner_text("[data-live-bar]")
     assert "Live" in page.inner_text(".bi-live-state [data-live-text]")
     # the rolling line collects one point for each update
     points = page.evaluate("echarts.getInstanceByDom(document.querySelector('[data-visual=\"rolling\"] .bi-chart')).getOption().series[0].data.length")
     assert points >= 3
     first = page.locator('[data-visual="latest"] .dg-row .dg-cell').first                       # the table, drawn by drishti-grid
-    assert first.inner_text().strip() in TRADE_IDS          # a trade the feed pushed
+    assert first.inner_text().strip() in BOND_IDS          # a bond the feed pushed
     clean(page)
 
 
@@ -206,7 +206,7 @@ def test_a_dropped_connection_is_said_and_a_new_one_redraws_everything(stack, br
     start = page.evaluate(ROUND)
     rounds(page, 1)
     assert page.evaluate(ROUND) > start
-    assert card(page, "trades") == TRADES
+    assert card(page, "bonds") == BONDS
     page.context.close()
 
 
@@ -258,9 +258,9 @@ def test_the_watch_says_stale_failed_and_hidden_and_the_rules_colour_tiles(stack
     }""")
     assert result["states"] == ["live", "stale", "live", "failed kafka is down", "stale", "disconnected", "live", "hidden"]
     assert result["gen"] == 5
-    levels = page.evaluate("""() => { const L = window.drishtiBi.live.level; const res = { columns: [{ name: 'MTM', type: 'decimal' }], rows: [[5], [-30]] };
-      return [L({ on: 'MTM', warn: { op: 'lt', value: 0 }, crit: { op: 'lt', value: -50 } }, res), L({ on: 'MTM', warn: { op: 'lt', value: 0 }, crit: { op: 'lt', value: -20 } }, res),
-              L({ on: 'MTM', warn: { op: 'gt', value: 100 } }, res), L(null, res), L({ warn: { op: 'le', value: 5 } }, res)]; }""")
+    levels = page.evaluate("""() => { const L = window.drishtiBi.live.level; const res = { columns: [{ name: 'Price', type: 'decimal' }], rows: [[5], [-30]] };
+      return [L({ on: 'Price', warn: { op: 'lt', value: 0 }, crit: { op: 'lt', value: -50 } }, res), L({ on: 'Price', warn: { op: 'lt', value: 0 }, crit: { op: 'lt', value: -20 } }, res),
+              L({ on: 'Price', warn: { op: 'gt', value: 100 } }, res), L(null, res), L({ warn: { op: 'le', value: 5 } }, res)]; }""")
     assert levels == ["warn", "crit", "", "", "warn"]
     runs = page.evaluate("""async () => { const c = window.drishtiBi.live.coalesce(() => new Promise(r => setTimeout(r, 30)), 100); for (let i = 0; i < 200; i++) c.request();
       await new Promise(r => setTimeout(r, 500)); return [c.runs(), c.busy()]; }""")
@@ -278,9 +278,9 @@ def test_the_perspective_grid_and_pivot_are_drishtis_grid_under_the_strict_polic
     csp = resp.headers["content-security-policy"]
     assert "wasm" not in csp and "'unsafe-eval'" not in csp and "'unsafe-inline'" not in csp
     page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
-    page.wait_for_selector('[data-visual="all-trades"] .dg-row', timeout=60000)                   # the table, drawn by drishti-grid
-    heads = page.locator('[data-visual="all-trades"] .dg-hcell .dg-hlabel').all_inner_texts()
-    assert len(heads) >= 3 and int(page.locator('[data-visual="all-trades"] [aria-rowcount]').get_attribute("aria-rowcount")) - 1 >= 20
+    page.wait_for_selector('[data-visual="all-bonds"] .dg-row', timeout=60000)                   # the table, drawn by drishti-grid
+    heads = page.locator('[data-visual="all-bonds"] .dg-hcell .dg-hlabel').all_inner_texts()
+    assert len(heads) >= 3 and int(page.locator('[data-visual="all-bonds"] [aria-rowcount]').get_attribute("aria-rowcount")) - 1 >= 20
     page.goto(f"{CONSOLE_URL}/bi/r/{REPORT}/pivot")
     page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
     page.wait_for_selector(".bi-vis .dg-row, .bi-vis tbody tr", timeout=60000)
@@ -299,36 +299,36 @@ def test_the_mask_reads_the_same_in_the_grid_and_the_cards_for_a_reader_without_
 
 # ---- boards -------------------------------------------------------------------------------------------------------------------
 
-def test_the_desk_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stack, browser):
+def test_the_market_wall_colours_tiles_fills_the_screen_and_turns_its_pages(stack, browser):
     page = sign_in(browser)
     page.clock.install()
     resp = page.goto(f"{CONSOLE_URL}/bi/r/{BOARD}")
     assert resp.headers["content-security-policy"].count("wasm") == 0                      # no Perspective tile: the strict policy
     page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
     page.wait_for_function("() => document.querySelectorAll('.bi-vis').length === 7 && !document.querySelector('.bi-vis-busy')", timeout=60000)
-    assert page.inner_text("[data-title]") == "Desk wall" and page.locator("[data-pages] a").all_inner_texts() == ["Trading desk", "Counterparty exposure"]
+    assert page.inner_text("[data-title]") == "Market wall" and page.locator("[data-pages] a").all_inner_texts() == ["Bond desk", "FX pairs"]
     tile = lambda t: page.get_attribute(f'[data-tile="{t}"]', "data-alert")                   # noqa: E731
-    # the net MTM tile follows the sample's thresholds (warn below 0, crit below -1 bn, 25 m of hysteresis); the stack's losses alert warns from the first loss
-    net = float(page.get_attribute('[data-tile="net-mtm"] .bi-card-value', "data-value"))
-    if abs(net) > 25e6:
-        assert tile("net-mtm") == ("crit" if net < -1e9 else "warn" if net < 0 else ""), net
-    assert tile("losses") == "warn" and tile("trades") == ""
-    assert "warning" in page.inner_text('[data-tile="losses"] .bi-vis-foot')                  # in words, not only in colour
-    assert page.evaluate("getComputedStyle(document.querySelector('[data-tile=\"losses\"]')).boxShadow") != "none"
+    # the average price tile follows the board's thresholds (warn below 100, crit below 90, half a point of hysteresis); the below-par tile warns while any bond is below par
+    price = float(page.get_attribute('[data-tile="avg-price"] .bi-card-value', "data-value"))
+    if abs(price - 100) > 0.5:
+        assert tile("avg-price") == ("crit" if price < 90 else "warn" if price < 100 else ""), price
+    assert tile("below-par") == "warn" and tile("bonds") == ""
+    assert "warning" in page.inner_text('[data-tile="below-par"] .bi-vis-foot')                  # in words, not only in colour
+    assert page.evaluate("getComputedStyle(document.querySelector('[data-tile=\"below-par\"]')).boxShadow") != "none"
     wait_state(page, "live")
     rounds(page, 2)
-    assert float(page.get_attribute('[data-tile="trades"] .bi-card-value', "data-value")) == TRADES
+    assert float(page.get_attribute('[data-tile="bonds"] .bi-card-value', "data-value")) == BONDS
     # kiosk: the menus go, the wall fills the screen, the pages turn by themselves
     page.click("[data-kiosk]")
     assert page.evaluate("document.body.classList.contains('bi-kiosk')")
     assert not page.is_visible(".tbar") and not page.is_visible(".bi-rail") and not page.is_visible("[data-title]")
     assert page.inner_text("[data-rotate-note]") == "Next page every 20 s"
-    page.wait_for_function("() => document.querySelector('[data-tile=\"net-mtm\"]').getBoundingClientRect().top < 260")           # the wall starts under a slim bar
+    page.wait_for_function("() => document.querySelector('[data-tile=\"avg-price\"]').getBoundingClientRect().top < 260")           # the wall starts under a slim bar
     assert page.get_attribute("#biCanvas", "data-page-id") == "desk"
     page.clock.fast_forward(21000)
-    page.wait_for_function("() => document.getElementById('biCanvas').getAttribute('data-page-id') === 'exposure'", timeout=60000)
+    page.wait_for_function("() => document.getElementById('biCanvas').getAttribute('data-page-id') === 'fx'", timeout=60000)
     page.wait_for_function("() => document.querySelectorAll('.bi-vis').length === 6 && !document.querySelector('.bi-vis-busy')", timeout=60000)
-    assert card_text(page, "sets") == "66"
+    assert card_text(page, "pairs") == str(PAIRS)
     page.keyboard.press("ArrowLeft")
     page.wait_for_function("() => document.getElementById('biCanvas').getAttribute('data-page-id') === 'desk'")
     page.keyboard.press("Escape")
@@ -372,7 +372,7 @@ PHONE = """() => {
 
 def test_a_phone_shows_the_live_report_and_the_board_with_finger_sized_controls(stack, browser):
     page = sign_in(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
-    for path in (f"/bi/r/{REPORT}", f"/bi/r/{REPORT}/grid", f"/bi/r/{EXPOSURE}", f"/bi/r/{BOARD}"):
+    for path in (f"/bi/r/{REPORT}", f"/bi/r/{REPORT}/grid", f"/bi/r/{FX}", f"/bi/r/{BOARD}"):
         page.goto(CONSOLE_URL + path)
         page.wait_for_selector("[data-ready=yes]", state="attached", timeout=60000)
         page.wait_for_function("() => !document.querySelector('.bi-vis-busy')", timeout=60000)

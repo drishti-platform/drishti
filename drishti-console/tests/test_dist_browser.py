@@ -17,7 +17,7 @@ mail leaves the machine). Run with the ports of this stack set by the environmen
 
     DRISHTI_BI_REPORT_SERVER_PORT=18950 DRISHTI_BI_REPORT_CONSOLE_PORT=17950 pytest tests/test_dist_browser.py
 
-wes (a BI author) opens the sample report "Trades overview" and exports the page as Excel (typed sheets) and PDF; subscribes rita (sees everything) and hana (a
+wes (a BI author) opens the fixture report "Test trades overview" and exports the page as Excel (typed sheets) and PDF; subscribes rita (sees everything) and hana (a
 desk head, one desk) and ann (an analyst whose MTM is masked), presses Run now, and the fake SMTP holds three different mails, each with that person's own
 figures; the subscription list shows the run; pausing and resuming change it; a phone shows the list with tap targets of 44 px.
 
@@ -95,14 +95,14 @@ def test_export_subscribe_run_now_and_the_list(stack, browser, smtp, tmp_path):
     csv = tmp_path / "one.csv"
     d.value.save_as(csv)
     text = csv.read_text(encoding="utf-8-sig")
-    assert text.startswith("DESK,MTM") and "DESK-FX" in text and "Trades overview" not in text.splitlines()[0]
+    assert text.startswith("DESK,MTM") and "DESK-FX" in text and "Test trades overview" not in text.splitlines()[0]
     clean(page)
 
     # -- subscribe from the report, with the screen's state (the whole page)
     page.select_option("[data-export-scope]", "")
     page.click("[data-subscribe]")
     page.wait_for_url("**/reports/subscribe**")
-    assert "Trades overview" in page.inner_text("main, .adm")
+    assert "Test trades overview" in page.inner_text("main, .adm")
     page.fill('input[name="name"]', "Morning desk pack")
     page.fill('input[name="recipients"]', "rita, hana, ann")
     page.select_option('drishti-select[name="format"]', "html")

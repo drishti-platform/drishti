@@ -197,13 +197,26 @@ FIXTURE_REPORT = "test-trades-overview"
 FIXTURE_DIR = ROOT / "tools" / "lanefixture"
 
 
-def _fixture_content(config: Path) -> None:
-    """The model, its table and the report over test-valuations (tools/lanefixture: the lane's own, never shipped)."""
+def fixture_content(config: Path) -> None:
+    """The model, its table and the report over test-valuations (tools/lanefixture: the lane's own, never shipped) in ``config`` (a server's config folder)."""
     for rel, name in ((f"tables/bi/{FIXTURE_TABLE.split('.')[1]}.table.yaml", f"{FIXTURE_TABLE.split('.')[1]}.table.yaml"),
                       (f"tables/bi/{FIXTURE_MODEL}.model.yaml", f"{FIXTURE_MODEL}.model.yaml"),
                       (f"bi/reports/{FIXTURE_REPORT}.report.yaml", f"{FIXTURE_REPORT}.report.yaml")):
         (config / rel).parent.mkdir(parents=True, exist_ok=True)
         (config / rel).write_bytes((FIXTURE_DIR / name).read_bytes())
+
+
+#: the pack of the fixture connectors' kinds (``trade``, ``trade-valuation``): a stack that announces a load of them (the alerts' stack) enables it beside the stock packs
+FIXTURE_PACK = "test-trades"
+
+
+def fixture_pack(config: Path) -> None:
+    """Writes the fixture pack into ``config/packs`` (the site's packs folder): its two kinds, nothing else."""
+    folder = config / "packs" / FIXTURE_PACK
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "pack.yaml").write_text(f"pack: {FIXTURE_PACK}\nversion: 1.0.0\ntitle: Test trades\n"
+                                      "description: The kinds of the lane fixture's connectors (60 trades and their valuations on two days).\n"
+                                      "kinds: [trade, trade-valuation]\n", encoding="utf-8")
 
 
 #: the shared lake's lakes of their own beside its ``delta/`` (config/lakes: ${drishti.data.dir}/delta/<name>)
@@ -240,7 +253,7 @@ def prepare(work: Path, lake: Path | None = None) -> None:
             dst.unlink()
         if not dst.exists():
             shutil.copytree(ROOT / "config" / name, dst, symlinks=False)
-    _fixture_content(config)
+    fixture_content(config)
     lake = work / "test-lake"
     write_lake(lake)
     connectors = config / "connectors"
@@ -299,7 +312,6 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
     out = {
         # the one lake, read only; the server's own results inside its folder
         "DRISHTI_DELTA_ROOT": str(lake), "DRISHTI_DEMO_ENABLED": "false", "DRISHTI_OFFLINE": "true", "DRISHTI_BUSINESS_TODAY": AS_OF,
-        "DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED": "true",
         "DRISHTI_VAR_HOT_DIR": str(data / "var" / "hot"), "DRISHTI_VAR_OFFICIAL_ROOT": str(data / "var" / "official"),
         "LAKE_VAR_OFFICIAL_ROOT": str(data / "var" / "official"), "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT": str(data / "ccr" / "official"),
         "LAKE_CCR_OFFICIAL_ROOT": str(data / "ccr" / "official"),
@@ -324,7 +336,11 @@ def env(profile: str, work: Path, lake: Path, python: str = sys.executable) -> d
     if _tls_possible():                              # Arrow Flight on (a free port) with TLS (prepare writes the PKI): the Data out page's service
         out.update({"DRISHTI_FLIGHT_ENABLED": "true", "DRISHTI_FLIGHT_PORT": "0", "DRISHTI_FLIGHT_TLS_CERT": str(work / "flight-tls" / "server.pem"),
                     "DRISHTI_FLIGHT_TLS_KEY": str(work / "flight-tls" / "server.key")})
+    if BASKETS_ENV:                                  # the application's own seed of the system baskets (none in the framework alone)
+        out[BASKETS_ENV] = "true"
     if profile == "var-all":
+        if not WINDOW_ENV:
+            raise ValueError("the profile var-all needs the application whose VaR window it sets: DRISHTI_LANE_MODULE=<module id>")
         out[WINDOW_ENV] = "all"
     if profile == "in-tree":                         # the four risk route switches (var_stack.var_server's route="in-tree")
         out.update({k: "in-tree" for k in ("DRISHTI_VAR_ROUTE", "DRISHTI_VAR_CONSUMERS_ROUTE", "DRISHTI_EXPOSURE_ROUTE", "DRISHTI_SIMM_ROUTE")})
@@ -336,25 +352,27 @@ def args(work: Path) -> list[str]:
     return ["--drishti.security.registered-users-only=false", "--drishti.bi.refresh.tick=2s", f"--drishti.bi.query.store-dir={work / 'data' / 'bi-store'}"]
 
 
-#: the application whose lane servers the ``var-all`` profile starts (drishti-banking) and the module key of its VaR scenario window; the
+#: the module of the application whose lane servers the ``var-all`` profile starts, named by ``DRISHTI_LANE_MODULE`` (an application's own drill sets it:
+#: the framework alone names none) and the module key of its VaR scenario window and its system baskets seed; the
 #: name is the module's own setting (a module's manifest names it), built here so no framework variable index lists an application's key
-LANE_MODULE = "banking"
-WINDOW_ENV = f"DRISHTI_MODULE_{LANE_MODULE.upper()}_VAR_WINDOW"
+LANE_MODULE = os.environ.get("DRISHTI_LANE_MODULE", "").strip().lower()
+WINDOW_ENV = f"DRISHTI_MODULE_{LANE_MODULE.upper()}_VAR_WINDOW" if LANE_MODULE else ""
+BASKETS_ENV = f"DRISHTI_MODULE_{LANE_MODULE.upper()}_VAR_SYSTEM_BASKETS_SEED" if LANE_MODULE else ""
 
 #: the settings a not-yet-converted file may still pass to wb_live._stack(shared=True) and land on the common server: each is the
 #: profile's own value (var_stack.var_server's); anything else is refused
-SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLINE", "DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED", "DRISHTI_BUSINESS_TODAY",
+SAME_AS_PROFILE = {"DRISHTI_DELTA_ROOT", "DRISHTI_DEMO_ENABLED", "DRISHTI_OFFLINE", BASKETS_ENV, "DRISHTI_BUSINESS_TODAY",
                    "DRISHTI_VAR_HOT_DIR", "DRISHTI_VAR_OFFICIAL_ROOT", "DRISHTI_CCR_EXPOSURE_OFFICIAL_ROOT", "LAKE_VAR_OFFICIAL_ROOT",
-                   "LAKE_CCR_OFFICIAL_ROOT", "DRISHTI_SECURITY_ENABLED", "DRISHTI_TOKEN_SECRET"}
+                   "LAKE_CCR_OFFICIAL_ROOT", "DRISHTI_SECURITY_ENABLED", "DRISHTI_TOKEN_SECRET"} - {""}
 
 
 def profile_of(extra_env: dict) -> str | None:
     """The profile a shared browser request's settings name: ``var-all`` for the VaR window ``all``, ``auth`` when every other setting is the
     profile's own; None when a setting is not the profile's (the file needs a server of its own)."""
-    rest = {k: v for k, v in extra_env.items() if k != WINDOW_ENV}
+    rest = {k: v for k, v in extra_env.items() if not (WINDOW_ENV and k == WINDOW_ENV)}
     if any(k not in SAME_AS_PROFILE for k in rest):
         return None
-    window = extra_env.get(WINDOW_ENV)
+    window = extra_env.get(WINDOW_ENV) if WINDOW_ENV else None
     if window in (None, "250"):
         return "auth"
     return "var-all" if window == "all" else None

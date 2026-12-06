@@ -1,0 +1,32 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# The BI browser tests' live fixture (drishti-console/tests/bi_live_stack.py copies it into its scratch server): read-only test content over the
+# stock market-data pack's live samples (the demo source ticks them), never shipped.
+
+rachana: 3
+table: bi.live_fx_pair
+version: 1.0.0
+title: Live FX pairs
+from: { kind: fx-spot }
+keys: [PAIR]
+columns:
+  PAIR:       { path: "$.PAIR", type: string, key: true }
+  PAIR_NAME:  { path: "$.PAIR_NAME", type: string }
+  MID:        { path: "$.MID", type: decimal }
+  BID:        { path: "$.BID", type: decimal }
+  ASK:        { path: "$.ASK", type: decimal }
+  CHANGE_1D:  { path: "$.CHANGE_1D", type: decimal }
+materialize: { live: {} }

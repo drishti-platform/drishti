@@ -1,0 +1,123 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+
+# The BI browser tests' live fixture (drishti-console/tests/bi_live_stack.py copies it into its scratch server): read-only test content over the
+# stock market-data pack's live samples (the demo source ticks them), never shipped.
+
+# A live report: cards, a bar chart, a rolling line and two small tables that redraw in place as the bonds tick, and two Perspective pages: every bond in a grid,
+# and a pivot of Z-spread by rating and benchmark curve that the browser re-pivots as rows arrive. Nothing in a report says "live": a visual over a live
+# table is live (docs/guides/bi/LIVE_REPORTS_AND_BOARDS.md).
+
+rachana: 1
+report: live-bond-desk
+version: 1
+title: Live bond desk
+description: >-
+  The bonds as they tick: how many, total spread, average price and the bonds below par, the average price by rating, a rolling line, the lowest priced and the
+  latest changes; then every bond in a Perspective grid and a pivot by rating and curve.
+tags: [live, streaming]
+model: live-bonds@1
+theme: { palette: default }
+
+layouts:
+  phone:
+    desk:
+      order: [avg-price, bonds, by-rating, movers]
+      hide: [rolling, below-par, latest, last-hour]
+      span: { by-rating: 5 }
+
+pages:
+  - id: desk
+    title: Desk
+    visuals:
+      - { id: bonds,     type: card, title: Bonds,         at: { x: 0, y: 0, w: 2, h: 2 }, wells: { values: [Bonds] } }
+      - { id: spread,    type: card, title: Z-spread,      at: { x: 2, y: 0, w: 3, h: 2 }, wells: { values: [Spread] } }
+      - { id: avg-price, type: card, title: Average price, at: { x: 5, y: 0, w: 3, h: 2 }, wells: { values: [Avg price] },
+          format: { conditional: [{ measure: Avg price, op: lt, value: 100, colour: "#b3261e" }] } }
+      - { id: below-par, type: card, title: Below par,     at: { x: 8, y: 0, w: 2, h: 2 }, wells: { values: [Below par] },
+          format: { conditional: [{ measure: Below par, op: gt, value: 0, colour: "#b3261e" }] } }
+      - { id: lowest,    type: card, title: Lowest price,  at: { x: 10, y: 0, w: 2, h: 2 }, wells: { values: [Lowest] } }
+
+      - id: by-rating
+        type: bar
+        title: Average price by rating
+        at: { x: 0, y: 2, w: 6, h: 5 }
+        wells: { axis: [bond.RATING], values: [Avg price] }
+        hierarchy: Rating and curve
+        format: { labels: true }
+        alt: Bar chart of the average price of the bonds of each rating, redrawn as the bonds tick
+
+      - id: rolling
+        type: live-chart               # a rolling line: each update of the table adds a point; the window keeps the latest 120
+        title: Average price and bonds below par, rolling
+        at: { x: 6, y: 2, w: 6, h: 5 }
+        wells: { values: [Avg price, Below par] }
+        format: { window: 120 }
+        alt: Line chart of the average price and the number of bonds below par, one point for each update
+
+      - id: movers
+        type: table
+        title: Lowest priced bonds
+        at: { x: 0, y: 7, w: 6, h: 5 }
+        wells: { columns: [bond.ISIN, bond.RATING, bond.ISSUER_NAME, Avg price] }
+        sort: { by: Avg price, desc: false }
+        limit: 8
+
+      - id: latest
+        type: table
+        title: Latest changes
+        at: { x: 6, y: 7, w: 6, h: 5 }
+        wells: { columns: [bond.ISIN, bond.updatedAt, Avg price] }
+        sort: { by: bond.updatedAt, desc: true }
+        limit: 8
+
+      - id: last-hour
+        type: line                     # the history of the table (see the model): the average price and the bonds below par every 10 s for the last hour, drawn from the server
+        title: Average price and bonds below par, last hour
+        at: { x: 0, y: 12, w: 12, h: 5 }
+        wells: { axis: [history.ts], values: [Avg price history, Below par history] }
+        alt: Line chart of the average price and of the bonds below par, sampled every ten seconds for the last hour
+
+  - id: grid
+    title: Every bond
+    visuals:
+      - id: all-bonds
+        type: perspective-grid          # Perspective in the browser; the rows arrive as masked Arrow, and each change is applied to the row it belongs to
+        title: Bonds
+        at: { x: 0, y: 0, w: 12, h: 12 }
+        wells: { columns: [bond.ISIN, bond.RATING, bond.CURVE, bond.ISSUER_NAME, bond.COUPON, bond.PRICE, bond.YIELD, bond.Z_SPREAD, bond.MOD_DURATION] }
+        alt: Grid of every bond with its rating, benchmark curve, issuer, coupon, price, yield, Z-spread and duration, updated as the bonds tick
+
+  - id: pivot
+    title: Pivot
+    visuals:
+      - id: rating-curve
+        type: perspective-pivot         # Perspective pivots the rows in the browser: ratings down, curves across, the aggregates you name
+        title: Z-spread and duration by rating and curve
+        at: { x: 0, y: 0, w: 12, h: 12 }
+        wells: { rows: [bond.RATING], columns: [bond.CURVE], values: [bond.Z_SPREAD, bond.MOD_DURATION] }
+        format: { aggregates: { bond.Z_SPREAD: sum, bond.MOD_DURATION: sum } }
+        alt: Pivot table of Z-spread and duration by rating and benchmark curve, recomputed as the bonds tick
+
+  - id: chart
+    title: Chart
+    visuals:
+      - id: spread-chart
+        type: perspective-chart         # Perspective's chart plugin over the same pivot
+        title: Z-spread by rating and curve
+        at: { x: 0, y: 0, w: 12, h: 12 }
+        wells: { rows: [bond.RATING], columns: [bond.CURVE], values: [bond.Z_SPREAD] }
+        format: { plugin: Y Bar, aggregates: { bond.Z_SPREAD: sum } }
+        alt: Bar chart of Z-spread for each rating, split by benchmark curve, redrawn as the bonds tick

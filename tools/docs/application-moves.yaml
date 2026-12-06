@@ -1,0 +1,27 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# Documents that left the framework with an application (corpus.py reads these rows before its own, so the manifest and moved.yaml keep their history):
+# the paths the framework held, how each was classed, and the application guide each merged into. The rows are disjoint from the framework's own.
+rows:
+  - {regex: "docs/guides/PVF_LOADING\\.md", class: rename, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
+  - {regex: "modules/banking/guides/[^/]+\\.md", class: keep, lane: A, target: ""}
+  - {regex: "docs/tutorials/12-a-day-of-bank-data\\.md", class: merge, lane: A, target: "docs/tutorials/16-load-your-own-data-into-a-new-lake.md"}
+  - {regex: "modules/banking/packs/counterparty-risk/guides/[^/]+\\.md", class: merge, lane: A, target: "modules/banking/guides/EXPOSURE_GUIDE.md"}
+  - {regex: "modules/banking/packs/market-risk/guides/[^/]+\\.md", class: merge, lane: A, target: "modules/banking/guides/VAR_GUIDE.md"}
+  - {regex: "modules/(source-[^/]+|trading)/docs/guide\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
+  - {regex: "tools/mrloader/(README|docs/README|docs/DAILY_RUNBOOK|samples/README)\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
+  - {regex: "tools/mrloader/docs/[^/]+\\.md", class: delete, lane: B, target: "", tool: "tools/loaders/mrloader/kind_docs.py (one generated docs/contracts/CSV_FORMATS.md)"}
+  - {regex: "(modules/reference-data/packs/core|config/packs/core/core)/guides/(?!core\\.md)[^/]+\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}
+  - {regex: "modules/market-data/packs/market-data/guides/(?!market-data\\.md)[^/]+\\.md", class: merge, lane: A, target: "modules/banking/guides/BANK_DATA_GUIDE.md"}

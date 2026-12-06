@@ -383,9 +383,9 @@ start fails in a drill and skips elsewhere with the reason and what lifts it (`t
 saying what lifts it: a port in use (stop what listens), the framework builds not fetched (`fetch-vendor.sh`, needs the network), no Flight server
 (`DRISHTI_FLIGHT_URL` and a token: the heavy run's server) and a missing `pyarrow`, `pyarrow.flight` or `cryptography`.
 
-The BI report browser files (`bi_report_stack.py`) read the official-results lakes (`official-profiles`, `official-results`) that the loaded module
-packages register: a lane's server built without them (`python tools/drishti.py build modules` not run beside the jar) has no `official-profiles`
-and `test_bi_reports_cross_browser.py` is red for that reason alone; build the modules first.
+The BI browser stacks (`bi_live_stack.py`, `bi_report_stack.py`, `bi_gov_stack.py`, `bi_stack.py`, `embed_stack.py`, `dist_stack.py`, `alerts_stack.py`) run on the stock packs
+only (`core`, `market-data`) and the lane fixture (`tools/lanefixture/`: the connectors' kinds as the pack `test-trades`, a model, a table, a report, and the live bond
+and FX content of the live stack). What exercises an application's own packs lives in that application's tests.
 
 ### 3.18 The memory budget and the Java 25 lane
 

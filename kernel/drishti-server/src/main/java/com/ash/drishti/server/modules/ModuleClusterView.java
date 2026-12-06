@@ -35,7 +35,7 @@ import java.util.TreeMap;
 public final class ModuleClusterView {
 
     /** The name and version of the answer's shape; a change that removes or renames a field raises the number. */
-    public static final String CONTRACT = "admin-modules/1";
+    public static final String CONTRACT = "admin-modules/2";
 
     /**
      * One node as Admin → Modules sees it.
@@ -254,8 +254,8 @@ public final class ModuleClusterView {
     }
 
     /**
-     * The install or upgrade steps: nothing deploys from the browser; a module is a file in the modules folder and a restart, on every
-     * node. {@code <file>} stands for the module's {@code <id>-<version>.dmod} (each row's {@code file}).
+     * The install or upgrade steps (the fallback while no runtime adds a module to a running server: a file in the modules folder and a
+     * restart, on every node; {@link ModuleSetView} adds what the server and the caller may do now). {@code <file>} stands for the module's {@code <id>-<version>.dmod} (each row's {@code file}).
      */
     static Map<String, Object> install(String modulesHome, boolean cluster) {
         String folder = Objects.requireNonNullElse(modulesHome, "<home>/modules");

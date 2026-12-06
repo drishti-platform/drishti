@@ -3016,6 +3016,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 |---|---|---|---|---|---|---|---|---|
 | `drishti.modules.dir` | string | `<site>/modules` | `DRISHTI_MODULES_DIR` | server | the folder of the modules' switches (config/modules/&lt;id&gt;.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.&lt;id&gt;.enabled (DRISHTI\_MODULES\_&lt;ID&gt;\_ENABLED) wins over a file | restart |  | admin |
 | `drishti.modules.watch-seconds` | integer | `5` |  | server | how often the module and access files are compared with what was read (a change to a module takes effect at the next start; lenses and the licence at once) | restart |  | admin |
+| `drishti.modules.four-eyes` | string | `auto` | `DRISHTI_MODULES_FOUR_EYES` | server | module add and remove wait for a second administrator (Approvals, kind module): auto = on under the production profile; on; off | restart |  | admin |
 | `drishti.modules.dev` | boolean | `false` | `DRISHTI_MODULES_DEV` | server | development mode: the module source folders of the modules folder (drishti.modules.home) load without a .dmod, unverified; refused in a cluster and under the prod or production profile | restart |  | admin |
 | `drishti.modules.guard.faults` | integer | `3` | `DRISHTI_MODULES_GUARD_FAULTS` | server | this many faults of one surface within the window take that surface out (FAILED) until the cool-down has passed; 1 to 16 | restart |  | admin |
 | `drishti.modules.guard.window` | duration | `60s` | `DRISHTI_MODULES_GUARD_WINDOW` | server | the window the faults are counted in | restart |  | admin |
@@ -6148,6 +6149,7 @@ Every environment variable a source names (`${NAME:default}`) or the code reads,
 | `DRISHTI_MINIO_URL` | S3 simulator tests | none | tools | Where that binary is downloaded from |
 | `DRISHTI_MODULES_DEV` | `drishti.modules.dev` | `false` | server | development mode: the module source folders of the modules folder (drishti.modules.home) load without a .dmod, unverified; refused in a cluster and under the prod or production profile |
 | `DRISHTI_MODULES_DIR` | `drishti.modules.dir` | `<site>/modules` | server | the folder of the modules' switches (config/modules/&lt;id&gt;.yaml: enabled), written by POST /api/v1/admin/modules; drishti.modules.&lt;id&gt;.enabled (DRISHTI\_MODULES\_&lt;ID&gt;\_ENABLED) wins over a file |
+| `DRISHTI_MODULES_FOUR_EYES` | `drishti.modules.four-eyes` | `auto` | server | module add and remove wait for a second administrator (Approvals, kind module): auto = on under the production profile; on; off |
 | `DRISHTI_MODULES_GUARD_COOL_DOWN` | `drishti.modules.guard.cool-down` | `5m` | server | how long a failed surface refuses calls before one call is tried again |
 | `DRISHTI_MODULES_GUARD_FAULTS` | `drishti.modules.guard.faults` | `3` | server | this many faults of one surface within the window take that surface out (FAILED) until the cool-down has passed; 1 to 16 |
 | `DRISHTI_MODULES_GUARD_SLOW_CALL` | `drishti.modules.guard.slow-call` | `30s` | server | a call into a module longer than this is counted as slow on its card; it is never interrupted |

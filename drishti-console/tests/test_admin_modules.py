@@ -22,7 +22,7 @@ def test_admins_see_and_purge_caches(client):
 
 
 def test_the_caches_page_shows_totals_sizes_dates_and_purges_a_date(client, backend):
-    """Admin -> Modules (mock-up C, contract admin-modules/1) over the server's recorded answer (tests/answers/admin-modules.json): the page's tiles,
+    """Admin -> Modules (mock-up C, contract admin-modules/2) over the server's recorded answer (tests/answers/admin-modules.json): the page's tiles,
 the nodes-disagree banner with its copy button, the nodes x modules matrix with the differing cell, the detail, the install steps, and the
 administrators-only rule."""
 import pytest

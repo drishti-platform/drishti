@@ -15,6 +15,15 @@
 -->
 # Changelog
 
+## 2.9.11.i9f (unreleased)
+
+- **Module add and remove: the CLI and the admin API (MM08)**: `module add ID|FILE`, `module remove ID`, `module status [ID]` and `module list --available`;
+  `POST /api/v1/admin/modules/add` and `/remove`, `GET /api/v1/admin/modules/available` and `/status`; the Admin → Modules answer is contract `admin-modules/2`
+  (per module `required`, `requiredBy`, `removable`, `removeNote`; at the top `available`, `pending`, and `install.mayInstall`, `fourEyes`, `runtime`). The named
+  permission `modules:install` (Admin → Roles); on a production installation (`drishti.modules.four-eyes: auto|on|off`) an add or remove is a proposal in
+  the Approvals inbox (kind `module`) that a second administrator decides. Both go through one `ModuleSetService`; until the node runtime (MM06) stands
+  behind it every add and remove answers `503 DRS-1032` *not available on this server yet (MM06)*, changes nothing and queues nothing.
+
 ## 2.9.11.i9e (unreleased)
 
 - **IDE launchers name no folder of a machine**: every Python launcher calls `tools/ide_launch.py`, which reads the settings folder from the environment variable `DRISHTI_ENVS` and stops with one line when it is unset, relative or without `dev.ini`; the servers start from PyCharm (VS Code, the terminal) through it with a debug port, and IntelliJ IDEA attaches (**Drishti: debug server**, Remote JVM Debug); the allow-list entries of `run-configs/` in the machine-path guard are gone.

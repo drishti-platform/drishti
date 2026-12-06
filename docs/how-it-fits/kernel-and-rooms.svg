@@ -85,7 +85,7 @@ html.light .hm{--bg:#f7f5f0;--panel:#ffffff;--panel2:#faf8f4;--line:#cfc7b8;--in
 <rect x="44" y="524" width="42" height="5" rx="1" class="kern"/>
 <text x="100" y="502" class="b" text-anchor="start" font-size="17" letter-spacing="3">DRISHTI</text>
 <text x="100" y="520" class="m" text-anchor="start">the mark, at icon size</text>
-<rect x="300" y="488" width="674" height="46" rx="6" class="wall"/>
+<rect x="300" y="488" width="690" height="46" rx="6" class="wall"/>
 <text x="316" y="515" class="cap" text-anchor="start">LEGEND</text>
 <rect x="386" y="504" width="14" height="14" rx="3" class="r-bank"/>
 <text x="406" y="515" class="m" text-anchor="start">external</text>

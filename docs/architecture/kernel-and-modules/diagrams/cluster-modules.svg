@@ -29,7 +29,7 @@
 <text x="218" y="312" font-size="12" font-weight="400" fill="#5c6a80" text-anchor="start" font-style="italic">role: risk-compute</text>
 <text x="218" y="336" font-size="12" font-weight="400" fill="#1e8a55" text-anchor="start">domain  api</text>
 <text x="218" y="356" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="start">domain  COMPUTE (heavy)</text>
-<text x="218" y="376" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="start">  Risk measure, regulatory capital, exposure</text>
+<text x="218" y="376" font-size="12" font-weight="700" fill="#1f5fbf" text-anchor="start">  Its measures and models</text>
 <path d="M291,238 L291,268" fill="none" stroke="#12324f" stroke-width="1.8" marker-end="url(#a12324f)"/>
 <rect x="388" y="270" width="170" height="140" rx="8" fill="#eceff4" stroke="#5c6a80" stroke-width="1.5" stroke-dasharray="6 4"/>
 <text x="400" y="292" font-size="14" font-weight="700" fill="#5c6a80" text-anchor="start">drishti-c</text>

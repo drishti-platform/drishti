@@ -20,7 +20,7 @@
 <rect x="24" y="250" width="168" height="86" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
 <text x="36" y="272" font-size="13" font-weight="700" fill="#1f5fbf" text-anchor="start">domain</text>
 <text x="36" y="290" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Java · Python · packs</text>
-<text x="36" y="307" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Risk measure · exposure · margin model</text>
+<text x="36" y="307" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Its measures and models</text>
 <rect x="204" y="250" width="168" height="86" rx="8" fill="#e1ebfa" stroke="#1f5fbf" stroke-width="1.5"/>
 <text x="216" y="272" font-size="13" font-weight="700" fill="#1f5fbf" text-anchor="start">capitalmarkets</text>
 <text x="216" y="290" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">Java · Python · packs</text>

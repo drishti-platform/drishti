@@ -7,7 +7,7 @@
 <text x="24" y="60" font-size="13" fill="#5c6a80">Everything the capability needs, in one signed file; the data comes from the kernel.</text>
 <rect x="24" y="80" width="712" height="46" rx="8" fill="#12324f" stroke="#12324f" stroke-width="1.5"/>
 <text x="40" y="109" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">domain-3.0.0.dmod</text>
-<text x="720" y="109" font-size="13" font-weight="400" fill="#dfe7f2" text-anchor="end">a signed zip · unpacked into modules/<domain>/3.0.0/</text>
+<text x="720" y="109" font-size="13" font-weight="400" fill="#dfe7f2" text-anchor="end">a signed zip · unpacked into modules/&lt;domain&gt;/3.0.0/</text>
 <rect x="24" y="142" width="712" height="122" rx="8" fill="#e3eaf3" stroke="#12324f" stroke-width="1.5"/>
 <text x="40" y="164" font-size="14" font-weight="700" fill="#12324f" text-anchor="start">Manifest &amp; trust</text>
 <rect x="40" y="174" width="680" height="36" rx="6" fill="#ffffff" stroke="#cdd6e3"/>
@@ -20,7 +20,7 @@
 <text x="40" y="296" font-size="14" font-weight="700" fill="#1f5fbf" text-anchor="start">Code</text>
 <rect x="40" y="306" width="680" height="36" rx="6" fill="#ffffff" stroke="#cdd6e3"/>
 <text x="54" y="329" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">java/</text>
-<text x="706" y="329" font-size="13" font-weight="400" fill="#5c6a80" text-anchor="end">drishti-<app>, drishti-compute-<domain></text>
+<text x="706" y="329" font-size="13" font-weight="400" fill="#5c6a80" text-anchor="end">drishti-&lt;app&gt;, drishti-compute-&lt;domain&gt;</text>
 <rect x="40" y="350" width="680" height="36" rx="6" fill="#ffffff" stroke="#cdd6e3"/>
 <text x="54" y="373" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">python/</text>
 <text x="706" y="373" font-size="13" font-weight="400" fill="#5c6a80" text-anchor="end">drishti_domain (kernel&#x27;s pool)</text>
@@ -41,7 +41,7 @@
 <text x="54" y="637" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">console/</text>
 <text x="706" y="637" font-size="13" font-weight="400" fill="#5c6a80" text-anchor="end">routes, templates, static, help.yaml</text>
 <rect x="40" y="658" width="680" height="36" rx="6" fill="#ffffff" stroke="#cdd6e3"/>
-<text x="54" y="681" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">elements/drishti-<app>/</text>
+<text x="54" y="681" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">elements/drishti-&lt;app&gt;/</text>
 <text x="706" y="681" font-size="13" font-weight="400" fill="#5c6a80" text-anchor="end">domain JS library + .d.ts</text>
 <rect x="40" y="702" width="680" height="36" rx="6" fill="#ffffff" stroke="#cdd6e3"/>
 <text x="54" y="725" font-size="14" font-weight="700" fill="#1a2333" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">lenses/ · functions.yaml</text>

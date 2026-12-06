@@ -11,7 +11,7 @@
 <path d="M107,130 L107,156" fill="none" stroke="#5c6a80" stroke-width="1.8" marker-end="url(#a5c6a80)"/>
 <rect x="24" y="160" width="166" height="140" rx="8" fill="#ebe5f7" stroke="#6a4fb3" stroke-width="1.5"/>
 <text x="36" y="182" font-size="13.5" font-weight="700" fill="#6a4fb3" text-anchor="start">Drishti Kernel</text>
-<text x="36" y="200" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">drishti.<app>.yaml</text>
+<text x="36" y="200" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">drishti.&lt;app&gt;.yaml</text>
 <text x="36" y="217" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start"></text>
 <text x="36" y="234" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">no module</text>
 <text x="36" y="251" font-size="12" font-weight="400" fill="#1a2333" text-anchor="start">no lens</text>

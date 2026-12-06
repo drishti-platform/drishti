@@ -368,29 +368,44 @@ may publish only events under its own id (`<module>.*`).
 
 ![Anatomy of a .dmod: manifest and trust, code, data (kinds not sources), experience, content and settings; never connectors or credentials](kernel-and-modules/diagrams/dmod-anatomy.svg)
 
+<!-- module-layout:begin -->
 ```
-market-data-1.0.0.dmod
-├── module.yaml                     the manifest (section 3.3)
-├── META-INF/                       DMOD.MF (hashes) · DMOD.SIG (Ed25519) · publisher.pem
-├── java/                           the module's jars (own class loader) and their private third-party jars
-├── python/                         its Python package(s) for the kernel's pool; requirements.txt (must be within the kernel's lock)
-├── data/needs.yaml                 the kinds it needs and produces, with contract ranges (section 5)
-├── packs/<pack>/                   its packs, exactly today's pack folders (pack.yaml, contracts/, sutras/, samples/, python/, guides/)
-├── engines/                        engine catalogue entries and engine defaults
-├── lakes/                          its lake forms: tables only, no location
-├── bi/                             reports, models, tables, notebooks, fragments, report definitions
-├── lenses/                         lenses.yaml (registry lenses: modules, functions, cards, chips) and lens files (menus, Home, Help)
-├── functions.yaml                  its command words and the APIs behind each
-├── console/                        plugin.yaml, templates/, static/ (drishti_*.js, drishti_*.css), java/ (context builders), help.yaml
-├── elements/<lib>/                 its own Elements library: ES modules, CSS on tokens, .d.ts, manifest
-├── feeds/                          feed definitions and their refresh scripts (.py, with .sh and .ps1 launchers)
-├── settings/                       schema.json (JSON Schema 2020-12) and defaults.yaml
-├── tokens/token-scopes.yaml        its API token scopes
-├── docs/                           guides/, tutorials/, img/, help pages (help.yaml groups), glossary.yaml, README.md
-├── i18n/                           message bundles
-├── tests/                          its conformance tests (run by `module verify --deep`; never loaded by the server)
-└── NOTICES/                        LICENSE, THIRD-PARTY-NOTICES.md
+<id>-<version>.dmod
+├── module.yaml                       the manifest (section 3.3)
+├── META-INF/                         DMOD.MF (hashes) · DMOD.SIG (Ed25519) · publisher.pem
+├── dataload.yaml                     how its data is loaded (kinds, files, dates)
+├── README.md                         what it is, its kinds and words (generated)
+├── functions.yaml                    its command words and the APIs behind each
+├── packs/                            its packs, exactly the pack folders (pack.yaml, contracts/, sutras/, samples/, python/, guides/)
+├── console/                          plugin.yaml, templates/, static/ (drishti_*.js, drishti_*.css), help.yaml, pivot-presets.yaml
+├── data/                             its needs (needs.yaml) and its test data (testdata/)
+├── docs/                             guides/, tutorials/, img/, help pages, knowledge/, contracts/, guide_data.yaml, README.md
+├── guides/                           its guides and tutorials as documents of their own
+├── connectors/                       connector templates (never a credential)
+├── mappings/                         its source-to-kind mappings
+├── blotters/                         its live result-set declarations
+├── elements/                         its own Elements library, elements/<lib>/ (ES modules, CSS on tokens, manifest)
+├── lenses/                           its lenses (lenses/<lens>.yaml: modules, functions, cards, chips; menus, Home, Help)
+├── homes/                            its Home pages and measure/panel files
+├── reports/                          regulatory report definitions
+├── java/                             its jars, each project in java/<project>/ (own class loader, the kernel API only)
+├── lib/                              its third-party jars
+├── python/                           its Python package(s) for the kernel's pool, and python/module-python.yaml
+├── cli/                              its command-line groups (cli/<name>.py), read by tools/drishti.py
+├── engines/                          engine catalogue entries and defaults
+├── lakes/                            its lake forms: tables only, no location
+├── bi/                               reports, models, tables, notebooks, themes
+├── feeds/                            feed definitions and their refresh scripts
+├── settings/                         schema.json (JSON Schema 2020-12) and defaults.yaml
+├── tokens/                           token-scopes.yaml, its API token scopes
+├── i18n/                             message bundles
+├── tests/                            its conformance and acceptance tests (run by `module verify --deep`; never loaded by the server)
+└── NOTICES/                          LICENSE, THIRD-PARTY-NOTICES.md
 ```
+<!-- module-layout:end -->
+
+This tree is generated from the one layout list, `module-layout.yaml` (its `content` names and their `describe` lines; `docs generate --check` fails on a stale tree).
+A name at a module's top that the list does not hold is left out of the package and said so (section 8.10).
 
 The shipped modules' trees are the folders `modules/<id>/`.
 
@@ -1198,7 +1213,7 @@ A module is a file and a restart: the commands are file operations that need no 
 | Command | Does |
 |---|---|
 | `drishti.py module pack <folder> [--jar <jar>] [--out <dir>]` | packs a module folder (`module.yaml` at its root) into `<out>/<id>-<version>.dmod`, the same bytes on every run, with its `.sha256` |
-| `drishti.py module verify <file> [--conformance]` | the package rules and API ranges through the server jar's own verifier; `--conformance` adds the checks C1–C14 (`module check` is the same with the checks on) |
+| `drishti.py module verify <file> [--conformance]` | the package rules and API ranges through the server jar's own verifier; `--conformance` adds the checks C1–C15 (`module check` is the same with the checks on) |
 | `drishti.py module inspect <file or folder>` | what a package or module folder is and holds, and the hash list's verdict |
 | `drishti.py module list [--loaded] [--json]` | the `.dmod` files of the modules folder; with `--loaded` also what the server booted or refused and why |
 | `drishti.py module run <file>` | the developer's loop: the kernel with this module only on a free port (section 8.4) |
@@ -1328,6 +1343,7 @@ Every module passes it before it is delivered: `module verify --conformance` (or
 | C12 | **Two people at once** | the session-isolation test: two people, different row rules, concurrent requests, no crossed data in any page, API or cache |
 | C13 | **Off means gone** | the module switched off: every surface refused (the existing guarantee, ACCESS_MODEL section 6) |
 | C14 | **Absent everywhere** | the absence suite of section 12.11: install, record every surface, remove, assert each one gone and nothing left in the registry |
+| C15 | **No thread of its own** | no class refers to `Thread`'s constructors, `Thread.ofPlatform`, `Thread.ofVirtual`, `Executors`, `ForkJoinPool.commonPool` or `parallelStream`; a module's threads come from `ModuleExecutors` (the kernel's named, bounded, stopped executors) |
 
 ### 8.7 The release path
 
@@ -1348,7 +1364,7 @@ Signing a package with a publisher key and a module repository are not built (se
 | 4 Show it | developer | Sutras first; composed pages in `console/` (section 9) | pages, words, menus, Home cards |
 | 5 Compute | developer | Java in `java/<project>/`, Python in `python/` | engines, `KindProvider`s, APIs |
 | 6 Run | developer | `drishti.py module run <file>` | the kernel + this module |
-| 7 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C14), absence |
+| 7 Test | developer, CI | `mvn verify` | unit, harness, conformance (C1–C15), absence |
 | 8 Package | CI | `drishti.py module pack` | `sample-0.1.0.dmod` and its `.sha256` |
 | 9 Install | customer administrators | copy the file into the modules folder, restart | the module boots (section 4) |
 | 10 Bind data | customer data administrator | Admin → Data bindings | needs `BOUND` (section 5) |
@@ -2381,7 +2397,7 @@ module with its menus), asked again when `/public/about`'s `stamps.installation`
 **The content modules.** Four `.dmod`s, each a folder in the `.dmod` layout (`module.yaml`, `console/plugin.yaml` with a Sutra page per
 function under `/m/<id>/`, `docs/` with a README, Help section, guides and tutorial, `data/needs.yaml`) plus `content.yaml`, the
 repository content the packer brings in when it packs (the packs without their connector templates, the lens, the tutorial), so
-every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` writes `<id>-1.0.0.dmod`; `module verify --conformance` passes C1 to C14.
+every file keeps one home. `python3 tools/drishti.py module pack modules/<id>` writes `<id>-1.0.0.dmod`; `module verify --conformance` passes C1 to C15.
 
 | Module | Packs | Lens | In |
 |---|---|---|---|
@@ -2444,7 +2460,7 @@ and takes effect at the next start.
 
 **Modules shipped with the server.** The server jar is the kernel and holds no module. The first-party packages (`modules/<id>-1.0.0.dmod`: `market-data-`, `external-data-`, `news-and-events-`, `reference-data-`) and `first-party.yaml` sit beside it in the
 modules folder, made by `python tools/drishti.py build modules` (Maven's `packaging/dist` packs those with Java; each is put through the
-fourteen checks there). At start the server installs each one that is not installed or was rebuilt (`drishti.modules.shipped`, default true); one an administrator removed or switched
+fifteen checks there). At start the server installs each one that is not installed or was rebuilt (`drishti.modules.shipped`, default true); one an administrator removed or switched
 off stays so. The default placement for first-party modules puts every part on every node unless `config/placement.yaml` names the
 module. The access registry reads these manifests (installed when its manifest is among the modules the server booted), so their packs and functions are the
 modules'. A module's code is not on the kernel's class path.

@@ -28,7 +28,7 @@
    child kinds, else the files store, filled with --load), or by the connector --connector names. The module itself carries no connector.
    Child kinds (an array of objects as a kind of its own, --child, tools/packgen/childkinds.py) also get BI tables and a model relating
    them to their parent, in the site's tables/<domain>/.
-4. Packs modules/<name>/ into dist/<name>-<version>.dmod with the one packager and runs its fourteen checks.
+4. Packs modules/<name>/ into dist/<name>-<version>.dmod with the one packager and runs its fifteen checks.
 5. --source-for KIND --system SYS: the files are a new booking system's source of an existing kind, not a new kind: a source module
    (tools/packgen/source_module.py: the field map proposed from every record, connectors, the map file, the inbox rule, docs).
 6. --deploy: the package is dropped into the server's modules folder (--modules-dir); restart the server to load it (a cluster: every
@@ -307,7 +307,7 @@ def module_pack(cli, a, folder, out, jars=()) -> int:
 
 
 def module_check(cli, a, dmod, *with_modules) -> int:
-    """The conformance checks C1-C14 on a package: `module verify --conformance` of the server jar's verifier; the modules it requires by --with."""
+    """The conformance checks C1-C15 on a package: `module verify --conformance` of the server jar's verifier; the modules it requires by --with."""
     sys.stdout.flush()
     return cli.run_module_cli(a, ["verify", str(dmod), "--conformance", *sum((["--with", str(w)] for w in with_modules), [])]).returncode
 

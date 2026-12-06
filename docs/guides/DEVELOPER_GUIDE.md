@@ -95,8 +95,8 @@ inbox nor the in-memory lake, the disk cache sees nothing of `common`, and so on
 | `drishti-ai` | `ai` | The LLM provider layer and the MCP client: providers (Anthropic, OpenAI-compatible through Spring AI, a mock), model registry, call policy, prompt masking, MCP clients over streamable HTTP. Depends on `api` and `common` only (`ArchitectureRulesTest.aiLayerDependsOneWay`). **Off by default**; see [ADMIN_GUIDE.md › 27.1 Model providers](ADMIN_GUIDE.md#271-model-providers) and [ADMIN_GUIDE.md › 27.2 The MCP client: other servers' tools, behind Drishti's policy](ADMIN_GUIDE.md#272-the-mcp-client-other-servers-tools-behind-drishtis-policy). | `LlmGateway`, `LlmRegistry`, `LlmProvider`, `AnthropicProvider`, `SpringAiOpenAiProvider`, `McpGateway`, `McpRegistry`, `McpClient` |
 | `drishti-lake-host` | `lakehost` | Drishti's side of Drishti Lake (the product's jars: `lake-api`, `lake-io`, `lake-config`, `lake-delta`, `lake-iceberg`, `lake-files`, `lake-load`, `lake-memory`; its own repository, its own gate). `DrishtiLakeCatalog`: the shipped lakes (every jar's and live module's `drishti/lakes/shipped.txt`), the packs' files from the one resolution, the connectors' templates, the named lake writers and the modules' `ReadyRule` extensions. `DrishtiLake`: the one `LakeRuntime` of the process, built once from the server's settings (`lake.*`, `LAKE_*`) with the catalog and the `mem://` storage. `DrishtiLakeCli load` and `check`: the loader and `LakeCheck` with that runtime (the server's loader child process and `tools/drishti.py lake` start it). `LakeReads`: opens a connector's lake through the product's read API and maps a failed read to `UnreadableData`. | `DrishtiLakeCatalog`, `DrishtiLake`, `DrishtiLakeCli`, `LakeReads` |
 | `drishti-testkit` | `testkit` | Contract tests every source plugin of a kind must pass. | `DatedSourceContract`, `MessageSourceContract`, `BrokerOutage` |
-| `drishti-module-runtime` | `module.runtime` | The module runtime ([§1.5](#15-the-module-runtime)): the `.dmod` package and its hash list, the manifest, verification V1–V8, discovery, the dependency resolver, a class loader and a child Spring context per module, the live route table, the registry of contributions and the unload sequence with its leak check; and the conformance checks C1–C14 ([§1.6](#16-the-module-sdk): `module.conformance`, run by `ModuleCli` in the server jar). Spring and Jackson only; one implementation for the kernel and, from i4, the console. | `ModuleRuntime`, `tool.ModuleTool`, `tool.ModuleConformance`, `KernelLibraries`, `DmodManifest`, `Dmod`, `ModuleVerifier`, `DependencyResolver`, `ModuleClassLoader`, `RouteTable`, `Contributions`, `LeakCheck` |
-| `drishti-sdk/drishti-module-archetype`, `-parent` | `sdk` | The Module SDK ([§1.6](#16-the-module-sdk)): the archetype of a module project and the parent it inherits, whose executions run the server jar's packer and verifier (validate, pack the `.dmod`, the conformance checks C1–C14). | (none: the parent binds `exec-maven-plugin` to `java -jar <server jar> module verify` and `module pack`) |
+| `drishti-module-runtime` | `module.runtime` | The module runtime ([§1.5](#15-the-module-runtime)): the `.dmod` package and its hash list, the manifest, verification V1–V8, discovery, the dependency resolver, a class loader and a child Spring context per module, the live route table, the registry of contributions and the unload sequence with its leak check; and the conformance checks C1–C15 ([§1.6](#16-the-module-sdk): `module.conformance`, run by `ModuleCli` in the server jar). Spring and Jackson only; one implementation for the kernel and, from i4, the console. | `ModuleRuntime`, `tool.ModuleTool`, `tool.ModuleConformance`, `KernelLibraries`, `DmodManifest`, `Dmod`, `ModuleVerifier`, `DependencyResolver`, `ModuleClassLoader`, `RouteTable`, `Contributions`, `LeakCheck` |
+| `drishti-sdk/drishti-module-archetype`, `-parent` | `sdk` | The Module SDK ([§1.6](#16-the-module-sdk)): the archetype of a module project and the parent it inherits, whose executions run the server jar's packer and verifier (validate, pack the `.dmod`, the conformance checks C1–C15). | (none: the parent binds `exec-maven-plugin` to `java -jar <server jar> module verify` and `module pack`) |
 | `drishti-app` | (none) | The runnable jar, no code and no module: the kernel as `lib/drishti-server-<v>-exec.jar`. The modules are `.dmod` packages beside it in `modules/` (`build modules`, or `build all` for the jar and the modules); with none, Health says *no modules*. | |
 | `drishti-server` | `server` | The Spring Boot application: REST and SSE controllers, security, alerts, Sutra governance, and one sub-package per feature area (`admin`, `ai`, `alerts`, `bi`, `calc`, `cli`, `collab`, `connectors`, `deploy`, `design`, `dist`, `embed`, `explain`, `governance`, `layout`, `loads`, `notify`, `pivot`, `registry`, `reports`). `bi` is the BI engine (section 4.4). | `DrishtiApplication`, `api.*Controller`, `security.Entitlements`, `security.TokenFilter`, `alerts.AlertEngine`, `governance.SutraGovernance`, `bi.mq.MqService`, `bi.engine.QueryService` |
 | `drishti-it` | `it` | Repository-wide rules, as tests only. | `ArchitectureRulesTest`, `LicenseHeaderTest`, `SourceFileSizeTest`, `NoBlockingUnderSynchronizedTest` |
@@ -228,7 +228,7 @@ alone. A site jar in `lib/ext` wins over a module's copy. Details: [KERNEL_AND_M
 A module is built apart from the kernel, against the kernel API (the design: [KERNEL_AND_MODULES.md section 8](../architecture/KERNEL_AND_MODULES.md#8-the-module-sdk-and-the-developer-path)).
 **A `.dmod` is a documented zip anyone can produce** ([KERNEL_AND_MODULES.md section 3](../architecture/KERNEL_AND_MODULES.md#3-the-module-package-dmod)):
 `module.yaml` first, then the module's folders (`java/`, `console/`, `data/`, `packs/`, `docs/` …) and `META-INF/DMOD.MF`, the SHA-256 of
-every file. Any build that produces one is fine, **as long as it passes `check`** (the fourteen conformance checks below). Maven is one way,
+every file. Any build that produces one is fine, **as long as it passes `check`** (the fifteen conformance checks below). Maven is one way,
 not the only one: the packer and the checks are one implementation in `drishti-module-runtime` (`ModulePack` packs, `ModuleVerifier` and the
 conformance checks verify), run by `ModuleCli` inside the server jar (`java -jar lib/drishti-server-<version>-exec.jar module pack|verify|inspect …`), reached
 three ways:
@@ -241,7 +241,7 @@ three ways:
 
 The packer and the verifier are `ModuleCli` inside the server jar (`<Drishti folder>/lib`, made by the build; `drishti.py … --jar` names another one). `pack` takes a folder in the `.dmod` layout (`module.yaml` at its root);
 the jar named in `module.yaml`'s `java.jars` is either already under `java/` or given with `--jar`. `verify` takes a `.dmod` (a folder only with `--manifest-only`) and
-`--conformance` for C1–C14, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (more packages to take the modules it requires from; those beside it are always looked at); exit 0 when every check passed, 1 when one failed or
+`--conformance` for C1–C15, `--project <dir>` (the sources C10 reads), `--with <.dmod>` (more packages to take the modules it requires from; those beside it are always looked at); exit 0 when every check passed, 1 when one failed or
 the module was refused, 2 for usage. `inspect` prints the manifest, the parts and the hash list's verdict; `visual <folder> --id <module> --name <kind>` adds a visual. A Gradle build, for example. Run these from your module project's folder (the one with `module.yaml` at its top; the code is the Maven or Gradle project under `java/<id>/`).
 
 ```bash
@@ -284,7 +284,7 @@ rm ../modules/greet-0.1.0.dmod                                     # removed the
 
 (To keep your `$DRISHTI_LOCAL_MAVEN_REPO` untouched while trying it, add `-Dmaven.repo.local=<folder> -Dmaven.repo.local.tail=$DRISHTI_LOCAL_MAVEN_REPO` to each
 Maven command: writes go to the folder, reads fall back to `$DRISHTI_LOCAL_MAVEN_REPO`.) The `.dmod` sits directly in `<Drishti folder>/modules` (one folder for every tool and the
-server; discovery lists `*.dmod` there and nothing else); at start the server checks its hash list and the fourteen checks, unpacks it under
+server; discovery lists `*.dmod` there and nothing else); at start the server checks its hash list and the fifteen checks, unpacks it under
 `<data folder>/cache/modules/` and loads it (a single node needs no `config/placement.yaml` entry: a module the file does not name is placed on it,
 and Health notes *single node: placed here*). In a cluster the same file goes into every node's modules folder, one node restarted after the other ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)).
 **Production loads only verified `.dmod` packages.**
@@ -298,7 +298,7 @@ python3 tools/drishti.py build modules greet      # (or IntelliJ's Drishti: buil
 python3 tools/drishti.py start server             # the log says "modules from the boot: ... greet"; Admin → Modules shows it ok
 ```
 
-A module always loads from its verified package. Run `mvn verify` (the fourteen checks) before you ship.
+A module always loads from its verified package. Run `mvn verify` (the fifteen checks) before you ship.
 
 **Several jars.** `java.jars` names the module's own jars (the project's first: a service jar, a compute jar ...); `java.lib` names
 third-party jars, packed under the package's `lib/`. Every jar of the package is named in one of the two (V1 refuses one that is not); all of them are
@@ -410,7 +410,7 @@ failure a sentence naming the file and the fix:
 | C13 Off means gone | switched off, every route answers 404 and nothing stays loaded |
 | C14 Absent everywhere | stopped, no contribution is left and the class loader is collected |
 
-`ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the fourteen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
+`ModuleCliTest` (in `drishti-server`) runs these paths without Maven: it generates a module from the archetype's templates, compiles it, packs it with the one packer (`ModulePack`), passes the fifteen checks through `ModuleCli`, adds a visual, and a broken copy fails the checks with their words.
 
 ### 1.7a A module's console part
 
@@ -3139,7 +3139,7 @@ python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar
 python3 tools/drishti.py module pack . --jar java/freight/build/libs/freight.jar --out java/freight/build/dmod      # Java and Python only
 ```
 
-**5. Check it.** `module verify --conformance` (or `mvn verify`, which runs it) runs the fourteen checks of
+**5. Check it.** `module verify --conformance` (or `mvn verify`, which runs it) runs the fifteen checks of
 [section 1.7](#17-what-a-module-can-contribute), each line `C<n> <title>: passed` or `FAILED` followed by its problems in words, then
 `all 15 conformance checks passed` or `<n> of 15 checks failed`. Exit 0 passed, 1 a check failed or the module was refused, 2 usage.
 

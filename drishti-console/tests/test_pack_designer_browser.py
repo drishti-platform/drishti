@@ -14,7 +14,7 @@
 """Build -> New pack, the Pack designer, in a browser against a REAL scratch server (the repackaged jar on a free port, sign-in on): a small
 multi-file JSON Lines set (tests/pdui_data.py: three files, one gzipped, six PRODUCT_TYPE x SOURCE_SYSTEM combinations, one rare) is dropped, every
 record is read on the server, the combinations are seen with their counts (the rare one marked), a Sutra's YAML is edited and its live screen
-changes, the module is finalized (the fourteen checks) and downloaded, with the words that say how to install it. Also the layout at desktop and
+changes, the module is finalized (the fifteen checks) and downloaded, with the words that say how to install it. Also the layout at desktop and
 phone width, and the old URL's redirect. Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_live.py)."""
 import os
 import re
@@ -35,7 +35,7 @@ import pdui_data  # noqa: E402
 # sign-in on, the files store in its folder); spread, every worker that took one of their tests started and kept one more server
 pytestmark = pytest.mark.xdist_group("pack_designer")
 ROOT = CONSOLE.parent
-LONG = max(BROWSER_WAIT_MS, 240_000)                    # the read, the draft and the fourteen checks are real work
+LONG = max(BROWSER_WAIT_MS, 240_000)                    # the read, the draft and the fifteen checks are real work
 
 
 @pytest.fixture(scope="session")

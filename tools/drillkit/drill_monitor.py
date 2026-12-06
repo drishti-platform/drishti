@@ -54,11 +54,23 @@ JVM_LIMIT = 5                    # 2 shared servers (S1, S2) + 3 own slots
 _TICK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
 
 
+def is_server_jvm(a: str) -> bool:
+    """True only for the server: ``-jar drishti-server-*.jar`` with no ``-Dloader.main=`` (loader and reader JVMs) and no CLI sub-command
+    (``sutra``, ``module``, ``tables``, ``resolve``, ``load`` ...: a bare word right after the jar; the server's own arguments all start with ``-``)."""
+    t = a.split()
+    if "-jar" not in t or any(x.startswith("-dloader.main=") for x in t):
+        return False
+    i = t.index("-jar") + 1
+    if i >= len(t) or "drishti-server" not in t[i]:
+        return False
+    return i + 1 >= len(t) or t[i + 1].startswith("-")
+
+
 def classify(args: str) -> str:
     """The kind of one process from its command line."""
     a = args.lower()
     if "java" in a.split(" ", 1)[0] or "/bin/java" in a:
-        return "server_jvm" if "drishti-server" in a and "-jar" in a else "other_jvm"
+        return "server_jvm" if is_server_jvm(a) else "other_jvm"
     if "chrom" in a or "headless_shell" in a:
         return "chromium"
     if "run_drishti_web.py" in a:

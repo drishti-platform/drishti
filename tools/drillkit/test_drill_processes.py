@@ -145,6 +145,33 @@ class StopGroupReachesTimeoutChild(unittest.TestCase):
         self.assertEqual([], left)
 
 
+class OnlyTheServerIsAServerJvm(unittest.TestCase):
+    """Loader, reader and CLI JVMs run from the same exec jar; the one-server-per-lane guard must not count them."""
+    JAR = "kernel/drishti-server/target/drishti-server-2.9.11-exec.jar"
+    JAVA = "/usr/lib/jvm/java-21/bin/java"
+
+    def kind(self, tail: str) -> str:
+        return M.classify(f"{self.JAVA} {tail}")
+
+    def test_a_real_server_counts(self):
+        self.assertEqual("server_jvm", self.kind(f"-Xmx768m -jar {self.JAR} --server.port=18480 --drishti.data.dir=/x"))
+        self.assertEqual("server_jvm", self.kind(f"-jar {self.JAR}"))
+
+    def test_a_loader_jvm_does_not(self):
+        self.assertEqual("other_jvm", self.kind(f"-Xmx4g -Dloader.main=io.x.DrishtiLakeCli -jar {self.JAR} load"))
+
+    def test_a_reader_jvm_does_not(self):
+        self.assertEqual("other_jvm", self.kind(f"-Dloader.path=/c -Dloader.main=DeltaInteropRead -jar {self.JAR} /t"))
+
+    def test_a_cli_jvm_does_not(self):
+        for sub in ("sutra gen /x", "module verify /x.dmod", "tables list", "resolve --json"):
+            self.assertEqual("other_jvm", self.kind(f"-jar {self.JAR} {sub}"), sub)
+
+    def test_the_rule_blames_only_servers(self):
+        procs = {1: (0, "x", 0, 7, 0, 1), 2: (0, "x", 0, 7, 0, 2)}
+        self.assertEqual({"P": 2}, M.jvm_rule(procs, [1, 2], {7: "P"}, limit=1))
+
+
 # --- test tags (tools/test_tags.py) ---
 import pytest as _tag_pytest  # noqa: E402
 _TAGGED = ['kernel']

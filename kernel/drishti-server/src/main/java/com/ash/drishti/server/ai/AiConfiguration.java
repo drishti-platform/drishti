@@ -31,7 +31,7 @@ import com.ash.drishti.ai.ProviderConfigLoader;
 import com.ash.drishti.ai.ProviderFactories;
 import com.ash.drishti.ai.ProviderFactory;
 import com.ash.drishti.identity.AccessLog;
-import com.ash.drishti.server.connectors.DirectoryWatcher;
+import com.ash.drishti.server.node.DirectoryWatcher;
 import com.ash.drishti.server.security.SecurityProperties;
 import java.nio.file.Path;
 import java.time.Clock;

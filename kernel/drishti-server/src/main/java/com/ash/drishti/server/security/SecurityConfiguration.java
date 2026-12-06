@@ -46,7 +46,7 @@ public class SecurityConfiguration {
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.identity.ApiTokenStore> tokens,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.identity.UserService> users,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.identity.AuditLog> audit,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.server.embed.EmbedTokenService> embed,
+            org.springframework.beans.factory.ObjectProvider<BearerScheme> schemes,
             @org.springframework.beans.factory.annotation.Value("${drishti.security.registered-users-only:true}") boolean registeredOnly) {
         // an API token stands for its user as they are now: their roles, and only while the account is enabled
         java.util.function.Function<String, java.util.Optional<TokenFilter.Grant>> apiTokens = bearer -> tokens.getObject().verify(bearer)
@@ -56,7 +56,7 @@ public class SecurityConfiguration {
         java.util.function.Predicate<Principal> account = p -> !registeredOnly || p.roles().contains(Entitlements.SERVICE)
                 || users.getObject().find(p.user()).filter(com.ash.drishti.identity.User::enabled).isPresent();
         FilterRegistrationBean<TokenFilter> r = new FilterRegistrationBean<>(new TokenFilter(tokenScopes.props(), verifier, apiTokens, account, audit.getObject())
-                .withEmbed(embed.getIfAvailable()));
+                .withSchemes(schemes.orderedStream().toList()));
         r.addUrlPatterns("/api/*");
         r.setOrder(1);
         return r;
@@ -76,13 +76,13 @@ public class SecurityConfiguration {
 
     /** Every API request counted in its minute, with its time (Admin -> Health -> Activity). */
     @Bean
-    public com.ash.drishti.server.api.RequestActivity requestActivity() {
-        return new com.ash.drishti.server.api.RequestActivity();
+    public com.ash.drishti.server.http.RequestActivity requestActivity() {
+        return new com.ash.drishti.server.http.RequestActivity();
     }
 
     @Bean
-    public FilterRegistrationBean<com.ash.drishti.server.api.RequestActivity> requestActivityFilter(com.ash.drishti.server.api.RequestActivity activity) {
-        FilterRegistrationBean<com.ash.drishti.server.api.RequestActivity> r = new FilterRegistrationBean<>(activity);
+    public FilterRegistrationBean<com.ash.drishti.server.http.RequestActivity> requestActivityFilter(com.ash.drishti.server.http.RequestActivity activity) {
+        FilterRegistrationBean<com.ash.drishti.server.http.RequestActivity> r = new FilterRegistrationBean<>(activity);
         r.addUrlPatterns("/api/*");
         r.setOrder(-20);                                          // outermost: the whole request, refusals included
         return r;
@@ -163,7 +163,7 @@ public class SecurityConfiguration {
         e.attributes(p -> {                                   // as BI's dataset rules know the reader (the profile's desk and email)
             com.ash.drishti.identity.UserService u = props.enabled() ? users.getIfAvailable() : null;
             java.util.Optional<com.ash.drishti.identity.User> user = u == null ? java.util.Optional.empty() : u.find(p.user());
-            return com.ash.drishti.server.bi.dataset.UserAttributes.of(p.user(), p.roles(), user.map(com.ash.drishti.identity.User::desk).orElse(""),
+            return com.ash.drishti.server.security.UserAttributes.of(p.user(), p.roles(), user.map(com.ash.drishti.identity.User::desk).orElse(""),
                     user.map(com.ash.drishti.identity.User::email).orElse(""));
         });
         return e;

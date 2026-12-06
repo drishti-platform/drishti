@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.memlake;
+package com.ash.drishti.server.placement;
 
 import com.ash.drishti.engine.source.SourceRegistry;
 import com.ash.lake.memory.MemoryLake;

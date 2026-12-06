@@ -26,7 +26,7 @@ import com.ash.drishti.net.member.MemberTable;
 import com.ash.drishti.net.transport.PeerHttp;
 import com.ash.drishti.packs.Pack;
 import com.ash.drishti.packs.PackRegistry;
-import com.ash.drishti.server.api.RequestActivity;
+import com.ash.drishti.server.http.RequestActivity;
 import com.ash.drishti.server.security.PackAccess;
 import com.ash.drishti.server.security.SecurityProperties;
 import java.io.IOException;
@@ -369,7 +369,7 @@ public final class DigestService implements AutoCloseable {
         for (Pack p : on) {
             packEntries.add(new Digest.PackEntry(p.name(), p.code(), p.version(), packHash(p), peerOnly.contains(p.name())));
             for (String kind : p.kinds().stream().sorted().toList()) {
-                if (com.ash.drishti.server.memlake.MemoryBinding.remoteHere(kind)) {
+                if (com.ash.drishti.server.placement.MemoryBinding.remoteHere(kind)) {
                     continue;                                    // held in memory by its owner node: not offered from here (docs/architecture/DATA_ARCHITECTURE.md s9)
                 }
                 String code = mnemonics.codeFor(kind);

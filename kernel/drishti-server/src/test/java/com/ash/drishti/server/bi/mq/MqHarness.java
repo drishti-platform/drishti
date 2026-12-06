@@ -18,7 +18,7 @@ package com.ash.drishti.server.bi.mq;
 import com.ash.drishti.server.bi.Tables;
 import com.ash.rachana.el.BusinessCalendar;
 import com.ash.drishti.server.bi.dataset.Dataset;
-import com.ash.drishti.server.bi.dataset.UserAttributes;
+import com.ash.drishti.server.security.UserAttributes;
 import com.ash.drishti.server.bi.engine.Layers;
 import com.ash.drishti.server.bi.engine.QueryService;
 import com.ash.drishti.server.bi.engine.SqlCompiler;

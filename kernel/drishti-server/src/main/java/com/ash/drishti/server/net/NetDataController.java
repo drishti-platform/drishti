@@ -52,13 +52,13 @@ public class NetDataController {
     private final JsonCodec codec;
     private final ObjectMapper json = new ObjectMapper();
 
-    private final org.springframework.beans.factory.ObjectProvider<com.ash.drishti.server.api.SearchController> searches;
+    private final org.springframework.beans.factory.ObjectProvider<PeerSearch> searches;
     private final org.springframework.beans.factory.ObjectProvider<com.ash.drishti.engine.live.TopicHub> hub;
     private final java.util.concurrent.ExecutorService executor;
     private final org.springframework.beans.factory.ObjectProvider<StateSync> stateSync;
 
     public NetDataController(SourceRouter router, Entitlements entitlements, JsonCodec codec,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishti.server.api.SearchController> searches,
+            org.springframework.beans.factory.ObjectProvider<PeerSearch> searches,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishti.engine.live.TopicHub> hub,
             java.util.concurrent.ExecutorService drishtiVirtualExecutor, org.springframework.beans.factory.ObjectProvider<StateSync> stateSync) {
         this.stateSync = stateSync;

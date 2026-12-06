@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.connectors;
 
+import com.ash.drishti.server.node.DirectoryWatcher;
 import java.util.concurrent.locks.ReentrantLock;
 import com.ash.tools.settings.SettingSpec;
 import com.ash.drishti.common.ConnectorSecrets;
@@ -991,35 +992,7 @@ public final class ConnectorManager {
 
     /** The TLS the settings ask for and when each configured certificate expires; {@code null} when no {@code tls.*} setting is given. */
     public static Map<String, Object> tlsSummary(Map<String, String> settings) {
-        if (!com.ash.tools.net.TlsSettings.anyGiven(settings, "tls.")) {
-            return null;
-        }
-        Map<String, Object> out = new LinkedHashMap<>();
-        try {
-            var ts = com.ash.tools.net.TlsSettings.from(settings);
-            out.put("enabled", ts.enabled());
-            out.put("verifyHostname", ts.verifyHostname());
-            out.put("protocols", ts.protocols());
-            if (!ts.enabled()) {
-                return out;
-            }
-            var material = com.ash.drishti.api.DrishtiTools.tls(ts);
-            Instant now = Instant.now();
-            out.put("certificates", material.certificates().stream().map(c -> {
-                Map<String, Object> x = new LinkedHashMap<>();
-                x.put("source", c.source());
-                x.put("subject", c.subject());
-                x.put("notBefore", c.notBefore());
-                x.put("notAfter", c.notAfter());
-                x.put("daysLeft", c.daysLeft(now));
-                x.put("expired", c.expired(now));
-                return x;
-            }).toList());
-            out.put("warnings", material.warnings());
-        } catch (RuntimeException e) {
-            out.put("error", String.valueOf(e.getMessage()));
-        }
-        return out;
+        return com.ash.drishti.server.net.TlsSummary.of(settings);
     }
 
     /** The connectors a pack names, with the state of each and where to edit it; those nothing defines are listed as missing. */

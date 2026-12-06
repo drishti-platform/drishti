@@ -16,7 +16,7 @@
 package com.ash.drishti.server.bi;
 
 import com.ash.drishti.identity.bi.BiStore;
-import com.ash.drishti.server.connectors.DirectoryWatcher;
+import com.ash.drishti.server.node.DirectoryWatcher;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;

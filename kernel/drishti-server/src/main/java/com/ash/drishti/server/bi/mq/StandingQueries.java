@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.bi.mq;
 
+import com.ash.drishti.server.shard.ShardDirectory;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.server.bi.engine.GenerationBus;
 import com.ash.drishti.kernel.api.security.Principal;
@@ -157,11 +158,11 @@ public final class StandingQueries implements AutoCloseable {
     private record Remote(String id, Principal owner, ModelQuery query, Duration throttle, String deliver, String node, String modelKey) {}
 
     private volatile ShardDirectory directory;
-    private volatile Map<String, ShardDirectory.Peer> peers = Map.of();
+    private volatile Map<String, ShardPeer> peers = Map.of();
     private final Map<String, Remote> remotes = new ConcurrentHashMap<>();
 
     /** Joins a site of several Java nodes: subscriptions on a model whose shard another node owns are held there (sticky by shard). */
-    public void cluster(ShardDirectory dir, Map<String, ShardDirectory.Peer> others) {
+    public void cluster(ShardDirectory dir, Map<String, ShardPeer> others) {
         this.directory = dir;
         this.peers = Map.copyOf(others);
     }
@@ -188,7 +189,7 @@ public final class StandingQueries implements AutoCloseable {
             String key = catalog.bind(p, q.model()).view().key();
             String owner = dir.owner(key);
             if (!owner.equals(dir.self())) {
-                ShardDirectory.Peer peer = peers.get(owner);
+                ShardPeer peer = peers.get(owner);
                 if (peer == null || !peer.alive()) {
                     throw new DrishtiException(com.ash.drishti.api.error.ErrorCode.SQ_OWNER_UNREACHABLE, "the node that holds this model's standing queries (" + owner
                             + ") cannot be reached: try again");
@@ -251,7 +252,7 @@ public final class StandingQueries implements AutoCloseable {
         Remote r = remotes.get(id);
         if (r != null && r.owner().user().equals(p.user())) {
             remotes.remove(id);
-            ShardDirectory.Peer peer = peers.get(r.node());
+            ShardPeer peer = peers.get(r.node());
             if (peer != null && peer.alive()) {
                 peer.unsubscribe(p, id);
             }
@@ -443,7 +444,7 @@ public final class StandingQueries implements AutoCloseable {
         }
         List<Event> out = new ArrayList<>();
         for (Map.Entry<String, List<String>> e : byNode.entrySet()) {
-            ShardDirectory.Peer peer = peers.get(e.getKey());
+            ShardPeer peer = peers.get(e.getKey());
             if (peer != null && peer.alive()) {
                 try {
                     out.addAll(status ? peer.status(e.getValue()) : peer.poll(e.getValue()));

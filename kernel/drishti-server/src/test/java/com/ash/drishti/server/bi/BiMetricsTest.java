@@ -18,7 +18,7 @@ package com.ash.drishti.server.bi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishti.server.bi.dataset.UserAttributes;
+import com.ash.drishti.server.security.UserAttributes;
 import com.ash.drishti.server.bi.engine.DuckDbEngine;
 import com.ash.drishti.server.bi.engine.Layers;
 import com.ash.drishti.server.bi.engine.QueryContext;

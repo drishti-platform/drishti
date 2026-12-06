@@ -15,6 +15,7 @@
  */
 package com.ash.drishti.server.bi.dataset;
 
+import com.ash.drishti.server.security.UserAttributes;
 import com.ash.drishti.server.bi.dataset.DatasetParser.Problem;
 import com.ash.drishti.server.bi.expr.ExpressionException;
 import java.util.ArrayList;

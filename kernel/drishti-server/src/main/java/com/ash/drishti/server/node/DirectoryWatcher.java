@@ -13,7 +13,7 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.connectors;
+package com.ash.drishti.server.node;
 
 import java.io.IOException;
 import java.nio.file.Files;

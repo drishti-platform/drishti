@@ -13,13 +13,10 @@
  *
  * See the LICENSE file in the root of this repository for the full terms.
  */
-package com.ash.drishti.server.bi.mq;
+package com.ash.drishti.server.shard;
 
-import com.ash.drishti.server.bi.plan.SecuritySignature;
-import com.ash.drishti.kernel.api.security.Principal;
-import java.time.Duration;
+import com.ash.tools.codec.Hashes;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -28,22 +25,6 @@ import java.util.function.Predicate;
  * that leaves moves only its own shards and every node agrees on the owner without talking. Asked queries stay stateless (any node answers any query).
  */
 public final class ShardDirectory {
-
-    /** Another Java node, as the standing queries reach it (in process in the tests; over HTTP between servers). */
-    public interface Peer {
-        String name();
-
-        boolean alive();
-
-        /** Holds a subscription there under the given id (the forwarding node keeps the id, so it survives a move). */
-        Map<String, Object> subscribe(Principal p, ModelQuery q, Duration throttle, String deliver, String id);
-
-        List<StandingQueries.Event> poll(List<String> ids);
-
-        List<StandingQueries.Event> status(List<String> ids);
-
-        void unsubscribe(Principal p, String id);
-    }
 
     private final String self;
     private final List<String> nodes;
@@ -90,7 +71,7 @@ public final class ShardDirectory {
     }
 
     static long weight(String node, String key) {
-        String h = SecuritySignature.sha(node + "|" + key);
+        String h = Hashes.sha256Hex(node + "|" + key);
         return Long.parseUnsignedLong(h.substring(0, 15), 16);
     }
 }

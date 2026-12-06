@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/search")
-public class SearchController implements com.ash.drishti.server.reports.SearchExport {
+public class SearchController implements com.ash.drishti.server.reports.SearchExport, com.ash.drishti.server.net.PeerSearch {
 
     private final Searches searches;
 
@@ -48,6 +48,7 @@ public class SearchController implements com.ash.drishti.server.reports.SearchEx
     }
 
     /** This node's share of a search ({@link Searches#share}): a peer's share of a scattered search ({@code GET /api/v1/net/search}). */
+    @Override
     public Map<String, Object> share(String q, AsOf asOf, Principal principal) {
         return searches.share(q, asOf, principal);
     }

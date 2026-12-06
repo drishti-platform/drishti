@@ -30,7 +30,7 @@ import com.ash.drishti.packs.PackRegistry;
 import com.ash.drishti.packs.SamplePolicy;
 import com.ash.drishti.rachana.SutraRegistry;
 import com.ash.drishti.server.connectors.ConnectorManager;
-import com.ash.drishti.server.connectors.DirectoryWatcher;
+import com.ash.drishti.server.node.DirectoryWatcher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;

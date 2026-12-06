@@ -59,4 +59,10 @@ public class EmbedConfiguration {
         apps.setConfigured(props.apps().stream().map(EmbedProperties.ConfiguredApp::toConfigured).toList());
         return new EmbedTokenService(props, keys, apps, users, audit, idTokens, oidc, Clock.systemUTC(), security.enabled(), usage);
     }
+
+    /** The embed token, asked by the token filter before its own token kinds. */
+    @Bean
+    public EmbedBearerScheme embedBearerScheme(EmbedTokenService embed) {
+        return new EmbedBearerScheme(embed);
+    }
 }

@@ -30,7 +30,7 @@ import com.ash.drishti.kernel.api.services.PersonSettings;
 import com.ash.drishti.kernel.api.services.Pivots;
 import com.ash.drishti.kernel.api.services.Records;
 import com.ash.drishti.module.runtime.KernelPersonCache;
-import com.ash.drishti.server.api.AsOfResolver;
+import com.ash.drishti.server.http.AsOfResolver;
 import com.ash.drishti.server.edition.EditionContext;
 import com.ash.drishti.server.modules.host.RequestPerson;
 import com.ash.drishti.server.security.Entitlements;

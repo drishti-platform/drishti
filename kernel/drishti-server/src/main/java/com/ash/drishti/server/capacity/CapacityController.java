@@ -20,7 +20,7 @@ import com.ash.drishti.common.Branding;
 import com.ash.drishti.api.error.DrishtiException;
 import com.ash.drishti.api.error.ErrorCode;
 import com.ash.drishti.identity.AuditLog;
-import com.ash.drishti.server.api.RequestActivity;
+import com.ash.drishti.server.http.RequestActivity;
 import com.ash.drishti.server.disk.DiskBudget;
 import com.ash.drishti.server.security.Entitlements;
 import com.ash.drishti.kernel.api.security.Principal;

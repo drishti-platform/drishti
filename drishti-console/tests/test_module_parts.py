@@ -41,6 +41,10 @@ def _fresh(client, tmp_path, monkeypatch):
     parts = ModuleParts(tmp_path / "parts", old.web, 0.0)
     monkeypatch.setitem(client.app.state._state, "module_parts", parts)
     monkeypatch.setattr(client.app.state.editions.modules, "parts", parts)
+    # the Help libraries are keyed by the hosted modules' fingerprint, not by the folder they are unpacked to: one built over an earlier test's
+    # folder (same fingerprint, its own tmp_path) must not answer for this test's; a library store of its own, the session's put back after
+    from core.user_cache import LRU
+    monkeypatch.setitem(client.app.state._state, "libraries", LRU(8))
     return parts
 
 

@@ -2,7 +2,7 @@
 # One line a file: the file, then why. "own:" = a setting fixed at start or a server-wide change that forces a server of its own (stays,
 # allow-listed); "not yet converted:" = a file still to move onto the lane's common server (the replan's group in brackets). The guard fails
 # a file that starts its own server and is not here, a stale entry, and more entries than the ceiling; the ceiling only goes down.
-ceiling: 29
+ceiling: 28
 test_admin_artifacts_browser.py own: disables and uninstalls packs, connectors and BI files (artifact_stack)
 test_admin_net_stack_browser.py own: a Drishti*net cluster of three servers, drain and undrain (NetStack)
 test_alerts_browser.py own: SMTP mail host fixed at start, alert tick 1 s, connector rescan 1 s, trades appended to the lake (AlertsStack)

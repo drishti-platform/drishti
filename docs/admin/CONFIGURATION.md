@@ -2429,13 +2429,14 @@ drishti:
 ### `drishti.links` — entity links: where a record opens
 
 A trade id, a counterparty or a book on a GenUI board, in an agent's answer or on a page of the console is a link when the column that holds it
-names a **kind**. Two settings say where a record of a kind opens, so no page, board or tool writes an address.
+names a **kind**. Settings say where a record of a kind opens (one address for every kind, and one for a single kind when it opens in another system), so no page, board or tool writes an address.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `entity` (`DRISHTI_LINKS_ENTITY`) | `{base}/v/{kind}/{id}` | The address of a record. It begins with `{base}` and holds `{id}`; `{base}`, `{kind}` and `{id}` are the only names allowed in braces, so no expression and no other placeholder. A value that breaks one of these stops the server at start. |
 | `base` (`DRISHTI_LINKS_BASE`) | this machine's primary IPv4 address with `console-port` | The console's public address as other machines reach it, with no trailing `/`. It must be a real address: `localhost`, `127.0.0.1` and `0.0.0.0` are refused at start and by a pack reload, because a link that only opens on the server's own machine is of no use to anyone else. |
 | `console-port` (`DRISHTI_LINKS_CONSOLE_PORT`) | `17480` | The console's port, used when `base` is empty. |
+| `kinds.<kind>` | none | The address of a record **of that kind**, overriding `entity` for it, so a kind's links can go to another system (`kinds.trade: https://trading.example.com/deal/{id}`). The same grammar as `entity`, except that it may begin with `http://` or `https://` instead of `{base}`: **http and https only** (`ftp:`, `javascript:` and a relative address are refused), `{base}`, `{kind}` and `{id}` are the only names in braces, `{id}` must be there, and a host of `localhost`, `127.0.0.1` or `0.0.0.0` is refused. A template that breaks a rule stops the server at start (and refuses a live change), naming the key. The kinds of the other links are not affected. |
 
 **Which columns are links.** A column is a link when its table's schema carries `ref: {kind}`. Drishti writes `ref` for the fields that `drishti.graph.fields` names
 (the packs supply their own list), for a kind the reader may open, and for no one else. For a label column the schema also names the sibling column that holds the id
@@ -3314,6 +3315,7 @@ Sutras' own configuration keys (the server's `drishti.rachana.*`, `drishti.gover
 | `drishti.links.entity` | string | empty | `DRISHTI_LINKS_ENTITY` | server | the address template of a record: only {base}, {kind} and {id}, beginning with {base}; empty: {base}/v/{kind}/{id}. Changing it moves every entity link of every board at its next paint | restart |  | admin |
 | `drishti.links.base` | string | empty | `DRISHTI_LINKS_BASE` | server | the console's public address as other machines reach it (a real address: localhost, 127.0.0.1 and 0.0.0.0 are refused at start); empty: this machine's primary IPv4 address on drishti.links.console-port | restart |  | admin |
 | `drishti.links.console-port` | integer | `17480` | `DRISHTI_LINKS_CONSOLE_PORT` | server | the console's port when base is empty | restart |  | admin |
+| `drishti.links.kinds` | map | `{}` |  | server | kind -&gt; address template that overrides entity for that kind, so its links open in another system (trade: https://trading.example.com/deal/{id}): only {base}, {kind} and {id}; http or https only (begins with {base}, http:// or https://); must hold {id}; a bad template stops the server at start | restart |  | admin |
 
 #### `drishti.ai`
 

@@ -125,6 +125,31 @@ class EntityLinksTest {
     }
 
     @Test
+    void aKindMayOpenInAnotherSystemThroughItsOwnTemplateAndTheOthersKeepTheDefault() throws Exception {
+        ProtocolHost h = host(links(Map.of("drishti.links.kinds.trade", "https://trading.example.com/deal/{id}",
+                "drishti.links.kinds.legal-entity", "{base}/le/{kind}/{id}")));
+        JsonNode ann = doc(h, ANN);
+        assertThat(ann.get("kinds").get("trade").get("address").asText()).isEqualTo("https://trading.example.com/deal/{id}");
+        assertThat(ann.get("kinds").get("legal-entity").get("address").asText()).isEqualTo("{base}/le/legal-entity/{id}");
+        assertThat(ann.get("kinds").get("book").get("address").asText()).as("a kind with no template keeps drishti.links.entity").isEqualTo("{base}/v/book/{id}");
+        assertThat(doc(h, BOB).get("kinds").fieldNames()).toIterable().as("a template never shows a kind the reader may not open").containsExactly("book");
+        assertThat(ann.get("version")).isNotEqualTo(doc(host(links(Map.of())), ANN).get("version"));
+    }
+
+    @Test
+    void aPerKindTemplateFollowsALiveChangeAndABadOneIsRefusedWithAClearMessage() throws Exception {
+        EntityLinks l = links(Map.of());
+        l.prepare(env(Map.of("drishti.links.kinds.trade", "http://10.1.1.1:9000/t/{id}"))).run();
+        assertThat(JSON.valueToTree(l.map(ANN)).get("kinds").get("trade").get("address").asText()).isEqualTo("http://10.1.1.1:9000/t/{id}");
+        for (String bad : List.of("ftp://x/{id}", "/deal/{id}", "https://x.example/deal", "https://x.example/{other}/{id}", "https://x.example/a b/{id}",
+                "http://localhost:9000/{id}", "javascript:alert({id})")) {
+            assertThatThrownBy(() -> links(Map.of("drishti.links.kinds.trade", bad)), bad).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("drishti.links.kinds.trade");
+        }
+        assertThat(JSON.valueToTree(l.map(ANN)).get("kinds").get("trade").get("address").asText()).as("a refused candidate changes nothing").isEqualTo("http://10.1.1.1:9000/t/{id}");
+    }
+
+    @Test
     void theMapAnswersTheContract() throws Exception {
         MiniSchema schema = new MiniSchema(JSON.readTree(getClass().getResourceAsStream("/genui/rdp_links.schema.json")));
         ProtocolHost h = host(links(Map.of()));

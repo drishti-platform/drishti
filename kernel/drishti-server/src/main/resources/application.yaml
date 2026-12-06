@@ -788,6 +788,7 @@ drishti:
     entity: ${DRISHTI_LINKS_ENTITY:}  # the address template of a record: only {base}, {kind} and {id}, beginning with {base}; empty: {base}/v/{kind}/{id}. Changing it moves every entity link of every board at its next paint
     base: ${DRISHTI_LINKS_BASE:}  # the console's public address as other machines reach it (a real address: localhost, 127.0.0.1 and 0.0.0.0 are refused at start); empty: this machine's primary IPv4 address on drishti.links.console-port
     console-port: ${DRISHTI_LINKS_CONSOLE_PORT:17480}  # the console's port when base is empty
+    kinds: {}                        # kind -> address template that overrides entity for that kind, so its links open in another system (trade: https://trading.example.com/deal/{id}): only {base}, {kind} and {id}; http or https only (begins with {base}, http:// or https://); must hold {id}; a bad template stops the server at start
   ai:                                # LLM provider layer (docs/guides/ADMIN_GUIDE.md): OFF by default, the ONE switch of all AI (MCP, Ask, BI hooks); not in this release's console
     enabled: ${DRISHTI_AI_ENABLED:false}  # turn on the LLM provider layer: provider files in drishti.ai.dir are read and models become callable
     dir: ${DRISHTI_AI_DIR:${drishti.site.dir}/ai}        # one YAML per provider: type, base-url, api-key as ${ENV}, models with logical names

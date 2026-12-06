@@ -269,6 +269,27 @@ class ModuleRuntimeTest {
     }
 
     @Test
+    void refusesADeclaredCommandLineFileThePackageDoesNotHold() {
+        TestModule t = new TestModule("hello");
+        t.extraManifest = "cli: [cli/hellocli.py]\n";
+        t.install(tmp, modules());
+        ModuleHealth h = refused(KernelFacts.ofKernel(), "hello");
+        assertThat(h.check()).isEqualTo("V2");
+        assertThat(h.reason()).contains("cli names cli/hellocli.py, which is not a .py file under cli/");
+    }
+
+    @Test
+    void acceptsADeclaredCommandLineFileThePackageHolds() {
+        TestModule t = new TestModule("hello");
+        t.extraManifest = "cli: [cli/hellocli.py]\n";
+        t.extraFiles.put("cli/hellocli.py", "def register(groups, srv, ctx):\n    pass\n");
+        t.install(tmp, modules());
+        ModuleRuntime rt = runtime(KernelFacts.ofKernel(), new ArrayList<>());
+        rt.start(dirs(), x -> true);
+        assertThat(only(rt, "hello").state()).isEqualTo(ModuleHealth.State.LOADED);
+    }
+
+    @Test
     void refusesBundledKernelApiClasses() {
         TestModule t = new TestModule("hello");
         t.extraJarClasses.put("com/ash/drishti/kernel/api/Fake.java", "package com.ash.drishti.kernel.api; public class Fake {}");

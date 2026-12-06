@@ -1368,7 +1368,9 @@ modules/<module>/
 ├── dataload.yaml                   its inbox rules, if any
 ├── packs/ console/ data/ docs/     the .dmod content, as in the package (section 3.2) ...
 ├── connectors/ mappings/ blotters/ elements/
-├── tools/                          its own generators (never packed), if any
+├── cli/                            its command-line files, if any (packed): module.yaml `cli: [cli/xcli.py]` lists them; each defines
+│                                   register(groups, srv, ctx) and drishti.py loads it from the installed module (never from a source path)
+├── tools/                          its own generators and the tests of its cli/ files (never packed), if any
 ├── java/<project>/                 ONLY when it has Java: each a Maven project (pom.xml, src/main/java, src/test/java)
 └── pom.xml                         ONLY when it has Java: aggregates java/* (built by the root pom)
 ```

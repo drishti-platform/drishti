@@ -17,6 +17,10 @@
 
 ## 2.9.11.i9e (unreleased)
 
+- **A module declares its command-line groups; the `.dmod` carries them (gate C5)**: `cli: [cli/xcli.py]` in `module.yaml` lists files that define
+  `register(groups, srv, ctx)`; `cli/` joins the one module layout (packed, never overridden), the verifier refuses a declared file the package does
+  not hold (V2), and `drishti.py` loads the groups of every installed module (a folder, `<id>/<version>/` or a `.dmod` read in place) with no
+  module named in `tools/drishti_parser.py`. On a packaged Banking install `var`, `exposure`, `sens`, `frtb`, `simm` and `play` are there again.
 - **The module API proxy finished (KERNEL_AND_MODULES.md 9.5), banking's pass-through handlers retired onto it**: `/m/<id>/api/<path>` forwards to
   the server's `/api/v1/<prefix>/<path>` as the person for exactly the endpoints a module declares under `api:` in its `console/plugin.yaml`
   (`prefix`, `limits`, `proxy: METHOD /path`; a variable can be held to a pattern with `where`, an endpoint given its own `timeout` and `max-body`);

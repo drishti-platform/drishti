@@ -139,6 +139,12 @@ public final class ModuleVerifier {
                 }
             }
         }
+        for (String f : m.cliFiles()) {                      // the command-line files the module declares (cli:) are in the package, under cli/
+            Path p = c.dir().resolve(f).normalize();
+            if (!f.startsWith("cli/") || !f.endsWith(".py") || !p.startsWith(c.dir()) || !Files.isRegularFile(p)) {
+                throw new ModuleRefusedException("V2", label + ": cli names " + f + ", which is not a .py file under cli/ in the package");
+            }
+        }
         m.python().ifPresent(py -> {
             List<String> bad = py.problems(c.dir());
             if (!bad.isEmpty()) {

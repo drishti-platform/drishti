@@ -12,7 +12,7 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 """The Pack designer, continued (split from test_pack_designer_browser.py so neither file runs over 300 s; one xdist group on one worker
-with it and test_pack_designer_source_browser.py, on the designer's session server): an array of records becomes a child table by a switch,
+with it, on the designer's session server): an array of records becomes a child table by a switch,
 and the layout at desktop and phone width. Skipped when Playwright, Chromium, the built server jar or a JDK is missing (wb_live.py)."""
 import pytest
 
@@ -21,7 +21,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 from test_pack_designer_browser import LONG, designer, sign_in  # noqa: E402,F401 - the scratch server of the designer's tests
 
-# one group on one worker with test_pack_designer(_source)_browser.py: they share the session server of the designer
+# one group on one worker with test_pack_designer_browser.py: they share the session server of the designer
 pytestmark = pytest.mark.xdist_group("pack_designer")
 
 

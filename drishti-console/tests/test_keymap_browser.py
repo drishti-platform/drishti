@@ -118,7 +118,7 @@ def test_alt_k_opens_the_global_search_and_shows_the_answer_grouped(page):
     page.wait_for_function("() => document.querySelector('[data-find] [role=listbox]').getAttribute('data-searched') === 'trade'")
     groups = page.eval_on_selector_all("[data-find] [data-search-group]", "els => els.map(e => e.dataset.searchGroup)")
     assert groups and set(groups) <= {"entity", "command", "screen", "help", "build"} and len(groups) == len(set(groups))
-    assert {"screen", "help"} <= set(groups)
+    assert {"entity", "help"} <= set(groups)
     assert page.locator("#drishtiFind").get_attribute("aria-expanded") == "true"
     page.keyboard.press("ArrowDown")
     active = page.locator("#drishtiFind").get_attribute("aria-activedescendant")

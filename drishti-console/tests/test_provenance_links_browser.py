@@ -26,7 +26,7 @@ pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install
 from test_live_tabs_browser import browser  # noqa: E402,F401 - the shared browser fixture
 from wb_live import BROWSER_WAIT_MS, live_console  # noqa: E402,F401
 
-TRADE = "1000001"                                   # the first shipped sample trade: an ENDUR ComSwap
+KIND, RECORD = "index-membership", "SP500"          # a stock master/detail page of the market-data pack
 
 
 def designer_state(page):
@@ -59,8 +59,8 @@ def test_the_sutra_named_on_a_page_opens_in_the_designer_and_it_is_that_sutra(br
     page = ctx.new_page()
     page.set_default_timeout(BROWSER_WAIT_MS)
 
-    # 1. the "How this view was built" panel on a deal page: one click, straight into the designer, on that Sutra
-    page.goto(f"{base}/v/trade/{TRADE}")
+    # 1. the "How this view was built" panel on a record page: one click, straight into the designer, on that Sutra
+    page.goto(f"{base}/v/{KIND}/{RECORD}")
     link = page.locator("a[data-prov-sutra]").first
     link.wait_for()
     href, shown = link.get_attribute("href"), link.inner_text()
@@ -74,16 +74,16 @@ def test_the_sutra_named_on_a_page_opens_in_the_designer_and_it_is_that_sutra(br
     assert is_that_sutra(text, name, version), f"the designer opened something else for {name}@{version}: {text[:300]}"
 
     # 2. About this page, "Why the page looks like this": the same Sutra, and the same Design (no pile of copies)
-    page.goto(f"{base}/v/trade/{TRADE}")
-    about = page.request.get(f"{base}/v/trade/{TRADE}/about?generation=0").text()
+    page.goto(f"{base}/v/{KIND}/{RECORD}")
+    about = page.request.get(f"{base}/v/{KIND}/{RECORD}/about?generation=0").text()
     m = re.search(r'<a class="mono" data-about-sutra href="([^"]+)"', about)
     assert m, "About this page names no Sutra link"
     href2 = html.unescape(m.group(1))
-    assert f"kind=trade&id={TRADE}" in href2 and asked(href2) == (name, version)
+    assert f"kind={KIND}&id={RECORD}" in href2 and asked(href2) == (name, version)
     again, text2 = follow_from_page(page, href2)
     assert again == first and is_that_sutra(text2, name, version)
     refs = [x.get("ref") for x in page.request.get(f"{base}/build/designs/{first}").json().get("samples", [])]
-    assert {"kind": "trade", "id": TRADE} in refs, refs        # the record the page showed is now the Design's sample
+    assert {"kind": KIND, "id": RECORD} in refs, refs        # the record the page showed is now the Design's sample
 
     # 3. the same address typed or opened from another site still asks first, and says what it opens
     page.goto(base + href)

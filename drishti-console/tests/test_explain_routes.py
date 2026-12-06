@@ -74,7 +74,7 @@ def test_the_page_carries_a_pivot_cells_view_sent_in_the_body(client):
 
 def test_f1_has_the_explain_section(client):
     r = client.get("/help/context/explain", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].endswith("user-guide#explain-one-for-every-number")
+    assert r.status_code == 303 and r.headers["location"].endswith("bi-pivot#20-why-did-it-move-explain-the-difference")
 
 
 

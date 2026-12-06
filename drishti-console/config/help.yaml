@@ -301,7 +301,7 @@ contextual:
   search: user-guide
   compare: user-guide
   history: user-guide#history-an-entity-over-time
-  explain: user-guide   # the Explain page (F1): Formula, Inputs & lineage, Why it moved, Workbook
+  explain: bi-pivot#20-why-did-it-move-explain-the-difference   # the Explain page (F1): Formula, Inputs & lineage, Why it moved, Workbook
   func: admin#20-functions-func-every-command-and-turning-one-on-or-off       # Functions, FUNC (F1 and its ?): the command directory and, for administrators, the switches
   datamap: cli-guide-tools#205-the-data-map   # the data map, DATAMAP (F1 and its ?): kinds, counts and joins checked against the data
   data: cli-guide-tools#206-export-data     # Export data, EXPORT (DATA, its older word; F1 and its ?): every dataset, a simple selection, a day as .jsonl.gz

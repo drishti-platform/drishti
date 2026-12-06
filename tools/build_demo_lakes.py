@@ -29,8 +29,8 @@
 Examples::
 
     python tools/drishti.py lake demo-all
-    python tools/drishti.py lake demo-all --endur-dir C:\\Users\\me\\drishti-private\\endur
-    python tools/drishti.py lake demo-all --endur-dir ~/private/endur --as-of 2026-10-16 --dry-run
+    python tools/drishti.py lake demo-all --endur-dir <endur folder>
+    python tools/drishti.py lake demo-all --endur-dir <endur folder> --as-of 2026-10-16 --dry-run
 
 One part only, the rest of the lakes kept as they are::
 
@@ -62,7 +62,7 @@ keeps each system it does not name in the store it has.
 
 A server that reads the lake::
 
-    python tools/drishti.py lake demo-all --only trades/murex --server http://192.168.2.77:18480 --token-file ~/drishti-token.txt
+    python tools/drishti.py lake demo-all --only trades/murex --server http://192.168.2.77:18480 --token-file <token file>
 
 No server is told by default (a build ran into the server on localhost:18480 whatever lake it built, QA3A-05): restart yours after a
 build, or let it pick the tables up at its next refresh. ``--server`` names the server that reads this lake; it is told once at the end,

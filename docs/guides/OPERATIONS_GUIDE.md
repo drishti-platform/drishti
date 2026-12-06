@@ -105,7 +105,7 @@ From a clean platform folder the install takes about 30 minutes on a laptop (the
 |---|---|---|---|
 | OpenJDK | **21** or newer, 64-bit, a JDK (not only a JRE); production runs 21, 25 is also tested | builds and runs the server | `java -version`, `javac -version` |
 | Python | **3.13** (what CI tests and the images run); older Pythons are not tested and the wheel packs are built for 3.13 only. This row is the one statement of the Python version | the console and the command-line tools | `python3 --version` |
-| The offline wheel pack | the release's (`drishti-wheels-*.zip`), unzipped into `~/drishti-wheels` (Windows `%USERPROFILE%\drishti-wheels`) | you install the libraries from it into the Python you run Drishti with with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), with no package index; `setup` only checks them | `python tools/drishti.py setup --check` |
+| The offline wheel pack | the release's (`drishti-wheels-*.zip`), unzipped into `$DRISHTI_WHEELS` (Windows `$DRISHTI_WHEELS`) | you install the libraries from it into the Python you run Drishti with with two pip commands (`requirements.txt`, then `config/compute/locks/python.lock`; [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)), with no package index; `setup` only checks them | `python tools/drishti.py setup --check` |
 | git | any | downloads the code | `git --version` |
 | Docker | optional | containers, the PostgreSQL/Kafka/Aerospike extras, some tests | `docker --version` |
 | Disk | a few GB, plus the lakes (the demo lakes: 4.2 GB), each Kafka disk cache (up to `disk-cache.max-gb`, 10 GB) and each ActiveMQ or RabbitMQ state store (`state.max-gb`, 10 GB; plan about twice that, on an SSD) | | |
@@ -149,14 +149,14 @@ stops with `Drishti needs Java 21 or newer … Maven is running on Java …`, `J
 **One Python, yours.** One Python serves the console, the command-line tools (`tools/drishti.py`) and the lake builder: the Python
 you run Drishti with (the system's, a dedicated one, or a virtual environment you made yourself). you install its libraries from the offline wheel pack with two pip commands, and `setup` only checks them (Drishti never runs pip, and makes no virtual environment):
 
-Unzip the release's wheel pack into `~/drishti-wheels` once (setup finds it by itself), run the two pip commands and `drishti.py setup`
+Unzip the release's wheel pack into `$DRISHTI_WHEELS` once (setup finds it by itself), run the two pip commands and `drishti.py setup`
 ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup); setup ends with "Drishti is ready."), then:
 
 ```bash
 python3 -c "import drishti_lake, pyarrow, yaml, fastapi; print('ok')"
 ```
 
-You should see `ok`. Setup writes this Python's full path into `~/drishti-envs/dev.ini` as `drishti.python`: `start console`, the
+You should see `ok`. Setup writes this Python's full path into `<settings folder>/dev.ini` as `drishti.python`: `start console`, the
 cluster and the feed schedules run it (`DRISHTI_PYTHON` overrides). `start` never makes an environment, never installs anything and
 refuses a Python that lacks a library, naming it and the pip command. Developers install `drishti-console/requirements-test.txt` the same way.
 
@@ -181,7 +181,7 @@ its Windows form, the Java loader (`--engine java`) and the output to expect:
 [DEPLOYMENT_AND_QA_GUIDE.md › Build the demo lake](../DEPLOYMENT_AND_QA_GUIDE.md#6-build-the-demo-lake):
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake demo --engine java
+python3 tools/drishti.py --settings <settings folder>/dev.ini lake demo --engine java
 ```
 
 Measured: about 15 minutes and 4.2 GB for sixty days. What it does:
@@ -210,8 +210,8 @@ today, and a past date says *No data held for <date>*.
 configuration **Drishti: run server (demo)** names the same file, so both start the same server:
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
-python tools/drishti.py --settings /home/you/drishti-envs/dev.ini start server --demo        # Windows: py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini start server --demo
+cd $DRISHTI_HOME
+python tools/drishti.py --settings <settings folder>/dev.ini start server --demo        # Windows: py -3.13 tools\drishti.py --settings <settings folder>\dev.ini start server --demo
 ```
 
 `--demo` adds that profile after your settings file and gives the development secrets where none is set; without it, name your own
@@ -300,9 +300,9 @@ Scripts, notebooks, Excel and `tools/drishti.py` call the server with a **person
 Keep it in a file only you can read, never on the command line, and check it:
 
 ```bash
-umask 077; printf '%s' 'drk_…' > ~/drishti-token        # the secret you copied
-python3 tools/drishti.py doctor --server http://localhost:18480 --token-file ~/drishti-token
-python3 tools/drishti.py view get ir-curve/CRV-USD-OIS --server http://localhost:18480 --token-file ~/drishti-token
+umask 077; printf '%s' 'drk_…' > <token file>        # the secret you copied
+python3 tools/drishti.py doctor --server http://localhost:18480 --token-file <token file>
+python3 tools/drishti.py view get ir-curve/CRV-USD-OIS --server http://localhost:18480 --token-file <token file>
 ```
 
 You should see, at the end of `doctor`, `GREEN  token  accepted; this token '…' acts as drishti-dev-admin: scopes read, …` and
@@ -356,7 +356,7 @@ The poms enforce only the Java version (`[21,)`); the wrapper pins **Maven 3.9.1
 
 ```bash
 mvn -v                                  # "Apache Maven 3.9.…" and "Java version: 21.…"
-mvn -q clean package -DskipTests        # build (add -o to work offline once ~/.m2 is filled)
+mvn -q clean package -DskipTests        # build (add -o to work offline once $DRISHTI_LOCAL_MAVEN_REPO is filled)
 mvn -q clean verify                     # build, every test and every rule
 mvn -q clean package -DskipTests -pl :drishti-app,:drishti-modules -am    # the server jar and the modules (the server needs both)
 ```
@@ -391,7 +391,7 @@ server on `windows-latest`. No `.exe` beyond Java and Python is needed.
 |---|---|---|
 | JDK 21 or newer (Temurin or any OpenJDK) | `winget install EclipseAdoptium.Temurin.21.JDK`, or the MSI from adoptium.net | `java -version` |
 | Python 3.13 | `winget install Python.Python.3.13`, or python.org (tick *Add python.exe to PATH*) | `python --version` |
-| the offline wheel pack | unzip the release's `drishti-wheels-*.zip` into `%USERPROFILE%\drishti-wheels`; then `cd "<drishti>\drishti-console"` and `py -3.13 -m pip install --no-index --find-links "C:\Users\<you>\drishti-wheels" -r requirements.txt` and again with `-r ..\config\compute\locks\python.lock` | `py -3.13 tools\drishti.py setup --check` |
+| the offline wheel pack | unzip the release's `drishti-wheels-*.zip` into `$DRISHTI_WHEELS`; then `cd "<drishti>\drishti-console"` and `py -3.13 -m pip install --no-index --find-links "$DRISHTI_WHEELS" -r requirements.txt` and again with `-r ..\config\compute\locks\python.lock` | `py -3.13 tools\drishti.py setup --check` |
 | git (to build from source) | `winget install Git.Git` | `git --version` |
 
 The Java Drishti runs with need not be the default one: `tools\drishti.py` takes its folder as `--java-home`, or from `DRISHTI_JAVA_HOME`, then `JAVA_HOME`, then `java` on the `PATH`:
@@ -422,7 +422,7 @@ its `lib\` (one jar there; `py -3.13 tools\drishti.py build jar` puts a freshly 
 
 ```powershell
 py -3.13 tools\drishti.py setup                                                 # Java 21+, the data folder, dev.ini; checks this Python's libraries (installed by your pip command above)
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake demo --engine java
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake demo --engine java
 py -3.13 tools\drishti.py start server --packs market-data --background
 py -3.13 tools\drishti.py start console --background
 py -3.13 tools\drishti.py status                                                # both running, UP, with their LAN addresses
@@ -2471,7 +2471,7 @@ Sources are `shipped` (`<data>/compute/shipped/`), a named index of `compute.ind
 `native: true` is refused). **Approval**: a connector or pool whose items are not all approved **stays off** (Admin → Connectors shows *waiting for
 approval*); an administrator other than the one who asked approves or rejects with a reason (`compute.approval.roles` can narrow approvers); every
 decision is audited, approvals live in the Drishti database so every node sees them, and **Revoke** stops the connectors that need the items at
-once. **Environments**: one per lock; the Python libraries are **not installed by Drishti**: workers run with `drishti.python` as it is, the pool checks its interpreter against the lock, and a missing or different library is an error naming it and the pip command for the operator (`python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt` or `python3 -m pip install --require-hashes --no-deps -r config/compute/locks/python.lock`). A new lock is a new approval.
+once. **Environments**: one per lock; the Python libraries are **not installed by Drishti**: workers run with `drishti.python` as it is, the pool checks its interpreter against the lock, and a missing or different library is an error naming it and the pip command for the operator (`python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt` or `python3 -m pip install --require-hashes --no-deps -r config/compute/locks/python.lock`). A new lock is a new approval.
 
 ### 15.5 Admin → Compute, reactive connectors, and when something is wrong
 

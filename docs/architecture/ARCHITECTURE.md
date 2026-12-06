@@ -2253,7 +2253,7 @@ A pool's `environment` is either `system` (the site's interpreter, `drishti.pyth
   never resolved again at install time.
 * **The Python is the operator's.** The pool's workers run with `drishti.python` as it is: Drishti never installs a Python package, not
   at setup, not at start, not for the pool (no `pip --target`, no library folder it builds). The operator installs the libraries of
-  `requirements.txt` and the lock into that Python with the two pip commands (`python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt`, then the same with
+  `requirements.txt` and the lock into that Python with the two pip commands (`python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt`, then the same with
   `-r ../config/compute/locks/python.lock`, in `drishti-console`; `setup` checks and prints them). A library that is missing or at another version than the lock is a clear error that
   names it and the pip command, and the pool does not start its work.
 * **The pin check for the pool `python`.** The allow-list `drishti.bi.report.python-packages` offers only what `python.lock` pins (a test

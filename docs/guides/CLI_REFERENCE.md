@@ -312,7 +312,7 @@ from DRISHTI_TOKEN or --token-file and is never printed.
 The program uses only the standard library plus PyYAML. It imports `deltalake` and `pyarrow` **only** when a command writes
 a Delta lake, so a machine without them runs everything else.
 
-**The one Python.** `setup` only CHECKS the libraries of the Python you run Drishti with (the system's, a dedicated one, or a virtual environment you made yourself; Drishti makes none) and installs nothing: you install them yourself with two pip commands (Windows `py -3.13`, Linux and macOS `python3.13`), from the offline wheel pack unzipped into `~/drishti-wheels` (Windows `%USERPROFILE%\drishti-wheels`), in `drishti-console`: `-m pip install --no-index --find-links <wheel folder> -r requirements.txt`, then the same with `-r ../config/compute/locks/python.lock` (Windows `..\config\compute\locks\python.lock`); [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup) shows both per system. The IDE launchers use the project interpreter, the same
+**The one Python.** `setup` only CHECKS the libraries of the Python you run Drishti with (the system's, a dedicated one, or a virtual environment you made yourself; Drishti makes none) and installs nothing: you install them yourself with two pip commands (Windows `py -3.13`, Linux and macOS `python3.13`), from the offline wheel pack unzipped into `$DRISHTI_WHEELS` (Windows `$DRISHTI_WHEELS`), in `drishti-console`: `-m pip install --no-index --find-links <wheel folder> -r requirements.txt`, then the same with `-r ../config/compute/locks/python.lock` (Windows `..\config\compute\locks\python.lock`); [DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup) shows both per system. The IDE launchers use the project interpreter, the same
 Python ([Running the tools from PyCharm](#running-the-tools-from-pycharm-and-the-java-sutra-from-intellij)):
 
 ```bash
@@ -2448,14 +2448,14 @@ and whether the token is accepted, with the exact id, scopes and expiry of the t
 ```
 $ python3 tools/drishti.py doctor --server http://localhost:18971
 GREEN  java                    /usr/lib/jvm/java-21-openjdk-amd64/bin/java: Java 21.0 (Ubuntu)
-GREEN  server jar              ~/drishti/lib/drishti-server-<version>-exec.jar (version <version>)
+GREEN  server jar              <your folder>/lib/drishti-server-<version>-exec.jar (version <version>)
 GREEN  python                  /usr/bin/python3: Python 3.14.4
 GREEN  python pyyaml           installed
 YELLOW python deltalake        not installed (needed for data ingest --store delta)
-                               fix: python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt   (in drishti-console; Drishti installs nothing)
+                               fix: python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt   (in drishti-console; Drishti installs nothing)
 YELLOW python pyarrow          not installed (needed for data ingest --store delta)
-                               fix: python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt   (in drishti-console; Drishti installs nothing)
-GREEN  repo packs/                    ~/drishti/modules/<module>/packs
+                               fix: python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt   (in drishti-console; Drishti installs nothing)
+GREEN  repo packs/                    <your folder>/modules/<module>/packs
 GREEN  configured directories  none of DRISHTI_DELTA_ROOT, DRISHTI_FILES_ROOT, DRISHTI_PACKS_INSTALLED is set
 GREEN  port 18971              in use by Drishti: status UP
 GREEN  port 17971              free (the default console port)
@@ -2546,11 +2546,11 @@ connectors of curves   [files in /srv/drishti/config/connectors; change them wit
 
 One command, `tools/drishti.py`, prepares the machine, builds the server jar, and starts, stops and shows the server, the console and a
 cluster. It is the same on Linux, macOS and Windows; on Windows write `py -3.13 tools\drishti.py ...` and backslash paths. The
-settings file goes **before** the command: `python tools/drishti.py --settings ~/drishti-envs/dev.ini start all --demo`; with no
-`--settings`, every command but `setup` takes `~/drishti-envs/dev.ini` (Windows `%USERPROFILE%\drishti-envs\dev.ini`) by itself when that
+settings file goes **before** the command: `python tools/drishti.py --settings <settings folder>/dev.ini start all --demo`; with no
+`--settings`, every command but `setup` takes `<settings folder>/dev.ini` (Windows `<settings folder>\dev.ini`) by itself when that
 file names this checkout as `drishti.home` (another copy's file is never taken), so `python tools/drishti.py start all --demo` is enough. A
 **profile** goes before the command too: `--profile NAME` adds the install's `config/profiles/<NAME>.ini` (`demo`, `samples`, `qa`) after the settings files, so it
-wins over them (`python tools/drishti.py --settings ~/drishti-envs/dev.ini --profile qa start all`: the QA pair on 18580 and 17580;
+wins over them (`python tools/drishti.py --settings <settings folder>/dev.ini --profile qa start all`: the QA pair on 18580 and 17580;
 `--demo` is `--profile demo`). **The trust rule**: with no `--settings`, a `DRISHTI_HOME`, `DRISHTI_DATA_DIR`, `DRISHTI_MODULES_HOME`,
 `DRISHTI_LIB_PATH` or `DRISHTI_TMP_DIR` naming a folder outside this checkout (an old `setx`) is ignored by every command, in one `[WARN]`
 line; a settings file named with `--settings` may point anywhere. **`start` makes no data folder**: before setup it stops with
@@ -2573,7 +2573,7 @@ folder is refused, a settings file or `DRISHTI_HOME` naming one is a WARNING and
 | Command | What it does |
 |---|---|
 | `setup` | the Drishti part, then the check of the libraries of the Python running it |
-| the Drishti part | checks Python 3.13 and Java 21+, makes the data folder's layout (`run/ logs/ tmp/ dumps/ delta/ dataload/`), copies `config/settings.examples/dev.ini` to `~/drishti-envs/dev.ini` with its paths filled in (one whose `drishti.home` names this checkout is kept as it is, also when its data folder is elsewhere: setup then makes nothing there unless `--data-dir` is passed; one whose `drishti.home` names another folder, or that names none and a folder outside this checkout, is moved into a dated folder, `~/drishti-envs/replaced-YYYY-MM-DD-HHMM`, and a fresh one written; `--check` says what it would move), writes the IDE server launchers' JVM options (`~/drishti-envs/jvm-<profile>.args`; one that differs is moved into the same dated folder: setup never overwrites a file (it adds only `drishti.python`, once, to a kept `dev.ini`) and makes no folder outside this checkout, the settings folder and an explicit `--data-dir`; a `DRISHTI_*` folder variable naming another folder is a WARNING and never used), checks the server jar and the modules |
+| the Drishti part | checks Python 3.13 and Java 21+, makes the data folder's layout (`run/ logs/ tmp/ dumps/ delta/ dataload/`), copies `config/settings.examples/dev.ini` to `<settings folder>/dev.ini` with its paths filled in (one whose `drishti.home` names this checkout is kept as it is, also when its data folder is elsewhere: setup then makes nothing there unless `--data-dir` is passed; one whose `drishti.home` names another folder, or that names none and a folder outside this checkout, is moved into a dated folder, `<settings folder>/replaced-YYYY-MM-DD-HHMM`, and a fresh one written; `--check` says what it would move), writes the IDE server launchers' JVM options (`<settings folder>/jvm-<profile>.args`; one that differs is moved into the same dated folder: setup never overwrites a file (it adds only `drishti.python`, once, to a kept `dev.ini`) and makes no folder outside this checkout, the settings folder and an explicit `--data-dir`; a `DRISHTI_*` folder variable naming another folder is a WARNING and never used), checks the server jar and the modules |
 | the library check | the libraries of the Python running setup: the pinned Lake wheel first, then `drishti-console/requirements.txt` and `config/compute/locks/python.lock`, checked name by name; **nothing is installed**. Missing or wrong: one `[FAIL] libraries` line naming them and the pip command to run (exit 1); all in order: `[  ok] libraries` and the closing line "Drishti is ready." |
 
 Drishti never makes a virtual environment: the Python is yours (the system's, a dedicated one, or a virtual environment you made yourself; run setup with it, or name it in `drishti.python`).
@@ -2596,7 +2596,7 @@ Windows pip uses the Windows certificate store (pip's `truststore`), so it works
 |---|---|
 | `--check` | only report, change nothing; exit 1 when something needs doing |
 | `--home HOME`, `--data-dir DIR` | the install and data folders to use |
-| `--envs-dir DIR` | the settings folder (default `~/drishti-envs`; Windows `%USERPROFILE%\drishti-envs`) |
+| `--envs-dir DIR` | the settings folder (default `<settings folder>`; Windows `<settings folder>`) |
 | `--java-home DIR` | the JDK to check |
 
 **`build jar|modules|all`** refuses in one line while a server of this install runs (from an IDE, a terminal or `start`): *stop the server
@@ -2614,7 +2614,7 @@ says which modules are missing or stale for the new jar.
 
 | Command | What it does |
 |---|---|
-| `start server` | the server, alone or as a cluster node (with no settings file, neither `--settings` nor `~/drishti-envs/dev.ini` of this checkout, and no `--data-dir`, it refuses with the `setup` line, even when a data folder is there): temp folder, memory settings and logs under the data folder, waits for health, prints the LAN address |
+| `start server` | the server, alone or as a cluster node (with no settings file, neither `--settings` nor `<settings folder>/dev.ini` of this checkout, and no `--data-dir`, it refuses with the `setup` line, even when a data folder is there): temp folder, memory settings and logs under the data folder, waits for health, prints the LAN address |
 | `start console` | the console on the one Python (`DRISHTI_PYTHON`, else `drishti.python` of the settings file, else the Python running `drishti.py`), pointed at `--server`; waits for `/healthz`. It never makes an environment or installs anything: a Python lacking the console's libraries is refused with the list and the pip command, before anything is made (`start all` asks before the server starts) |
 | `start all` | one server and one console on this machine, in the background |
 | `start cluster` | a cluster on one machine from a cluster file (`--cluster FILE`, default `deploy/stack/stack.yaml`): the nodes, then the console; or only the nodes named (`console` names the console) |
@@ -2652,7 +2652,7 @@ answering.
 
 **`drishti.py launchers`** writes the IDE launchers (into each project's own `run-configs/`: IntelliJ's (`drishti`: the Maven and JAR Application launchers, folders `IntelliJ-drishti-build`, `-run`, `-test`) and PyCharm's (`drishti-console/run-configs/`: the Python ones, `PyCharm-console-setup`, `-data`, `-run`, `-check`); no `.idea` is in the source; every Python launcher runs on the project interpreter you choose) and the tables of IDE_GUIDE section 4
 from one table, `tools/launch/launchers.yaml`; the files are committed. `launchers --check` changes nothing and exits 1 naming each file
-that differs (the drill's gate runs it). `launchers --machine` writes this machine's `~/drishti-envs/jvm-<profile>.args`, the JVM options
+that differs (the drill's gate runs it). `launchers --machine` writes this machine's `<settings folder>/jvm-<profile>.args`, the JVM options
 of the server launchers: `serverstart.jvm_flags`, the function `start server` runs, with the data folder of `dev.ini` and the profile.
 `launchers --list` prints every committed launcher by group with the exact command it runs and its working folder (Maven: `mvnw` + goals; Python: the one
 Python (`DRISHTI_PYTHON`, else `drishti.python`, else the running Python) + script + parameters; JAR Application: `java` + VM options, `@` files included,
@@ -2664,7 +2664,7 @@ the exit code; an unknown or ambiguous name is one `[FAIL] launcher "<x>": <why>
 ```
 python tools/drishti.py setup                                                        # once per machine
 python tools/drishti.py build all                                                    # the server jar into <home>/lib, the module packages into <home>/modules
-python tools/drishti.py --settings ~/drishti-envs/dev.ini start all --demo           # server, then console
+python tools/drishti.py --settings <settings folder>/dev.ini start all --demo           # server, then console
 python tools/drishti.py status
 python tools/drishti.py stop all
 python tools/drishti.py start cluster --cluster deploy/stack/stack.yaml drishti-b console
@@ -2882,7 +2882,7 @@ Real output, on an empty folder:
 
 ```text
 $ drishti.py net list
-config/net at ~/drishti/config/net: Drishti*net is off (a single server, as without the cluster)
+config/net at <your folder>/config/net: Drishti*net is off (a single server, as without the cluster)
   node.yaml     absent (defaults)
   gossip.yaml   absent (defaults)
   routing.yaml  absent (defaults)
@@ -2894,23 +2894,23 @@ drishti: node.yaml was not written: enabled: true needs the cluster key: secret:
 (exit 1)
 
 $ drishti.py net set node.secret '${DRISHTI_NET_SECRET}'
-wrote ~/drishti/config/net/node.yaml
+wrote <your folder>/config/net/node.yaml
 $ drishti.py net set node.advertise-url http://127.0.0.1:18784
 drishti: node.yaml was not written: 'http://127.0.0.1:18784' is a loopback or wildcard address (loopback): the address this node advertises must be an address other machines can call (this machine's address is 192.168.1.20: use http://192.168.1.20:18784); or leave advertise-url out and the node advertises that address with its port
   error   node.yaml:3  advertise-url: 'http://127.0.0.1:18784' is a loopback or wildcard address (loopback): [the same message]
 (exit 1)
 $ drishti.py net set node.advertise-url http://192.168.1.20:18784
-wrote ~/drishti/config/net/node.yaml
+wrote <your folder>/config/net/node.yaml
 $ drishti.py net set node.tags region:emea,tier:batch
-wrote ~/drishti/config/net/node.yaml
+wrote <your folder>/config/net/node.yaml
 $ export DRISHTI_NET_SECRET=...            # at least 32 bytes, from your secret store
 $ drishti.py net set node.enabled true
-wrote ~/drishti/config/net/node.yaml
+wrote <your folder>/config/net/node.yaml
 $ drishti.py net add-peer drishti-a 192.168.1.20:18783 --tags region:emea
-wrote ~/drishti/config/net/peers/drishti-a.yaml
+wrote <your folder>/config/net/peers/drishti-a.yaml
 
 $ drishti.py net check
-3 file(s) checked in ~/drishti/config/net: 1 error(s); those files would be refused
+3 file(s) checked in <your folder>/config/net: 1 error(s); those files would be refused
   error   gossip.yaml:1  fanout: 'lots' is not a whole number
 (exit 1)
 ```
@@ -3571,7 +3571,7 @@ same bytes on every Python version and machine, so `make_testdata.py --check` pa
 | `tools/drillkit/drill_plan.py` | the drill's console planner: `lanes` (the browser lane holds every file that drives a browser or uses the scratch ports, the other lane the rest; each longest first from `data/drill/durations.json`), `merge` (a run's per-file seconds into the durations), `rerun` (each failed test once more, file by file, under a time limit of twice the file's recorded time and at least ten minutes; every outcome reported; known failures from `tools/drill-known.txt` accepted), `workers` (the browser lane's workers from the memory available, the CPU threads and the scratch ports' limit of 12), `budget` (the browser files of a run over the 300 s per-file budget; `tools/drill-budgets.txt` lists the files allowed over it with their reasons), `static` (the quick file checks the gate runs: the console files with a test marked `static`, or `--kind tools` the tools files marked so) |
 | `tools/drillkit/drill_monitor.py` | what a test run holds in memory: `watch` samples, every few seconds, the server JVMs, other JVMs, Chromium processes, consoles and pytest processes (count and resident memory) and the machine's available memory into a CSV (`--under PID` for one lane); `summary` prints the peaks. The drill samples its browser lane into `data/drill/monitor-browser.csv` |
 | `tools/drillkit/drill_timings.py` | the drill's pytest plugin (`-p drill_timings`): the seconds each test file took, written to the file `DRILL_TIMINGS_OUT` names when the session ends |
-| `tools/dev/bicompute_unit.py` (`python tools/drishti.py dev bicompute-unit [--server] [TEST ...]`) | a light check of the pivot engine while a drill or a benchmark holds the machine: `javac` and the JUnit launcher at `-Xmx768m`, no Maven, against the jars of the last release installed in `~/.m2` (`DRISHTI_M2_VERSION`) and this checkout's `ErrorCode`, with the one Java of every tool (`javac` beside it); with test class names (`LivePivotTest ScaleSwitchesTest`) it runs them; `--server` also compiles the server's pivot package; its temporary folder is removed on exit. Never instead of the Maven build |
+| `tools/dev/bicompute_unit.py` (`python tools/drishti.py dev bicompute-unit [--server] [TEST ...]`) | a light check of the pivot engine while a drill or a benchmark holds the machine: `javac` and the JUnit launcher at `-Xmx768m`, no Maven, against the jars of the last release installed in `$DRISHTI_LOCAL_MAVEN_REPO` (`DRISHTI_M2_VERSION`) and this checkout's `ErrorCode`, with the one Java of every tool (`javac` beside it); with test class names (`LivePivotTest ScaleSwitchesTest`) it runs them; `--server` also compiles the server's pivot package; its temporary folder is removed on exit. Never instead of the Maven build |
 | `tools/drill-known.txt` | the console tests the drill accepts when they fail: one line each, its pytest id, a `|` and the reason; reported at the end of the lane, never hidden |
 | `drishti.py admin capacity-workbook` | reads the planner's one file, `kernel/drishti-server/src/main/resources/capacity/planner.yaml`, and writes the single-node sizing planner workbook `docs/architecture/Drishti-Sizing-Planner.xlsx` (inputs, results with the settings and JVM arguments, coefficients, explanation: [CLUSTER_GUIDE.md section 9.7](CLUSTER_GUIDE.md#155-the-sizing-planner)), the server's workbook template (`kernel/drishti-server/src/main/resources/capacity/template/`, for Admin → Capacity's download) and the shared test vectors (`kernel/drishti-server/src/test/resources/capacity/test-vectors.json`); `--check` exits 1 when any of them is not a fresh build; PyYAML |
 | `tools/capacitycli.py` | `drishti.py admin capacity`: Admin → Capacity from a terminal, the server's planner evaluated with `admin capacity-workbook`'s evaluator (`--live`, `--set Name=value`, `--all`, `--xlsx FILE --inputs plan\|live\|both`): [section 8](#admin-capacity-admin--capacity-from-a-terminal) |

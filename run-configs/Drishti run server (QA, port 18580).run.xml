@@ -15,7 +15,7 @@
 
   Drishti: run server (QA, port 18580): the samples on its own port and data folder (`data/qa/data`), sign-in on.
   Use it when: QA, or a second server beside the first.
-  The profile config/profiles/qa.ini holds its settings; ~/drishti-envs/jvm-qa.args its JVM options
+  The profile config/profiles/qa.ini holds its settings; <settings folder>/jvm-qa.args its JVM options
   (python tools/drishti.py setup writes it, from the function drishti.py start server runs).
   The server jar Drishti build all installed (lib/drishti-server-exec.jar): the jar the modules are stamped for; nothing is built before launch.
   Generated from tools/launch/launchers.yaml by python tools/drishti.py launchers: never edit this file, edit the table.

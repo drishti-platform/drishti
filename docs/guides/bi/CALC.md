@@ -430,7 +430,7 @@ You should see:
 
 ```text
 downloading https://github.com/pyodide/pyodide/releases/download/314.0.7/pyodide-314.0.7.tar.bz2 (about 340 MB, once)
-verified /home/you/.cache/drishti/pyodide-314.0.7.tar.bz2 (SHA-256 192b5864e6e6d30a…)
+verified <user cache folder>/drishti/pyodide-314.0.7.tar.bz2 (SHA-256 192b5864e6e6d30a…)
 packages: contourpy, cycler, fonttools, kiwisolver, matplotlib, numpy, packaging, pandas, patsy, pillow, pyparsing, python-dateutil, pytz, scipy, six, statsmodels
 installed Pyodide 314.0.7 in …/drishti-console/web/static/vendor/pyodide: 51M on disk, 23 files
 ```
@@ -438,7 +438,7 @@ installed Pyodide 314.0.7 in …/drishti-console/web/static/vendor/pyodide: 51M 
 What it does:
 
 1. Downloads the pinned release (Pyodide **314.0.7**, the full distribution from the official GitHub releases) into
-   `~/.cache/drishti/` (`--cache` elsewhere), once.
+   `<user cache folder>/drishti/` (`--cache` elsewhere), once.
 2. Checks its **SHA-256** against the one pinned in `tools/calcruntime.py`, and refuses any other file.
 3. Unpacks only the core runtime (`pyodide.mjs`, `pyodide.asm.mjs`, `pyodide.asm.wasm`, `python_stdlib.zip`) and
    numpy, pandas, scipy, statsmodels and matplotlib with everything they depend on, and writes a lock file that lists

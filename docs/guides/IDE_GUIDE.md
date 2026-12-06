@@ -47,7 +47,7 @@ runs and its command line: section 4.
   Python 3.13 with the libraries installed, section 2.2) or your own virtual environment made from it. Then run **Drishti: setup** once.
 - IntelliJ may list the PyCharm folders too; without the Python plugin they sit under **Unknown**: ignore them there and run them in PyCharm.
 
-**In one minute.** From the release zip with nothing to edit: [9.5](#95-from-the-release-zip-build-and-run-with-no-hand-editing). From a clone: IntelliJ: open the root `pom.xml`, run **Drishti: build all**. Once: make `~/drishti-envs/dev.ini` (section 2.1) and,
+**In one minute.** From the release zip with nothing to edit: [9.5](#95-from-the-release-zip-build-and-run-with-no-hand-editing). From a clone: IntelliJ: open the root `pom.xml`, run **Drishti: build all**. Once: make `<settings folder>/dev.ini` (section 2.1) and,
 in PyCharm (opened on `drishti-console/`), run **Drishti: build demo lakes**. Then IntelliJ: **Drishti: run server (demo)**; PyCharm: 
 **Drishti: run console**. Open `http://localhost:17480` and sign in as `drishti-dev-admin` / `drishti-dev-admin123`. Starting from scratch, or something
 does not work: [8. A fresh start, step by step](#8-a-fresh-start-step-by-step-and-how-to-check-each-step) checks every step.
@@ -127,7 +127,7 @@ no administrator rights:
 Other ways, if your company prefers them:
 
 - **The company's Maven mirror** (Artifactory, Nexus): put the `<mirror>` your team uses in `%USERPROFILE%\.m2\settings.xml`
-  (Linux `~/.m2/settings.xml`). IntelliJ reads the same file (**Settings → Build Tools → Maven → User settings file**).
+  (Linux `$DRISHTI_LOCAL_MAVEN_REPO/settings.xml`). IntelliJ reads the same file (**Settings → Build Tools → Maven → User settings file**).
 - **Add the company root certificate to the JDK** (needs write access to the JDK folder): export it from the browser's padlock or ask
   the IT team for the `.cer`, then `C:\jdk-21\bin\keytool -importcert -cacerts -alias company-root -file company-root.cer`
   (the store's password is `changeit`).
@@ -146,21 +146,21 @@ its module project packs and verifies with the install's server jar (`java -jar 
 What the launchers read before they run: the settings file (every launcher), the console's Python (PyCharm) and the data (the demo
 lakes, your own files, the QA folder). Each step says the IDE its launcher lives in.
 
-### 2.1 The settings file `~/drishti-envs/dev.ini`
+### 2.1 The settings file `<settings folder>/dev.ini`
 
-**Every run configuration passes `dev.ini`** (a Java one as `-Ddrishti.settings.file=$USER_HOME$/drishti-envs/dev.ini,…`, a Python one as
-`--settings $USER_HOME$/drishti-envs/dev.ini`), so it must exist before the first run (Windows `C:\Users\you\drishti-envs\dev.ini`). The
+**Every run configuration passes `dev.ini`** (a Java one as `-Ddrishti.settings.file=<settings folder>/dev.ini,…`, a Python one as
+`--settings <settings folder>/dev.ini`), so it must exist before the first run (Windows `<settings folder>\dev.ini`). The
 file names this clone in `drishti.home`; a `drishti.home` or `DRISHTI_HOME` that names another clone is a WARNING at start (the server,
 the console and the tools still run, the tools on this clone), and `setup` moves such a `dev.ini` aside (below).
 
 **A launcher names a profile after it** (`config/profiles/demo.ini`, `samples.ini` or `qa.ini`, committed): what makes the demo, the
 built-in samples or the QA pair, the same file `drishti.py start server --demo` (or `drishti.py --profile qa start server`) reads, so the IDE and the terminal start
-the same server. **A server launcher also names this machine's JVM options**, `~/drishti-envs/jvm-<profile>.args` (`@…` in its VM
+the same server. **A server launcher also names this machine's JVM options**, `<settings folder>/jvm-<profile>.args` (`@…` in its VM
 options): the options `drishti.py start server` uses, with your data folder in them (the temp folder, heap dumps and the GC log follow
 `drishti.data.dir`). `setup` writes them. To put the data folder elsewhere, run `python tools/drishti.py setup --data-dir <folder>`: it
 records the folder in `dev.ini` (the old file moved into `drishti-envs/replaced-<date>`), makes its layout and rewrites the JVM options.
 A later plain `setup` keeps that `dev.ini` (its `drishti.home` is this clone) and makes nothing outside the clone. After editing
-`drishti.data.dir` by hand, `python tools/drishti.py --settings ~/drishti-envs/dev.ini launchers --machine` rewrites the JVM options
+`drishti.data.dir` by hand, `python tools/drishti.py --settings <settings folder>/dev.ini launchers --machine` rewrites the JVM options
 (a file that differs is moved into the same kind of dated folder first).
 
 1. From the clone: `python3 tools/drishti.py setup --check` (Windows `py -3.13 tools\drishti.py setup --check`) lists what is missing and changes nothing.
@@ -178,27 +178,27 @@ A later plain `setup` keeps that `dev.ini` (its `drishti.home` is this clone) an
    Nothing is lost and nothing is made in the other folder; there is nothing to rename or delete by hand. `--check` says what it would
    move and moves nothing. A `DRISHTI_HOME`, `DRISHTI_DATA_DIR` … variable from an older guide that names another folder is shown as a
    `[WARN]` (*ignored: your settings file wins; you may delete it in Environment Variables*) and never used.
-3. **With no Python on the machine** (a server-only machine): copy `config/settings.examples/dev.ini` to `~/drishti-envs/dev.ini` and
+3. **With no Python on the machine** (a server-only machine): copy `config/settings.examples/dev.ini` to `<settings folder>/dev.ini` and
    replace `/path/to/drishti` with the clone's folder (forward slashes, also on Windows).
 
 **The folders in `dev.ini`, explained.** The example file has `/path/to/drishti` as a placeholder; each line names a folder on
 *your* machine. On a normal developer machine all three are your clone of the repository, and two folders inside it:
 
-| Key | What it is | Normally | Windows example (clone in `C:\Users\you\IdeaProjects\drishti-platform\drishti`) |
+| Key | What it is | Normally | Windows example (clone in `%DRISHTI_HOME%`) |
 |---|---|---|---|
-| [`drishti.home`](../admin/CONFIGURATION.md#launch-roots) | **The install folder**: the folder Drishti runs from. It holds `lib/` (the server jar the build puts there), `config/`, `modules/` and `data/`. For a developer it is the clone itself; on a server it is the folder the release was unpacked into. The server refuses to start without it. | the clone | `drishti.home=C:/Users/you/IdeaProjects/drishti-platform/drishti` |
-| [`drishti.data.dir`](../admin/CONFIGURATION.md#launch-roots) | **The data folder**: everything Drishti writes while it runs: the demo lakes (`delta/demo`), the user and audit databases, logs, the data inbox (`dataload/inbox`), caches. It is git-ignored. Point it elsewhere (a bigger disk, a folder per test set) and the clone stays clean. | `<home>/data` | `drishti.data.dir=C:/Users/you/IdeaProjects/drishti-platform/drishti/data` |
+| [`drishti.home`](../admin/CONFIGURATION.md#launch-roots) | **The install folder**: the folder Drishti runs from. It holds `lib/` (the server jar the build puts there), `config/`, `modules/` and `data/`. For a developer it is the clone itself; on a server it is the folder the release was unpacked into. The server refuses to start without it. | the clone | `drishti.home=<install folder>` |
+| [`drishti.data.dir`](../admin/CONFIGURATION.md#launch-roots) | **The data folder**: everything Drishti writes while it runs: the demo lakes (`delta/demo`), the user and audit databases, logs, the data inbox (`dataload/inbox`), caches. It is git-ignored. Point it elsewhere (a bigger disk, a folder per test set) and the clone stays clean. | `<home>/data` | `drishti.data.dir=<install folder>/data` |
 | [`drishti.java.home`](../admin/CONFIGURATION.md#launch-roots) | **The JDK the Python tools run** (**Drishti: build demo lakes**, `lake build --engine java`, `start`): the folder that holds `bin/java`, Java 21 or newer. It beats `DRISHTI_JAVA_HOME` and `JAVA_HOME`, so a machine whose `JAVA_HOME` is Java 8 needs nothing else. The server in IntelliJ does not read it: it runs on the project's JDK. `drishti.py setup` writes it when it finds a Java 21+; otherwise the line is commented in the file. | (commented) | `drishti.java.home=C:/jdk-21` |
-| [`drishti.modules.home`](../admin/CONFIGURATION.md#launch-roots) | **The modules folder**: where the module packages (`<module>-….dmod`) are. **Drishti: build all** writes them there, and the server loads every package it finds there at start. | `<home>/modules` | `drishti.modules.home=C:/Users/you/IdeaProjects/drishti-platform/drishti/modules` |
+| [`drishti.modules.home`](../admin/CONFIGURATION.md#launch-roots) | **The modules folder**: where the module packages (`<module>-….dmod`) are. **Drishti: build all** writes them there, and the server loads every package it finds there at start. | `<home>/modules` | `drishti.modules.home=<install folder>/modules` |
 
-Rules: absolute paths only; forward slashes, also on Windows (or doubled backslashes, `C:\\Users\\…`); no quotes; no trailing
-slash. So for a clone at `C:\Users\<you>\IdeaProjects\drishti-platform\drishti` the lines are:
+Rules: absolute paths only; forward slashes, also on Windows (or doubled backslashes, `C:\\path\\…`); no quotes; no trailing
+slash. So for a clone at `%DRISHTI_HOME%` the lines are:
 
 ```ini
-drishti.home=C:/Users/<you>/IdeaProjects/drishti-platform/drishti
-drishti.data.dir=C:/Users/<you>/IdeaProjects/drishti-platform/drishti/data
-drishti.modules.home=C:/Users/<you>/IdeaProjects/drishti-platform/drishti/modules
-drishti.java.home=C:/Users/<you>/.jdks/temurin-21
+drishti.home=<install folder>
+drishti.data.dir=<install folder>/data
+drishti.modules.home=<install folder>/modules
+drishti.java.home=<JDK 21 folder>
 ```
 
 Leave the rest of the file as it is: the other keys are optional and **commented out on purpose**, each with its default already in
@@ -206,7 +206,7 @@ force. For example `[lake.demo] root=…`: the demo lake is `<drishti.data.dir>/
 somewhere else (another disk, a shared folder); `[server] server.port=…` moves the server's port, the console's server address and the
 tools' `--server` default together. Uncomment a section (its
 `[name]` line and its keys) only when you want to change that default. A second clone on the same machine needs its own
-settings file (for example `~/drishti-envs/dev-second.ini`, named in that clone's run configurations), because `drishti.home` names one clone.
+settings file (for example `<settings folder>/dev-second.ini`, named in that clone's run configurations), because `drishti.home` names one clone.
 
 What each key does and the other ways to make it: [DEPLOYMENT_AND_QA_GUIDE.md › The settings file](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup).
 
@@ -219,8 +219,8 @@ Python 3.13 (the wheel packs are built for it) on the machine works as the inter
 one your team already uses. Drishti needs only its packages installed in it.
 
 1. Find its path. Windows: `py -0p` lists every installed Python with its path (for example
-   `C:\Users\you\AppData\Local\Programs\Python\Python313\python.exe`); Linux and macOS: `which python3`.
-2. Drishti Lake's pinned Python wheel is in `lib/wheels` when you start from the platform source zip or the wheel pack; only a git clone builds it (see [QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment); `python tools/lake/lakewheel.py` checks it). Then install the libraries yourself, once, with that Python. Unzip the offline wheel pack into `%USERPROFILE%\drishti-wheels` (`~/drishti-wheels`). Windows:
+   `<python.exe>`); Linux and macOS: `which python3`.
+2. Drishti Lake's pinned Python wheel is in `lib/wheels` when you start from the platform source zip or the wheel pack; only a git clone builds it (see [QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment); `python tools/lake/lakewheel.py` checks it). Then install the libraries yourself, once, with that Python. Unzip the offline wheel pack into `$DRISHTI_WHEELS` (`$DRISHTI_WHEELS`). Windows:
    the two pip commands from `drishti-console` ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](../DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup); your own Python works too). Then, from the clone, run `<that python> tools/drishti.py setup`: it writes the settings, the JVM files and `drishti.python` and CHECKS the libraries ("Drishti is ready."); `setup --check` names every library that is missing or has the wrong version (exit 1) and changes nothing. `pip install -r drishti-console/requirements-polars.txt` is only for `tools/loaders/mrloader`.
 
    Drishti never runs pip: not `setup`, not `start`, not the server's compute environments. When a library is missing, setup prints that same pip command
@@ -236,10 +236,10 @@ one your team already uses. Drishti needs only its packages installed in it.
 
 ### 2.3 PyCharm: open `drishti\drishti-console`
 
-1. **File → Open**, choose the `drishti-console` folder of the clone (`C:\Users\you\IdeaProjects\drishti-platform\drishti\drishti-console`):
+1. **File → Open**, choose the `drishti-console` folder of the clone (`%DRISHTI_HOME%\drishti-console`):
    its launchers are in `drishti-console/run-configs/` and reach the install folder as `$PROJECT_DIR$/..`.
 2. **Settings → Project → Python Interpreter**: choose your Python, the one you prepared (**Add Interpreter → Add Local Interpreter →
-   System Interpreter**, or an environment you made yourself: Windows `C:\Users\you\AppData\Local\Programs\Python\Python313\python.exe`,
+   System Interpreter**, or an environment you made yourself: Windows `<python.exe>`,
    Linux `/opt/python3.13/bin/python3.13`). When PyCharm offers to create a virtual environment, **Cancel**: the
    launchers use whatever interpreter you choose here and name none of their own. Install the libraries into that interpreter with the two pip commands above, then run **Drishti: setup** (or `py -3.13 tools\drishti.py setup`), which makes the settings and checks the libraries. PyCharm's *Package requirement ... is not satisfied*
    banner means the same thing: run **Drishti: setup**. An old `dev.ini` or JVM arguments file from another copy is moved into a dated
@@ -247,7 +247,7 @@ one your team already uses. Drishti needs only its packages installed in it.
    `dev.ini` (written by setup), else `py -3.13` (Windows) or `python3`, or the one `DRISHTI_PYTHON` names. `start console` and `start all`
    run the same Python and never install anything: one lacking a library is refused with the list and the `setup` line.
    Running `run_drishti_web.py` with no
-   arguments (*Run current file*) is the same as **Drishti: run console**: `~/drishti-envs/dev.ini` with the demo profile and the development
+   arguments (*Run current file*) is the same as **Drishti: run console**: `<settings folder>/dev.ini` with the demo profile and the development
    secrets of `drishti.py start all --demo`, each said in one line.
 3. **Project Structure → + Add Content Root**: `../tools`, marked **Sources** (for reading and completion; the run configurations work without it).
 4. Right-click `tests/` → **Mark Directory as → Test Sources Root**.
@@ -377,8 +377,8 @@ committed settings file `config/profiles/qa.ini`. Start again from scratch by st
 4. PyCharm: **Drishti: check environment (QA)** shows no red line (without a token it says how to make one: *My account → API tokens*).
 5. Optional, from a terminal at the repository root: a pack from your sample, then a lake of it:
    ```
-   python tools/drishti.py --settings ~/drishti-envs/dev.ini --profile qa pack make YOUR_SAMPLE.jsonl --kind <kind> --match <FIELD> --name qa-pack --out data/qa/packs/qa-pack
-   python tools/drishti.py --settings ~/drishti-envs/dev.ini --profile qa lake build --from <kind>.2026-07-08.jsonl --kind <kind> --key <KEY_FIELD> --mode overwrite-dates --lake demo --pack data/qa/packs/qa-pack/pack/qa-pack
+   python tools/drishti.py --settings <settings folder>/dev.ini --profile qa pack make YOUR_SAMPLE.jsonl --kind <kind> --match <FIELD> --name qa-pack --out data/qa/packs/qa-pack
+   python tools/drishti.py --settings <settings folder>/dev.ini --profile qa lake build --from <kind>.2026-07-08.jsonl --kind <kind> --key <KEY_FIELD> --mode overwrite-dates --lake demo --pack data/qa/packs/qa-pack/pack/qa-pack
    ```
    Keep it to 10,000 rows locally.
 6. In the console, **Create → New pack**: upload the same JSON, accept or edit the proposed Sutras, save.
@@ -394,7 +394,7 @@ All run from the repository root. Server configurations are IntelliJ **JAR Appli
 so the server is exactly the build the module packages in `modules/` are stamped for; nothing is compiled before they start. They never
 run IntelliJ's compiled classes: those carry no build stamp, and the server would refuse the modules (section 6.1). The builds are IntelliJ **Maven** configurations; everything in
 PyCharm is a Python configuration of the project interpreter. `dev.ini` is passed by every launcher but the Maven builds, then the
-launcher's profile (section 2.1); a server launcher's JVM options are `~/drishti-envs/jvm-<profile>.args`. The launchers are generated from
+launcher's profile (section 2.1); a server launcher's JVM options are `<settings folder>/jvm-<profile>.args`. The launchers are generated from
 one table, `tools/launch/launchers.yaml`, by `python tools/drishti.py launchers` (the tables below too), and the drill's gate fails when
 a committed launcher differs from it: change the table, never a file of `run-configs/`. **Ports**: 18480
 default server, 17480 default console, 18580 and 17580 the QA pair, 17481 the Finance console.
@@ -434,7 +434,7 @@ and the command line cannot drift apart.
 
 | Name | What it runs | What it is | Use it when |
 |---|---|---|---|
-| **Drishti: setup** | `drishti.py setup`, `dev.ini` only | prepare this machine: `~/drishti-envs/dev.ini`, the data folder, the JVM options, then the libraries of the project interpreter (the Python that runs this launcher, written as `drishti.python`): CHECKED, never installed; what is missing is one [FAIL] with the pip command you may run yourself (it makes `dev.ini`, so it names none) | after a clone, after a pull that changed `requirements.txt`, or when start says a library is missing |
+| **Drishti: setup** | `drishti.py setup`, `dev.ini` only | prepare this machine: `<settings folder>/dev.ini`, the data folder, the JVM options, then the libraries of the project interpreter (the Python that runs this launcher, written as `drishti.python`): CHECKED, never installed; what is missing is one [FAIL] with the pip command you may run yourself (it makes `dev.ini`, so it names none) | after a clone, after a pull that changed `requirements.txt`, or when start says a library is missing |
 | **Drishti: check setup** | `drishti.py setup --check`, `dev.ini` only | what setup would do, changing nothing: the settings file, the data folder and the libraries of the project interpreter, name by name | before setup, or to see why a launcher refuses |
 
 **PyCharm-console-data**
@@ -464,7 +464,7 @@ and the command line cannot drift apart.
 
 ### 4.3 The same launchers on the command line
 
-`<py>` is `py -3.13` on Windows and `python3.13` elsewhere; `<dev>` is `~/drishti-envs/dev.ini`, `<envs>` is `~/drishti-envs`. `launchers --list`
+`<py>` is `py -3.13` on Windows and `python3.13` elsewhere; `<dev>` is `<settings folder>/dev.ini`, `<envs>` is `<settings folder>`. `launchers --list`
 on your machine prints the exact commands with your paths; `launchers --run "<name>"` runs one (a prefix that names one is enough;
 `--input <value>` answers a launcher that asks, e.g. the file of **Drishti: run loader (file into the lake)**). This table is hand-written from `--list`: when a
 launcher changes, change `tools/launch/launchers.yaml` and this table together.
@@ -508,9 +508,9 @@ Every command's options: [CLI_REFERENCE.md](CLI_REFERENCE.md).
 **Your own configuration.** Never edit a shipped file for yourself: **Copy Configuration** (Ctrl+D) and change the copy. The copy lives in the git-ignored `.idea/`.
 By hand: **Run → Edit Configurations → + → JAR Application**, *Path to JAR* `$PROJECT_DIR$/lib/drishti-server-exec.jar` (or the versioned
 `lib/drishti-server-<version>-exec.jar`), JRE 21, VM options copied from **Drishti: run server (demo)** (the arguments file, the home and
-the settings files: `"@$USER_HOME$/drishti-envs/jvm-demo.args" "-Ddrishti.home=$PROJECT_DIR$" "-Ddrishti.settings.file=$USER_HOME$/drishti-envs/dev.ini,$PROJECT_DIR$/config/profiles/demo.ini"`),
+the settings files: `"@<settings folder>/jvm-demo.args" "-Ddrishti.home=$PROJECT_DIR$" "-Ddrishti.settings.file=<settings folder>/dev.ini,$PROJECT_DIR$/config/profiles/demo.ini"`),
 working directory `$PROJECT_DIR$`, the environment variables copied too, and no *Build* before launch (section 6.1, recipe A). A setting
-of your own goes in a settings file of yours named after the profile (`…,demo.ini,$USER_HOME$/drishti-envs/mine.ini`), never in the launcher.
+of your own goes in a settings file of yours named after the profile (`…,demo.ini,<settings folder>/mine.ini`), never in the launcher.
 
 ## 5. When a stack is already running
 
@@ -549,8 +549,8 @@ Two servers must never share a data folder.
 | *module not specified*, or the Maven modules vanished | both IDEs were opened on the same folder (section 1.1). Close both, delete the root's `.idea/`, reopen. |
 | After a pull the build behaves oddly | **Build → Rebuild Project** once, after **Drishti: build all**. |
 | A console runs but the page cannot reach the server | the console's `--backend.url` and the server's port differ (18480 against 18580). A QA console needs the QA server. |
-| A PyCharm launcher (**Drishti: build demo lakes**, a `lake build`) says Java is too old, or names Java 1.8 from `JAVA_HOME` | Recipe E. Add one line to your `dev.ini` (the file the launcher passes with `--settings`): `drishti.java.home=C:/jdk-21` (the JDK 21 folder; forward slashes). The tools find Java in this order: `--java FILE`, `--java-home DIR`, **`drishti.java.home`** of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the PATH, so `JAVA_HOME` can stay Java 8 for other programs. (Alternatives: `setx DRISHTI_JAVA_HOME "C:\jdk-21"` and restart PyCharm, or **Edit Configurations → Environment variables** for one launcher.) The folder IntelliJ builds with is shown in IntelliJ's **Project Structure → SDKs** (a downloaded one is under `C:\Users\you\.jdks\`). |
-| A server launcher says *could not open …/drishti-envs/jvm-demo.args* | this machine's arguments files were never written (or `dev.ini` moved): `py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini launchers --machine` (or `py -3.13 tools\drishti.py setup`); recipe G. |
+| A PyCharm launcher (**Drishti: build demo lakes**, a `lake build`) says Java is too old, or names Java 1.8 from `JAVA_HOME` | Recipe E. Add one line to your `dev.ini` (the file the launcher passes with `--settings`): `drishti.java.home=C:/jdk-21` (the JDK 21 folder; forward slashes). The tools find Java in this order: `--java FILE`, `--java-home DIR`, **`drishti.java.home`** of the settings file, `DRISHTI_JAVA_HOME`, `JAVA_HOME`, `java` on the PATH, so `JAVA_HOME` can stay Java 8 for other programs. (Alternatives: `setx DRISHTI_JAVA_HOME "C:\jdk-21"` and restart PyCharm, or **Edit Configurations → Environment variables** for one launcher.) The folder IntelliJ builds with is shown in IntelliJ's **Project Structure → SDKs** (a downloaded one is under `<JDK folder>`). |
+| A server launcher says *could not open …/drishti-envs/jvm-demo.args* | this machine's arguments files were never written (or `dev.ini` moved): `py -3.13 tools\drishti.py --settings <settings folder>\dev.ini launchers --machine` (or `py -3.13 tools\drishti.py setup`); recipe G. |
 | A run configuration is missing or shows `<no module>` | IntelliJ: the project is not the root `pom.xml`; open the root and let the Maven import finish. The consoles and the tools are PyCharm's (`drishti-console/`). |
 | Tests pass in a terminal but fail in IntelliJ | `DRISHTI_*` set in the test configuration: clear them in the JUnit template |
 
@@ -570,8 +570,8 @@ survives it names a build no package is stamped for: Admin → Modules shows the
 3. Start one of the shipped server launchers (**Drishti: run server (demo)**, **Drishti: run server (built-in samples)** …): each is a JAR Application on that jar.
    A copy you made of an older **Application** configuration keeps the old shape: delete it and copy a shipped one again.
 4. **By hand**, if you need your own: **Run → Edit Configurations → + → JAR Application**; *Path to JAR*
-   `C:\Users\you\IdeaProjects\drishti-platform\drishti\lib\drishti-server-exec.jar` (or `…\lib\drishti-server-<version>-exec.jar`); *VM options* copied
-   from **Drishti: run server (demo)** (open it, select the whole field, copy); *Working directory* the clone (`C:\Users\you\IdeaProjects\drishti-platform\drishti`);
+   `%DRISHTI_HOME%\lib\drishti-server-exec.jar` (or `…\lib\drishti-server-<version>-exec.jar`); *VM options* copied
+   from **Drishti: run server (demo)** (open it, select the whole field, copy); *Working directory* the clone (`%DRISHTI_HOME%`);
    *Environment variables* copied from the same launcher; *JRE* 21; under *Before launch* remove **Build** if it is there; **OK**, **Run**.
 5. Check: the start-up log names the modules it loaded; **Admin → Modules** shows every module *ok* and the kernel with its build (the
    version, not *dev*).
@@ -598,13 +598,13 @@ every Python launcher (the folders **PyCharm-console-…**: the consoles, **Dris
 
 **Recipe E: a PyCharm launcher finds Java 1.8 (from `JAVA_HOME`).**
 
-1. Find a JDK 21: IntelliJ's **Project Structure → SDKs** shows its folder (a downloaded one is under `C:\Users\you\.jdks\`).
-2. Add to `C:\Users\you\drishti-envs\dev.ini`: `drishti.java.home=C:/Users/<you>/.jdks/temurin-21` (forward slashes).
+1. Find a JDK 21: IntelliJ's **Project Structure → SDKs** shows its folder (a downloaded one is under `<JDK folder>`).
+2. Add to `<settings folder>\dev.ini`: `drishti.java.home=<JDK 21 folder>` (forward slashes).
 3. Run the launcher again: it now names that JDK. (Or `setx DRISHTI_JAVA_HOME "C:\jdk-21"` and restart PyCharm.) `JAVA_HOME` can stay 1.8.
 
 **Recipe F: `dev.ini` is missing, or names the wrong folders.**
 
-1. `py -3.13 tools\drishti.py setup --check` lists what is missing; `py -3.13 tools\drishti.py setup` makes `C:\Users\you\drishti-envs\dev.ini`
+1. `py -3.13 tools\drishti.py setup --check` lists what is missing; `py -3.13 tools\drishti.py setup` makes `<settings folder>\dev.ini`
    (one that names another folder is moved into `drishti-envs\replaced-<date>` and a fresh one written). Without Python: copy `config\settings.examples\dev.ini` there by hand.
 2. Open it and check the three folders (section 2.1): `drishti.home` the clone, `drishti.data.dir` `<clone>/data`,
    `drishti.modules.home` `<clone>/modules`; forward slashes, no quotes, no trailing slash; and `drishti.java.home` (recipe E).
@@ -613,7 +613,7 @@ every Python launcher (the folders **PyCharm-console-…**: the consoles, **Dris
 **Recipe G: a server launcher says *could not open …/drishti-envs/jvm-demo.args*, or the temp folder or heap dumps are in the old data
 folder.** The JVM arguments file of the launcher's profile is missing or was written for another data folder.
 
-1. `py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini launchers --machine` (or `py -3.13 tools\drishti.py setup`): *You should
+1. `py -3.13 tools\drishti.py --settings <settings folder>\dev.ini launchers --machine` (or `py -3.13 tools\drishti.py setup`): *You should
    see* `written …\jvm-demo.args`, `jvm-qa.args`, `jvm-samples.args`.
 2. Open one: each line is one JVM option, its folders under your `drishti.data.dir` (the QA one under `data/qa/data`).
 3. Start the launcher again.
@@ -635,7 +635,7 @@ this section makes your own.
 | Field | Value |
 |---|---|
 | **Script path** (not *Module name*; switch the toggle at the left of the field) | `<repo>/tools/drishti.py` |
-| **Parameters** | `--settings $USER_HOME$/drishti-envs/dev.ini` followed by the command, for example `pack make YOUR_SAMPLE.jsonl --kind <kind> --match <FIELD> --name my-pack --out data/build/my-pack --force` |
+| **Parameters** | `--settings <settings folder>/dev.ini` followed by the command, for example `pack make YOUR_SAMPLE.jsonl --kind <kind> --match <FIELD> --name my-pack --out data/build/my-pack --force` |
 | **Python interpreter** | the project interpreter (section 2.2) |
 | **Working directory** | the repository root: relative paths in *Parameters* resolve from here |
 | **Environment variables** | `PYTHONUNBUFFERED=1`; `JAVA_HOME` may be left out (the tool then looks for a JDK 21 and for the one `lib/*-exec.jar` of the repository); for server commands `DRISHTI_TOKEN` (a personal API token); the server's address comes from `--profile` (`--profile qa`: 18580) or `--server` |
@@ -649,7 +649,7 @@ Press **Run** (Shift+F10). The output is in the Run window; a non-zero exit code
 
 - **Templates.** **Run → Edit Configurations → Edit configuration templates… → Python** sets the defaults of every *new* Python configuration: put the interpreter, the working
   directory (`$PROJECT_DIR$/..` in PyCharm, the repository root) and the environment variables there once. Duplicate a configuration with Ctrl+D for a variant.
-- **Secrets.** `DRISHTI_TOKEN` goes in the configuration's own *Environment variables* (kept in `.idea/workspace.xml`, which is not committed), or use `--token-file ~/.drishti-token`
+- **Secrets.** `DRISHTI_TOKEN` goes in the configuration's own *Environment variables* (kept in `.idea/workspace.xml`, which is not committed), or use `--token-file <token file>`
   in *Parameters*. Never put a token in a shared configuration.
 
 ### 7.2 Debug a tool
@@ -685,17 +685,17 @@ Or **JAR Application** with `$PROJECT_DIR$/lib/drishti-server-exec.jar` as *Path
 The one place to start from scratch on Windows (Linux and macOS: the same steps, `/` paths and `python3`), and to find which step went
 wrong. Each step says what you should see; if you do not, the row of section 6 it names says why and what to do.
 
-1. **Get the code.** `git pull` in the clone (for example `C:\Users\you\IdeaProjects\drishti-platform\drishti`). For a clean start also delete `lib\` and
+1. **Get the code.** `git pull` in the clone (for example `%DRISHTI_HOME%`). For a clean start also delete `lib\` and
    `modules\*.dmod` (and `modules\first-party.yaml`): the next build makes them again. Keep the module folders (`modules\market-data\` …).
 2. **IntelliJ: Drishti: build all** (section 1.3). *You should see* `BUILD SUCCESS`; `lib\` holds `drishti-server-<version>-exec.jar`
    and `drishti-server-exec.jar` (the same jar); `modules\` holds four `.dmod` packages and `first-party.yaml`. *If not:*
    `PKIX path building failed`: recipe C; *invalid target release*: the JDK (section 6); *module pack … refused*: the line names the file.
-3. **Check `C:\Users\you\drishti-envs\`** (section 2.1): run `py -3.13 tools\drishti.py setup` once (again after a pull that changed the
+3. **Check `<settings folder>\`** (section 2.1): run `py -3.13 tools\drishti.py setup` once (again after a pull that changed the
    launchers). *You should see* `dev.ini` with `drishti.home` naming this clone, `drishti.data.dir` `<clone>/data`, `drishti.modules.home`
    `<clone>/modules`, and `drishti.java.home` a JDK 21 folder (forward slashes), and beside it `jvm-demo.args`, `jvm-samples.args` and
    `jvm-qa.args`, and `drishti.python` naming the Python you ran setup with; setup's `libraries` line is `[  ok]` (no virtual environment is made, and nothing is installed), and its next steps end with `start all --demo`. A `[FAIL] libraries`
-   line: run the pip commands it prints (the wheel pack unzipped into `C:\Users\you\drishti-wheels`: the two pip commands of section 2.2, `requirements.txt` then `..\config\compute\locks\python.lock`, in `drishti-console`) and run setup again. Only the arguments files missing or naming an old data folder: `py -3.13 tools\drishti.py --settings
-   C:\Users\you\drishti-envs\dev.ini launchers --machine` writes them again. *If not:* recipe F; for the Java line, recipe E; a server
+   line: run the pip commands it prints (the wheel pack unzipped into `$DRISHTI_WHEELS`: the two pip commands of section 2.2, `requirements.txt` then `..\config\compute\locks\python.lock`, in `drishti-console`) and run setup again. Only the arguments files missing or naming an old data folder: `py -3.13 tools\drishti.py --settings
+   <settings folder>\dev.ini launchers --machine` writes them again. *If not:* recipe F; for the Java line, recipe E; a server
    launcher that says *could not open …jvm-demo.args*: recipe G.
 4. **PyCharm: Build demo lakes** (section 2.4), with no server running. *You should see* `lake writer: java (asked for)`, the tables,
    then `Demo lake ready: …`. *If not:* Java 1.8 named: recipe E; *the jar is missing*: step 2; a launcher missing or *Unknown
@@ -718,7 +718,7 @@ Drishti is built on six products that live in their own repositories ([QUICKSTAR
 side by side under one folder:
 
 ```
-~/IdeaProjects/drishti-platform/            (Windows C:\Users\<you>\IdeaProjects\drishti-platform\)
+<platform folder>/            (Windows <platform folder>\)
     drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-engines/
 ```
 
@@ -742,9 +742,9 @@ To search, navigate and refactor across repositories, open Drishti and attach th
    The engine's modules (`engine-api`, `engine-host`, `engine-tck`, ...) then appear beside Drishti's own, and a search or a rename reaches all of them.
    Elements, which has no Java, is attached with **Import Module, Create module from existing sources** on its `js/` folder.
 2. Set the one project SDK to JDK 21 (section 1.2) and **Maven, Runner, JRE: Use Project JDK**.
-3. A change in an attached repository is compiled in the IDE, but Drishti's build reads the product's jar from `~/.m2` (the installed tag; the engine JARs of Engines as files, section 9.6), so to run
+3. A change in an attached repository is compiled in the IDE, but Drishti's build reads the product's jar from `$DRISHTI_LOCAL_MAVEN_REPO` (the installed tag; the engine JARs of Engines as files, section 9.6), so to run
    Drishti against such a change build the product with its own `build all` launcher into a scratch repository
-   (`-Dmaven.repo.local=<folder>`, the product's `BUILD_AND_IDE.md`), never install a branch into `~/.m2`.
+   (`-Dmaven.repo.local=<folder>`, the product's `BUILD_AND_IDE.md`), never install a branch into `$DRISHTI_LOCAL_MAVEN_REPO`.
 4. Each attached repository keeps its own launchers: add its launchers by opening that repository in a second window (9.1) when you need to run
    them, or copy the launcher (Ctrl+D) into this project.
 
@@ -776,7 +776,7 @@ this guide's server and console launchers run Drishti (sections 2.1, 3.1, 2.4, 3
 The platform engines run as JARs in the server's `lib/engines` folder (`<home>/lib/engines`; without them the server still starts and says which engine is missing). The folder holds the four JARs of Drishti Engines (`capacity`, `indicators`, `query`, `python`); an application that brings engines of its own adds its JARs there (see that application's guide).
 
 - **A release or a normal build:** build Engines first (**Engines: build all**, in its own project), then `Drishti: build all` (or `Platform build all`, which does all in order):
-  the Drishti build copies the JARs from `../drishti-engines` into `lib/engines` and stops with the folder it looked in when one is not built.
+  the Drishti build copies the JARs from `<platform folder>/drishti-engines` into `lib/engines` and stops with the folder it looked in when one is not built.
 - **A change of your own in an engine:** build it in its own project, copy its JAR into `drishti/lib/engines/` (replace the old one; never leave two
   JARs for one engine: the server blocks it, `ENG-1006`), and restart the server launcher. The JARs are files, so no Maven install of a branch is involved.
 
@@ -790,7 +790,7 @@ actions as the IntelliJ and PyCharm launchers (sections 1 to 9): one **task** pe
 needs a hidden folder, a shell script or an `.exe`: Java, Python and Maven only, so the same files work on Linux, macOS and Windows.
 
 **In one minute.** Install the extensions (section 10.1), open `drishti.code-workspace` (File, Open Workspace from File), set the JDK path
-(section 10.2), then **Terminal, Run Task, `Drishti: build all`**. Once, make `~/drishti-envs/dev.ini` (`python tools/drishti.py setup`, [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment)),
+(section 10.2), then **Terminal, Run Task, `Drishti: build all`**. Once, make `<settings folder>/dev.ini` (`python tools/drishti.py setup`, [QUICKSTART_DEVELOPERS.md](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment)),
 then run the tasks **Drishti: build demo lakes**, **Drishti: run server (demo)** and **Drishti: run console**; open `http://localhost:17480`.
 
 ### 10.1 What you need
@@ -798,9 +798,9 @@ then run the tasks **Drishti: build demo lakes**, **Drishti: run server (demo)**
 | You need | How |
 |---|---|
 | **JDK 21** | Linux `/usr/lib/jvm/java-21-openjdk-amd64`, macOS `/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home`, Windows `C:\jdk-21` |
-| **Python 3.13** with the libraries | your two pip commands from the wheel pack in `~/drishti-wheels` (section 2.2: `requirements.txt`, then `config/compute/locks/python.lock`, in `drishti-console`), then `tools/drishti.py setup` checks ([QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment)) |
+| **Python 3.13** with the libraries | your two pip commands from the wheel pack in `$DRISHTI_WHEELS` (section 2.2: `requirements.txt`, then `config/compute/locks/python.lock`, in `drishti-console`), then `tools/drishti.py setup` checks ([QUICKSTART_DEVELOPERS.md section 1.3](../QUICKSTART_DEVELOPERS.md#13-the-consoles-environment)) |
 | **VS Code** with the extensions the workspace recommends | Extension Pack for Java (`vscjava.vscode-java-pack`), Python (`ms-python.python`, `ms-python.debugpy`, `ms-python.vscode-pylance`), YAML (`redhat.vscode-yaml`); VS Code offers them when the workspace opens |
-| The platform's other repositories, built and installed | tools, Rachana, Lake and the Engine API from their tags into `~/.m2`, in that order, then the platform engines (their JARs go to `lib/engines`, section 9.6) (`build_all.py --release <name>` does it) ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); their versions: the index repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) |
+| The platform's other repositories, built and installed | tools, Rachana, Lake and the Engine API from their tags into `$DRISHTI_LOCAL_MAVEN_REPO`, in that order, then the platform engines (their JARs go to `lib/engines`, section 9.6) (`build_all.py --release <name>` does it) ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); their versions: the index repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md) |
 
 ### 10.2 Open a repository
 
@@ -837,19 +837,19 @@ build replaces the jar and the packages it runs, and Windows keeps them locked.
 
 **Run and Debug** (Ctrl+Shift+D) lists the launch entries, named like the tasks: pick **Drishti: run server (demo)** and press **F5** to debug
 the server (breakpoints in the Java extension, the jar's classes from `lib/`), **Drishti: run console** to debug the console (the Python
-debugger, `debugpy`). To start both without a debugger, run their tasks. Both read `~/drishti-envs/dev.ini` and the profile `demo.ini`
+debugger, `debugpy`). To start both without a debugger, run their tasks. Both read `<settings folder>/dev.ini` and the profile `demo.ini`
 ([section 2.1](#21-the-settings-file-drishti-envsdevini)); sign in as `drishti-dev-admin` / `drishti-dev-admin123`
 (a QA machine's development secrets only).
 
 ### 10.5 Several repositories at once
 
 To work across the platform (a change in Drishti that needs one in Lake), use one **multi-root workspace**: **File, Open Workspace from File**
-on any one product's workspace, then **File, Add Folder to Workspace** for each of the others under `~/IdeaProjects/drishti-platform/`
+on any one product's workspace, then **File, Add Folder to Workspace** for each of the others under `<platform folder>/`
 (`drishti`, `drishti-rachana`, `drishti-elements`, `drishti-lake`, `drishti-tools`, `drishti-engine`, `drishti-engines`; the workspace `drishti-engine.code-workspace` carries the task `Engine: build all`, ...), then **File, Save Workspace As** into
-`~/IdeaProjects/drishti-platform/` itself (beside the clones, outside every repository, so it is never committed; the index repository `drishti-platform` also ships a ready `drishti-platform.code-workspace`). The
+`<platform folder>/` itself (beside the clones, outside every repository, so it is never committed; the index repository `drishti-platform` also ships a ready `drishti-platform.code-workspace`). The
 tasks and launches of the workspaces you did not open are not merged into it; run them from their own workspace (a second VS Code window
 costs nothing), and use the multi-root one for searching, reading and editing across repositories. A change in a product repository reaches Drishti only
-through a tag installed into `~/.m2` ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); to try an unreleased change,
+through a tag installed into `$DRISHTI_LOCAL_MAVEN_REPO` ([QUICKSTART_DEVELOPERS.md section 2](../QUICKSTART_DEVELOPERS.md#2-build)); to try an unreleased change,
 build the product with `-Dmaven.repo.local=<scratch folder>` as that product's `BUILD_AND_IDE.md` says, and never install a branch.
 
 ### 10.6 Python and JavaScript parts
@@ -884,6 +884,6 @@ py -3.13 tools\drishti.py status
 py -3.13 tools\drishti.py stop all
 ```
 
-No `--settings` is needed: the commands take `%USERPROFILE%\drishti-envs\dev.ini` by itself when it names this folder. The whole
+No `--settings` is needed: the commands take `<settings folder>\dev.ini` by itself when it names this folder. The whole
 platform from the unzipped release (`py -3.13 build_all.py --bundle . --skip-tests`), what each step shows:
 [QUICKSTART_DEVELOPERS.md section 3.1](../QUICKSTART_DEVELOPERS.md#31-without-an-ide-every-command-from-the-unzipped-platform-folder).

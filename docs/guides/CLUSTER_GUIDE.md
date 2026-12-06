@@ -495,7 +495,7 @@ $ drishti.py net set node.enabled true
 drishti: node.yaml was not written: enabled: true needs the cluster key: secret: ${DRISHTI_NET_SECRET} with the variable set (at least 32 bytes)
 (exit 1)
 $ drishti.py net set node.secret '${DRISHTI_NET_SECRET}'
-wrote ~/drishti/config/net/node.yaml
+wrote <your folder>/config/net/node.yaml
 $ drishti.py net set node.advertise-url http://192.168.1.20:18784
 $ drishti.py net set node.tags region:emea,tier:data
 $ drishti.py net set node.enabled true
@@ -507,9 +507,9 @@ In the UI: **Admin → Cluster → Files**, open `node.yaml`, type the settings,
 
 ```text
 $ drishti.py net add-peer drishti-a 192.168.1.20:18783 --tags region:emea
-wrote ~/drishti/config/net/peers/drishti-a.yaml
+wrote <your folder>/config/net/peers/drishti-a.yaml
 $ drishti.py net list
-config/net at ~/drishti/config/net: Drishti*net is ON
+config/net at <your folder>/config/net: Drishti*net is ON
   node (generated)  at http://192.168.1.20:18784  tags region:emea,tier:data  key set
   seed drishti-a  http://192.168.1.20:18783
   node.yaml             in force
@@ -2020,7 +2020,7 @@ python3 tools/drishti.py status --cluster deploy/stack/stack.yaml      # the pro
 python3 tools/drishti.py stop cluster        # stop everything start cluster started (by process id, never by name)
 ```
 
-Windows: `py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini start cluster`, `py -3.13 tools\drishti.py status --cluster deploy\stack\stack.yaml`,
+Windows: `py -3.13 tools\drishti.py --settings <settings folder>\dev.ini start cluster`, `py -3.13 tools\drishti.py status --cluster deploy\stack\stack.yaml`,
 `py -3.13 tools\drishti.py stop cluster` (Java and Python only). The JDK is the one lookup of every tool: `drishti.java.home` of the settings
 file, then `DRISHTI_JAVA_HOME`, `JAVA_HOME`, the `PATH`; the cluster file names none.
 

@@ -20,7 +20,7 @@ The server must be running (and, for the demo, the demo lake built). All command
 | Command line, console alone | `python3.13 tools/drishti.py start console --demo` (`--server URL` names the server, `--port` the port) |
 | Command line, server and console together | `python3.13 tools/drishti.py start all --demo` |
 | PyCharm (open `drishti/drishti-console`) | the launcher **Drishti: run console** (group PyCharm-console-run); also Finance, Risk and QA variants |
-| Bare script | run `run_drishti_web.py` with no arguments: the same as **Drishti: run console** (`~/drishti-envs/dev.ini`, the demo profile, development secrets) |
+| Bare script | run `run_drishti_web.py` with no arguments: the same as **Drishti: run console** (`<settings folder>/dev.ini`, the demo profile, development secrets) |
 
 The console listens on <http://127.0.0.1:17480> (the QA console on 17580). The demo profile signs in as `drishti-dev-admin`; it is not
 for production. `python3.13 tools/drishti.py launchers --list` shows every launcher and the command it runs.

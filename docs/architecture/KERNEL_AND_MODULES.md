@@ -2111,16 +2111,16 @@ a folder name that differs from the id (refused, naming the id to use). One rule
 `modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml`. To try a change without touching the module:
 
 ```bash
-mkdir -p /home/me/drishti-overrides/market-data/packs/market-data/sutras/market-data
-cp modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml /home/me/drishti-overrides/market-data/packs/market-data/sutras/market-data/
+mkdir -p <overrides folder>/market-data/packs/market-data/sutras/market-data
+cp modules/market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml <overrides folder>/market-data/packs/market-data/sutras/market-data/
 # edit the copy (a title, a section, a field), then name the folder in your settings file:
-#   drishti.overrides.dir=/home/me/drishti-overrides
-python tools/drishti.py --settings /home/me/dev.ini stop server
-python tools/drishti.py --settings /home/me/dev.ini start server
+#   drishti.overrides.dir=<overrides folder>
+python tools/drishti.py --settings <settings folder>/dev.ini stop server
+python tools/drishti.py --settings <settings folder>/dev.ini start server
 ```
 
 The start's log says `module overrides: 1 file(s) over /…/modules, read from the view /…/data/overrides/modules` with the line
-`market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml <- /home/me/drishti-overrides/…`; the page of that Sutra now shows
+`market-data/packs/market-data/sutras/market-data/bond.v1.sutra.yaml <- <overrides folder>/…`; the page of that Sutra now shows
 the edited Sutra, and Admin → Health lists the file. Delete the copy (or the setting) and restart: the module's Sutra is back and the
 view is gone.
 

@@ -117,7 +117,7 @@ drishti-elements (the JavaScript libraries), drishti-engine, drishti-engines and
 
 ## Quick path (development and demo)
 
-1. **Get the code.** Unzip the platform source zip and the wheel pack (into `~/drishti-wheels`), or run the platform's `clone_all.py`.
+1. **Get the code.** Unzip the platform source zip and the wheel pack (into `$DRISHTI_WHEELS`), or run the platform's `clone_all.py`.
    A new user follows the platform's `START_HERE_<OS>.pdf`.
 2. **Build.** Platform: `python3.13 build_all.py --skip-tests` (IntelliJ: **IntelliJ-platform-build**, then **platform-clean-install**).
    Drishti alone, with the products already installed: `./mvnw -B clean package -DskipTests`, which builds the server jar into `lib/`

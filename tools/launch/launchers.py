@@ -103,7 +103,7 @@ def esc(v: str) -> str:
 
 
 def q(v: str) -> str:
-    """One argument, quoted when it holds a macro path (a user folder with a space, C:\\Users\\First Last, keeps it whole)."""
+    """One argument, quoted when it holds a macro path (a user folder with a space keeps it whole)."""
     return f'"{v}"' if "$" in v or " " in v else v
 
 
@@ -137,7 +137,7 @@ def render(home: Path, ide: str, row: dict) -> str:
         why += ["PyCharm: open drishti/drishti-console as the project (the install folder is $PROJECT_DIR$/..); it runs on the project",
                 "interpreter you choose (Settings, Project, Python Interpreter), the one setup prepared."]
     if kind == "server":
-        why += [f"The profile config/profiles/{row['profile']}.ini holds its settings; ~/drishti-envs/jvm-{row['profile']}.args its JVM options",
+        why += [f"The profile config/profiles/{row['profile']}.ini holds its settings; <settings folder>/jvm-{row['profile']}.args its JVM options",
                 "(python tools/drishti.py setup writes it, from the function drishti.py start server runs).",
                 "The server jar Drishti build all installed (lib/drishti-server-exec.jar): the jar the modules are stamped for; nothing is built before launch."]
     elif kind in ("console", "tool") and row.get("profile"):

@@ -106,7 +106,7 @@ a run that broke half way resumes with what it already has.
 `feed schedule` prints ready-made entries, one per enabled feed at its own time (local), running the same Python you run:
 
 ```text
-Linux cron      PY tools/drishti.py feed schedule --cron          then crontab -e and paste (logs in $HOME/drishti-feeds-logs)
+Linux cron      PY tools/drishti.py feed schedule --cron          then crontab -e and paste (logs in <log folder>)
 Linux systemd   PY tools/drishti.py feed schedule --systemd       a .service and a .timer per feed (a missed day runs at next boot)
 Windows         py -3.13 tools\drishti.py feed schedule --windows --root C:\drishti      then run the printed schtasks lines
 ```

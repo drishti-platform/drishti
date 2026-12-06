@@ -1271,7 +1271,7 @@ from it.
 
 | | Recommended | Alternatives considered |
 |---|---|---|
-| Home | a new small private repository **`drishti-engine`**, pinned from `~/.m2` like Rachana, Lake, tools | in `drishti-<app>` (wrong: non-risk engines would depend on risk); in Drishti's `kernel-api` (wrong: an outside author would compile against the host, and Risk's "names no host" guard would fail); in `drishti-tools` (wrong: tools are domain-free utilities with no contract to certify) |
+| Home | a new small private repository **`drishti-engine`**, pinned from `$DRISHTI_LOCAL_MAVEN_REPO` like Rachana, Lake, tools | in `drishti-<app>` (wrong: non-risk engines would depend on risk); in Drishti's `kernel-api` (wrong: an outside author would compile against the host, and Risk's "names no host" guard would fail); in `drishti-tools` (wrong: tools are domain-free utilities with no contract to certify) |
 | groupId, package | `com.ash.engine` | |
 | Artifacts | `engine-api` (JDK only; the interfaces, values, descriptor model, schemas) · `engine-host` (`EngineJarLoader`, discovery, the compatibility check, descriptor reader, binder, sessions, limits, triggers behind ports; depends on `lake-contracts`, a YAML reader, Rachana core for EL) · `engine-tck` (the kit and the JUnit harness) · `engine-gen` · `engine-inputs-files`, `-lake` · `engine-cli` (a day of files in, tables and workbooks out, for any engine; `risk-cli` becomes a thin name over it) · `engine-sample` (delivered as a JAR, like any engine) · `engine-bom`. Later, each on a need (EN-44): `engine-inputs-jdbc`, `engine-arrow` | |
 | Error codes | `ENG-` | engines declare their own prefix |
@@ -1365,7 +1365,7 @@ ship with the sample engine and the analytics engines.
 | # | Decision | Recommendation |
 |---|---|---|
 | EN-1 | What an engine is | **A pure, deterministic, explained function from contract tables to tables**, tests T1 to T4; loaders, feeds, live tables and services are not engines. Amended 2026-11-22 (EN-45): T4 is "its answer is data", and the pivot and BI query engine **is** an engine |
-| EN-2 | Home of the API | **New repository `drishti-engine`, `com.ash.engine`**, pinned from `~/.m2`; not in Risk, not in the kernel, not in tools |
+| EN-2 | Home of the API | **New repository `drishti-engine`, `com.ash.engine`**, pinned from `$DRISHTI_LOCAL_MAVEN_REPO`; not in Risk, not in the kernel, not in tools |
 | EN-3 | API dependencies | **`engine-api` is JDK-only**; Arrow is an adapter and a wire format, not a public type |
 | EN-4 | Lifecycle | **engine → session over a snapshot → ask**; no separate batch type |
 | EN-5 | Snapshot | **Declared dimensions** (often `date`, possibly none), not a business date in the API |
@@ -1412,7 +1412,7 @@ ship with the sample engine and the analytics engines.
 | EN-40 | Data inside a host | **Only through `Inputs`**, bound by configuration with row rules and masks applied. Lake's read API and loader are for the standalone path, and are what Drishti implements `Inputs` over | an engine opens lake tables itself inside the server (passes by access rules and binding) |
 | EN-41 | How a pack learns of an engine | **By name and contract, as EN-16**: `pack.yaml` `uses.engines` (id, version range, outputs, `as:` kind and mnemonic); the registry answers at start; only `config/engines/<id>.yaml` names tables. Outputs and columns a pack uses are checked against the installed descriptor at start | a pack or module that carries or names a JAR |
 | EN-42 | Migration of the in-tree engines | **Section 12: after R2 no engine class is left in Drishti's reactor.** risk measure and exposure arrive in the Risk JAR; `VectorSumEngine` becomes `engine-sample`; correlation and beta follow RK-5 into the Risk JAR; the old reactive form is read for one release | keep small engines in-tree behind the old SPI (two ways) |
-| EN-43 | The domain application's delivery | **One JAR, `drishti-<app>-<version>.jar`, registering `markets-pack` and `counterparty-exposure`; Drishti has no Maven dependency on Risk**; the domain module keeps only code over engine API values; goldens keep their expected values and ask through the generic host (section 9) | Risk as compile-time jars pinned from `~/.m2` (the first design; fails A7) |
+| EN-43 | The domain application's delivery | **One JAR, `drishti-<app>-<version>.jar`, registering `markets-pack` and `counterparty-exposure`; Drishti has no Maven dependency on Risk**; the domain module keeps only code over engine API values; goldens keep their expected values and ask through the generic host (section 9) | Risk as compile-time jars pinned from `$DRISHTI_LOCAL_MAVEN_REPO` (the first design; fails A7) |
 | EN-44 | Scope and cut lines | **About 65 bd net** (section 14). Moved later, each on a need: `engine-inputs-jdbc`, `engine-arrow`, non-Java engines as JARs. Cut lines unchanged: E10, E11, E7 | keep the first estimate's adapters in i8 |
 
 EN-29 to EN-44 change three accepted decisions in the parts shown: EN-15 (the pinned artifact and hash are now an optional pin,

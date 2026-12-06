@@ -547,7 +547,7 @@ not growing after warm-up (the slope over the steady spans outside every kill wi
 shard killed at 20 minutes and the seed at 60, each back five minutes later:
 
 ```bash
-python3 tools/bench/net_soak.py --work ~/drishti-scale-test/net-2h --users 20 --seconds 7200 --days 10 \
+python3 tools/bench/net_soak.py --work <work folder>/net-2h --users 20 --seconds 7200 --days 10 \
     --kill-shard-at 1200 --restart-shard-at 1500 --kill-seed-at 3600 --restart-seed-at 3900 \
     --history-share 0.15 --sample-every 60 --warmup 600 --max-growth 64
 ```

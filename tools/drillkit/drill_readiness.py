@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 MIN_FREE_PERCENT = 10.0       # the packaged servers refuse writes with DRS-5218 below it
 STALE_M2_GB = 20.0            # the *-m2 copies of other lanes beside the drill's own, together
 CLUSTER_PORTS = (18783, 18784, 18785)
-PORT_LOCK = "~/.cache/drishti-lanes/cluster-ports.lock"
+PORT_LOCK = "$DRILL_PORT_LOCK"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 
 
@@ -95,7 +95,7 @@ def check_local_repo_env(env: dict) -> list[str]:
     if env.get("DRISHTI_LOCAL_MAVEN_REPO"):
         return []
     return ["DRISHTI_LOCAL_MAVEN_REPO is not set: the drill's Maven repository is named there (source tools/drill-<release>.env, e.g. "
-            "tools/drill-i9b.env), or Maven would write ~/.m2"]
+            "tools/drill-i9b.env), or Maven would use its default repository"]
 
 
 def check_exec_jar(root: Path) -> list[str]:

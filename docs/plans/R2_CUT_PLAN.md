@@ -520,7 +520,7 @@ Module (drishti `ExposureEnginePath`, `SimmEnginePath`, `ExposureLoader`):
 same run: the cold open (the bank's scope; in-tree's official captures at start off), the exposure tree (first ask and p50 of two warm
 rounds), every grouping with paths (p50, p99), the margin model total of every grouping (first ask apart, p50, p99), engine asks and cache
 misses per ask of each phase, the counterparty exposure engine's card, resident memory, the figures compared. The exposure inputs are not in the shared
-100,000-position risk measure lake (`~/drishti-bench-scratch/lake-100k`: P&L vectors, scenario set, FX, limits, reference) and a local run holds
+100,000-position risk measure lake (`<bench scratch>/lake-100k`: P&L vectors, scenario set, FX, limits, reference) and a local run holds
 at most 10,000 trades: the check reads the counterparties-pack sample day the margin model side by side builds (523 trades, 7,540 path rows of 200
 paths, 76 groupings), or `-Dspeed.counterparty-exposure-lake`.
 
@@ -610,7 +610,7 @@ handover, the speed check and the R2 gate brief are lane B's (`r2/consumers-spee
 - **Regression at this stop**: targeted only (the new side-by-side cases above); the full `RiskSideBySideTest` (14 cases), the goldens,
   Homes, Consumers and the exposure side-by-sides were not rerun after these changes (they touch the engine path only: the override is a
   new branch, a leaf's contributions now measure every position and cut only above `max-parts` 5000, which no golden node reaches). Lane
-  repository from 06:1x: `~/drishti-bench-scratch/i8-m2-r2a` (the shared `i8-m2` had another lane's kernel SNAPSHOTs).
+  repository from 06:1x: `<bench scratch>/i8-m2-r2a` (the shared `i8-m2` had another lane's kernel SNAPSHOTs).
 - Defaults unchanged; nothing removed from in-tree; no tolerance loosened.
 
 ### Status, R2 lane B (2026-11-28 07:1x, branch `r2/consumers-speed`; drishti-<app> `r2/consumers-speed`)
@@ -640,7 +640,7 @@ handover, the speed check and the R2 gate brief are lane B's (`r2/consumers-spee
   `ExposureSideBySideTest`, `ExposureHomesSideBySideTest`, `MarketRecordedIT` (this lane's changes leave their paths untouched with the
   defaults: `var.zero-copy` off, the engine option `zero-copy` off; `VarEnginePath` only widened to package visibility; the kernel's
   `vectorView` answers only the new view name). They must run before the gate. No tolerance loosened.
-- **Infrastructure**: from 05:4x this lane builds into its own Maven repository (`~/drishti-bench-scratch/i8-m2-r2b`, the lead's
+- **Infrastructure**: from 05:4x this lane builds into its own Maven repository (`<bench scratch>/i8-m2-r2b`, the lead's
   instruction after this lane's kernel SNAPSHOTs replaced lane A's in the shared `i8-m2`).
 
 ### R2 gate brief, i8 flip (speed lane S1c, 2026-11-28 17:2x; supersedes the lane B brief below where they differ)
@@ -778,7 +778,7 @@ the engine card), gemm thresholds restored as options; `BlasResilienceTest` cove
 
 **What remains:** (1) one build with all of the above; one targeted run: `ConsumersSideBySideTest`, `RiskSideBySideTest` (mapped),
 drishti-<app> unit tests and `MarketRecordedIT`, `RiskSpeedCheckTest`, `PreparedDateTest`; (2) then the full gate list once on both tiers
-with `-Dsbs.blas=auto` and the risk measure side by sides and goldens again with `-Dsbs.blas=java` (the harness: `~/drishti-bench-scratch/speedA/run4b.specs`,
+with `-Dsbs.blas=auto` and the risk measure side by sides and goldens again with `-Dsbs.blas=java` (the harness: `<bench scratch>/speedA/run4b.specs`,
 `combo.sh`; risk tests split into surefire and failsafe names); (3) the cache room for two index versions during a reload (above;
 candidates: the index answer's long-form position values slimmed, or the engine cache's share) and the 6.5 s book outlier: decide
 before the gate or move to i9 with the owner; (4) `MarketKitIT`'s pre-existing failures to the kit lane; (5) BENCHMARK.md section 23
@@ -802,7 +802,7 @@ engine), one cache (the host's), no section 4 hack, no tolerance, no default fli
   start-up capture and preload off), counts the host's engine asks and cache misses per headline of each phase (`engines.answers`
   counters), records the engine card, a desk-limited second viewer with sign-in on (`-Dspeed.second-viewer`, default on: tokens minted
   in the test), `-Dspeed.gate=true` asserts section 6 (an unmeasured criterion fails the gate), `-Dspeed.lake=<folder>` reads one shared
-  read-only lake (`~/drishti-bench-scratch/lake-100k`: lake/ and vargen/, never rebuilt per run); `-Dspeed.pages=true` (wip) times the
+  read-only lake (`<bench scratch>/lake-100k`: lake/ and vargen/, never rebuilt per run); `-Dspeed.pages=true` (wip) times the
   risk page families on the engine path (bank, desk and book headlines, the tree, a book's positions, position pages, the role Homes:
   p95, p99, max, pages over 1.5 s) for the owner's page goals (95 % within 300 ms, 99 % within 600 ms, none over 1.5 s; not a gate).
 - **Step 1** (8502ec004): `VarEnginePath` resolves the engines, the risk measure service and the risk limits once (`SingletonSupplier`); the
@@ -836,16 +836,16 @@ lane B2's runs: not yet explained (the wip harness now writes a partial JSON wit
 before the second viewer, so the next run says which phase). `RiskSideBySideTest` was stopped by the hand-over (not run to the end).
 
 **What remains:** (1) rerun the light proof (RiskSpeedCheckTest 100K mapped with `-Dspeed.lake`, RiskSideBySideTest mapped) on this
-branch and read the phase times; if the 2,615 s is the engine path, profile (`PROF=1` in `~/drishti-bench-scratch/speedA/combo.sh`).
+branch and read the phase times; if the 2,615 s is the engine path, profile (`PROF=1` in `<bench scratch>/speedA/combo.sh`).
 (2) Step 10 (rows, row-groups, RowSet.digest; scope outputs `group-by`; `hostPositions` from the index) after S2's step 8 is merged.
 (3) Step 11: the gate run, both tiers, `-Dspeed.gate=true -Dspeed.pages=true`, the full proof P, BENCHMARK.md section 23 rewritten
 (before: lane B2's figures in section 23 today).
 
-**Traps:** the harness `combo.sh` copies is `~/drishti-bench-scratch/speedA/combo.sh` (Maven repo `i8-m2-speedA`; `--engine` installs
+**Traps:** the harness `combo.sh` copies is `<bench scratch>/speedA/combo.sh` (Maven repo `i8-m2-speedA`; `--engine` installs
 drishti-engine `r2/speed-host`, which Drishti and drishti-<app> compile against: `Request` gained a component, its 7-argument constructor
 kept); the test log name is cut at 90 characters, so two runs of the speed check share one log file; `target/g14` of this worktree is a
-link to `~/drishti-bench-scratch/speedA/g14` (never `mvn clean` it without `-Dspeed.lake`); the settings catalogue needs
-`DRISHTI_TOOLS_HOME=~/IdeaProjects/drishti-lanes/tools-111` (never the platform folder). EN numbers 76 and 77 are taken: S2 starts at 78.
+link to `<bench scratch>/speedA/g14` (never `mvn clean` it without `-Dspeed.lake`); the settings catalogue needs
+`DRISHTI_TOOLS_HOME=<lanes folder>/tools-111` (never the platform folder). EN numbers 76 and 77 are taken: S2 starts at 78.
 
 ### Status, R2 lane V (2026-11-28 10:2x, branch `r2/vres`; drishti-<app> `r2/vres`)
 
@@ -871,7 +871,7 @@ link to `~/drishti-bench-scratch/speedA/g14` (never `mvn clean` it without `-Dsp
 - **Proof (full reactor install, exec jar 10:15, `.dmod` 10:15)**: `ConsumersSideBySideTest` **117 answers, 0 differences on the mapped
   tier and on the heap tier** (2 report runs, 57 pages, 22,868 page items, 58 MEASURE records); `PackagedVarGoldenTest` 2/2 (risk measure
   167,372,692, ES 210,131,972); kernel-api `ApiSurfaceTest` 3/3 (surface regenerated with `Engines.inputsChanged`).
-- Maven: `~/drishti-bench-scratch/i8-m2-r2vres`, `i8-m2-r2vres2` (removed at the stop).
+- Maven: `<bench scratch>/i8-m2-r2vres`, `i8-m2-r2vres2` (removed at the stop).
 
 ### Status, R2 lane B2: engine speed (2026-11-28 09:4x, branch `r2/consumers-speed`; drishti-<app> `r2/consumers-speed`)
 
@@ -885,7 +885,7 @@ link to `~/drishti-bench-scratch/speedA/g14` (never `mvn clean` it without `-Dsp
 - **Speed (BENCHMARK.md section 23)**: every figure equal on both tiers; the engine path is still outside the bound: inner node p50 141 ms
   against 22 in-tree, a leaf's first ask 405 against 18, the tree 4,677 against 550 (mapped; heap: 150/23, 528/20, 1,479/144). The cache
   answered 2,295 of 2,605 asks.
-- **Profile** (JFR, mapped, zero copy off; detail for the design in `~/drishti-bench-scratch/r2b/PROFILE_SUMMARY.md`): engine headline
+- **Profile** (JFR, mapped, zero copy off; detail for the design in `<bench scratch>/r2b/PROFILE_SUMMARY.md`): engine headline
   samples: 47 % the date's first open in the engine (index tables 18 %, input reads 17 %, book 13 %), 27 % summing each part's rows (a
   leaf's positions), 7 % shaping cached answers; host side of warm asks: 38 % one bean lookup per tree row (`VarEnginePath.tree`,
   `limits.getIfAvailable()`), 26 % shaping whole cached tables to read one node (`AnswerShapes.plain`), 7 % the index per ask, 6 %

@@ -462,7 +462,7 @@ def build_parser(h) -> argparse.ArgumentParser:
     sm.add_argument("--dates", type=int, default=2, metavar="N", help="business dates to open each on: the latest, then earlier ones (default 2)")
     dr = groups.add_parser("doctor", help="doctor: is this machine ready (Java, jar, Python, directories, ports, and with --server the token)",
                            description="Green/yellow/red lines with a fix for each; exit 1 on any red. Nothing is changed or stopped.",
-                           parents=[srv], formatter_class=argparse.RawDescriptionHelpFormatter, epilog="examples:\n  drishti.py doctor\n  drishti.py doctor --server http://localhost:18480 --token-file ~/.drishti-token")
+                           parents=[srv], formatter_class=argparse.RawDescriptionHelpFormatter, epilog="examples:\n  drishti.py doctor\n  drishti.py doctor --server http://localhost:18480 --token-file <token file>")
     dr.add_argument("--java", help="the java binary to check (default: drishti.java.home of --settings, DRISHTI_JAVA_HOME, then JAVA_HOME, then java on the PATH; Java 21+)")
     dr.add_argument("--acceptance", action="store_true", help="the end-to-end check: the server and console up, sign in to the console as the "
                     "development administrator, then every check the release and the loaded modules declare (*.acceptance.yaml; exit 0 only when all pass)")

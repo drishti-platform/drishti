@@ -1022,7 +1022,7 @@ business date it was run for and the time.
 
 ```text
 {"at": "2026-10-17T21:46:55.675641667Z", "trigger": "by hand", "businessDate": "2026-10-15", "rows": 7, "bytes": 507,
- "target": "~/drishti/data/reports/drishti-dev-admin/Big_losers/Big_losers-2026-10-15-1746.csv", "status": "ok"}
+ "target": "<your folder>/data/reports/drishti-dev-admin/Big_losers/Big_losers-2026-10-15-1746.csv", "status": "ok"}
 ```
 
 The report as the page saves it (`PUT /api/v1/me/reports/{name}`):

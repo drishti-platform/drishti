@@ -154,7 +154,7 @@ production too, so the lane also tests that one person's session never leaks int
 - **The shipped-config window (the pristine phase).** S1 shows what a customer sees only until a test saves something on it, so the window is ordering, not a second server and not a product hook: the gate warms S1 (nothing saved), `E-pristine` (`-m pristine`: the walk and the snapshots) runs first, and every other S1 client (E-console, E-java, P-console, P-java, X-console) is `after=("E-pristine",)` in `drill_parts.py` (a test guards it); the own-slot parts use servers of their own. A pristine test that differs only because of state a test saved is a part-order bug, never a golden to re-record.
 - **No server outlives its run.** The process that attaches lets go at exit, at pytest's session end (the harness plugin) and on SIGTERM, SIGINT or SIGHUP; the watchdog is given the server's pids and stops them when the registry folder is deleted; the drill monitor (`drill_monitor.py guard`, every 30 s) stops, by process group, a `work-N` server whose folder is deleted and a watchdog whose registry is gone.
 - **Idle servers are reaped (item 34).** The session end is the harness plugin's `pytest_sessionfinish` (the console's conftest imports it; it also removes the temp folder), so a pytest run lets go of its servers, with `-n 0` and `-n 2`. A lane shell's pid never keeps a server up (only the drill's holder does). `lane_servers.py reap [<registry>...]` and the drill monitor stop a server no live process is attached to whose starter is gone, whatever its folder. A second run of the lane attaches to the running server of the same key (the registry's lookup). Tested by a real pytest run (`tools/test_lane_servers.py`).
-- **Evidence kept on stop.** When a lane server is stopped, its `server.log` and its `heap-evidence*.json` are copied from its work folder to `~/drishti-bench-scratch/i9b-evidence/<server>/` (`lane_servers._save_evidence`; it never raises), so a failed run's heap and log survive the lane folder's removal.
+- **Evidence kept on stop.** When a lane server is stopped, its `server.log` and its `heap-evidence*.json` are copied from its work folder to `<bench scratch>/i9b-evidence/<server>/` (`lane_servers._save_evidence`; it never raises), so a failed run's heap and log survive the lane folder's removal.
 - **The serial group.** A test that changes server-wide state on the lane's server (module or mnemonic switches, admin settings, users and
   roles, lake data others read, the signed-out user's page customizations, edition, connectors) is marked `serial`. The drill runs the lane
   with `-m "not serial"` on its workers, then `-n 0 -m serial` on the same server (`DRISHTI_LANE_DIR` is the lane's folder for both runs);
@@ -245,7 +245,7 @@ verdict): pyarrow importable in the drill's Python (`PythonOnWorkersIT` skips gr
 the like) in the drill's Maven repository, offline; at least 10% of the disk free (the packaged servers' `DRS-5218` guard) and the `*-m2` copies of
 other lanes under 20 GB together; `DRISHTI_LOCAL_MAVEN_REPO` set; no listener on the fixed cluster ports 18783-18785 (`ss -ltn`); after the gate,
 `lib/drishti-server-<revision>-exec.jar` as `tools/javacmd.py server_jar()` expects it and `modules/*.dmod` with `first-party.yaml`. A failure is
-one line with the fix. The drill holds `flock ~/.cache/drishti-lanes/cluster-ports.lock` for its whole run (`DRILL_PORT_LOCK_WAIT=<seconds>`
+one line with the fix. The drill holds `flock $DRILL_PORT_LOCK` for its whole run (`DRILL_PORT_LOCK_WAIT=<seconds>`
 queues behind another drill instead of refusing).
 
 ### 3.11 Quick file checks
@@ -374,7 +374,7 @@ the per-worker harness change nothing; Chromium's `--host-resolver-rules` is pas
 
 WebKit on a Linux host without its system libraries and without root: `tools/browser/webkit_env.py` downloads the missing packages
 (`libavif16`, `libbacktrace0`, `libevent-2.1-7t64`, `libmanette-0.2-0` and what they need that the host lacks) with `apt-get download`,
-unpacks them under `DRISHTI_WEBKIT_LIBS` (default `~/.cache/drishti-lanes/webkit-libs`), and gives the browser `LD_PRELOAD` of those files and
+unpacks them under `DRISHTI_WEBKIT_LIBS` (default `<user cache folder>/drishti-lanes/webkit-libs`), and gives the browser `LD_PRELOAD` of those files and
 `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`. `python tools/browser/webkit_env.py --check` says whether WebKit can start. The Playwright
 version must match the installed browser build (`playwright install webkit`).
 
@@ -924,7 +924,7 @@ both absolute (`com.ash.lake.tck.TestRoots`, Drishti Lake's test kit, a test dep
 `-Dlake.settings.file=/absolute/path/drishti.ini` ([the format](../admin/CONFIGURATION.md)), then the test class's own code location
 (its `target/test-classes` up to the nearest `pom.xml`, and from there to the folder holding `.mvn/`); never the working folder. Nothing needs
 setting for a test built by Maven's importer. To pin or override roots once for all tests in IntelliJ: Run > Edit Configurations > Edit
-configuration templates > JUnit > VM options: `-Ddrishti.settings.file=/home/me/drishti.ini -Dlake.settings.file=/home/me/drishti.ini` (the server's settings and the test roots). One file per setup works well; `config/settings.examples/test.ini` is a commented starting point. `TestPathsGuardTest` (Java) and
+configuration templates > JUnit > VM options: `-Ddrishti.settings.file=<settings folder>/drishti.ini -Dlake.settings.file=<settings folder>/drishti.ini` (the server's settings and the test roots). One file per setup works well; `config/settings.examples/test.ini` is a commented starting point. `TestPathsGuardTest` (Java) and
 `tests/test_paths_guard.py` (Python) fail on a test that builds a path from the working folder.
 
 **The path guards are release-blocking and run in every gate.** The product's main code and shipped YAML: `tests/test_no_relative_paths.py`

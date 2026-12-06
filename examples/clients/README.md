@@ -23,7 +23,7 @@ Flight** as the person a token belongs to (entitlements, masks, limits, audit: [
 Flight on (Admin → Engines → Arrow Flight, [guide section 2.2](../../docs/guides/INTEGRATION_GUIDE.md#22-turning-it-on)) and a token with the scope `data:read` ([section 2.3](../../docs/guides/INTEGRATION_GUIDE.md#23-tokens-and-scopes-step-by-step)) in a file only you can read.
 ```bash
 export DRISHTI_FLIGHT_URL=grpc+tls://<a node's real address>:18815    # Admin -> Data out shows it; never localhost on a cluster
-export DRISHTI_TOKEN_FILE=~/.config/drishti/token                     # or DRISHTI_TOKEN
+export DRISHTI_TOKEN_FILE=<token file>                     # or DRISHTI_TOKEN
 export DRISHTI_FLIGHT_CA=/path/to/ca.pem                              # the CA of the server's certificate
 ```
 

@@ -290,7 +290,7 @@ host refused before the engine). A pack whose `uses.engines` names an engine tha
 ## 8. The engines the build ships
 
 `<home>/lib/engines` of a build holds the four platform engines of drishti-engines (`packaging/dist`: the execution
-`install-platform-engines`; the engines checkout is `drishti.engines.home`, default `../drishti-engines`). A module that brings its own engines installs them beside these; see that application's guide. Each has its engine file in
+`install-platform-engines`; the engines checkout is `drishti.engines.home`, default `<platform folder>/drishti-engines`). A module that brings its own engines installs them beside these; see that application's guide. Each has its engine file in
 `config/engines/<id>.yaml`, one switch in Admin → Engines, a floor in the engines pool (the four floors together are 0.018 of the heap, inside the
 pool's quarter at 1024m and 1536m, so the host never scales them) and a kit that proves it against this host. They are hosted: shipped, switchable, healthy and
 asked through the engine routes. Moving a consumer onto its engine is a lane of its own with a parity test first.

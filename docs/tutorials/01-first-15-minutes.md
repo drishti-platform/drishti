@@ -58,8 +58,8 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64     # your Java 21 or newer
 export PATH="$JAVA_HOME/bin:$PATH"
 python3 build_all.py --release <release> --skip-tests    # the products, then Drishti's jar AND modules (Windows: py -3.13 build_all.py ...)
 cd drishti                                               # or, in drishti/ alone later: python3 tools/drishti.py build all
-(cd drishti-console && python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt)                          # your pip command 1
-(cd drishti-console && python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r ../config/compute/locks/python.lock)       # your pip command 2
+(cd drishti-console && python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt)                          # your pip command 1
+(cd drishti-console && python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r ../config/compute/locks/python.lock)       # your pip command 2
 python3 tools/drishti.py setup        # checks them: "Drishti is ready."
 ```
 
@@ -214,10 +214,10 @@ Press **Create token**.
 You should see the secret (it starts `drk_`). It is shown **once**: copy it now and keep it in a file only you can read, then point the command line at it:
 
 ```bash
-mkdir -p ~/drishti-tokens && cat > ~/drishti-tokens/tutorial.token     # paste the secret, press Enter, then Ctrl+D
-chmod 600 ~/drishti-tokens/tutorial.token
+mkdir -p <token file>s && cat > <token file>s/tutorial.token     # paste the secret, press Enter, then Ctrl+D
+chmod 600 <token file>s/tutorial.token
 export DRISHTI_SERVER=http://localhost:18480
-export DRISHTI_TOKEN=$(cat ~/drishti-tokens/tutorial.token)
+export DRISHTI_TOKEN=$(cat <token file>s/tutorial.token)
 ```
 
 (The IDE's QA walk keeps it in `data/qa/token.txt` instead: [IDE_GUIDE.md](../guides/IDE_GUIDE.md). The folder `data/` is git-ignored.)

@@ -756,13 +756,13 @@ With only two glossary entries, `about-check` exits `1` and names the gaps: `tic
 HISTORY.EVENT`. Then sign it and publish it to a registry ([section 29.1](#291-a-signed-pack-registry-publishing-and-installing)):
 
 ```bash
-python3 tools/drishti.py pack keygen --out ~/drishti-keys/acme          # once per publisher
+python3 tools/drishti.py pack keygen --out <keys folder>/acme          # once per publisher
 python3 tools/drishti.py pack publish config/packs/helpdesk --registry /srv/drishti-registry \
-    --key ~/drishti-keys/acme.pem --publisher acme
+    --key <keys folder>/acme.pem --publisher acme
 ```
 
 ```text
-private key: /home/you/drishti-keys/acme.pem (keep it secret; it signs packs)
+private key: <keys folder>/acme.pem (keep it secret; it signs packs)
 public key:  MCowBQYDK2VwAyEAcYvYL5cL9D3XYx6w49WZ4oAnDrhjAfRT95Twju2ug+A=
 servers trust it with:  drishti.packs.registry.trusted-keys.<publisher>: <public key>
 
@@ -3800,10 +3800,10 @@ See [The Sutra designer](RACHANA_REFERENCE.md#331-the-sutra-designer-customize-d
 Packs can be published to a **registry** and installed from Admin → Packs, with a version history and a rollback. Every archive is signed; a server
 installs only what a publisher it trusts signed. `drishti.py pack keygen|publish|verify` call `tools/packreg/packreg.py`.
 
-1. **Make a signing key** once per publisher (it needs `openssl`): `drishti.py pack keygen --out ~/drishti-keys/acme` (output in
+1. **Make a signing key** once per publisher (it needs `openssl`): `drishti.py pack keygen --out <keys folder>/acme` (output in
    [step 17](#318-step-17-check-it-and-publish-it)).
 2. **Publish a pack** to a registry folder (put it on a web server or a shared drive): `drishti.py pack publish config/packs/helpdesk --registry
-   /srv/drishti-registry --key ~/drishti-keys/acme.pem --publisher acme`. The folder then has `helpdesk-0.1.0.zip` and `index.json`. Publishing the same
+   /srv/drishti-registry --key <keys folder>/acme.pem --publisher acme`. The folder then has `helpdesk-0.1.0.zip` and `index.json`. Publishing the same
    folder again makes the same archive, byte for byte: bump `version:` for each release; old versions stay in the registry.
 3. **Trust the publisher on a server**, and point it at the registry:
 

@@ -159,7 +159,7 @@ if (( DRY )); then
   _rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config 2>/dev/null | head -1)
   _m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
   _v "maven.config revision" "${_rev:-none}"
-  if [[ -z "$_m2" ]]; then _v "maven repository" "FAIL no -Dmaven.repo.local (Maven would use ~/.m2)"
+  if [[ -z "$_m2" ]]; then _v "maven repository" "FAIL no -Dmaven.repo.local (Maven would use its default repository)"
   elif [[ -n "$_rev" ]] && compgen -G "$_m2/com/ash/drishti/*/$_rev" >/dev/null; then _v "maven repository" "FAIL $_m2 holds revision $_rev (delete com/ash/drishti/*/$_rev)"
   else _v "maven repository" "ok $_m2 (holds no $_rev)"; fi
   [[ -d "${DRISHTI_LAKE_CACHE:-}" ]] && _v "lake cache" "ok $DRISHTI_LAKE_CACHE" || _v "lake cache" "MISSING ${DRISHTI_LAKE_CACHE:-DRISHTI_LAKE_CACHE not set}"
@@ -255,9 +255,9 @@ PYEOF
 for v in $removed; do unset "$v"; done
 [[ -z "$removed" ]] || echo "drill: removed from the environment (the caller's product settings): $removed"
 pre_fail() { echo "drill: pre-check failed: $*" >&2; exit 1; }
-# Maven reads its repository from -Dmaven.repo.local, never ~/.m2
+# Maven reads its repository from -Dmaven.repo.local, never Maven's default repository
 m2=$(grep -o -e '-Dmaven\.repo\.local=[^ ]*' <<< "${MAVEN_OPTS:-} ${DRILL_MVN_ARGS:-}" | head -1 | cut -d= -f2-)
-[[ -n "$m2" ]] || pre_fail "no -Dmaven.repo.local in MAVEN_OPTS or DRILL_MVN_ARGS (set DRISHTI_LOCAL_MAVEN_REPO in tools/drill-i9b.env); Maven would use ~/.m2"
+[[ -n "$m2" ]] || pre_fail "no -Dmaven.repo.local in MAVEN_OPTS or DRILL_MVN_ARGS (set DRISHTI_LOCAL_MAVEN_REPO in tools/drill-i9b.env); Maven would use its default repository"
 # a repository that holds this revision's own artefacts is read before the reactor's (and the SDK build test puts it ahead of the SDK's own)
 rev=$(sed -n 's/^-Drevision=//p' .mvn/maven.config | head -1)
 if [[ -n "$rev" ]]; then
@@ -286,8 +286,9 @@ done
 [[ -z "$orphans" ]] || { echo "drill: pre-check failed: java processes are running from the checkout, the copies or the drill's temp folder (stop them yourself, by PID):" >&2; printf '%s' "$orphans" >&2; exit 1; }
 if [[ "$MODE" != docs ]]; then
   # one drill at a time on the fixed cluster ports 18783-18785 (the lock lives as long as this drill), then nobody else may hold them
-  mkdir -p "$HOME/.cache/drishti-lanes"; exec 9>"$HOME/.cache/drishti-lanes/cluster-ports.lock"
-  flock -w "${DRILL_PORT_LOCK_WAIT:-0}" 9 || pre_fail "another drill holds ~/.cache/drishti-lanes/cluster-ports.lock (the fixed cluster ports 18783-18785): wait for it, or set DRILL_PORT_LOCK_WAIT=<seconds> to queue"
+  : "${DRILL_PORT_LOCK:?DRILL_PORT_LOCK is not set: name the lock file the drills share (an absolute path outside every checkout)}"
+  mkdir -p "$(dirname "$DRILL_PORT_LOCK")"; exec 9>"$DRILL_PORT_LOCK"
+  flock -w "${DRILL_PORT_LOCK_WAIT:-0}" 9 || pre_fail "another drill holds $DRILL_PORT_LOCK (the fixed cluster ports 18783-18785): wait for it, or set DRILL_PORT_LOCK_WAIT=<seconds> to queue"
   "$PY" tools/drillkit/drill_readiness.py check --stage pre || exit 1   # pyarrow, BOMs offline, disk, DRISHTI_LOCAL_MAVEN_REPO, ports: each failure says its fix
 fi
 DURATIONS="$LOGS/durations.json"; KNOWN=tools/drill-known.txt; PLAN=tools/drillkit/drill_plan.py
@@ -499,7 +500,7 @@ gate_docs() {   # the gate's console tests: they run the server jar (resolve --j
 
 # One Java 21 build of the working tree: compiles every module once (Error Prone, Javadoc with doclint, Spotless, the enforcer's
 # bytecode rule), packages the jars the console and the tool tests start, and runs only the rule tests. Maven threads build the
-# modules side by side; nothing is installed into ~/.m2.
+# modules side by side; nothing is installed into Maven's default repository.
 gate_java() {
   set -e
   local rules; rules=$(cd testing/drishti-it/src/test/java && find . -name '*Test.java' -printf '%f\n' | sed 's/\.java$//' | sort | paste -sd, -)

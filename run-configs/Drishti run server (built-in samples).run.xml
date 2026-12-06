@@ -15,7 +15,7 @@
 
   Drishti: run server (built-in samples): the packs' small built-in samples (generated, ticking), sign-in on.
   Use it when: a first look before any lake is built.
-  The profile config/profiles/samples.ini holds its settings; ~/drishti-envs/jvm-samples.args its JVM options
+  The profile config/profiles/samples.ini holds its settings; <settings folder>/jvm-samples.args its JVM options
   (python tools/drishti.py setup writes it, from the function drishti.py start server runs).
   The server jar Drishti build all installed (lib/drishti-server-exec.jar): the jar the modules are stamped for; nothing is built before launch.
   Generated from tools/launch/launchers.yaml by python tools/drishti.py launchers: never edit this file, edit the table.

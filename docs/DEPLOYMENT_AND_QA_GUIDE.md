@@ -28,13 +28,13 @@ This guide is the one place for the deployment and QA steps; the details behind 
 secrets, PostgreSQL, TLS, backups, upgrades): [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md#production-deployment-linux).
 
 **Conventions.** `<drishti>` is the install folder (a clone, or the unpacked release), `DRISHTI_HOME`, always written out in full: for
-example `C:\Users\you\IdeaProjects\drishti-platform\drishti` on Windows and `/home/you/IdeaProjects/drishti-platform/drishti` on Linux. `<data>` is the data folder,
+example `%DRISHTI_HOME%` on Windows and `$DRISHTI_HOME` on Linux. `<data>` is the data folder,
 `DRISHTI_DATA_DIR` (`<drishti>/data` unless you name another). **Every command is a Python command**, `tools/drishti.py`, the same on
 every operating system: Linux and macOS write `python3 tools/drishti.py …` with `/` paths, Windows `py -3.13 tools\drishti.py …` (or
 `python`) with `\` paths. Where only the slashes differ, one line is shown. `setup`, `build`, `start`, `stop` and `status` run on any
 Python 3.11 or newer; the other commands (`lake`, `doctor`, `net`, …) need the libraries, which you install into **the Python you run
-Drishti with** (`setup` only checks them) (the system's, a dedicated one, or a virtual environment you made yourself: Drishti makes none). That Python is written as `drishti.python` and every command runs it. `~/drishti-envs` is a
-folder in your home (`C:\Users\you\drishti-envs` on Windows) for the settings files ([section 5.1](#51-the-settings-file)). `<host>` is
+Drishti with** (`setup` only checks them) (the system's, a dedicated one, or a virtual environment you made yourself: Drishti makes none). That Python is written as `drishti.python` and every command runs it. `<settings folder>` is a
+folder in your home (`<settings folder>` on Windows) for the settings files ([section 5.1](#51-the-settings-file)). `<host>` is
 the machine's **real address** on the network (`hostname -I` on Linux, `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows), for
 example `192.168.2.77`: give people that address, never `localhost`. Each step says what to do **in the UI**, **from the command line**
 and, where a file decides it, **in YAML**. The pictures show a server and console started as this guide says, on the demo lake.
@@ -81,7 +81,7 @@ there waits and says so, and the rest works). The two can run on one machine or 
 |---|---|---|---|
 | **Java 21**, a JDK, 64-bit | Temurin 21 **ZIP** from adoptium.net unpacked to `C:\jdk-21` (no installer needed), or the MSI | `sudo apt install openjdk-21-jdk` / `sudo dnf install java-21-openjdk-devel`, or the Temurin 21 `.tar.gz` | `brew install openjdk@21`, or the Temurin 21 `.tar.gz` |
 | **Python 3.11 or newer** (the release is tested on 3.13) | python.org's installer for Windows (it adds the `py` launcher), or its embeddable ZIP with pip | the distribution's `python3` when 3.11+ | `brew install python@3.13` |
-| The libraries | the offline wheel pack unzipped into `%USERPROFILE%\drishti-wheels`; you install it with one pip command ([1.6](#16-the-settings-file-and-drishtipy-setup)); `setup` only checks | the same, `~/drishti-wheels` | the same as Linux |
+| The libraries | the offline wheel pack unzipped into `$DRISHTI_WHEELS`; you install it with one pip command ([1.6](#16-the-settings-file-and-drishtipy-setup)); `setup` only checks | the same, `$DRISHTI_WHEELS` | the same as Linux |
 | The commands | `py -3.13 tools\drishti.py …`  in PowerShell or `cmd` | `python3 tools/drishti.py …` | the same as Linux |
 | An IDE (optional) | IntelliJ IDEA (Community or Ultimate) to build and run the server, Java only (no Python, no Python plugin); PyCharm for the console and the tools | the same | the same |
 | **Memory** | enough for the server's heap (`--heap`, default `2g`, `4g` in the demo profile) and the console; building the demo lake takes a loader job's heap ([section 6](#6-build-the-demo-lake)) | the same | the same |
@@ -113,13 +113,13 @@ sizing planner (`drishti.py admin capacity-workbook`, and **Admin → Capacity**
 | Maven: `PKIX path building failed` on the first download | the company network re-signs HTTPS with its own root, which Windows trusts and the JDK does not | let Java trust the Windows store: `setx MAVEN_OPTS "-Djavax.net.ssl.trustStoreType=Windows-ROOT"`, open a new terminal; the same option goes into the IDE's Maven runner and importer ([IDE_GUIDE.md section 1.4](guides/IDE_GUIDE.md#14-maven-behind-a-company-network-pkix-path-building-failed)), and into the server's JVM options when it reaches public feeds on that network |
 | `Drishti needs Java 21 or newer`, or Maven names Java 8 | `JAVA_HOME` points at an older Java | `setx DRISHTI_JAVA_HOME "C:\jdk-21"` (the tools' own lookup, before `JAVA_HOME`) and set `JAVA_HOME` to the same folder for Maven |
 | the browser tests say Chromium is missing | Playwright's browsers are installed once per user | check first: `py -3.13 -c "import playwright; print(playwright.__version__)"`; then you install it yourself: `py -3.13 -m playwright install chromium` (into your profile, no administrator rights; Drishti installs nothing) |
-| setup says `[FAIL] libraries ...` with a pip command, or `start` refuses with *the console's Python ... lacks libraries* | the Python you run Drishti with lacks a library; Drishti installs nothing (not setup, not start, not the server's compute environments) | unzip the wheel pack into `C:\Users\you\drishti-wheels` and run the two pip commands setup printed (1.6: `requirements.txt`, then `..\config\compute\locks\python.lock`, both `--no-index --find-links "C:\Users\you\drishti-wheels"` from `drishti-console`); then `py -3.13 tools\drishti.py setup` again (it says "Drishti is ready."); Linux and macOS the same with `python3.13` and `/` |
+| setup says `[FAIL] libraries ...` with a pip command, or `start` refuses with *the console's Python ... lacks libraries* | the Python you run Drishti with lacks a library; Drishti installs nothing (not setup, not start, not the server's compute environments) | unzip the wheel pack into `$DRISHTI_WHEELS` and run the two pip commands setup printed (1.6: `requirements.txt`, then `..\config\compute\locks\python.lock`, both `--no-index --find-links "$DRISHTI_WHEELS"` from `drishti-console`); then `py -3.13 tools\drishti.py setup` again (it says "Drishti is ready."); Linux and macOS the same with `python3.13` and `/` |
 | your pip fails with `401 Credentials not correct` (or 403, "could not be reached", "No matching distribution"), or a certificate error | you left out `--no-index --find-links`, so pip asked the company package index in `pip.ini`, which refuses it; the proxy re-signs HTTPS | use the wheel-pack command above (no index). On Windows pip uses the Windows certificate store itself |
 | a command answers `404` (or a page is missing) after an upgrade | a `.dmod` of an older release is still in `modules\` and is read beside the release's own | stop, remove every `.dmod` the release does not ship ([4.1](#41-upgrading-an-older-install-start-from-clean-state)), start |
 | the company will not allow an `.exe` | nothing here needs one | Java (the Temurin ZIP), Python and Maven's wrapper only; every Drishti command is `py -3.13 tools\drishti.py ...`; the products install from their release tags with `mvnw.cmd` |
 
-The platform's source is in `C:\Users\<you>\IdeaProjects\drishti-platform\` (one folder per repository,
-[QUICKSTART_DEVELOPERS.md section 1.2](QUICKSTART_DEVELOPERS.md#12-the-code-a-bundle-or-clone_allpy)); the products install into `%USERPROFILE%\.m2`
+The platform's source is in `<platform folder>\` (one folder per repository,
+[QUICKSTART_DEVELOPERS.md section 1.2](QUICKSTART_DEVELOPERS.md#12-the-code-a-bundle-or-clone_allpy)); the products install into `%DRISHTI_LOCAL_MAVEN_REPO%`
 from their tags, in the order tools, Rachana, Lake, the engine API, Drishti ([section 2](QUICKSTART_DEVELOPERS.md#2-build)). The four platform engine JARs of drishti-engines are Java
 files in `lib\engines` of the release: nothing to register or install on Windows. The linear algebra is OpenBLAS where the **server** provides it (one copy for the JVM); with no
 OpenBLAS on the machine, which is the usual case on Windows, the engines compute with Java and the results are the same. No `.exe` or DLL has to be placed for that; the engine's card (**Admin → Engines**) says `java` and why.
@@ -131,9 +131,9 @@ Three folders, each with one job:
 
 | | Linux and macOS | Windows | What it is |
 |---|---|---|---|
-| **The install folder**, `DRISHTI_HOME` | `/home/you/IdeaProjects/drishti-platform/drishti` (a clone) or `/opt/drishti` (a release) | `C:\Users\you\IdeaProjects\drishti-platform\drishti` or `C:\drishti` | the release: the server jar in `lib/`, `config/`, `modules/`, `tools/`, `drishti-console/`. **Read only** while Drishti runs; an upgrade replaces it |
-| **The data folder**, `DRISHTI_DATA_DIR` | `/home/you/IdeaProjects/drishti-platform/drishti/data` (the default, `<drishti>/data`) or `/srv/drishti-data` | `C:\Users\you\IdeaProjects\drishti-platform\drishti\data` or `D:\drishti-data` | everything Drishti writes: lakes, users, caches, logs, pid files. **Writable**; kept across upgrades |
-| **The settings folder** | `~/drishti-envs` (`/home/you/drishti-envs`) | `%USERPROFILE%\drishti-envs` (`C:\Users\you\drishti-envs`) | your settings files (`dev.ini`), outside the install so an upgrade never touches them |
+| **The install folder**, `DRISHTI_HOME` | `$DRISHTI_HOME` (a clone) or `/opt/drishti` (a release) | `%DRISHTI_HOME%` or `C:\drishti` | the release: the server jar in `lib/`, `config/`, `modules/`, `tools/`, `drishti-console/`. **Read only** while Drishti runs; an upgrade replaces it |
+| **The data folder**, `DRISHTI_DATA_DIR` | `$DRISHTI_HOME/data` (the default, `<drishti>/data`) or `/srv/drishti-data` | `%DRISHTI_HOME%\data` or `D:\drishti-data` | everything Drishti writes: lakes, users, caches, logs, pid files. **Writable**; kept across upgrades |
+| **The settings folder**, `<settings folder>` | the `drishti-envs` folder of your home folder, or the one `setup --envs-dir` names | the same, under your user folder |  your settings files (`dev.ini`), outside the install so an upgrade never touches them |
 
 `setup` makes the data folder's layout; the server adds its own folders under it at the first start:
 
@@ -238,23 +238,23 @@ setx DRISHTI_JAVA_HOME "C:\jdk-21"
 
 **`python tools/drishti.py setup`**, from the install folder, does the rest, on every operating system, and can be run again at any time:
 it checks Python and Java (and says which `java` and why), shows the install, data and modules folders with where each came from, makes
-the data folder's layout, makes `~/drishti-envs` with a copy of `config/settings.examples/dev.ini` **with this machine's paths filled in**
+the data folder's layout, makes `<settings folder>` with a copy of `config/settings.examples/dev.ini` **with this machine's paths filled in**
 (a `dev.ini` already there that names this checkout is kept as it is, also when its data folder is elsewhere; one that names another folder, and a JVM arguments file that
-differs, is **moved** into a dated folder there, `~/drishti-envs/replaced-YYYY-MM-DD-HHMM`, and a fresh one is written, so nothing is
+differs, is **moved** into a dated folder there, `<settings folder>/replaced-YYYY-MM-DD-HHMM`, and a fresh one is written, so nothing is
 lost and nothing is made in the other folder; `--check` says what it would move), checks the libraries (the pinned Lake wheel, then
 `drishti-console/requirements.txt`, then `config/compute/locks/python.lock`) of the Python it runs with and **installs nothing**: when something is missing it prints the pip commands for you to run and exits 1, and when all is in order it prints "Drishti is ready." It writes that Python's path into `dev.ini` as `drishti.python` and the JVM argument files in either case, lists the environment variables it sees (a secret only as *set*), and prints
-the next steps. **You install the libraries yourself** with TWO pip commands, once, offline from the wheel pack unzipped into `%USERPROFILE%\drishti-wheels` (`~/drishti-wheels`), run from `drishti-console`: first `requirements.txt` (the console, the tools and the pinned Lake wheel), then `../config/compute/locks/python.lock` (the server's Python work):
+the next steps. **You install the libraries yourself** with TWO pip commands, once, offline from the wheel pack unzipped into `$DRISHTI_WHEELS` (`$DRISHTI_WHEELS`), run from `drishti-console`: first `requirements.txt` (the console, the tools and the pinned Lake wheel), then `../config/compute/locks/python.lock` (the server's Python work):
 
 ```bash
 cd <drishti>/drishti-console
-python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt
-python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r ../config/compute/locks/python.lock
+python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt
+python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r ../config/compute/locks/python.lock
 ```
 
 ```powershell
 cd "<drishti>\drishti-console"
-py -3.13 -m pip install --no-index --find-links "C:\Users\<you>\drishti-wheels" -r requirements.txt
-py -3.13 -m pip install --no-index --find-links "C:\Users\<you>\drishti-wheels" -r ..\config\compute\locks\python.lock
+py -3.13 -m pip install --no-index --find-links "$DRISHTI_WHEELS" -r requirements.txt
+py -3.13 -m pip install --no-index --find-links "$DRISHTI_WHEELS" -r ..\config\compute\locks\python.lock
 ```
 
 Linux needs a dedicated Python 3.13 (the operating system's own `python3` is refused, PEP 668). Drishti never runs pip: not `setup`, not `start`, not the server's compute environments. `--check` changes nothing and only
@@ -262,13 +262,13 @@ reports (exit 1 when something needs doing). `setup` itself needs nothing instal
 [CLI_REFERENCE.md › setup](guides/CLI_REFERENCE.md#setup-build-jar-start-stop-and-status-install-build-run-and-stop-drishti).
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
+cd $DRISHTI_HOME
 python3 tools/drishti.py setup --check            # what is missing; changes nothing
 python3 tools/drishti.py setup                    # make it
 ```
 
 ```powershell
-cd C:\Users\you\IdeaProjects\drishti-platform\drishti
+cd %DRISHTI_HOME%
 py -3.13 tools\drishti.py setup
 ```
 
@@ -278,13 +278,13 @@ Its options: `--data-dir DIR` (another data folder), `--envs-dir DIR` (another s
 Drishti setup on linux
   [  ok] python                 /usr/bin/python3 3.13.1
   [  ok] java                   /usr/lib/jvm/java-21-openjdk-amd64/bin/java  Java 21  (from JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64)
-  [  ok] home (DRISHTI_HOME)    /home/you/IdeaProjects/drishti-platform/drishti  (the folder holding tools/drishti.py; the install, read only)
-  [made] settings file          /home/you/drishti-envs/dev.ini  (from config/settings.examples/dev.ini, its paths filled in for this checkout)
-  [made] data (DRISHTI_DATA_DIR) /home/you/IdeaProjects/drishti-platform/drishti/data  (drishti.data.dir in the settings file): made run, logs, tmp, dumps, delta
-  [todo] modules (packages)     /home/you/IdeaProjects/drishti-platform/drishti/modules  (<home>/modules): 0 .dmod file(s); python tools/drishti.py build modules
+  [  ok] home (DRISHTI_HOME)    $DRISHTI_HOME  (the folder holding tools/drishti.py; the install, read only)
+  [made] settings file          <settings folder>/dev.ini  (from config/settings.examples/dev.ini, its paths filled in for this checkout)
+  [made] data (DRISHTI_DATA_DIR) $DRISHTI_HOME/data  (drishti.data.dir in the settings file): made run, logs, tmp, dumps, delta
+  [todo] modules (packages)     $DRISHTI_HOME/modules  (<home>/modules): 0 .dmod file(s); python tools/drishti.py build modules
   [todo] server jar (<home>/lib) none in <home>/lib yet: python tools/drishti.py build jar
-  [  ok] your jars (lib/ext)    /home/you/IdeaProjects/drishti-platform/drishti/lib/ext  (JDBC drivers, connector plugins: drishti.lib.path; kept on an upgrade)
-  [made] JVM options            /home/you/drishti-envs: jvm-demo.args, jvm-qa.args, jvm-samples.args  (the IDE server launchers' @files; data folder from dev.ini)
+  [  ok] your jars (lib/ext)    $DRISHTI_HOME/lib/ext  (JDBC drivers, connector plugins: drishti.lib.path; kept on an upgrade)
+  [made] JVM options            <settings folder>: jvm-demo.args, jvm-qa.args, jvm-samples.args  (the IDE server launchers' @files; data folder from dev.ini)
   [  ok] libraries              /usr/bin/python3: every library of requirements.txt and python.lock is installed (the Lake wheel at its pin)
   [made] drishti.python         drishti.python=/usr/bin/python3
 
@@ -298,8 +298,8 @@ Environment variables seen:
 
 Next steps:
   1. python tools/drishti.py build all   (the server jar into lib/ and the modules into modules/)
-  2. python tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake demo --engine java   (the demo lake)
-  3. python tools/drishti.py --settings /home/you/drishti-envs/dev.ini start all --demo   (server and console; drishti.py status, drishti.py stop all)
+  2. python tools/drishti.py --settings <settings folder>/dev.ini lake demo --engine java   (the demo lake)
+  3. python tools/drishti.py --settings <settings folder>/dev.ini start all --demo   (server and console; drishti.py status, drishti.py stop all)
 ```
 
 A `FAIL` line says what to install (Java older than 21: *set DRISHTI_JAVA_HOME to a JDK 21 folder*), and `setup` exits 1. The settings
@@ -318,20 +318,20 @@ From nothing to the console in a browser, on one machine, with the demo lake. Ea
 one have every option.
 
 **1 · Get the release.** Unpack the release ZIP (it carries the server jar in `lib/`), or get the platform's source and build it (JDK 21
-only; every repository carries Maven as `mvnw`). The source is several repositories (and the index repository) under one folder, `~/IdeaProjects/drishti-platform/`
-(Windows `C:\Users\you\IdeaProjects\drishti-platform\`): download the source bundle from the index repository's release, or
+only; every repository carries Maven as `mvnw`). The source is several repositories (and the index repository) under one folder, `<platform folder>/`
+(Windows `<platform folder>\`): download the source bundle from the index repository's release, or
 `git clone https://github.com/drishti-platform/drishti-platform.git` into that folder and run `clone_all.py --release <release>`; then
 `build_all.py --release <release>` installs the products from their tags in order (tools, Rachana, Lake) and runs the whole Drishti build and its tests (to build only the jar, `build all` below). The steps have one home,
 [QUICKSTART_DEVELOPERS.md sections 1 and 2](QUICKSTART_DEVELOPERS.md#1-get-the-code-and-set-up-the-machine); the versions that go together are in the index
 repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md). Then, in the `drishti` folder:
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
+cd $DRISHTI_HOME
 python3 tools/drishti.py build all
 ```
 
 ```powershell
-cd C:\Users\you\IdeaProjects\drishti-platform\drishti
+cd %DRISHTI_HOME%
 py -3.13 tools\drishti.py build all
 ```
 
@@ -343,11 +343,11 @@ You should see Maven's progress, then `lib/drishti-server-<version>-exec.jar` an
 **3 · The demo lake** (or skip it and start without `--demo` to see the packs' built-in samples, [6.1](#61-the-demo-on-and-off-on-a-clean-data-folder)):
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake demo --engine java
+python3 tools/drishti.py --settings <settings folder>/dev.ini lake demo --engine java
 ```
 
 ```powershell
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake demo --engine java
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake demo --engine java
 ```
 
 You should see `lake writer: java (asked for)`, a line per table, then `Demo lake ready: …: <n> tables …` ([section 6](#6-build-the-demo-lake)).
@@ -355,11 +355,11 @@ You should see `lake writer: java (asked for)`, a line per table, then `Demo lak
 **4 · Start the server and the console** (in the background; the development secrets of `--demo` are for a QA machine only):
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini start all --demo
+python3 tools/drishti.py --settings <settings folder>/dev.ini start all --demo
 ```
 
 ```powershell
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini start all --demo
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini start all --demo
 ```
 
 You should see `server: up on http://<host>:18480`, then `console: up on http://<host>:17480` ([7.2](#72-one-server-and-a-console)).
@@ -416,23 +416,23 @@ settings file of step 5 ([1.5](#15-environment-variables)). A service sets its f
 or the scheduled task's env-file.
 
 **5 · The settings file.** Copy `config/settings.examples/dev.ini` (a QA or developer machine) or `prod.ini` (a production server) into
-`~/drishti-envs/` (a service: `/etc/drishti/`, `C:\drishti-config\`) and replace every `/path/to/drishti` with your folders
+`<settings folder>/` (a service: `/etc/drishti/`, `C:\drishti-config\`) and replace every `/path/to/drishti` with your folders
 ([5.1](#51-the-settings-file)). The secrets go into an env-file only the service account can read (`chmod 600`; on Windows the folder's
 permissions), or a second settings file (`secrets.ini`) given last: never into `config/` or git ([7.4](#74-the-secrets-in-an-env-file)).
 
 **6 · The libraries**, which you install into the Python Drishti runs with (a dedicated Python 3.13, never a virtual environment). `requirements.txt` installs Drishti Lake's Python wheel from `/opt/drishti/lib/wheels` (Windows `C:\drishti\lib\wheels`): the exact
-wheel `lib/lake-wheel.pin` names (Lake ref, version, SHA-256). The source zip and the wheel pack carry that wheel (no build step for you); `python tools/lake/lakewheel.py` checks it (exit 0 and `(ok)`). Only a git clone builds it, with uv ([QUICKSTART_DEVELOPERS.md section 2](QUICKSTART_DEVELOPERS.md#2-build)). Install the two pip commands of [1.6](#16-the-settings-file-and-drishtipy-setup) from the wheel pack unzipped into `~/drishti-wheels`, and let setup check them:
+wheel `lib/lake-wheel.pin` names (Lake ref, version, SHA-256). The source zip and the wheel pack carry that wheel (no build step for you); `python tools/lake/lakewheel.py` checks it (exit 0 and `(ok)`). Only a git clone builds it, with uv ([QUICKSTART_DEVELOPERS.md section 2](QUICKSTART_DEVELOPERS.md#2-build)). Install the two pip commands of [1.6](#16-the-settings-file-and-drishtipy-setup) from the wheel pack unzipped into `$DRISHTI_WHEELS`, and let setup check them:
 
 ```bash
-cd /opt/drishti/drishti-console && python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r requirements.txt
-python3.13 -m pip install --no-index --find-links ~/drishti-wheels -r ../config/compute/locks/python.lock
+cd /opt/drishti/drishti-console && python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r requirements.txt
+python3.13 -m pip install --no-index --find-links $DRISHTI_WHEELS -r ../config/compute/locks/python.lock
 python3.13 /opt/drishti/tools/drishti.py setup         # checks the libraries ("Drishti is ready."); drishti.python written
 ```
 
 ```powershell
 cd "C:\drishti\drishti-console"
-py -3.13 -m pip install --no-index --find-links "C:\Users\<you>\drishti-wheels" -r requirements.txt
-py -3.13 -m pip install --no-index --find-links "C:\Users\<you>\drishti-wheels" -r ..\config\compute\locks\python.lock
+py -3.13 -m pip install --no-index --find-links "$DRISHTI_WHEELS" -r requirements.txt
+py -3.13 -m pip install --no-index --find-links "$DRISHTI_WHEELS" -r ..\config\compute\locks\python.lock
 py -3.13 C:\drishti\tools\drishti.py setup
 ```
 
@@ -456,13 +456,13 @@ environment (step 6), start again.
 **A. Build it** from the platform's source (needs the JDK only; the products are installed first, [QUICKSTART_DEVELOPERS.md section 2](QUICKSTART_DEVELOPERS.md#2-build); the repository carries Maven 3.9 as `mvnw`):
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
+cd $DRISHTI_HOME
 python3 tools/drishti.py build all           # one Maven clean package: it installs the jar into lib/, the module packages into modules/
 ls lib/ modules/                             # drishti-server-<version>-exec.jar  ext/ ; external-data-<version>.dmod ... first-party.yaml
 ```
 
 ```powershell
-cd C:\Users\you\IdeaProjects\drishti-platform\drishti
+cd %DRISHTI_HOME%
 py -3.13 tools\drishti.py build all
 dir lib modules
 ```
@@ -493,22 +493,22 @@ the jar into `<drishti>/lib` (removing an older server jar there) and the packag
 To make that folder as a ZIP from a built clone (the jar goes into the release's `lib/`, where every command finds it):
 
 ```bash
-mkdir -p /home/you/drishti-release
-git archive --format=tar --prefix=drishti/ HEAD | tar -x -C /home/you/drishti-release
-mkdir -p /home/you/drishti-release/drishti/lib/ext
-cp lib/drishti-server-<version>-exec.jar /home/you/drishti-release/drishti/lib/
-(cd /home/you/drishti-release && zip -qr drishti-<version>.zip drishti)
+mkdir -p <release folder>
+git archive --format=tar --prefix=drishti/ HEAD | tar -x -C <release folder>
+mkdir -p <release folder>/drishti/lib/ext
+cp lib/drishti-server-<version>-exec.jar <release folder>/drishti/lib/
+(cd <release folder> && zip -qr drishti-<version>.zip drishti)
 ```
 
 ```powershell
-git archive --format=zip --prefix=drishti/ -o C:\Users\you\drishti-release\source.zip HEAD
-Expand-Archive C:\Users\you\drishti-release\source.zip C:\Users\you\drishti-release
-New-Item -ItemType Directory -Force C:\Users\you\drishti-release\drishti\lib\ext | Out-Null
-Copy-Item lib\drishti-server-<version>-exec.jar C:\Users\you\drishti-release\drishti\lib\
-Compress-Archive C:\Users\you\drishti-release\drishti C:\Users\you\drishti-release\drishti-<version>.zip
+git archive --format=zip --prefix=drishti/ -o <release folder>\source.zip HEAD
+Expand-Archive <release folder>\source.zip <release folder>
+New-Item -ItemType Directory -Force <release folder>\drishti\lib\ext | Out-Null
+Copy-Item lib\drishti-server-<version>-exec.jar <release folder>\drishti\lib\
+Compress-Archive <release folder>\drishti <release folder>\drishti-<version>.zip
 ```
 
-Unpack it anywhere (`C:\drishti`, `/opt/drishti`, `/home/you/IdeaProjects/drishti-platform/drishti`) and run `python3 tools/drishti.py setup` there
+Unpack it anywhere (`C:\drishti`, `/opt/drishti`, `$DRISHTI_HOME`) and run `python3 tools/drishti.py setup` there
 ([1.6](#16-the-settings-file-and-drishtipy-setup)): it checks the libraries of the Python you run it with (you install them from the offline wheel pack with the pip command of 1.6). Every command finds the install folder from its own place (`tools/..`), not from where it is started.
 **You should see** `python3 tools/drishti.py doctor` (Windows
 `py -3.13 tools\drishti.py doctor`) end with `doctor: all clear` (it checks Java, the jar, the Python
@@ -534,8 +534,8 @@ machine that ran an older one, **stop both processes and move these aside** (mov
 
 ```bash
 # Linux and macOS (both stopped: python3 tools/drishti.py stop all)
-cd /home/you/IdeaProjects/drishti-platform/drishti
-aside=/home/you/drishti-aside-$(date +%Y%m%d-%H%M); mkdir -p "$aside"
+cd $DRISHTI_HOME
+aside=<aside folder>/drishti-aside-$(date +%Y%m%d-%H%M); mkdir -p "$aside"
 for d in data/modules/installed data/identity data/net data/compute data/fstore data/cache data/connectors config/connectors config/bindings.yaml data/delta/demo; do
   [ -e "$d" ] && mkdir -p "$aside/$(dirname "$d")" && mv "$d" "$aside/$d"
 done
@@ -543,8 +543,8 @@ done
 
 ```powershell
 # Windows (both stopped: py -3.13 tools\drishti.py stop all, or the red square in IntelliJ)
-cd C:\Users\you\IdeaProjects\drishti-platform\drishti
-$aside = "C:\Users\you\drishti-aside-$(Get-Date -Format yyyyMMdd-HHmm)"
+cd %DRISHTI_HOME%
+$aside = "<aside folder>\drishti-aside-$(Get-Date -Format yyyyMMdd-HHmm)"
 foreach ($d in 'data\modules\installed','data\identity','data\net','data\compute','data\fstore','data\cache','data\connectors','config\connectors','config\bindings.yaml','data\delta\demo') {
   if (Test-Path $d) { $to = Join-Path $aside $d; New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null; Move-Item $d $to }
 }
@@ -582,7 +582,7 @@ For the machine that has Java 21 and Python 3.13 ([1.2](#12-what-to-install-per-
    ```
 
    Each line must equal the list's. One JAR per engine in `lib\engines` (the server blocks two for one engine, `ENG-1006`).
-3. **Your own Python 3.13**, no virtual environment: `py -3.13 --version`. Unzip the offline wheel pack into `%USERPROFILE%\drishti-wheels` and run the two pip commands that `setup` prints (they are in [1.6](#16-the-settings-file-and-drishtipy-setup); `--no-index --find-links`, from `drishti-console`). Drishti installs nothing itself.
+3. **Your own Python 3.13**, no virtual environment: `py -3.13 --version`. Unzip the offline wheel pack into `$DRISHTI_WHEELS` and run the two pip commands that `setup` prints (they are in [1.6](#16-the-settings-file-and-drishtipy-setup); `--no-index --find-links`, from `drishti-console`). Drishti installs nothing itself.
 4. **Setup, start, stop**, all through the one command:
 
    ```powershell
@@ -634,20 +634,20 @@ a list narrows it, and a name that cannot be offered is left out with an ERROR i
 ### 5.1 The settings file
 
 One file per machine (or per environment) holds the folders and named resources, given by its **absolute path** and never searched for.
-The IDE run configurations all pass `$USER_HOME$/drishti-envs/dev.ini`; `tools/drishti.py` takes `--settings` before its command and
+The IDE run configurations all pass `<settings folder>/dev.ini`; `tools/drishti.py` takes `--settings` before its command and
 hands it to every Java program it starts. `python3 tools/drishti.py setup` makes it from `config/settings.examples/dev.ini` with this
 machine's paths filled in; one that names this checkout is kept as it is, one from another copy is moved into
-`~/drishti-envs/replaced-<date>` and a fresh one written ([1.6](#16-the-settings-file-and-drishtipy-setup)). By hand: copy the
-example to `~/drishti-envs/dev.ini` (`C:\Users\you\drishti-envs\dev.ini`) and replace every `/path/to/drishti`.
+`<settings folder>/replaced-<date>` and a fresh one written ([1.6](#16-the-settings-file-and-drishtipy-setup)). By hand: copy the
+example to `<settings folder>/dev.ini` (`<settings folder>\dev.ini`) and replace every `/path/to/drishti`.
 
 What a QA or developer machine needs, and nothing more:
 
 ```ini
-# C:\Users\you\drishti-envs\dev.ini (Linux: /home/you/drishti-envs/dev.ini)
+# <settings folder>\dev.ini (Linux: <settings folder>/dev.ini)
 [roots]
-drishti.home=C:/Users/you/IdeaProjects/drishti-platform/drishti               # Linux: /home/you/IdeaProjects/drishti-platform/drishti
-drishti.data.dir=C:/Users/you/IdeaProjects/drishti-platform/drishti/data      # Linux: /home/you/IdeaProjects/drishti-platform/drishti/data
-drishti.modules.home=C:/Users/you/IdeaProjects/drishti-platform/drishti/modules
+drishti.home=<install folder>               # Linux: $DRISHTI_HOME
+drishti.data.dir=<install folder>/data      # Linux: $DRISHTI_HOME/data
+drishti.modules.home=<install folder>/modules
 
 [console.backend]
 url=http://127.0.0.1:18480
@@ -680,12 +680,12 @@ a connector in `config/connectors/<name>.yaml`) and the module's code (`java/`, 
 
 ```ini
 [roots]
-# Linux: /home/you/drishti-overrides; several folders: comma-separated, the right-most wins
-drishti.overrides.dir=C:/Users/you/drishti-overrides
+# Linux: <overrides folder>; several folders: comma-separated, the right-most wins
+drishti.overrides.dir=<overrides folder>
 ```
 
 ```text
-C:/Users/you/drishti-overrides/<module>/packs/<pack>/sutras/<name>.sutra.yaml     (your edited copy of
+<overrides folder>/<module>/packs/<pack>/sutras/<name>.sutra.yaml     (your edited copy of
 modules/<module>/packs/<pack>/sutras/<name>.sutra.yaml)
 ```
 
@@ -697,7 +697,7 @@ The rule in full: [KERNEL_AND_MODULES.md section 18.10](architecture/KERNEL_AND_
 prints each table's folder under your `drishti.data.dir`:
 
 ```text
-$ python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake check
+$ python3 tools/drishti.py --settings <settings folder>/dev.ini lake check
   …
 lake check: <n> lakes, 0 errors
 ```
@@ -734,13 +734,13 @@ a release already carries it.
 **2 · The lake.** Stop the server first, then, with the settings file of [5.1](#51-the-settings-file):
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake demo --engine java
+cd $DRISHTI_HOME
+python3 tools/drishti.py --settings <settings folder>/dev.ini lake demo --engine java
 ```
 
 ```powershell
-cd C:\Users\you\IdeaProjects\drishti-platform\drishti
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake demo --engine java
+cd %DRISHTI_HOME%
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake demo --engine java
 ```
 
 **How many at a time.** The loader writes several datasets at once, each in a Java process of its own:
@@ -756,7 +756,7 @@ Windows** the jobs run one after another (Python cannot fork there), so `--jobs`
 each table is still written by every core.
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake demo --engine java --jobs 3 --memory-mb 3072
+python3 tools/drishti.py --settings <settings folder>/dev.ini lake demo --engine java --jobs 3 --memory-mb 3072
 ```
 
 **Which Java.** The one order of every command: `--java FILE` (the `java` executable), `--java-home DIR`, `drishti.java.home` in the settings file
@@ -772,14 +772,14 @@ line per table as it is written, then:
 ```text
   lake writer: java (asked for)
   …
-Demo lake ready: /home/you/IdeaProjects/drishti-platform/drishti/data/delta/demo: <n> tables, <n> business days <from> to <to>, built in <s> s
-Feeds: /home/you/IdeaProjects/drishti-platform/drishti/data/feeds/fixing.jsonl (the file connector's sample feed)
+Demo lake ready: $DRISHTI_HOME/data/delta/demo: <n> tables, <n> business days <from> to <to>, built in <s> s
+Feeds: $DRISHTI_HOME/data/feeds/fixing.jsonl (the file connector's sample feed)
 Connector files:
-  reference-store: already reads /home/you/IdeaProjects/drishti-platform/drishti/data/delta/demo (its template)
+  reference-store: already reads $DRISHTI_HOME/data/delta/demo (its template)
   …
 Next:
   1. Start the server and the console on the lakes …
-     python tools/drishti.py start all --demo   (from /home/you/drishti; docs/DEPLOYMENT_AND_QA_GUIDE.md section 7)
+     python tools/drishti.py start all --demo   (from <install folder>; docs/DEPLOYMENT_AND_QA_GUIDE.md section 7)
 ```
 
 *already reads … (its template)* is the expected line for every connector: the modules' templates read the demo lake where it is, and
@@ -787,7 +787,7 @@ nothing is written to `config/connectors/`. Then check that
 what the server will read matches the disk:
 
 ```text
-$ python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake check
+$ python3 tools/drishti.py --settings <settings folder>/dev.ini lake check
   …
 lake check: <n> lakes, 0 errors
 ```
@@ -805,7 +805,7 @@ Two ways to see data, chosen by `DRISHTI_DEMO_ENABLED`:
 | Needs | the demo lake of this section | nothing |
 
 To prove a release from nothing, start on a **clean data folder**: a new empty folder named in the settings file
-(`drishti.data.dir=/home/you/drishti-qa/data`), then `lake demo` into it, then the server with the demo off. A data folder that nobody
+(`drishti.data.dir=<QA data folder>`), then `lake demo` into it, then the server with the demo off. A data folder that nobody
 named and that holds no identity database is refused at start (*holds no identity database: set drishti.data.dir*), so a typing mistake
 never starts an empty server; a folder you named is made and filled at the first start. **You should see** `Created development admin
 'drishti-dev-admin'` once in the log, and every page of [section 9](#9-verify-step-by-step) answer from the lake.
@@ -830,7 +830,7 @@ environment. This section is the one place for the full list of options; `--help
 | `start cluster`, `stop cluster` | a cluster on one machine from a cluster file (`--cluster FILE`, default `deploy/stack/stack.yaml`): every node, then the console, or only those named |
 | `setup`, `build jar`, `build modules`, `build all` | prepare the machine ([1.6](#16-the-settings-file-and-drishtipy-setup)); build the server jar into `<drishti>/lib`, the module packages into `<drishti>/modules`, or both ([section 4](#4-get-the-release)) |
 
-`--settings FILES` goes **before** the command (`python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini start all --demo`):
+`--settings FILES` goes **before** the command (`python3 tools/drishti.py --settings <settings folder>/dev.ini start all --demo`):
 absolute paths, comma-separated, the right-most winning; the server is given them as `-Ddrishti.settings.file`, the console reads their
 `console.` keys and the keys it shares with the server (`drishti.home`, `drishti.data.dir`, `drishti.distribution`, and the server's address,
 `console.backend.url`, else `http://127.0.0.1:<server.port>` when a file moves the server's port). `--profile NAME` (also before the
@@ -909,19 +909,19 @@ option; `3` already running, the port is in use, or a node's data folder is take
 
 ### 7.2 One server and a console
 
-Started bare (no `--settings`), the console reads `~/drishti-envs/dev.ini` and uses the demo development secrets (the demo's `drishti-dev-admin` account); never on a shared machine.
+Started bare (no `--settings`), the console reads `<settings folder>/dev.ini` and uses the demo development secrets (the demo's `drishti-dev-admin` account); never on a shared machine.
 
 The quickest start, on one machine, with the demo's settings and its development secrets (for a QA machine; anyone else uses an
 env-file, 7.4):
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini start all --demo     # the server, then the console, both in the background
+cd $DRISHTI_HOME
+python3 tools/drishti.py --settings <settings folder>/dev.ini start all --demo     # the server, then the console, both in the background
 ```
 
 ```powershell
-cd C:\Users\you\IdeaProjects\drishti-platform\drishti
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini start all --demo
+cd %DRISHTI_HOME%
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini start all --demo
 ```
 
 `--settings` is optional: without it the data folder is `DRISHTI_DATA_DIR` or `<drishti>/data`. With it, the server reads the folders the
@@ -975,9 +975,9 @@ On Windows the same with `py -3.13 tools\drishti.py` and the env-file `C:\drisht
 from the stops:
 
 ```text
-home     /home/you/IdeaProjects/drishti-platform/drishti  (the folder holding tools/drishti.py)
-data     /home/you/IdeaProjects/drishti-platform/drishti/data  (<home>/data)
-modules  /home/you/IdeaProjects/drishti-platform/drishti/modules  (<home>/modules)
+home     $DRISHTI_HOME  (the folder holding tools/drishti.py)
+data     $DRISHTI_HOME/data  (<home>/data)
+modules  $DRISHTI_HOME/modules  (<home>/modules)
 java     /usr/lib/jvm/java-21-openjdk-amd64/bin/java  (JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64)
 
 process                     pid  state      port   health     distribution     address
@@ -1122,18 +1122,18 @@ The repository carries run configurations for IntelliJ IDEA (the Maven builds an
 The same four steps from a terminal:
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
+cd $DRISHTI_HOME
 python3 tools/drishti.py build all
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake demo --engine java
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini start all --demo
+python3 tools/drishti.py --settings <settings folder>/dev.ini lake demo --engine java
+python3 tools/drishti.py --settings <settings folder>/dev.ini start all --demo
 python3 tools/drishti.py status
 ```
 
 ```powershell
-cd C:\Users\you\IdeaProjects\drishti-platform\drishti
+cd %DRISHTI_HOME%
 py -3.13 tools\drishti.py build all
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake demo --engine java
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini start all --demo
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake demo --engine java
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini start all --demo
 py -3.13 tools\drishti.py status
 ```
 
@@ -1175,31 +1175,31 @@ Python and Java is installed.
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>com.example.drishti-server</string>
-  <key>WorkingDirectory</key><string>/Users/you/drishti</string>
+  <key>WorkingDirectory</key><string><install folder></string>
   <key>ProgramArguments</key><array>
-    <string>/opt/homebrew/opt/openjdk@21/bin/java</string><string>-Djava.io.tmpdir=/Users/you/drishti/data/tmp/server</string>
-    <string>-Xmx4g</string><string>-jar</string><string>/Users/you/drishti/lib/drishti-server-<version>-exec.jar</string>
+    <string>/opt/homebrew/opt/openjdk@21/bin/java</string><string>-Djava.io.tmpdir=<install folder>/data/tmp/server</string>
+    <string>-Xmx4g</string><string>-jar</string><string><install folder>/lib/drishti-server-<version>-exec.jar</string>
   </array>
   <key>EnvironmentVariables</key><dict>
-    <key>DRISHTI_HOME</key><string>/Users/you/drishti</string>
-    <key>DRISHTI_DATA_DIR</key><string>/Users/you/drishti/data</string>
-    <key>DRISHTI_MODULES_HOME</key><string>/Users/you/drishti/modules</string>
+    <key>DRISHTI_HOME</key><string><install folder></string>
+    <key>DRISHTI_DATA_DIR</key><string><install folder>/data</string>
+    <key>DRISHTI_MODULES_HOME</key><string><install folder>/modules</string>
     <key>DRISHTI_SECURITY_ENABLED</key><string>true</string>
     <key>DRISHTI_TOKEN_SECRET</key><string>…</string>
   </dict>
   <key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>/Users/you/drishti/data/logs/server.out</string>
-  <key>StandardErrorPath</key><string>/Users/you/drishti/data/logs/server.out</string>
+  <key>StandardOutPath</key><string><install folder>/data/logs/server.out</string>
+  <key>StandardErrorPath</key><string><install folder>/data/logs/server.out</string>
 </dict></plist>
 ```
 
 ```bash
-mkdir -p /Users/you/drishti/data/logs /Users/you/drishti/data/tmp/server
+mkdir -p <install folder>/data/logs <install folder>/data/tmp/server
 launchctl load ~/Library/LaunchAgents/com.example.drishti-server.plist
 launchctl list | grep drishti                                    # a process id in the first column
 ```
 
-The console's plist runs `/usr/local/bin/python3.13 /Users/you/drishti/drishti-console/run_drishti_web.py` (the Python `setup` wrote as `drishti.python`) the same way. Docker and Kubernetes:
+The console's plist runs `/usr/local/bin/python3.13 <install folder>/drishti-console/run_drishti_web.py` (the Python `setup` wrote as `drishti.python`) the same way. Docker and Kubernetes:
 [OPERATIONS_GUIDE.md › Docker Compose](guides/OPERATIONS_GUIDE.md#54-docker-compose).
 
 ## 9. Verify, step by step
@@ -1209,7 +1209,7 @@ lists the same with a box to tick. For the command-line steps make a token once 
 
 ```bash
 export DRISHTI_SERVER=http://<host>:18480
-export DRISHTI_TOKEN_FILE=~/drishti-token                          # Windows: $env:DRISHTI_TOKEN_FILE = "$HOME\drishti-token"
+export DRISHTI_TOKEN_FILE=<token file>                          # Windows: $env:DRISHTI_TOKEN_FILE = "<token folder>\drishti-token"
 ```
 
 ### 9.1 Health
@@ -1241,7 +1241,7 @@ On Windows: `Invoke-RestMethod http://<host>:18480/actuator/health`.
 **From the command line** (a token, 9.3):
 
 ```text
-$ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/api/v1/modules
+$ curl -s -H "Authorization: Bearer $(cat <token file>)" http://<host>:18480/api/v1/modules
 {"modules":[{"id":"core",…}, {"id":"reference-data",…}, {"id":"market-data",…},
             {"id":"external-data",…}, {"id":"news-and-events",…}],
  "off":[],
@@ -1263,12 +1263,12 @@ needed ([OPERATIONS_GUIDE.md › Engines, modules and editions](guides/OPERATION
 ![The sign-in page](img/deploy/01-sign-in.jpg)
 
 Then your name → **My account** → **API tokens** → a name, 30 days, no scope (read only) → **Create**; copy the secret (`drk_…`, shown
-once) into `~/drishti-token`.
+once) into `<token file>`.
 
 **From the command line:**
 
 ```text
-$ python3 tools/drishti.py doctor --server http://<host>:18480 --token-file ~/drishti-token
+$ python3 tools/drishti.py doctor --server http://<host>:18480 --token-file <token file>
 GREEN  java                    …/bin/java: Java 21.0
 GREEN  server jar              <drishti>/lib/drishti-server-<version>-exec.jar (version <version>)
 GREEN  python                  /usr/bin/python3.13: Python 3.13.15
@@ -1397,7 +1397,7 @@ column with no sideways scroll: the top bar wraps, controls and tiles stack, and
 | The engines on this server | **Admin → Engines** |
 
 ```text
-$ curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://<host>:18480/actuator/prometheus | grep -c '^drishti_'
+$ curl -s -H "Authorization: Bearer $(cat <token file>)" http://<host>:18480/actuator/prometheus | grep -c '^drishti_'
 218
 ```
 
@@ -1414,11 +1414,11 @@ holds (`lake status --lake demo` lists them) and the kind of the table (here `<k
 **1 · See what it would delete** (nothing changes):
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake delete --lake demo --kind <kind> --date <date> --dry-run
+python3 tools/drishti.py --settings <settings folder>/dev.ini lake delete --lake demo --kind <kind> --date <date> --dry-run
 ```
 
 ```powershell
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake delete --lake demo --kind <kind> --date <date> --dry-run
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake delete --lake demo --kind <kind> --date <date> --dry-run
 ```
 
 It prints `would delete <table> <date>: <n> rows` and how many business dates the table would keep. A date the table does not hold is
@@ -1428,11 +1428,11 @@ refused, nothing deleted, and the message lists the dates it does hold.
 scope `loads:write`); the command asks you to type the table's name unless you give `--yes`:
 
 ```bash
-python3 tools/drishti.py --settings /home/you/drishti-envs/dev.ini lake delete --lake demo --kind <kind> --date <date> --server http://<host>:18480 --token-file ~/drishti-token
+python3 tools/drishti.py --settings <settings folder>/dev.ini lake delete --lake demo --kind <kind> --date <date> --server http://<host>:18480 --token-file <token file>
 ```
 
 ```powershell
-py -3.13 tools\drishti.py --settings C:\Users\you\drishti-envs\dev.ini lake delete --lake demo --kind <kind> --date <date> --server http://<host>:18480 --token-file C:\Users\you\drishti-token
+py -3.13 tools\drishti.py --settings <settings folder>\dev.ini lake delete --lake demo --kind <kind> --date <date> --server http://<host>:18480 --token-file <token file>
 ```
 
 It prints `deleted <table> <date>: <n> rows`, the table's commit (the files stay for time travel until the table's vacuum), and
@@ -1463,7 +1463,7 @@ GenUI is off as shipped. A deployer who wants it, and a tester who proves it, do
 **3 · Check.**
 
 ```bash
-B=http://<host>:18480/api/v1; TOKEN=$(cat ~/drishti-token)       # a token with the scopes of step 2
+B=http://<host>:18480/api/v1; TOKEN=$(cat <token file>)       # a token with the scopes of step 2
 curl -s -o /dev/null -w '%{http_code}\n' $B/genui/boards -H "Authorization: Bearer $TOKEN"    # 200 on (with genui:use); 404 off, or a token without genui:use
 curl -s $B/genui/ask -H "Authorization: Bearer $TOKEN"                                          # {"available":true,"max_question":400}; 404 without a usable model
 ```
@@ -1660,11 +1660,11 @@ A console may be given several entry nodes, `--server http://<host-a>:18480,http
 one are refused), while the pid files, logs and temporary folders stay in the one data folder, named after the node:
 
 ```bash
-cd /home/you/IdeaProjects/drishti-platform/drishti
-python3 tools/drishti.py start server --node drishti-a --port 18480 --node-data /home/you/IdeaProjects/drishti-platform/drishti/data/nodes/drishti-a/data --env-file /home/you/drishti-envs/cluster.env --background
-python3 tools/drishti.py start server --node drishti-b --port 18481 --node-data /home/you/IdeaProjects/drishti-platform/drishti/data/nodes/drishti-b/data --seed <host>:18480 --env-file /home/you/drishti-envs/cluster.env --background
-python3 tools/drishti.py start server --node drishti-c --port 18482 --node-data /home/you/IdeaProjects/drishti-platform/drishti/data/nodes/drishti-c/data --seed <host>:18480 --env-file /home/you/drishti-envs/cluster.env --background
-python3 tools/drishti.py start console --server http://<host>:18480 --env-file /home/you/drishti-envs/cluster.env --background
+cd $DRISHTI_HOME
+python3 tools/drishti.py start server --node drishti-a --port 18480 --node-data $DRISHTI_HOME/data/nodes/drishti-a/data --env-file <settings folder>/cluster.env --background
+python3 tools/drishti.py start server --node drishti-b --port 18481 --node-data $DRISHTI_HOME/data/nodes/drishti-b/data --seed <host>:18480 --env-file <settings folder>/cluster.env --background
+python3 tools/drishti.py start server --node drishti-c --port 18482 --node-data $DRISHTI_HOME/data/nodes/drishti-c/data --seed <host>:18480 --env-file <settings folder>/cluster.env --background
+python3 tools/drishti.py start console --server http://<host>:18480 --env-file <settings folder>/cluster.env --background
 python3 tools/drishti.py status
 ```
 
@@ -1722,7 +1722,7 @@ hash ring is green.
 **From the command line:**
 
 ```text
-$ python3 tools/drishti.py net members --server http://<host-a>:18480 --token-file ~/drishti-token
+$ python3 tools/drishti.py net members --server http://<host-a>:18480 --token-file <token file>
 3 member(s); this node drishti-a
   node                   state  address                    version   tags  latency  incarnation
   drishti-a (this node)  alive  http://<host-a>:18480      <version>       -        1
@@ -1768,7 +1768,7 @@ Undrain with `{"on": false}` (or restart the node).
 
 ```bash
 for h in <host-a> <host-b> <host-c>; do
-  curl -s -H "Authorization: Bearer $(cat ~/drishti-token)" http://$h:18480/api/v1/modules | python3 -c 'import json,sys; d=json.load(sys.stdin); print([m["id"] for m in d["modules"]], d["off"])'
+  curl -s -H "Authorization: Bearer $(cat <token file>)" http://$h:18480/api/v1/modules | python3 -c 'import json,sys; d=json.load(sys.stdin); print([m["id"] for m in d["modules"]], d["off"])'
 done
 ```
 
@@ -1837,7 +1837,7 @@ The rest: [CLUSTER_GUIDE.md › When something is wrong](guides/CLUSTER_GUIDE.md
 | Pages show the packs' samples, not the lake; quotes or news try the internet | `DRISHTI_DEMO_ENABLED=false` and `DRISHTI_OFFLINE=true` (or `--demo`) |
 | a page says no data for today | the demo lake ends on another date: rebuild it (`lake demo`), or pick its last date in the date box |
 | BI shows 0 rows while Admin → Lakes has the table; Admin → Connectors shows `DRS-1046`; Health lists connector files *safe to delete* | an older release's generated connector files or bindings: stop both and move them aside ([4.1](#41-upgrading-an-older-install-start-from-clean-state)); the templates serve every connector |
-| The start stops with *names …dev.ini, which is not a file* | make the settings file ([5.1](#51-the-settings-file)); every IDE run configuration names `$USER_HOME$/drishti-envs/dev.ini` |
+| The start stops with *names …dev.ini, which is not a file* | make the settings file ([5.1](#51-the-settings-file)); every IDE run configuration names `<settings folder>/dev.ini` |
 | The start stops with *the server cannot start: … nothing names its folder* or *… holds no identity database* | name the folders: the settings file's `[roots]`, or `drishti.py start server` (which names them); a new data folder must be named, never found |
 | A stream connector shows *waiting for broker* | nothing to do unless you want live updates: no broker is needed; give one with a `[broker.default]` section ([5.1](#51-the-settings-file)) |
 | `OutOfMemoryError` | a larger `-Xmx` (`--heap 8g`) |
@@ -1854,7 +1854,7 @@ Everything else, with the error codes: [OPERATIONS_GUIDE.md › Troubleshooting]
 
 Everything above ran as the development administrator. This section is the walk from there to a shared installation you can hand to other people: **security on**, **your own administrator** instead of the development one, **roles and BI powers** that give each person what they need and no more, **tokens** and the secret that signs them, **backups** that you have tried to restore, the **heap** and the **connection pools** sized for the machine and the databases, **health** you can watch, an **upgrade** you can roll back, and taking something out safely. It is a checklist you do, with the real output of each check. The complete reference is [OPERATIONS_GUIDE.md](guides/OPERATIONS_GUIDE.md), and every step names its section.
 
-**Before you start.** A running server and console with sign-in on: the quick-start environment of [the reports tutorial](guides/bi/REPORTS.md#before-you-start) (the demo lakes, the run configurations **Drishti: run server (demo)** and **Drishti: run console**, whose variables are the development values this section replaces); you have used Admin, Users and Roles in [tutorial 1](tutorials/01-first-15-minutes.md) and the reports tutorial, and the personal API token of tutorial 1, Part A is in `DRISHTI_TOKEN`. Shell access to the machine that runs the server (you restart it a few times) and `tar`, `curl` and `python3`. About 60 minutes, most of it waiting for a restart or a backup you then read. The pictures and outputs were made on ports 18943 and 17943; yours are 18480 and 17480. Paths and ports in the outputs are shortened to `~/drishti` and the defaults.
+**Before you start.** A running server and console with sign-in on: the quick-start environment of [the reports tutorial](guides/bi/REPORTS.md#before-you-start) (the demo lakes, the run configurations **Drishti: run server (demo)** and **Drishti: run console**, whose variables are the development values this section replaces); you have used Admin, Users and Roles in [tutorial 1](tutorials/01-first-15-minutes.md) and the reports tutorial, and the personal API token of tutorial 1, Part A is in `DRISHTI_TOKEN`. Shell access to the machine that runs the server (you restart it a few times) and `tar`, `curl` and `python3`. About 60 minutes, most of it waiting for a restart or a backup you then read. The pictures and outputs were made on ports 18943 and 17943; yours are 18480 and 17480. Paths and ports in the outputs are shortened to `<your folder>` and the defaults.
 
 ### 13.1 Security on, and proof that it is
 
@@ -2090,14 +2090,14 @@ Run these from the Drishti folder (the repository root, or the install folder of
 ```text
 $ python3 tools/drishti.py doctor --server http://localhost:18480
 GREEN  java                    /usr/lib/jvm/java-21-openjdk-amd64/bin/java: Java 21.0 (Ubuntu)
-GREEN  server jar              ~/drishti/lib/drishti-server-<version>-exec.jar (version <version>)
+GREEN  server jar              <your folder>/lib/drishti-server-<version>-exec.jar (version <version>)
 GREEN  python                  /usr/bin/python3: Python 3.14.4
 GREEN  python pyyaml           installed
 YELLOW python deltalake        not installed (needed for data ingest --store delta)
                                fix: the two pip commands (requirements.txt, then config/compute/locks/python.lock; Drishti installs nothing)
 YELLOW python pyarrow          not installed (needed for data ingest --store delta)
                                fix: the two pip commands (requirements.txt, then config/compute/locks/python.lock; Drishti installs nothing)
-GREEN  repo config/packs/      ~/drishti/config/packs
+GREEN  repo config/packs/      <your folder>/config/packs
 GREEN  configured directories  none of DRISHTI_DELTA_ROOT, DRISHTI_FILES_ROOT, DRISHTI_PACKS_INSTALLED is set
 GREEN  port 18480              in use by Drishti: status UP
 GREEN  port 17480              in use by Drishti: answers 404 on /actuator/health, as the Drishti console does

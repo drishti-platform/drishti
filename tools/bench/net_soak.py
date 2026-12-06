@@ -17,7 +17,7 @@
 first alone, tools/bench/users.py load on the console, one shard holder killed and restarted, then the console's own server killed and
 restarted, and every answer checked against a single server holding all the data.
 
-    python tools/bench/net_soak.py --work ~/drishti-scale-test/net --users 20 --seconds 600
+    python tools/bench/net_soak.py --work <work folder>/net --users 20 --seconds 600
 
 The data (tools/bench/trades.py, small: --trades a day per system, two days): a lake ``shared`` (ENDUR and CALYPSO) read by servers a and b
 (replicas: the same tables), a lake ``murex`` (MUREX) read by c alone (a shard), and a lake ``all`` with all three for the reference server.

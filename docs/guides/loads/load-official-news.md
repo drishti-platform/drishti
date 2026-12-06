@@ -49,12 +49,12 @@ Licence: the Bank of England, OSFI and the Canada Gazette items are marked inter
 
 The feed's own time is 19:00 local, daily (`config/feeds/official-news.yaml`, `schedule:`). `--trigger schedule` only marks the ledger line as the scheduler's.
 
-**Linux cron** (`mkdir -p $HOME/drishti-feeds-logs` once, then `crontab -e` and paste):
+**Linux cron** (`mkdir -p <log folder>` once, then `crontab -e` and paste):
 
 ```text
 SHELL=/bin/bash
 DRISHTI_FEEDS_USER_AGENT=Example Corp data team data@example.com
-0 19 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run official-news --trigger schedule >> $HOME/drishti-feeds-logs/official-news.log 2>&1
+0 19 * * * cd /opt/drishti && python3.13 tools/drishti.py feed run official-news --trigger schedule >> <log folder>/official-news.log 2>&1
 ```
 
 Put `SHELL`, the environment and the working folder in the crontab itself: cron starts with an empty environment, so a variable you exported in your login shell is not there. Use your own organisation's contact in `DRISHTI_FEEDS_USER_AGENT`: the SEC and others require a real one. `python3.13 tools/drishti.py feed schedule --cron official-news` prints the same line for this machine (with the interpreter's full path); `--systemd` prints a service and a timer instead (a missed day runs at the next boot).

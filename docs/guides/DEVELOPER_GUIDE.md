@@ -258,7 +258,7 @@ For Maven the SDK is two more artifacts of this repository, `com.ash.drishti:*` 
 | `drishti-module-parent` | the parent the project inherits: Java 21; the kernel API and Spring as `provided` (the kernel supplies them; never inside a `.dmod`); JUnit and AssertJ; the `exec-maven-plugin` executions that run the packager and the verifier of the install's server jar, `java -jar ${drishti.home}/lib/drishti-server-<version>-exec.jar module …` with the Java that runs Maven (`validate`: `module verify --manifest-only`; `package`: `module pack`; `verify`: `module verify --conformance`) |
 
 **The SDK folder.** A third party builds a module from the SDK alone, with no Drishti source. `python tools/drishti.py build sdk` (Java 21 and
-the install's Maven wrapper; it runs `package`, never `install`, so nothing reaches `~/.m2`) writes `<Drishti folder>/sdk/`:
+the install's Maven wrapper; it runs `package`, never `install`, so nothing reaches `$DRISHTI_LOCAL_MAVEN_REPO`) writes `<Drishti folder>/sdk/`:
 
 | In `sdk/` | What it is |
 |---|---|
@@ -282,8 +282,8 @@ curl -s localhost:18480/api/v1/greet/greeting/Asha                 # the module'
 rm ../modules/greet-0.1.0.dmod                                     # removed the same way: its paths are unknown (404) at the next start
 ```
 
-(To keep your `~/.m2` untouched while trying it, add `-Dmaven.repo.local=<folder> -Dmaven.repo.local.tail=$HOME/.m2/repository` to each
-Maven command: writes go to the folder, reads fall back to `~/.m2`.) The `.dmod` sits directly in `<Drishti folder>/modules` (one folder for every tool and the
+(To keep your `$DRISHTI_LOCAL_MAVEN_REPO` untouched while trying it, add `-Dmaven.repo.local=<folder> -Dmaven.repo.local.tail=$DRISHTI_LOCAL_MAVEN_REPO` to each
+Maven command: writes go to the folder, reads fall back to `$DRISHTI_LOCAL_MAVEN_REPO`.) The `.dmod` sits directly in `<Drishti folder>/modules` (one folder for every tool and the
 server; discovery lists `*.dmod` there and nothing else); at start the server checks its hash list and the fourteen checks, unpacks it under
 `<data folder>/cache/modules/` and loads it (a single node needs no `config/placement.yaml` entry: a module the file does not name is placed on it,
 and Health notes *single node: placed here*). In a cluster the same file goes into every node's modules folder, one node restarted after the other ([CLUSTER_GUIDE.md](CLUSTER_GUIDE.md)).
@@ -540,9 +540,9 @@ Run them from the repository root.
 What the flags mean:
 
 - `-q` quiet: a successful build prints little or nothing.
-- `-o` offline: use only what is already in `~/.m2`. It fails on a fresh machine; run once without `-o` first.
+- `-o` offline: use only what is already in `$DRISHTI_LOCAL_MAVEN_REPO`. It fails on a fresh machine; run once without `-o` first.
 - `-pl <module>` build only that module; `-am` ("also make") builds the modules it depends on first. Without `-am`, Maven takes the
-  upstream modules from `~/.m2`, which may be stale.
+  upstream modules from `$DRISHTI_LOCAL_MAVEN_REPO`, which may be stale.
 - `-DskipTests` compiles tests but does not run them.
 - `-Dtest=…` selects tests; `-Dsurefire.failIfNoSpecifiedTests=false` stops the upstream modules that `-am` pulls in from failing
   because they hold no such test.
@@ -596,12 +596,12 @@ You should see `Uvicorn running on http://0.0.0.0:17480` (`server.host` is every
 for this machine only). `drishti-console/requirements.txt` holds FastAPI, Uvicorn, Jinja2, httpx, PyYAML, Markdown, pytest,
 `cryptography`, numpy, pandas, pyarrow and Drishti Lake's Python package (the last two for `lake build` and `lake demo`, so the console's Python is also the
 tools' Python), boto3 for the Bedrock AI provider and, optionally, `brotli`. Run with no arguments (an IDE's *Run current file*),
-`run_drishti_web.py` is the launcher **Drishti: run console**: `~/drishti-envs/dev.ini` with the demo profile and the development secrets
+`run_drishti_web.py` is the launcher **Drishti: run console**: `<settings folder>/dev.ini` with the demo profile and the development secrets
 of `drishti.py start all --demo` (`tools/launch/devsecrets.py`, the one place they are spelled), each said in one line; a Python
 lacking a library stops at once with the `setup` line.
 
 For Calc (Python on a view, `Alt+C`), install its runtime once: `python tools/drishti.py calc install` (about 340 MB downloaded to
-`~/.cache/drishti/`, 53 MB kept; see [USER_GUIDE.md](bi/CALC.md#12-installing-the-python-runtime)). Without it the console runs
+`<user cache folder>/drishti/`, 53 MB kept; see [USER_GUIDE.md](bi/CALC.md#12-installing-the-python-runtime)). Without it the console runs
 as usual, `GET /healthz` says `"pythonRuntime": "not installed: run python tools/drishti.py calc install"` and the Calc panel says how to install it.
 
 The console reads `drishti-console/config/application.yaml`, then `drishti-console/config/application.local.yaml` if present
@@ -723,10 +723,10 @@ that is the machine, not the drill.
 
 ### Your settings file for the IDE launchers
 
-Every IDE launcher passes one per-developer settings file, `$USER_HOME$/drishti-envs/dev.ini`: [IDE_GUIDE.md › What you need](IDE_GUIDE.md#21-the-settings-file-drishti-envsdevini). Create it once from the example:
+Every IDE launcher passes one per-developer settings file, `<settings folder>/dev.ini`: [IDE_GUIDE.md › What you need](IDE_GUIDE.md#21-the-settings-file-drishti-envsdevini). Create it once from the example:
 
 ```
-mkdir -p ~/drishti-envs && cp config/settings.examples/dev.ini ~/drishti-envs/dev.ini    # then edit the /path/to/... placeholders
+mkdir -p <settings folder> && cp config/settings.examples/dev.ini <settings folder>/dev.ini    # then edit the /path/to/... placeholders
 ```
 
 The file must exist (a missing file is a clear error at start). Keep one ini per environment (`dev.ini`, `test.ini`, `prod.ini` examples are in
@@ -1217,7 +1217,7 @@ generated document (READMEs, CONFIGURATION.md, contract pages, CSV formats, laun
 demo machine is offline, so Help carries those guides itself. The documents keep one home, the product's repository; the build never fetches
 them from the network and no Maven artifact carries them (the Elements release tree has no `docs/`). Instead `tools/docs/product_docs.py`
 (a generator in `docs generate`, its pins and file list in `tools/docs/product_docs.yaml`) copies the pinned files byte for byte with
-`git show <tag>:<path>` from the sibling clone (`../drishti-rachana`, `../drishti-elements`) into the committed `docs/products/<product>/<tag>/<repo
+`git show <tag>:<path>` from the sibling clone (`<platform folder>/drishti-rachana`, `<platform folder>/drishti-elements`) into the committed `docs/products/<product>/<tag>/<repo
 path>`, and `--check` fails when a copy differs from its tag; with no clone (a source-zip build) it only verifies the committed copy is complete,
 so the zip still builds and checks. Help lists the copies under Reference, Product documents; the console (`core/guides.py`) rewrites a GitHub link
 to a bundled tag and path into the local page and keeps its anchor, leaves every other link alone, and sends a relative link inside a copy
@@ -1903,7 +1903,7 @@ Only names an external tool looks for by exactly that name keep the dot:
 | `.claude/` | Claude Code |
 | `_rels/.rels` | the Excel file format (OOXML) names it so: a workbook template's package relationships (the Capacity and Playground templates) |
 
-Everything else is visible. The user's own `~/.cache/drishti*` (downloads of the fetch tools) follows the operating system's convention
+Everything else is visible. The user's own `<user cache folder>/drishti*` (downloads of the fetch tools) follows the operating system's convention
 and is outside the repository.
 
 ## 9. Releasing

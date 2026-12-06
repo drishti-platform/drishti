@@ -34,7 +34,7 @@ About 40 minutes.
 - Without a `config/net/` folder (or with `enabled: false`) a server runs alone: nothing in this tutorial changes a single
   server.
 
-The outputs of the command line below were captured on this version; paths are shortened to `~/drishti`.
+The outputs of the command line below were captured on this version; paths are shortened to `<your folder>`.
 
 **The ready-made local cluster: `deploy/stack/`.** This tutorial builds a cluster by hand so that you see each file. To have one running
 without the steps, use `deploy/stack/` at the repository's root: `python tools/drishti.py start cluster` starts the servers described in
@@ -73,13 +73,13 @@ Give the key, the node id and the address (this machine's real one), then switch
 ```text
 $ export DRISHTI_NET_SECRET=...                       # the generated key, the same on every node
 $ drishti.py net set node.node-id drishti-b
-wrote ~/drishti/b/net/node.yaml
+wrote <your folder>/b/net/node.yaml
 $ drishti.py net set node.secret '${DRISHTI_NET_SECRET}'
-wrote ~/drishti/b/net/node.yaml
+wrote <your folder>/b/net/node.yaml
 $ drishti.py net set node.advertise-url http://$IP:18784
-wrote ~/drishti/b/net/node.yaml
+wrote <your folder>/b/net/node.yaml
 $ drishti.py net set node.enabled true
-wrote ~/drishti/b/net/node.yaml
+wrote <your folder>/b/net/node.yaml
 ```
 
 **The YAML** it wrote:
@@ -114,9 +114,9 @@ Only node a needs to be named anywhere. On b and c, one peer file:
 
 ```text
 $ drishti.py net add-peer drishti-a $IP:18783
-wrote ~/drishti/b/net/peers/drishti-a.yaml
+wrote <your folder>/b/net/peers/drishti-a.yaml
 $ drishti.py net list
-config/net at ~/drishti/b/net: Drishti*net is ON
+config/net at <your folder>/b/net: Drishti*net is ON
   node drishti-b  at http://192.168.1.20:18784  tags -  key set
   seed drishti-a  http://192.168.1.20:18783
   node.yaml             in force
@@ -135,7 +135,7 @@ url: http://<this machine's IP>:18783
 
 ```text
 $ drishti.py net check
-2 file(s) checked in ~/drishti/b/net: 1 error(s); those files would be refused
+2 file(s) checked in <your folder>/b/net: 1 error(s); those files would be refused
   error   node.yaml:3  secret: enabled: true needs the cluster key: secret: ${DRISHTI_NET_SECRET} with the variable set (at least 32 bytes)
 ```
 
@@ -158,9 +158,9 @@ Start each server with `drishti.py start server --node`, its own data folder and
 (`cluster.env`, a line `DRISHTI_NET_SECRET=<the key>`; the command never prints it):
 
 ```bash
-python tools/drishti.py start server --node drishti-a --port 18783 --node-dir ~/drishti/a/net --node-data ~/drishti/a/data --env-file cluster.env --background
-python tools/drishti.py start server --node drishti-b --port 18784 --node-dir ~/drishti/b/net --node-data ~/drishti/b/data --env-file cluster.env --background
-python tools/drishti.py start server --node drishti-c --port 18785 --node-dir ~/drishti/c/net --node-data ~/drishti/c/data --env-file cluster.env --background
+python tools/drishti.py start server --node drishti-a --port 18783 --node-dir <your folder>/a/net --node-data <your folder>/a/data --env-file cluster.env --background
+python tools/drishti.py start server --node drishti-b --port 18784 --node-dir <your folder>/b/net --node-data <your folder>/b/data --env-file cluster.env --background
+python tools/drishti.py start server --node drishti-c --port 18785 --node-dir <your folder>/c/net --node-data <your folder>/c/data --env-file cluster.env --background
 python tools/drishti.py status                  # the three running and UP, each with the address it advertises
 ```
 
@@ -243,7 +243,7 @@ backend:
   discover_every: 60s
   check_every: 5s
   fail_after: 2                            # failures in a row before a server is set aside
-  data_dir: ~/drishti/console              # keeps net/servers.json, so a restart knows the cluster even if the named server is down
+  data_dir: <your folder>/console              # keeps net/servers.json, so a restart knows the cluster even if the named server is down
 ```
 
 **In the UI:** **Admin → Cluster → Members**, the box **This console's servers**: every server it knows, configured or discovered, and whether it

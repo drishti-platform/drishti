@@ -20,7 +20,7 @@
 # $PROJECT_DIR$/..). `group` is the run-configuration folder, by IDE, component and purpose: IntelliJ-drishti-build/-run/-test, PyCharm-console-setup/-data/-run/-check
 # (launchers.GROUPS; the check refuses any other). A launcher carries what to run and which profile
 # (config/profiles/<profile>.ini) only: every setting with a config home is in the profile, the server's JVM options are the one function
-# drishti.py start server runs (serverstart.jvm_flags), written per machine into ~/drishti-envs/jvm-<profile>.args by setup.
+# drishti.py start server runs (serverstart.jvm_flags), written per machine into <settings folder>/jvm-<profile>.args by setup.
 # kind: maven (goals), server (profile), console (profile, args), tool (command, profile optional; prompt: true asks for the file when the launcher runs).
 # Every Python launcher runs on the project interpreter the user chooses: no launcher names an environment or an interpreter path.
 
@@ -87,7 +87,7 @@ pycharm:
     kind: tool
     settings: false
     command: setup
-    what: "prepare this machine: `~/drishti-envs/dev.ini`, the data folder, the JVM options, then the libraries of the project interpreter (the Python that runs this launcher, written as `drishti.python`): CHECKED, never installed; what is missing is one [FAIL] with the pip command you may run yourself (it makes `dev.ini`, so it names none)"
+    what: "prepare this machine: `<settings folder>/dev.ini`, the data folder, the JVM options, then the libraries of the project interpreter (the Python that runs this launcher, written as `drishti.python`): CHECKED, never installed; what is missing is one [FAIL] with the pip command you may run yourself (it makes `dev.ini`, so it names none)"
     when: after a clone, after a pull that changed `requirements.txt`, or when start says a library is missing
   - name: "Drishti: check setup"
     group: "PyCharm-console-setup"

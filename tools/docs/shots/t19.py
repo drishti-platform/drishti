@@ -18,11 +18,11 @@ A real cluster: three built servers (a, b, c on 18783 to 18785) and a console on
 cluster (drishti-console/tests/net_stack.py: small synthetic trades split three ways, MX-00003 on c only, the finance demo ticking on b).
 Run it on its own, with the console's address:
 
-    DRISHTI_SHOTS_WORK=~/drishti python3 tools/docs/screenshots.py --guide t19 --base http://127.0.0.1:17784
+    DRISHTI_SHOTS_WORK=<your folder> python3 tools/docs/screenshots.py --guide t19 --base http://127.0.0.1:17784
 
 The pictures, in the tutorial's order: Members with the three alive (the table and the hash ring) and the console's servers, the Files tab with gossip.yaml open, a trade only
 c holds opened through a, Explain naming that route, the capability map, Access, Security, and the console's servers after a is stopped (the
-last picture stops a, so it runs last). The scratch folder's path is shown as ~/drishti, as the tutorial writes it."""
+last picture stops a, so it runs last). The scratch folder's path is shown as <your folder>, as the tutorial writes it."""
 from __future__ import annotations
 
 import sys
@@ -51,10 +51,10 @@ SHOWN_IP = "192.168.1.20"     # the pictures show this example address, never th
 
 
 def tidy(c: Ctx):
-    """The scratch folder as ~/drishti, as the tutorial writes paths; this machine's real address (the members advertise it, never
+    """The scratch folder as <your folder>, as the tutorial writes paths; this machine's real address (the members advertise it, never
     127.0.0.1) as the tutorial's example address."""
     from net_stack import HOST
-    for real, shown in ((STACK.get("work"), "~/drishti"), (HOST, SHOWN_IP)):
+    for real, shown in ((STACK.get("work"), "<your folder>"), (HOST, SHOWN_IP)):
         if real:
             c.page.evaluate("""([w, s]) => { const t = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
                 for (let n = t.nextNode(); n; n = t.nextNode()) { if (n.nodeValue.includes(w)) { n.nodeValue = n.nodeValue.split(w).join(s); } } }""", [real, shown])

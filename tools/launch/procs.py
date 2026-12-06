@@ -461,7 +461,7 @@ def tools_python(env=None, keys: dict | None = None) -> tuple[str, str]:
 
 # ---- the one way a command is printed for a person to paste (E2 of docs/plans/FIRST_RUN_ROBUSTNESS.md) -----------------------------
 def _q(word: str, win: bool) -> str:
-    """One word quoted when it holds a space or a shell character (C:\\Users\\First Last stays whole)."""
+    """One word quoted when it holds a space or a shell character (a path with a space stays whole)."""
     if word and not any(c in word for c in " &()<>|^;\"'"):
         return word
     return '"' + word.replace('"', '\\"') + '"' if win else "'" + word.replace("'", "'\\''") + "'"

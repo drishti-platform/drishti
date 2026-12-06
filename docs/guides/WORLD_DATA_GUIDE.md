@@ -716,9 +716,9 @@ python3 tools/drishti.py feed schedule --cron
 
 ```text
 # Drishti data feeds: daily (crontab -e, then paste; the times are this machine's local time)
-# mkdir -p $HOME/drishti-feeds-logs   (one log file per feed; each run appends its one log line and any messages)
+# mkdir -p <log folder>   (one log file per feed; each run appends its one log line and any messages)
 SHELL=/bin/bash
-30 5 * * * /opt/drishti/python tools/drishti.py feed run gleif --trigger schedule >> $HOME/drishti-feeds-logs/gleif.log 2>&1
+30 5 * * * /opt/drishti/python tools/drishti.py feed run gleif --trigger schedule >> <log folder>/gleif.log 2>&1
 ```
 
 **Linux, systemd** (a missed day runs at the next boot):
@@ -1063,7 +1063,7 @@ python3 tools/drishti.py feed run world-economy --dry-run
 python3 tools/drishti.py feed run world-economy --snapshot                    # a full build in <data>/datafeeds/sources/world-economy
 python3 tools/drishti.py feed run world-economy --snapshot --internal-ok      # refresh the committed dataset, pack, glossary, tests and guide tables
 python3 tools/drishti.py feed run world-economy --snapshot -- --no-imf           # no IMF data at all; always the data folder
-python3 tools/drishti.py feed run world-economy --snapshot --internal-ok --offline -- --cache ~/.cache/drishti-realdata   # rebuild from an older realdata cache
+python3 tools/drishti.py feed run world-economy --snapshot --internal-ok --offline -- --cache <user cache folder>/drishti-realdata   # rebuild from an older realdata cache
 ```
 
 Where it writes:
@@ -1293,7 +1293,7 @@ tests) and compares the guide tables. A run on the committed state prints:
 
 ```
 $ python3 tools/realdata/realdata.py check
-dataset: no raw cache at /home/ci/.cache/drishti-realdata, not re-derived     (with a cache: nothing)
+dataset: no raw cache at <user cache folder>/drishti-realdata, not re-derived     (with a cache: nothing)
 world-economy: <n> files up to date
 ```
 
@@ -1309,8 +1309,8 @@ python3 tools/realdata/realdata.py check --no-imf               # the --no-imf p
 `net_lending` series are gone (so an economy has no `debtToGdp` and no `outlook` link), the `fiscal-position` kind keeps only the World Bank revenue, expense and military
 shares (`debt`, `balance` and the two paths are removed), and the glossary, FORM, examples, guide and provenance never name the IMF as a source. The politics half
 never used IMF data and is unchanged. The one remaining word is the World Bank's definition of *Total reserves* ("... reserve position in the IMF ..."), which describes the
-reserves, not IMF data. The committed dataset, glossary, tests and this guide are never touched: the pack goes to `--out` (default `~/.cache/drishti-realdata/no-imf/packs`) and a
-`--no-imf` dataset to `~/.cache/drishti-realdata/no-imf/dataset`; copy the `world-economy` directory into `config/packs/` of the build you ship.
+reserves, not IMF data. The committed dataset, glossary, tests and this guide are never touched: the pack goes to `--out` (default `<user cache folder>/drishti-realdata/no-imf/packs`) and a
+`--no-imf` dataset to `<user cache folder>/drishti-realdata/no-imf/dataset`; copy the `world-economy` directory into `config/packs/` of the build you ship.
 
 | File | Role |
 |---|---|
@@ -1324,7 +1324,7 @@ reserves, not IMF data. The committed dataset, glossary, tests and this guide ar
 | `packrun.py` | what the pack generator runs: glossary, pack and tests, written or (`--check`) compared |
 | `tests/` | `test_normalise.py` against small recorded fixtures (`tests/fixtures/`), `test_build_docs.py` against the committed dataset, `test_pipeline.py` (reproducibility, drift, `--no-imf`); no network |
 
-The cache defaults to `~/.cache/drishti-realdata` (outside the repository; use `--cache` to move it). A full fetch is about 50 World Bank calls, 8 IMF calls, one UNDP file and
+The cache defaults to `<user cache folder>/drishti-realdata` (outside the repository; use `--cache` to move it). A full fetch is about 50 World Bank calls, 8 IMF calls, one UNDP file and
 about 260 Factbook files, and takes 10 to 20 minutes at the default pause; the World Bank API is sometimes slow. Run it rarely and with the default pause.
 
 ###### Refreshing

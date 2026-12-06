@@ -130,15 +130,15 @@ sed -n 17,28p config/homes/core/operations.measures.yaml
 `fmt`, `open`), `follow` and `events`. Now make a site copy you can edit:
 
 ```bash
-mkdir -p ~/drishti-site && cp -r config/homes ~/drishti-site/homes
-export DRISHTI_HOMES_DIR=$HOME/drishti-site/homes      # then start the server as in tutorial 1
+mkdir -p <site folder> && cp -r config/homes <site folder>/homes
+export DRISHTI_HOMES_DIR=<site folder>/homes      # then start the server as in tutorial 1
 ```
 
 **What it uses.** `drishti.homes.dir` (`DRISHTI_HOMES_DIR`) is the folder the server reads; the shipped one is `<config>/homes`.
 
 ## Step 5 · Add a layout of your own
 
-**In the file.** In `~/drishti-site/homes/core/operations.home.yaml` add a third variant under `layouts`, placing panels of the library in areas:
+**In the file.** In `<site folder>/homes/core/operations.home.yaml` add a third variant under `layouts`, placing panels of the library in areas:
 
 ```yaml
   focus:

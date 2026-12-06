@@ -46,7 +46,7 @@ def command(root: Path, feed: str, py: str | None = None) -> str:
 
 
 def cron(specs: list[FB.FeedSpec], root: Path = ROOT, data: str | None = None, py: str | None = None) -> str:
-    log = (data or "$HOME/drishti-feeds-logs").rstrip("/")
+    log = (data or "<log folder>").rstrip("/")
     lines = ["# Drishti data feeds: daily (crontab -e, then paste; the times are this machine's local time)",
              f"# mkdir -p {log}   (one log file per feed; each run appends its one log line and any messages)",
              "SHELL=/bin/bash"]

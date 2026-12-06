@@ -43,10 +43,10 @@ with which Drishti is stated in one place, the index repository's
 
 | Repository | What it is | Language | Build output |
 |---|---|---|---|
-| [drishti-tools](https://github.com/drishti-platform/drishti-tools) | the shared Java utilities (settings and placeholders, TLS and the outbound proxy, single flight, the load guard, the one `.xlsx` writer) | Java 21 | jars in `~/.m2` |
-| [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `~/.m2` |
-| [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `~/.m2` |
-| [drishti-engine](https://github.com/drishti-platform/drishti-engine) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `~/.m2` |
+| [drishti-tools](https://github.com/drishti-platform/drishti-tools) | the shared Java utilities (settings and placeholders, TLS and the outbound proxy, single flight, the load guard, the one `.xlsx` writer) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-rachana](https://github.com/drishti-platform/drishti-rachana) | the Rachana language (Sutras, the expression language and the compiler, the live tables, the data protocol and its SDKs) | Java 21, Python, JavaScript | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-lake](https://github.com/drishti-platform/drishti-lake) | Drishti Lake: the Delta, Iceberg and files stores, the loader, the in-memory lake, the data inbox | Java 21, Python | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
+| [drishti-engine](https://github.com/drishti-platform/drishti-engine) | the engine API (JDK only), its host library and the kit that proves an engine; Drishti hosts engines through it ([ENGINES_IN_DRISHTI.md](architecture/ENGINES_IN_DRISHTI.md)) | Java 21 | jars in `$DRISHTI_LOCAL_MAVEN_REPO` |
 | [drishti-engines](https://github.com/drishti-platform/drishti-engines) | the first-party platform engines (`capacity`, `indicators`, `query` and `python`), built on the engine API | Java 21, Python | four engine JARs (`engine-<name>-<version>.jar`, `engines-python-<version>.jar`) |
 | [drishti-elements](https://github.com/drishti-platform/drishti-elements) | Drishti Elements, the JavaScript libraries every screen is made of | JavaScript | the release bundles (a WebJar) |
 | [drishti](https://github.com/drishti-platform/drishti) | the server, the console, the modules and the demo data | Java 21, Python | `lib/` and `modules/` |
@@ -78,18 +78,18 @@ The platform lives in one folder, every repository a sibling of the index reposi
 `build_all.py` and `platform.yaml`, the tags that go together):
 
 ```
-~/IdeaProjects/drishti-platform/                           (Windows: C:\Users\<you>\IdeaProjects\drishti-platform\)
+<platform folder>/                           (Windows: <platform folder>\)
     drishti-platform/  drishti/  drishti-rachana/  drishti-elements/  drishti-lake/  drishti-tools/  drishti-engine/  drishti-engines/
 ```
 
 **A. From the source bundle** (no git needed): download the bundle ZIP from the index repository's release and unpack it into
-`~/IdeaProjects/drishti-platform/`. It holds every repository at the tags that go together, with `build_all.py`; the pinned Lake wheel is already in it, in `drishti/lib/wheels/` (only a git clone builds it, section 2).
+`<platform folder>/`. It holds every repository at the tags that go together, with `build_all.py`; the pinned Lake wheel is already in it, in `drishti/lib/wheels/` (only a git clone builds it, section 2).
 
 **B. With git:** clone the index repository into the folder that will hold them all, and let `clone_all.py` clone the rest at the release's
 tags (it puts the repositories in the folder *above* the index repository, so the index repository goes one level down):
 
 ```bash
-mkdir -p ~/IdeaProjects/drishti-platform && cd ~/IdeaProjects/drishti-platform
+mkdir -p <platform folder> && cd <platform folder>
 git clone https://github.com/drishti-platform/drishti-platform.git
 cd drishti-platform
 python3 clone_all.py --release <release>         # Windows: py -3.13 clone_all.py --release <release>; --parent <folder> puts them elsewhere
@@ -104,16 +104,16 @@ into the same folder: `git clone https://github.com/drishti-platform/drishti.git
 From the `drishti` folder (every command below runs from it):
 
 ```bash
-cd ~/IdeaProjects/drishti-platform/drishti
+cd <platform folder>/drishti
 # Source zip or wheel pack: lib/wheels already holds the pinned Lake wheel, nothing to build. From a git clone only: build it (section 2)
-#   uv build --wheel ../drishti-lake/python --out-dir lib/wheels
+#   uv build --wheel <platform folder>/drishti-lake/python --out-dir lib/wheels
 python3 tools/lake/lakewheel.py                                        # exit 0 and (ok): lib/wheels holds exactly the pinned wheel
 # first YOU install the libraries with the two pip commands and run `drishti.py setup` (Drishti runs no pip): see the line below the block
 python3 -m playwright install chromium        # the browser tests' Chromium, once (YOU run it; Drishti never installs a package or a browser by itself)
 python3 tools/drishti.py doctor
 ```
 
-The Lake wheel comes first because `requirements.txt` installs `drishti-lake==<version>` from `lib/wheels`, and no package index has it; `../drishti-lake`
+The Lake wheel comes first because `requirements.txt` installs `drishti-lake==<version>` from `lib/wheels`, and no package index has it; `<platform folder>/drishti-lake`
 must be at the tag `lib/lake-wheel.pin` names (`clone_all.py --release <release>` leaves it there). On every system Drishti never makes a virtual
 environment: the Python you run it with holds the libraries, which you install with the two pip commands and then check with `drishti.py setup`
 (per system: [DEPLOYMENT_AND_QA_GUIDE.md 1.6](DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); a developer adds
@@ -133,19 +133,19 @@ chromium`); `md_to_pdf.py --check` and the other file checks of section 5 need n
 
 **You should see** `doctor` end with `doctor: all clear` (the Java, the Python and its libraries, the ports 18480 and 17480 free).
 
-**Your settings file**, once: `python tools/drishti.py setup` makes `~/drishti-envs/dev.ini` for you (one that names this checkout is kept; one from another copy is moved into `~/drishti-envs/replaced-<date>` and a fresh one written), and `tools/drishti.py` takes it with `--settings` ([DEPLOYMENT_AND_QA_GUIDE.md › The settings file](DEPLOYMENT_AND_QA_GUIDE.md#51-the-settings-file)); the IDE launchers need it too ([IDE_GUIDE.md](guides/IDE_GUIDE.md#21-the-settings-file-drishti-envsdevini)).
+**Your settings file**, once: `python tools/drishti.py setup` makes `<settings folder>/dev.ini` for you (one that names this checkout is kept; one from another copy is moved into `<settings folder>/replaced-<date>` and a fresh one written), and `tools/drishti.py` takes it with `--settings` ([DEPLOYMENT_AND_QA_GUIDE.md › The settings file](DEPLOYMENT_AND_QA_GUIDE.md#51-the-settings-file)); the IDE launchers need it too ([IDE_GUIDE.md](guides/IDE_GUIDE.md#21-the-settings-file-drishti-envsdevini)).
 `requirements-test.txt` is `requirements.txt` plus pytest, pytest-xdist and Playwright: a developer needs both. The IDE setup: [IDE_GUIDE.md](guides/IDE_GUIDE.md) (IntelliJ and PyCharm), [IDE_GUIDE.md section 10](guides/IDE_GUIDE.md#10-visual-studio-code) (VS Code).
 
 ## 2. Build
 
-The products install into `~/.m2` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
+The products install into `$DRISHTI_LOCAL_MAVEN_REPO` at the versions the root `pom.xml` pins (`drishti.tools.version`, `drishti.rachana.version`,
 `drishti.lake.version`, `drishti.engine.version`), in this order: **tools, Rachana, Lake, the engine API (drishti-engine), then Drishti** (each builds on
-the one before). **Drishti Engines** is built from its own tag the same way (`cd ../drishti-engines/java && ./mvnw -q clean package -DskipTests`); its four engine JARs are
-files, never a Maven dependency of Drishti, and the Drishti build copies them from `../drishti-engines` into `lib/engines` (below): **build it before Drishti**, or the
+the one before). **Drishti Engines** is built from its own tag the same way (`cd <platform folder>/drishti-engines/java && ./mvnw -q clean package -DskipTests`); its four engine JARs are
+files, never a Maven dependency of Drishti, and the Drishti build copies them from `<platform folder>/drishti-engines` into `lib/engines` (below): **build it before Drishti**, or the
 Drishti build stops and says where it looked (`-Ddrishti.engines.home=<folder>` names another checkout, `-Ddrishti.install.skip=true` leaves `lib/engines` alone). The index repository does the Maven part:
 
 ```bash
-cd ~/IdeaProjects/drishti-platform/drishti-platform
+cd <platform folder>/drishti-platform
 python3 build_all.py --release <release> [--skip-tests] [--repo-local]       # Windows: py -3.13 build_all.py --release <release>
 ```
 
@@ -153,20 +153,20 @@ python3 build_all.py --release <release> [--skip-tests] [--repo-local]       # W
 `mvnw -B clean install` in `drishti-tools/java`, `drishti-rachana/java`, `drishti-lake/java`, `drishti-engine/java` and `drishti-engines/java` in the order
 `platform.yaml` lists (their tests included unless `--skip-tests`), and then `mvnw -B clean verify` in `drishti`: the whole Drishti suite, not `build all`. It repeats what is already built (nothing is skipped), builds neither the
 Elements bundles (Drishti vendors them, [ELEMENTS_IN_DRISHTI.md](architecture/THIN_CONSOLE_DESIGN.md)) nor the Lake wheel, and does not start Drishti.
-`--repo-local` installs into `<parent>/.m2-drishti` instead of `~/.m2`; `--dry-run` prints the commands. For the Drishti jar and modules alone, with the products already
+`--repo-local` installs into `<parent>/.m2-drishti` instead of `$DRISHTI_LOCAL_MAVEN_REPO`; `--dry-run` prints the commands. For the Drishti jar and modules alone, with the products already
 installed, use `python tools/drishti.py build all` below. By hand, per repository, the same order (each repository's README, section *Build and run in the IDE*,
 names its launchers):
 
 ```bash
-cd ~/IdeaProjects/drishti-platform/drishti-tools/java && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-rachana/java                 && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-engine/java                  && git checkout <tag> && ./mvnw -q install -DskipTests
-cd ../../drishti-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to ~/.m2
-cd ../../drishti                              && python tools/drishti.py build all
+cd <platform folder>/drishti-tools/java && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-rachana/java                 && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-lake/java                    && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-engine/java                  && git checkout <tag> && ./mvnw -q install -DskipTests
+cd <platform folder>/drishti-engines/java                 && git checkout <tag> && ./mvnw -q package -DskipTests      # JARs only: Drishti copies them, nothing is installed to $DRISHTI_LOCAL_MAVEN_REPO
+cd <platform folder>/drishti                              && python tools/drishti.py build all
 ```
 
-`<tag>` is the tag in COMPATIBILITY.md for your Drishti; install the version `pom.xml` pins, and check `~/.m2` holds no other build of it. Windows:
+`<tag>` is the tag in COMPATIBILITY.md for your Drishti; install the version `pom.xml` pins, and check `$DRISHTI_LOCAL_MAVEN_REPO` holds no other build of it. Windows:
 `mvnw.cmd`.
 
 **The Lake wheel.** The console and the tools use Lake's Python path (`drishti_lake`), a pure-Python wheel. `lib/lake-wheel.pin` names the one
@@ -174,8 +174,8 @@ wheel Drishti uses: the Lake tag, its exact version and its SHA-256 (the build i
 requirements are installed (section 1.3; `uv` is needed):
 
 ```bash
-git clone --branch <tag in lib/lake-wheel.pin> https://github.com/drishti-platform/drishti-lake.git ../drishti-lake-tag     # or use ../drishti-lake when it is at that tag
-uv build --wheel ../drishti-lake-tag/python --out-dir lib/wheels
+git clone --branch <tag in lib/lake-wheel.pin> https://github.com/drishti-platform/drishti-lake.git <platform folder>/drishti-lake-tag     # or use <platform folder>/drishti-lake when it is at that tag
+uv build --wheel <platform folder>/drishti-lake-tag/python --out-dir lib/wheels
 python tools/lake/lakewheel.py             # prints the pin and whether lib/wheels holds exactly that wheel (exit 1 if not)
 ```
 
@@ -202,15 +202,15 @@ what it builds: [DEVELOPER_GUIDE.md › Maven commands](guides/DEVELOPER_GUIDE.m
 ### 3.1 Without an IDE: every command, from the unzipped platform folder
 
 The whole path on the command line, nothing but Java 21 and Python 3.13 (the wheel packs are built for it; `setup` checks 3.11 as the floor). Windows commands are for `cmd` from the
-unzipped platform folder (`C:\Users\you\drishti-platform`, holding `build_all.py` and `drishti\`); Linux and macOS are the same with
+unzipped platform folder (`<platform folder>`, holding `build_all.py` and `drishti\`); Linux and macOS are the same with
 `python3` and `/`, where `python3` is a dedicated Python 3.13 for Drishti (for example `/opt/python3.13/bin/python3.13`): the operating
 system's own `python3` of Debian or Ubuntu is *externally managed* (PEP 668) and setup refuses it in one line. Unzip the offline wheel
-pack (built for Python 3.13) into `%USERPROFILE%\drishti-wheels` (`~/drishti-wheels`) first and install it yourself, once, with the two pip commands ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); Drishti never installs Python packages, `setup` only checks them.
+pack (built for Python 3.13) into `$DRISHTI_WHEELS` (`$DRISHTI_WHEELS`) first and install it yourself, once, with the two pip commands ([DEPLOYMENT_AND_QA_GUIDE.md 1.6](DEPLOYMENT_AND_QA_GUIDE.md#16-the-settings-file-and-drishtipy-setup)); Drishti never installs Python packages, `setup` only checks them.
 
 | Step | Windows (`cmd`) | Linux and macOS |
 |---|---|---|
 | 1. Build everything (the products, then Drishti's jar and modules; no tests) | `py -3.13 build_all.py --bundle . --skip-tests` | `python3 build_all.py --bundle . --skip-tests` |
-| ... or Drishti alone (the products already in `~/.m2`) | `cd drishti` then `mvnw.cmd -B clean package -DskipTests -Dspotless.check.skip=true` | `cd drishti && ./mvnw -B clean package -DskipTests -Dspotless.check.skip=true` |
+| ... or Drishti alone (the products already in `$DRISHTI_LOCAL_MAVEN_REPO`) | `cd drishti` then `mvnw.cmd -B clean package -DskipTests -Dspotless.check.skip=true` | `cd drishti && ./mvnw -B clean package -DskipTests -Dspotless.check.skip=true` |
 | 2. Prepare the machine (settings file, data folder, checks the libraries of THIS Python) | `cd drishti` then `py -3.13 tools\drishti.py setup` | `cd drishti && python3 tools/drishti.py setup` |
 | 3. The demo lake (from `data/testdata/`) | `py -3.13 tools\drishti.py lake demo --engine java` | `python3 tools/drishti.py lake demo --engine java` |
 | 4. Start the server and the console | `py -3.13 tools\drishti.py start all --demo` | `python3 tools/drishti.py start all --demo` |
@@ -221,7 +221,7 @@ pack (built for Python 3.13) into `%USERPROFILE%\drishti-wheels` (`~/drishti-whe
 **You should see** in step 2 `[  ok] libraries`, `drishti.python=<this Python>`, "Drishti is ready." and, as the last next step,
 `start all --demo`: while a `[FAIL]` remains the next steps name the fix instead (a missing library: the pip command to run). Step
 4 ends with `console: up on http://<address>:17480` and runs the console on the Python setup wrote (`drishti.python`); it never makes
-an environment or installs anything. In step 5 `ECON CAN` shows the world-economy pack's record for Canada. No command needs `--settings`: every `tools/drishti.py` command takes `~/drishti-envs/dev.ini` by itself when that file
+an environment or installs anything. In step 5 `ECON CAN` shows the world-economy pack's record for Canada. No command needs `--settings`: every `tools/drishti.py` command takes `<settings folder>/dev.ini` by itself when that file
 names this folder as `drishti.home` (setup writes it so); pass `--settings <file>` for another.
 
 ### 3.2 The same, step by step
@@ -229,14 +229,14 @@ names this folder as `drishti.home` (setup writes it so); pass `--settings <file
 Build the demo lake once (from `data/testdata/`, under `data/delta/demo/`; with the jar built, Drishti's Java loader writes it), then start both programs with `tools/drishti.py`:
 
 ```bash
-python tools/drishti.py lake demo --engine java                 # ~/drishti-envs/dev.ini is taken by itself (it names this folder)
+python tools/drishti.py lake demo --engine java                 # <settings folder>/dev.ini is taken by itself (it names this folder)
 python tools/drishti.py start all --demo                         # the server on :18480, then the console on :17480, in the background
 python tools/drishti.py status                                               # both running and UP, with the addresses to open
 python tools/drishti.py stop all                                             # the console, then the server (by their pid files)
 ```
 
 On Windows (`cmd` or PowerShell; Java and Python only) the same commands run as `py -3.13 tools\drishti.py ...` (the settings file
-`%USERPROFILE%\drishti-envs\dev.ini`, taken by itself).
+`<settings folder>\dev.ini`, taken by itself).
 
 **You should see** `server: up on http://<this machine's address>:18480` and `console: up on http://<this machine's address>:17480`, with a
 warning that the demo's **development** secrets are in use (fine on your machine, never on a shared one). Open the console's address,

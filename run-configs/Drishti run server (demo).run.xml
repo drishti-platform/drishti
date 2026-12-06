@@ -15,7 +15,7 @@
 
   Drishti: run server (demo): the demo lakes, offline, sign-in on, the data inbox on.
   Use it when: the normal run, after **Drishti: build demo lakes**.
-  The profile config/profiles/demo.ini holds its settings; ~/drishti-envs/jvm-demo.args its JVM options
+  The profile config/profiles/demo.ini holds its settings; <settings folder>/jvm-demo.args its JVM options
   (python tools/drishti.py setup writes it, from the function drishti.py start server runs).
   The server jar Drishti build all installed (lib/drishti-server-exec.jar): the jar the modules are stamped for; nothing is built before launch.
   Generated from tools/launch/launchers.yaml by python tools/drishti.py launchers: never edit this file, edit the table.

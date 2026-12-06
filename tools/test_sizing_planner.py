@@ -121,8 +121,8 @@ class SizingPlannerTest(unittest.TestCase):
                 ("admin/CONFIGURATION.md", "guides/CLUSTER_GUIDE.md", "guides/OPERATIONS_GUIDE.md", "admin/BENCHMARK.md")}
         conf = docs["admin/CONFIGURATION.md"]
         for name, key, _f, _u, env, src, _w, _c in sp.SETTINGS:
-            if key.startswith(("drishti.module.", "drishti.var.", "drishti.ccr.")):
-                continue   # a domain module's key (VaR, exposure) is documented by that module, not the framework (I9F_CARRY_IN F2: the planner becomes module-declared)
+            if not key.startswith("drishti.disk."):
+                continue   # only the framework's own keys are in its CONFIGURATION; a module documents its keys (I9F_CARRY_IN F2)
             rows = [line for line in conf.splitlines() if line.startswith(f"| `{key}` |")]
             self.assertTrue(rows, f"{key} is not in CONFIGURATION.md")
             if src == "docs":

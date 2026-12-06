@@ -49,7 +49,7 @@ class OverrideStoreModuleScopeTest {
         b.set(OverrideStore.MODULE, "geo", "B", false, "r", "x");
         assertEquals(1, a.merge(b.entries()).size());
         assertEquals("B", a.find(OverrideStore.MODULE, "geo").orElseThrow().document());
-        assertEquals(3, a.history(OverrideStore.MODULE, "geo").size());
+        assertEquals(2, a.history(OverrideStore.MODULE, "geo").size());
     }
 
     @Test

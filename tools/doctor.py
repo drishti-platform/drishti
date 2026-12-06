@@ -207,7 +207,18 @@ def server_check(api) -> list[dict]:
     return out
 
 
-def run(env, root: pathlib.Path, find_jar, find_java, api=None, java: str | None = None, scratch: bool = False) -> list[dict]:
+def host_library_check(env, modules: pathlib.Path | None, python: str | None = None) -> list[dict]:
+    """A row per installed module that declares ``python.host-requires``: the node's Python (DRISHTI_PYTHON, else ``drishti.python``, else this
+    Python) has the libraries, or the exact pip command to run yourself. Nothing is installed (hostlibs)."""
+    import hostlibs
+    if modules is None:
+        return []
+    py = (env.get("DRISHTI_PYTHON") or "").strip() or python or sys.executable
+    return [item(r["level"], r["name"], r["detail"], r["fix"]) for r in hostlibs.rows(modules, py)]
+
+
+def run(env, root: pathlib.Path, find_jar, find_java, api=None, java: str | None = None, scratch: bool = False,
+        modules: pathlib.Path | None = None, python: str | None = None) -> list[dict]:
     """``scratch``: the run is on a scratch data folder (not this checkout's own): no server is probed unless one is named (``api``, or
     DRISHTI_DOCTOR_PORTS for the ports); the default ports are another instance's, not this run's to touch."""
     try:
@@ -219,6 +230,7 @@ def run(env, root: pathlib.Path, find_jar, find_java, api=None, java: str | None
     out = [found, jar_check(find_jar)]
     out += python_check() + layout_check(root) + dir_check(env) + (port_check() if not scratch or env.get("DRISHTI_DOCTOR_PORTS") else
                                                                      [item("ok", "ports", "not probed: a scratch data folder; name --server (or DRISHTI_DOCTOR_PORTS) to check one")])
+    out += host_library_check(env, modules, python)
     if api is not None:
         out += server_check(api)
     return out

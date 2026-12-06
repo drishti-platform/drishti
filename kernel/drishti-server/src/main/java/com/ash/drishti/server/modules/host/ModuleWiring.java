@@ -96,8 +96,20 @@ public final class ModuleWiring {
      * part is placed on this node (true for a module that declares no such part).
      */
     public ModuleWiring python(Supplier<com.ash.drishti.compute.ComputeService> compute, java.util.function.Predicate<LoadedModule> computeHere) {
-        this.python = compute == null ? null : new ModulePython(compute, dataDir, computeHere);
+        return python(compute, computeHere, null);
+    }
+
+    /** As above, with the probe of this node's one Python (the {@code PY} check of {@code python.host-requires}); null: not checked. */
+    public ModuleWiring python(Supplier<com.ash.drishti.compute.ComputeService> compute, java.util.function.Predicate<LoadedModule> computeHere,
+            java.util.function.Function<java.util.Collection<String>, com.ash.drishti.module.runtime.HostLibraries.Probe> probe) {
+        this.python = compute == null ? null : new ModulePython(compute, dataDir, computeHere, probe);
         return this;
+    }
+
+    /** What this node's Python has of the libraries a module declares (name to version, empty text: missing); empty when none declared. */
+    public java.util.Map<String, String> hostLibraries(String module) {
+        ModulePython py = python;
+        return py == null ? java.util.Map.of() : py.hostVersions(module);
     }
 
     private volatile Supplier<com.ash.drishti.rachana.SutraRegistry> sutras = () -> null;
@@ -221,6 +233,10 @@ public final class ModuleWiring {
 
     /** A module started: its contributions connected, then its entry started. A failure fails the module's start (nothing stays). */
     public void started(LoadedModule module, Contributions contributions) {
+        ModulePython hostCheck = python;
+        if (hostCheck != null) {
+            hostCheck.check(module);                          // the PY refusal comes first: nothing of the module is connected to a node that cannot run it
+        }
         Map<String, String> where = new java.util.LinkedHashMap<>();
         if (module.candidate() != null && module.candidate().dir() != null) {
             where.put("module-dir", module.candidate().dir().toAbsolutePath().toString());
@@ -251,9 +267,11 @@ public final class ModuleWiring {
         if (py != null) {
             try {
                 py.install(module, contributions);
+                contributions.add(module.id(), Contributions.Surface.PYTHON_PATH, "host libraries of " + module.id(), null, () -> py.withdrawn(module.id()));
             } catch (RuntimeException e) {
                 started.forEach(ModuleWiring::stopQuietly);
                 entries.remove(module.id());
+                py.withdrawn(module.id());
                 throw e;
             }
         }

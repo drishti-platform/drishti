@@ -61,6 +61,25 @@ public final class ModuleClusterView {
     }
 
     /**
+     * What a node's Python has of the libraries its modules declare ({@code python.host-requires}): module id to name to version (the empty
+     * text: not installed), and the words of a {@code PY} refusal as {@code refusal}; what the doctor and setup rows and Admin → Modules show per node.
+     */
+    static Map<String, Object> hostLibraries(NodeModules n) {
+        Map<String, Object> out = new TreeMap<>();
+        for (Digest.ModuleEntry m : n.modules()) {
+            String refusal = m.problems().stream().filter(p -> "python".equals(p.kind())).map(Digest.Problem::text).findFirst().orElse(null);
+            if (!m.hostLibraries().isEmpty() || refusal != null) {
+                Map<String, Object> e = new LinkedHashMap<>();
+                e.put("versions", new TreeMap<>(m.hostLibraries()));
+                e.put("ready", refusal == null);
+                e.put("refusal", refusal);
+                out.put(m.id(), e);
+            }
+        }
+        return out;
+    }
+
+    /**
      * The answer's cluster fields, added to {@code out}.
      *
      * @param out          the answer (its {@code modules} rows, this node's switch rows, gain the cluster fields; a module only a peer
@@ -106,6 +125,7 @@ public final class ModuleClusterView {
                     differ++;
                 }
             }
+            r.put("hostLibraries", hostLibraries(n));
             nodeRows.add(r);
         }
 

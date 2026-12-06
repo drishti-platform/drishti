@@ -461,7 +461,7 @@ public final class ModuleNode implements AutoCloseable {
                     case FAILED -> "failed";
                 };
                 if (h.state() == ModuleHealth.State.REFUSED) {
-                    problems.add(new Digest.Problem("V4".equals(h.check()) ? "need" : state, "problem", h.reason()));
+                    problems.add(new Digest.Problem("V4".equals(h.check()) ? "need" : "PY".equals(h.check()) ? "python" : state, "problem", h.reason()));
                 } else if (h.state() == ModuleHealth.State.OFF && h.reason() != null && h.reason().contains("requires")) {
                     problems.add(new Digest.Problem("need", "problem", e.id() + ": " + h.reason()));
                 }
@@ -483,7 +483,7 @@ public final class ModuleNode implements AutoCloseable {
                         + ": read from its source folder, not a verified .dmod"));
             }
             out.put(e.id(), new Digest.ModuleEntry(e.id(), e.version(), home == null ? null : home.contentHash(), origin, state,
-                    parts.getOrDefault(e.id(), List.of()), problems));
+                    parts.getOrDefault(e.id(), List.of()), problems, wiring == null ? Map.of() : wiring.hostLibraries(e.id())));
         }
         return List.copyOf(out.values());
     }

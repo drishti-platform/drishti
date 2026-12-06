@@ -18,7 +18,9 @@ package com.ash.drishti.server.modules.host;
 import com.ash.drishti.compute.ComputeService;
 import com.ash.drishti.compute.PoolSettings;
 import com.ash.drishti.module.runtime.Contributions;
+import com.ash.drishti.module.runtime.HostLibraries;
 import com.ash.drishti.module.runtime.LoadedModule;
+import com.ash.drishti.module.runtime.ModuleRefusedException;
 import com.ash.drishti.module.runtime.PythonPart;
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,6 +31,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -54,10 +59,64 @@ final class ModulePython {
     private final Path dataDir;
     private final Predicate<LoadedModule> placedHere;
 
+    private final Function<java.util.Collection<String>, HostLibraries.Probe> probe;
+    /** Module id to the {@code host-requires} conditions of the modules that passed the check here (withdrawn on unload). */
+    private final Map<String, Map<String, String>> declared = new ConcurrentHashMap<>();
+    /** Module id to what the probe found for its names, as the digest publishes it (kept for a refused module too, so Admin shows why). */
+    private final Map<String, Map<String, String>> versions = new ConcurrentHashMap<>();
+
     ModulePython(Supplier<ComputeService> compute, Path dataDir, Predicate<LoadedModule> placedHere) {
+        this(compute, dataDir, placedHere, null);
+    }
+
+    /** {@code probe} runs this node's one Python ({@code drishti.python}) once for the names; null: no host libraries are checked (a test). */
+    ModulePython(Supplier<ComputeService> compute, Path dataDir, Predicate<LoadedModule> placedHere,
+            Function<java.util.Collection<String>, HostLibraries.Probe> probe) {
         this.compute = compute;
         this.dataDir = dataDir;
         this.placedHere = placedHere == null ? m -> true : placedHere;
+        this.probe = probe;
+    }
+
+    /** What the probe found on this node for the libraries a module declares (name to version, empty: not installed); empty when none. */
+    Map<String, String> hostVersions(String module) {
+        return versions.getOrDefault(module, Map.of());
+    }
+
+    /**
+     * The {@code PY} check, on a node where the module's compute part is placed: this node's Python against {@code python.version} and
+     * {@code python.host-requires}, and the module's conditions against those of the modules already here. Refuses in words with the pip
+     * command, which is printed and never run.
+     */
+    void check(LoadedModule module) {
+        Optional<PythonPart> part = module.manifest() == null ? Optional.empty() : module.manifest().python();
+        if (part.isEmpty() || probe == null || part.get().hostRequires().isEmpty() || !placedHere.test(module)) {
+            return;
+        }
+        PythonPart py = part.get();
+        String label = module.manifest().label();
+        for (Map.Entry<String, Map<String, String>> other : declared.entrySet()) {
+            for (Map.Entry<String, String> e : py.hostRequires().entrySet()) {
+                String theirs = other.getValue().get(e.getKey());
+                if (theirs != null && !module.id().equals(other.getKey()) && !HostLibraries.compatible(e.getValue(), theirs)) {
+                    throw new ModuleRefusedException(HostLibraries.CHECK, label + ": needs " + e.getKey() + " " + e.getValue() + " and " + other.getKey()
+                            + " needs " + e.getKey() + " " + theirs + "; one Python cannot have both");
+                }
+            }
+        }
+        HostLibraries.Probe found = probe.apply(py.hostRequires().keySet());
+        versions.put(module.id(), HostLibraries.versions(found, py.hostRequires().keySet()));
+        String words = HostLibraries.refusal(label, module.id(), py, found);
+        if (words != null) {
+            throw new ModuleRefusedException(HostLibraries.CHECK, words);
+        }
+        declared.put(module.id(), py.hostRequires());
+    }
+
+    /** The module unloaded: its conditions no longer count against the next add. */
+    void withdrawn(String module) {
+        declared.remove(module);
+        versions.remove(module);
     }
 
     /** The folder a module's wheels are unpacked into. */
@@ -95,7 +154,11 @@ final class ModulePython {
         path.add(site.toString());
         py.path().forEach(f -> path.add(dir.resolve(f).normalize().toString()));
         contributions.add(id, Contributions.Surface.PYTHON_PATH, "python path " + site, null, () -> remove(site));
-        PoolSettings settings = PoolSettings.forModule(pool, py.pool(), py.engines(), path);
+        java.util.Map<String, Object> poolKeys = new java.util.LinkedHashMap<>(py.pool());
+        if (module.manifest().memoryMb() > 0) {                                  // resources.memory-mb is the worker's own limit unless the pool names one
+            poolKeys.putIfAbsent("memory", module.manifest().memoryMb() + "MB");
+        }
+        PoolSettings settings = PoolSettings.forModule(pool, poolKeys, py.engines(), path, py.threads(), !py.hostRequires().isEmpty());
         try {
             c.addModulePool(settings);
         } catch (RuntimeException e) {

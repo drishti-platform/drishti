@@ -135,13 +135,21 @@ public record Digest(String nodeId, String url, String version, int protocol, Li
      *                    node), {@code refused} (a check failed), {@code stale} (built for another kernel)
      * @param parts       the parts of it placed on this node ({@code api}, {@code console}, {@code compute}, …)
      * @param problems    what is wrong or worth a look, each with its kind and words
+     * @param hostLibraries the versions this node's Python has of the libraries the module declares ({@code python.host-requires}): name to
+     *                    version, the empty text when not installed; empty for a module that declares none or an older node
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ModuleEntry(String id, String version, String contentHash, String origin, String state, List<String> parts,
-            List<Problem> problems) {
+            List<Problem> problems, Map<String, String> hostLibraries) {
         public ModuleEntry {
             parts = parts == null ? List.of() : List.copyOf(parts);
             problems = problems == null ? List.of() : List.copyOf(problems);
+            hostLibraries = hostLibraries == null ? Map.of() : Map.copyOf(hostLibraries);
+        }
+
+        /** An entry that reports no host libraries (a module without any, an older node, a test). */
+        public ModuleEntry(String id, String version, String contentHash, String origin, String state, List<String> parts, List<Problem> problems) {
+            this(id, version, contentHash, origin, state, parts, problems, Map.of());
         }
 
         /** What two nodes compare for this module: its content hash, or its state when it has none (refused, stale, development). */

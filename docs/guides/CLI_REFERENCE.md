@@ -3554,8 +3554,8 @@ that re-runs is safe; the details are in `tools/storeload.py`. The connectors' g
 | `tools/packgen/source_module.py` | `drishti.py pack new --source-for <kind> --system <SYSTEM>`: a source-system pack of the kind's module (connectors, field map, inbox rule, an example role) from a sample file |
 | `tools/packgen/sourcemap.py` | proposes the native-to-canonical field map of a source system from a sample file (used by `source_module.py`) |
 | `tools/packgen/swapone_synth.py`, `tools/packgen/comswap_synth.py`, `tools/packgen/note_synth.py` | synthetic trade files of three shapes with invented names, to show and test `--source-for` and the generic pack generator |
-| `tools/packgen/banking/make_docs.py`, `make_packs.py`, `make_sutras.py` | the generators of the banking application's packs, Sutras and guides, kept with the application's repository |
-| `tools/packgen/trades/make_trades.py`, `tools/packgen/var/make_var_data.py`, `tools/packgen/sensitivity/make_sensitivity_data.py`, `tools/packgen/ccr/make_ccr_data.py` | the banking application's synthetic trades, risk inputs, sensitivities and counterparty-engine inputs, kept with the application's repository |
+| `tools/packgen/<application>/make_docs.py`, `make_packs.py`, `make_sutras.py` | the generators of a domain application's packs, Sutras and guides, kept with the application's repository |
+| `tools/packgen/trades/make_trades.py`, `tools/packgen/sensitivity/make_sensitivity_data.py` and the other generators under `tools/packgen/` | a domain application's synthetic trades and inputs, kept with the application's repository |
 | `tools/samplegen/bulk_trades.py` | a large synthetic book for scale tests: N records over D business days as JSON Lines, then loaded through `lake build` |
 | `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent) |
 | `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning comparison (Java 21 / 25); they start and stop their own servers by process id |

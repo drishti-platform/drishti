@@ -16,11 +16,13 @@
 
   container_smoke.py run [--keep]      build both images (deploy/docker/server.Dockerfile, console.Dockerfile), boot a server and a
                                        console from them over the page walk's cached demo lake (read-only), then check: the server's
-                                       health, the VaR golden through the server's API (container_smoke.json: BANK and a desk, VaR and
-                                       ES at the walk's fixed business date), and a few console pages through Chromium (each answers 200,
-                                       draws, and raises no page error). Containers removed at the end (--keep leaves them running).
-  container_smoke.py record            the same boot, then writes the figures it read to container_smoke.json (after a change that
-                                       moves the demo lake's figures on purpose; the commit says why)
+                                       health, the kernel's public answers (container_smoke.json: the product and the modules the
+                                       framework image loads, from /public/about and /public/modules/manifests), and a few console pages
+                                       through Chromium (each answers 200, draws, and raises no page error). The image is the framework's:
+                                       no module's own API is asked (an application's drill smokes its own). Containers removed at the end
+                                       (--keep leaves them running).
+  container_smoke.py record            the same boot, then writes the answers it read to container_smoke.json (after a change that
+                                       moves them on purpose: a stock module added or removed; the commit says why)
   container_smoke.py full-needed [--base REF]
                                        exit 0 when the commits since REF (default origin/main, the last release) touch what only the full
                                        in-container suite proves (the Dockerfiles, the JDK version, the native libraries, or a module
@@ -42,7 +44,6 @@ import subprocess
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -50,10 +51,10 @@ ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = Path(__file__).resolve().parent / "container_smoke.json"
 TAG = "drill-smoke"
 LABEL = "drishti.drill=smoke"
-#: the scopes whose VaR and ES must match the golden (the server's own figures, to the cent)
-SCOPES = ("BANK", "DESK:DESK-RATES")
-#: the console pages opened through the console container: Home, the VaR page (it draws from the engine), Help, Admin -> Engines
-PAGES = ("/", "/var?scope=BANK", "/help", "/admin/engines")
+#: the kernel's public answers the smoke reads (no token: the image as a first visitor meets it)
+ABOUT, MANIFESTS = "/public/about", "/public/modules/manifests"
+#: the console pages opened through the console container: Home, Help, Admin -> Engines (kernel pages: no module's page)
+PAGES = ("/", "/help", "/admin/engines")
 #: what only the full in-container suite (every Testcontainers test, tools/drill.sh java21-docker) proves, by path (regular expressions)
 FULL_TRIGGERS = {
     r"^deploy/docker/": "the Dockerfiles or the compose files",
@@ -155,14 +156,23 @@ def logs(container: str) -> str:
     return sh("docker", "logs", "--tail", "40", container, check=False, quiet=True, capture_output=True).stdout
 
 
-def figures(server: str, date: str) -> dict[str, dict[str, float]]:
-    out = {}
-    for scope in SCOPES:
-        status, body = get(f"{server}/api/v1/risk/var/scope?scope={urllib.parse.quote(scope)}&asOf={date}", timeout=120)
-        if status != 200 or not isinstance(body, dict):
-            raise SystemExit(f"smoke: FAILED: the VaR of {scope} answered {status}: {str(body)[:300]}")
-        out[scope] = {"var": round(float(body["var"]), 2), "es": round(float(body["es"]), 2)}
-    return out
+def answers(server: str) -> dict:
+    """What the golden holds: the product's name and the modules the image loaded (from /public/about and /public/modules/manifests,
+    sorted): the kernel's answers, the same on any framework image of this revision."""
+    status, about = get(server + ABOUT, timeout=60)
+    if status != 200 or not isinstance(about, dict):
+        raise SystemExit(f"smoke: FAILED: {ABOUT} answered {status}: {str(about)[:300]}")
+    status, man = get(server + MANIFESTS, timeout=60)
+    if status != 200 or not isinstance(man, dict):
+        raise SystemExit(f"smoke: FAILED: {MANIFESTS} answered {status}: {str(man)[:300]}")
+    return {"product": about.get("product"), "modules": sorted(about.get("modules") or []),
+            "manifests": sorted(str(m.get("id")) for m in man.get("modules") or [] if isinstance(m, dict))}
+
+
+def modules_up(server: str) -> bool:
+    """The module registry has answered: /public/about names its modules (a list, empty on a kernel-only image)."""
+    status, about = get(server + ABOUT, 5)
+    return status == 200 and isinstance(about, dict) and isinstance(about.get("modules"), list)
 
 
 def pages(console: str) -> list[str]:
@@ -180,11 +190,9 @@ def pages(console: str) -> list[str]:
                 if not r or r.status != 200:
                     faults.append(f"{href}: HTTP {r.status if r else 'none'}")
                     continue
-                try:   # the page's own settled signal (drishti_settled.js); the VaR page also marks itself painted
+                try:   # the page's own settled signal (drishti_settled.js)
                     pg.evaluate("(o) => window.Drishti && window.Drishti.settled ? window.Drishti.settled(o) : null",
                                 {"quiet": 50, "timeout": 120_000, "animations": False})
-                    if href.startswith("/var"):
-                        pg.wait_for_selector("[data-var][data-painted]", state="attached", timeout=120_000)
                 except Exception as e:  # noqa: BLE001 - the page that never settles is the fault reported
                     faults.append(f"{href}: did not draw: {str(e).splitlines()[0][:200]}")
                 text = pg.inner_text("body")[:4000]
@@ -211,30 +219,29 @@ def boot_and_check(record: bool, keep: bool) -> int:
            "-t", f"drishti-{kind}:{TAG}", ".", stdout=subprocess.DEVNULL)
     print(f"smoke: images built in {time.monotonic() - t0:.0f} s", flush=True)
     lk = lake()
-    from test_page_walk_browser import SNAPSHOT_DATE   # on the path once lake() ran
     sp, cp, run = free_port(), free_port(), os.getpid()
     server, console = f"drill-smoke-server-{run}", f"drill-smoke-console-{run}"
     try:
         sh("docker", "run", "-d", "--network", "host", "--memory", "3g", "--name", server, "--label", LABEL,
            "-e", f"DRISHTI_PORT={sp}", "-e", "DRISHTI_DELTA_ROOT=/lake", "-e", "DRISHTI_DEMO_ENABLED=false", "-e", "DRISHTI_OFFLINE=true",
-           "-e", "DRISHTI_MODULE_BANKING_VAR_SYSTEM_BASKETS_SEED=true", "-e", "DRISHTI_PACKS=default",
+           "-e", "DRISHTI_PACKS=default",
            "-v", f"{lk}:/lake:ro", f"drishti-server:{TAG}", stdout=subprocess.DEVNULL)
         base = f"http://127.0.0.1:{sp}"
         wait_for("liveness", lambda: get(base + "/actuator/health/liveness", 3)[0] == 200, 300, server)
-        wait_for("VaR engine", lambda: get(f"{base}/api/v1/risk/var/scope?scope=BANK&asOf={SNAPSHOT_DATE}", 60)[0] == 200, 300, server)
+        wait_for("the module registry", lambda: modules_up(base), 300, server)
         wait_for("health UP (liveness and readiness)", lambda: get(base + "/actuator/health", 5)[0] == 200, 300, server)
         print(f"smoke: server health {get(base + '/actuator/health')}", flush=True)
-        got = figures(base, SNAPSHOT_DATE)
+        got = answers(base)
         if record:
-            GOLDEN.write_text(json.dumps({"date": SNAPSHOT_DATE, "figures": got}, indent=1) + "\n", encoding="utf-8")
+            GOLDEN.write_text(json.dumps(got, indent=1) + "\n", encoding="utf-8")
             print(f"smoke: recorded {GOLDEN.relative_to(ROOT)}: {got}")
         else:
             want = json.loads(GOLDEN.read_text(encoding="utf-8"))
-            if want["date"] != SNAPSHOT_DATE or want["figures"] != got:
-                print(f"smoke: FAILED: the VaR golden differs (container_smoke.py record, when the change is meant):\n  want {want}\n  got  "
-                      f"{{'date': {SNAPSHOT_DATE!r}, 'figures': {got}}}", file=sys.stderr)
+            if want != got:
+                print(f"smoke: FAILED: the kernel's answers differ (container_smoke.py record, when the change is meant):\n  want {want}\n  got  {got}",
+                      file=sys.stderr)
                 return 1
-            print(f"smoke: VaR golden matches: {got}", flush=True)
+            print(f"smoke: the kernel's answers match: {got}", flush=True)
         sh("docker", "run", "-d", "--network", "host", "--memory", "1g", "--name", console, "--label", LABEL,
            "-e", f"DRISHTI_CONSOLE_PORT={cp}", "-e", f"DRISHTI_SERVER={base}", "-e", "DRISHTI_CONSOLE_HOST=127.0.0.1",
            f"drishti-console:{TAG}", stdout=subprocess.DEVNULL)

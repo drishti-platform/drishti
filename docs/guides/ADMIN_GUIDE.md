@@ -1391,6 +1391,16 @@ holds more than one Drishti server jar. Jars in `<data folder>/lib/` (the previo
 first start that finds them, listed in `moved-<date-time>.bak` there, and Health says so; when `drishti.lib.path` names `<data folder>/lib`
 itself, that is the site's choice and nothing moves.
 
+
+### 22.1 Who may use a module: grant, deny, the default
+
+A module that is on is open to everyone unless you say otherwise. To limit it, grant roles with `POST /api/v1/admin/modules` and a `grantee`: `{"module": "geography",
+"enabled": true, "grantee": "role:analyst", "reason": "the desk needs it"}` grants the role `analyst` (and the modules it requires); `"enabled": false` **denies** the role, and a
+deny wins over the person's other roles; `"grantee": "role:*"` grants everyone (or, off, withdraws that grant). **Administrators are exempt from a deny**: they have every module that is on. A role cannot go back to "not
+set": grant it again to flip the row. The role must exist (Admin → Roles). A module with no role row follows `drishti.modules.entitlement.default` (`open`, or `closed` for administrators only); a module added
+while the server runs starts as administrators only. Each change is audited (`module-grant`, `module-deny`) with its reason and reaches the other nodes at the next gossip. A person who is not entitled is
+refused with `403 DRS-1027` and is shown nothing of the module. See [KERNEL_AND_MODULES.md section 19.3.1](../architecture/KERNEL_AND_MODULES.md#1931-who-is-entitled-to-a-module).
+
 ## 23. Data bindings
 
 A module says which **kinds** it needs (external-data: `economy`, `macro-indicator`, … in its `data/needs.yaml`); the site decides

@@ -26,11 +26,13 @@ from wb_live import lane_stack
 
 @pytest.fixture(scope="module")
 def live_console(tmp_path_factory):
-    """The lane's common server and its console: the stress results of the shared lake, every pack on."""
+    """The lane's common server and its console: the economies of the shared lake, every pack on."""
     yield lane_stack(tmp_path_factory)
 
-VIEW = "/v/stress-result/STR-GFC2008-RATES"
-PNL_LABEL = "P&L"
+VIEW = "/v/economy/ECON-GBR"
+PNL_LABEL = "Real growth"          # a strip label whose field has a glossary entry (GROWTH)
+TERM = "GROWTH"
+PANEL = "sectors"
 
 
 def open_view(page, base, view=VIEW):
@@ -46,27 +48,27 @@ def strip_term(page, label):
 def test_a_strip_label_with_an_entry_is_underlined_focusable_and_explained_on_focus(live_console, page):
     open_view(page, live_console)
     dt = strip_term(page, PNL_LABEL)
-    assert dt.get_attribute("tabindex") == "0" and dt.get_attribute("data-gloss") == "PNL"
+    assert dt.get_attribute("tabindex") == "0" and dt.get_attribute("data-gloss") == TERM
     assert "dotted" in dt.evaluate("e => getComputedStyle(e).textDecorationLine + ' ' + getComputedStyle(e).textDecorationStyle")
     dt.focus()                                                                    # keyboard: focus alone shows it
     tip = page.locator("#aboutTip")
     tip.wait_for()
     assert tip.get_attribute("role") == "tooltip" and dt.get_attribute("aria-describedby") == "aboutTip"
     text = tip.inner_text()
-    assert "Profit and loss" in text and "Unit: USD" in text and "Positive is a gain, negative a loss." in text
-    for value in ("73.60", "73,60", "73.6m"):                                      # a field's meaning never carries the value on the page
-        assert value not in text, text
+    assert "Real GDP growth" in text and "Unit: % a year" in text and "Negative is a contraction." in text
+    value = dt.evaluate("e => e.nextElementSibling.innerText").strip()
+    assert value and value not in text, text                                       # a field's meaning never carries the value on the page
     page.keyboard.press("Escape")
-    assert tip.is_hidden() and page.evaluate("document.activeElement.getAttribute('data-gloss')") == "PNL"
+    assert tip.is_hidden() and page.evaluate("document.activeElement.getAttribute('data-gloss')") == TERM
 
 
 def test_hover_shows_the_tooltip_after_a_short_delay_and_leaving_hides_it(live_console, page):
     open_view(page, live_console)
-    dt = strip_term(page, "Limit")
+    dt = strip_term(page, "Debt / GDP")
     dt.hover()
     tip = page.locator("#aboutTip")
     tip.wait_for()
-    assert "Stress loss limit" in tip.inner_text() and "Positive: the size of the loss it caps" in tip.inner_text()
+    assert "Government debt to GDP" in tip.inner_text() and "% of GDP" in tip.inner_text()
     page.mouse.move(5, 400)
     wait(page, "document.getElementById('aboutTip').hidden")
 
@@ -76,16 +78,16 @@ def test_enter_on_a_labelled_field_opens_the_drawer_at_its_entry(live_console, p
     strip_term(page, PNL_LABEL).focus()
     page.keyboard.press("Enter")
     page.locator("#aboutDrawer").wait_for()
-    wait(page, "!!document.querySelector('#aboutDrawer [data-term=\"PNL\"]')")
-    wait(page, "document.activeElement && document.activeElement.getAttribute('data-term') === 'PNL'")
+    wait(page, "!!document.querySelector('#aboutDrawer [data-term=\"GROWTH\"]')")
+    wait(page, "document.activeElement && document.activeElement.getAttribute('data-term') === 'GROWTH'")
     layer = page.locator("#aboutDrawer [data-layer=\"glossary\"]")
     assert layer.get_attribute("open") is not None
-    assert "What each number means" in layer.inner_text() and "Profit and loss" in layer.inner_text()
+    assert "What each number means" in layer.inner_text() and "Real GDP growth" in layer.inner_text()
 
 
 def test_the_panel_question_mark_opens_a_popover_with_its_fields_and_two_links_and_escape_returns_the_focus(live_console, page):
     open_view(page, live_console)
-    help_link = page.locator("section[data-panel='books'] a.pnl-help[data-about-help]")
+    help_link = page.locator(f"section[data-panel='{PANEL}'] a.pnl-help[data-about-help]")
     assert help_link.get_attribute("role") == "button" and help_link.get_attribute("aria-expanded") == "false"
     assert help_link.get_attribute("href").startswith("/help/panels#")      # without the script it is still today's link
     help_link.focus()
@@ -95,7 +97,7 @@ def test_the_panel_question_mark_opens_a_popover_with_its_fields_and_two_links_a
     assert help_link.get_attribute("aria-expanded") == "true" and pop.get_attribute("role") == "dialog"
     assert page.evaluate("document.activeElement.classList.contains('about-pop')")
     text = pop.inner_text()
-    assert "The books add up to the desk's stress P&L" in text                    # the pack's own text for this panel
+    assert "add up to 100% of GDP" in text                    # the pack's own text for this panel
     assert pop.locator("a", has_text="panel").get_attribute("href").startswith("/help/panels#")
     assert pop.locator("button", has_text="About this page").count() == 1
     page.keyboard.press("Escape")
@@ -106,7 +108,7 @@ def test_the_panel_question_mark_opens_a_popover_with_its_fields_and_two_links_a
 
 def test_the_popover_about_link_opens_the_drawer_at_the_panels_text(live_console, page):
     open_view(page, live_console)
-    page.locator("section[data-panel='books'] a.pnl-help[data-about-help]").click()
+    page.locator(f"section[data-panel='{PANEL}'] a.pnl-help[data-about-help]").click()
     page.locator(".about-pop button", has_text="About this page").click()
     page.locator("#aboutDrawer").wait_for()
     wait(page, "document.activeElement && document.activeElement.hasAttribute('data-about-panel')")
@@ -127,9 +129,9 @@ def test_a_phone_tap_pins_the_tooltip_and_the_popover_fits_the_screen(live_conso
         assert tip.is_visible() and "More in About this page" in tip.inner_text()
         box = tip.bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= 391
-        pg.locator("section[data-panel='books']").tap(position={"x": 4, "y": 4})  # outside the tip, not on the top bar (a tap there opens a menu)
+        pg.locator(f"section[data-panel='{PANEL}']").tap(position={"x": 4, "y": 4})  # outside the tip, not on the top bar (a tap there opens a menu)
         assert tip.is_hidden()
-        pg.locator("section[data-panel='books'] a.pnl-help[data-about-help]").tap()
+        pg.locator(f"section[data-panel='{PANEL}'] a.pnl-help[data-about-help]").tap()
         pop = pg.locator(".about-pop")
         pop.wait_for()
         box = pop.bounding_box()

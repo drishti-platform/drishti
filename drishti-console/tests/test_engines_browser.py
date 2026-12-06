@@ -55,7 +55,7 @@ def open_page(browser, stack):
     pg.on("pageerror", lambda e: pg.errors.append(str(e)))
     pg.on("console", lambda m: m.type == "error" and "Content Security Policy" in m.text and pg.errors.append(m.text))
     pg.goto(stack + "/admin/engines")
-    wait(pg, "document.querySelectorAll('[data-eng-table] tbody tr').length >= 10")
+    wait(pg, "document.querySelectorAll('[data-eng-table] tbody tr').length >= 5")
     if SHOTS:
         pg.evaluate("document.documentElement.setAttribute('data-theme', 'light')")
     return pg

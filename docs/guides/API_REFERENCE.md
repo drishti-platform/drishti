@@ -1325,7 +1325,7 @@ curl -s $B/admin/health | jq -c '{status, summary, server, live}'
 ```
 
 ```json
-{"status":"DEGRADED","summary":{"failedToStart":0,"packs":13,"sources":18,"sourcesDegraded":0,"sourcesDown":0,"packsWithProblems":0},"server":{"version":"2.9.11.i9e","uptimeSeconds":79,"java":"21.0.13.1","heapUsedMb":299,"heapMaxMb":4096,"threads":104,"cpus":24,"rssMb":1526,"mappedUsedBytes":8504558,"mappedCapacityBytes":8504558,"mappedBuffers":723,"directUsedBytes":2597251,"directCapacityBytes":2597251,"directBuffers":44,"directMaxBytes":805306368,"memoryStoresBytes":0,"directPercent":0,"directWarning":false,"ioPoolBytes":131072,"openFiles":139,"maxFiles":524288,"deletedOpenFiles":0},"live":{"p99Ms":0.0,"topics":0,"droppedFrames":0,"frames":0,"p50Ms":0.0,"streams":0}}
+{"status":"DEGRADED","summary":{"failedToStart":0,"packs":13,"sources":18,"sourcesDegraded":0,"sourcesDown":0,"packsWithProblems":0},"server":{"version":"<version>","uptimeSeconds":79,"java":"21.0.13.1","heapUsedMb":299,"heapMaxMb":4096,"threads":104,"cpus":24,"rssMb":1526,"mappedUsedBytes":8504558,"mappedCapacityBytes":8504558,"mappedBuffers":723,"directUsedBytes":2597251,"directCapacityBytes":2597251,"directBuffers":44,"directMaxBytes":805306368,"memoryStoresBytes":0,"directPercent":0,"directWarning":false,"ioPoolBytes":131072,"openFiles":139,"maxFiles":524288,"deletedOpenFiles":0},"live":{"p99Ms":0.0,"topics":0,"droppedFrames":0,"frames":0,"p50Ms":0.0,"streams":0}}
 ```
 
 One source row and one pack row:

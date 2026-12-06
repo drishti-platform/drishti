@@ -45,6 +45,7 @@ ALLOWED = {
     "core/plugins.py:_phone_pages": "the modules' phone page parts, registered at import (code, not data: C8)",
     "core/plugins.py:_connector_actions": "the modules' connector buttons, registered at import (code, not data: C8)",
     "core/plugins.py:_landing_rules": "the modules' landing rules, registered at import (code, not data: C6)",
+    "core/describe.py:_vocabularies": "the modules' Describe vocabularies, registered at import (code, not data)",
     "core/menus.py:_cache": "the parsed sitemap.yaml by file stamp: configuration, the same for everyone",
     "core/guides.py:_RENDERED": "Help's pages rendered by file and mtime: the same documents for everyone (who may read a page is checked per request)",
     "core/guides.py:_ANCHORS": "the anchors of a help page by file and mtime (a cache of the same documents for everyone, filled lazily)",

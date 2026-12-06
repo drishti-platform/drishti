@@ -3382,6 +3382,8 @@ The pivot engine as the token's user sees it (`tools/pivotcli.py`; [PIVOT.md](bi
   [--price P --quantity Q]`: the steps, the residual and the difference.
 - `pivot whatif [view flags] [--exclude FIELD=V1,V2] [--scale FIELD=X@DIM=V] [--set FIELD=X@DIM=V] [--add-json ROWS.json]`: the cells
   that change, what-if minus original.
+- `pivot mr headline|cell|versions|explain|ladder|heat|whatif`: the lens of a cube a domain application brings (`/api/v1/risk/mr`): the view's headline, a
+  cell's figures and versions, its explanation, a ladder, a heat map and a what-if; the application's guide names the sources it serves.
 - `pivot rollups list` (the rollups, their rows, version and last refresh, and the advice); `pivot rollups define ID --source S --grain
   INCOME_NAME --functions "sum(GDP_USD_BN)" [--functions ...] [--dates latest|all]`, `pivot rollups refresh ID [--date]`,
   `pivot rollups remove ID` (administrators; audited).
@@ -3546,6 +3548,17 @@ that re-runs is safe; the details are in `tools/storeload.py`. The connectors' g
 | `tools/testdata/sample_docs.py` | **The data samples** ([docs/contracts/packs/README.md](../contracts/packs/README.md)): one page per data type of `data/testdata`, each with a real record pretty-printed as JSON, long arrays folded, one record per sub-type (a curve type, say), every field explained from the kind's data contract, the fields only other rows have, and a checklist for the production query; the index groups them by what the source produces and lists the kinds Drishti computes. Reads every row of the test data (four worker processes, about 25 s). `--check` fails when a page is stale; `audit` compares every contract with all its committed rows (fields missing from the contract, required fields null, types and enums that differ). `tools/test_sample_docs.py` runs both. |
 | `tools/convertcmd.py` (`drishti.py convert FILE`) | CSV (deprecated input), a JSON array or a folder of per-entity `.json` files into JSON Lines ([section 10](#convert-csv-a-json-array-or-a-folder-of-json-files-into-json-lines)) |
 | `tools/samplegen/lake.py`, `tools/samplegen/load_rows.py` | one pack's sample history as dated JSONL loader rows (`<name>-history.tar`, `<name>-restated.tar`), and the loader that puts such rows into Delta ([DATA_GUIDE.md](DATA_GUIDE.md#2-data-formats-json-lines-is-the-standard)) |
+| `tools/lake/loaderows.py` | `lake build`'s loader rows: the files of a folder or archive as the Java loader reads them (from the server's exec jar; `LAKE_CLASSPATH` names another) |
+| `tools/lake/stores_equality.py` | `--work <empty folder> --port <port>`: builds the same synthetic days all-Delta and mixed and compares the stores' answers |
+| `tools/demonames.py` | the names a site uses in the demo data (`config/demo/names.yaml`): the mapping `lake demo --names` and `lake demo-all --names` apply as they load, and the generators as they write samples |
+| `tools/packgen/source_module.py` | `drishti.py pack new --source-for <kind> --system <SYSTEM>`: a source-system pack of the kind's module (connectors, field map, inbox rule, an example role) from a sample file |
+| `tools/packgen/sourcemap.py` | proposes the native-to-canonical field map of a source system from a sample file (used by `source_module.py`) |
+| `tools/packgen/swapone_synth.py`, `tools/packgen/comswap_synth.py`, `tools/packgen/note_synth.py` | synthetic trade files of three shapes with invented names, to show and test `--source-for` and the generic pack generator |
+| `tools/packgen/banking/make_docs.py`, `make_packs.py`, `make_sutras.py` | the generators of the banking application's packs, Sutras and guides, kept with the application's repository |
+| `tools/packgen/trades/make_trades.py`, `tools/packgen/var/make_var_data.py`, `tools/packgen/sensitivity/make_sensitivity_data.py`, `tools/packgen/ccr/make_ccr_data.py` | the banking application's synthetic trades, risk inputs, sensitivities and counterparty-engine inputs, kept with the application's repository |
+| `tools/samplegen/bulk_trades.py` | a large synthetic book for scale tests: N records over D business days as JSON Lines, then loaded through `lake build` |
+| `tools/packs_to_modules.py` | the one-off that moved the first-party packs into their modules and rewrites every path naming them (idempotent) |
+| `tools/bench/scale.sh`, `tools/bench/pinning.sh` | the scale benchmark per store and size, and the virtual-thread pinning comparison (Java 21 / 25); they start and stop their own servers by process id |
 
 The examples in this guide read the committed test data (`data/testdata`, written by `tools/testdata/make_testdata.py`). It writes the
 same bytes on every Python version and machine, so `make_testdata.py --check` passes wherever it runs.

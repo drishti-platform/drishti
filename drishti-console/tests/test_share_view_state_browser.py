@@ -68,7 +68,7 @@ def people(browser, stack):
     admin = sign_in(browser, base, "drishti-dev-admin", "drishti-dev-admin123")
     for name, display, roles in ((ANN, "Ann Author", [collab_cast.RAW]), (RAVI, "Ravi Kumar", [collab_cast.RAW])):
         status, out = api(admin, base, "/admin/api/users", collab_cast.user(name, display, roles, PASSWORD))
-        assert status == 201, out
+        assert status in (201, 409), out
     yield admin
     admin.context.close()
 

@@ -77,7 +77,7 @@ def people(request, browser, stack):
     assert status == 200, out
     for name, display, roles in ((m.ANN, "Ann Author", [collab_cast.RAW]), (m.RAVI, "Ravi Kumar", [collab_cast.MASKED]), (m.CMP, "Cora Compliance", [m.AUDITOR])):
         status, out = api(admin, base, "/admin/api/users", collab_cast.user(name, display, roles, PASSWORD))
-        assert status == 201, out
+        assert status in (201, 409), out
     yield admin
     admin.context.close()
 

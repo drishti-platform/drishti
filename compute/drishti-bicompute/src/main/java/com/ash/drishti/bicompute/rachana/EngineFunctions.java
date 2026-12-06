@@ -69,7 +69,7 @@ public final class EngineFunctions implements FunctionProvider {
                 "avg_once($.LEGS, 'QUANTITY', 'TRADE_ID')");
         measureLevel(out);
         out.add(new Provided("measure", 1, 3, "name, [scope], [options]", "measure",
-                "a compute engine's measure for one scope (VaR, ES …), exactly from its engine, never summed",
+                "a compute engine's measure for one scope (a figure such as a quantile or a tail mean), exactly from its engine, never summed",
                 "measure('MEASURE', 'GROUP:G-1')", (a, c) -> measure(a)));
         out.add(new Provided("cell", 1, 33, "view, [field, member] ...", "measure", "a cell of a saved pivot view, as the view computes it",
                 "cell('desk-pnl', 'DESK', 'DESK-COMM', 'month', '2026-09')", (a, c) -> cell(a)));

@@ -15,7 +15,7 @@
 -->
 # Functions
 
-*Generated from the registries (Rachana's function table and the pivot engine's functions registered into it) by `FunctionCataloguePage`; do not edit by hand. 295 functions, each under its one name. Each function's example, its Excel and SAS equivalents and its rules are in [FUNCTION_CATALOGUE.md](../architecture/FUNCTION_CATALOGUE.md); the grammar is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#functions).*
+*Generated from the registries (Rachana's function table and the pivot engine's functions registered into it) by `FunctionCataloguePage`; do not edit by hand. 298 functions, each under its one name. Each function's example, its Excel and SAS equivalents and its rules are in [FUNCTION_CATALOGUE.md](../architecture/FUNCTION_CATALOGUE.md); the grammar is in [RACHANA_REFERENCE.md](RACHANA_REFERENCE.md#functions).*
 
 **Runs:** **R** Rachana (a scalar, one value from values); **E** the pivot engine (`drishti-bicompute`), the same implementation a pivot cell runs. Where the engine is not on the class path an **E** function is refused with the reason, never computed another way. **Form:** *mergeable* (a total combines partial results exactly), *holistic* (it needs the values), *measure* (a figure from its own engine, never summed).
 
@@ -44,7 +44,7 @@
 | `kth_smallest` | list, [field], k | holistic | the k-th smallest number (Excel's SMALL); empty when fewer than k | R | Rachana Core |
 | `kurtosis` | list, [field] | mergeable | the sample excess kurtosis (Excel's KURT); empty under four numbers or no spread | R | Rachana Core |
 | `max` | list, [field] | mergeable | the largest number (several arguments: greatest) | R | Rachana Core |
-| `measure` | name, [scope], [options] | measure | a compute engine's measure for one scope (risk measure, ES …), exactly from its engine, never summed | E | the pivot engine (drishti-bicompute) |
+| `measure` | name, [scope], [options] | measure | a compute engine's measure for one scope (VaR, ES …), exactly from its engine, never summed | E | the pivot engine (drishti-bicompute) |
 | `median` | list, [field] | holistic | the exact middle value | R | Rachana Core |
 | `min` | list, [field] | mergeable | the smallest number (several arguments: least) | R | Rachana Core |
 | `mode` | list, [field] | holistic | the most frequent value, a number or a name; ties to the smallest; empty when no value repeats | R | Rachana Core |
@@ -91,7 +91,7 @@
 | `lag` | agg, n, order, by = … | measure | The aggregate n rows before, along order (a field of the answer), restarting for each value of by (default: every other field of the answer). | E | the pivot engine (drishti-bicompute) |
 | `latest` | agg, date | measure | The aggregate over the rows of each group dated on the group's latest date (a balance's semi-additive total: the latest day's figure, never the sum of the days). | E | the pivot engine (drishti-bicompute) |
 | `lead` | agg, n, order, by = … | measure | The aggregate n rows after, along order. | E | the pivot engine (drishti-bicompute) |
-| `max_by` | agg, by = … | measure | A two-level aggregate: agg per value of by, then the largest of those values. Good for a measure that does not add, such as the largest desk risk measure. | E | the pivot engine (drishti-bicompute) |
+| `max_by` | agg, by = … | measure | A two-level aggregate: agg per value of by, then the largest of those values. Good for a measure that does not add, such as the largest desk VaR. | E | the pivot engine (drishti-bicompute) |
 | `min_by` | agg, by = … | measure | A two-level aggregate: agg per value of by, then the smallest of those values. | E | the pivot engine (drishti-bicompute) |
 | `moving_avg` | agg, n, order, by = … | measure | The average of the aggregate over the row and the n - 1 rows before it along order. | E | the pivot engine (drishti-bicompute) |
 | `moving_max` | agg, n, order, by = … | measure | The largest value of the aggregate over the row and the n - 1 rows before it. | E | the pivot engine (drishti-bicompute) |
@@ -110,7 +110,7 @@
 | `running` | agg, date | measure | A running total of a sum, count, min or max along the date field of the answer (the date must be a field of the visual). | E | the pivot engine (drishti-bicompute) |
 | `same_period_last_year` | agg, date | measure | The aggregate over the query's dates moved back one year. | E | the pivot engine (drishti-bicompute) |
 | `share_of` | agg, over = … | measure | The aggregate divided by itself with the fields of over ignored (the same as agg / calc(agg, ignore=over)): over=ALL is the share of the grand total you may see, over=[books.NAME] a book's share within the rest of its group. | E | the pivot engine (drishti-bicompute) |
-| `sum_by` | agg, by = … | measure | A two-level aggregate: agg per value of by, then the sum of those values. The row-to-filter context transition, with its grain written: per value of by the inner aggregate is evaluated with that value as a filter. A measure that does not add (additive: false, such as risk measure) is refused: use max_by, min_by or avg_by. | E | the pivot engine (drishti-bicompute) |
+| `sum_by` | agg, by = … | measure | A two-level aggregate: agg per value of by, then the sum of those values. The row-to-filter context transition, with its grain written: per value of by the inner aggregate is evaluated with that value as a filter. A measure that does not add (additive: false, such as VaR) is refused: use max_by, min_by or avg_by. | E | the pivot engine (drishti-bicompute) |
 | `ytd` | agg, date | measure | The aggregate over the rows whose date falls between the start of the as-of date's year and the as-of date (the end of the query's dates), on the pack's business-day calendar. | E | the pivot engine (drishti-bicompute) |
 
 ## Math (scalars)
@@ -198,6 +198,7 @@
 | `exact` | R | Rachana |
 | `find` | R | Rachana |
 | `fmt` | R | Rachana |
+| `join` | R | Rachana |
 | `left` | R | Rachana |
 | `len` | R | Rachana |
 | `lower` | R | Rachana |
@@ -205,6 +206,7 @@
 | `matches_case` | R | Rachana |
 | `mid` | R | Rachana |
 | `pad` | R | Rachana |
+| `plural` | R | Rachana |
 | `proper` | R | Rachana |
 | `regex_extract` | R | Rachana |
 | `regex_replace` | R | Rachana |
@@ -215,6 +217,7 @@
 | `search` | R | Rachana |
 | `split` | R | Rachana |
 | `starts_with` | R | Rachana |
+| `string` | R | Rachana |
 | `text` | R | Rachana |
 | `text_after` | R | Rachana |
 | `text_before` | R | Rachana |

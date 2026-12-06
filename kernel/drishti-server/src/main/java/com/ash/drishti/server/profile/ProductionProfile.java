@@ -238,7 +238,7 @@ public final class ProductionProfile {
 
     /**
      * Rule R15: the official results are published to, and read from, one root of their own, read by the publisher's engine file and by the
-     * reader's lake file alike. Production never falls back to the demo lake's variable ({@code DRISHTI_DELTA_ROOT}). A module that publishes
+     * reader's lake file alike. Production never falls back to the demo lake. A module that publishes
      * official results declares the capture in its engine file ({@code <prefix>.official.enabled}, {@code <prefix>.official.root:
      * ${<root setting>:<fallback>}}); while a capture is on, the setting its root names first must be set. A server with no such module has
      * no capture and no rule.
@@ -267,7 +267,7 @@ public final class ProductionProfile {
             String root = env.getProperty(key);
             if (root == null || root.isBlank()) {
                 out.add(key + " is not set: the official results of " + enabledKey.substring(0, enabledKey.length() - ".official.enabled".length())
-                        + " would be published under the demo lake's folder (DRISHTI_DELTA_ROOT, or <data>/delta). Fix: name their own root "
+                        + " would be published under the demo lake's folder. Fix: name their own root "
                         + "(a folder or s3://bucket/prefix) in the settings file, or switch the capture off (" + enabledKey + "=false)");
             }
         });

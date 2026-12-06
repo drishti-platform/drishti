@@ -106,6 +106,9 @@ types an expression where the types are known (BI_FOUNDATION_2911E.md section 2)
 | `len(s)` | characters (code points, as the engine's SQL counts them); `len(null)` is null (`size` counts a list) | `len($.TRADE_ID)` | `LEN` / `LENGTH` | R | built (Rachana; DEL until part B) |
 | `contains(s, part)`, `starts_with(s, p)`, `ends_with(s, p)` | ignore case | `starts_with($.PRODUCT_TYPE, 'Com')` | `SEARCH`, `LEFT(...)=` / `FIND`, `INDEX` | R | built (Rachana; old spelling `startsWith`) |
 | `has(list, value)` | a list attribute holds the value; equality as `==` | `has(trades.TAGS, 'fx')` | `COUNTIF` over the list, `ISNUMBER(MATCH(...))` | R | built (Rachana) |
+| `string(v)` | a value as the text it prints (a number unformatted, a boolean `true`/`false`, a date as ISO); empty stays empty | `string($.QUANTITY)` | `TEXT` without a format / `PUT` | R | built (Rachana) |
+| `join(list, [sep])` | a list's elements as text in the list's order, between `sep` (`, ` when left out); empty elements skipped (over a table's rows: `string_agg`) | `join($.TAGS, ' / ')` | `TEXTJOIN` over one list / `CATX` | R | built (Rachana) |
+| `plural(n, one, [other])` | the word that goes with a count: `one` for 1 or -1, `other` for any other number (without `other`, `one` with `s` added) | `plural($.COUNT, 'row', 'rows')` | — / — | R | built (Rachana) |
 | `any_of(list, values)` | a list attribute holds at least one of the values; none chosen is false | `any_of(trades.TAGS, ['fx', 'rates'])` | `SUMPRODUCT(--ISNUMBER(MATCH(...)))>0` | R | built (Rachana) |
 | `all_of(list, values)` | a list attribute holds every one of the values | `all_of(trades.TAGS, ['fx', 'hedge'])` | `SUMPRODUCT(--ISNUMBER(MATCH(...)))=n` | R | built (Rachana) |
 | `matches(s, regex)`, `matches_case(s, regex)` | regular expression | `matches($.INSTRUMENT, 'USD 20[0-9]{2}')` | `REGEXTEST` / `PRXMATCH` | R | built (Rachana; old spelling `matchesCase`) |

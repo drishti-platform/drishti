@@ -46,6 +46,7 @@ import org.springframework.test.web.servlet.MockMvc;
         "drishti.security.roles.searcher.kinds[0]=trade", "drishti.security.roles.searcher.raw=true",
         "drishti.security.roles.masked.kinds[0]=trade", "drishti.security.roles.masked.raw=false",
         "drishti.security.roles.nothing.kinds[0]=ir-curve"})    // nothing: a kind of no loaded pack
+@Tag("kernel")
 @AutoConfigureMockMvc
 class StructuredSearchTest {
 

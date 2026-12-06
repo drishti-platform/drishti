@@ -287,7 +287,7 @@ and a report names it.
 | returns | one number (or `None`) | an ECharts option, a Vega-Lite specification or a drishti-chart spec (a dict, by `output:`), SVG text or PNG bytes |
 | drawn as | bars, one per group | the chart or image |
 
-Two samples ship (`config/bi/python/`), and the sample report **Desk P&L risk (Python)** (`python-desk-risk`) shows both on the trades
+Two samples ship (`modules/banking/bi/python/`), and the sample report **Desk P&L risk (Python)** (`python-desk-risk`) shows both on the trades
 model:
 
 * `desk-pnl-volatility` (a measure): the standard deviation of one-day P&L, per desk;

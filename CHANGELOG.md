@@ -2578,7 +2578,7 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   shows the new picture (the old flow diagram is deleted) and links the page; the PDF is generated and
   checked with the other guides' (`tools/docs/md_to_pdf.py`).
 - **Banking is a module** (2.9.11.i2 + i3, wave 2, option A; [KERNEL_AND_MODULES.md section 3.3](docs/architecture/KERNEL_AND_MODULES.md#33-the-manifest-moduleyaml),
-  [DEVELOPER_GUIDE.md section 1.7](docs/guides/DEVELOPER_GUIDE.md#17-what-a-module-can-contribute), [DISTRIBUTIONS.md section 10](docs/architecture/KERNEL_AND_MODULES.md#2010-how-it-works)).
+  [DEVELOPER_GUIDE.md section 1.7](docs/guides/DEVELOPER_GUIDE.md#17-what-a-module-can-contribute), DISTRIBUTIONS.md section 10).
   First-party modules: `origin: first-party` is verified against the `first-party.yaml` the build ships (ids and hash-list hashes); only
   such a module may declare a `kernel-internals:` allowance, honoured by conformance check C1 and the module class loader, and a module
   with one loads only on the exact kernel build stamped into it ("built for kernel X, this is Y: install the matching module"). One
@@ -2591,8 +2591,8 @@ The Python commands release. The build still reports its version as 2.9.11.g (th
   initialiser (unmodifiable constants pass) and honours `@EngineWide` (kernel API 0.4, `module.EngineWide`). Its API-token scopes are read from its package while it is
   loaded. Removing banking from a running server answers 410 (*needs module
   banking*) for its API (old prefixes too) and pages, installing it again brings back the same VaR, and its class loader is collected (leak-free).
-- **The genomics sample module and Drishti Genomics** (2.9.11.i2 + i3, wave 3; [DEVELOPER_GUIDE.md section 1.9](docs/guides/DEVELOPER_GUIDE.md#19-the-genomics-sample-step-by-step),
-  [DISTRIBUTIONS.md section 4](docs/architecture/KERNEL_AND_MODULES.md#204-drishti-genomics-sample)). `modules/genomics`, a third party's module
+- **The genomics sample module and Drishti Genomics** (2.9.11.i2 + i3, wave 3; DEVELOPER_GUIDE.md section 1.9,
+  DISTRIBUTIONS.md section 4). `modules/genomics`, a third party's module
   made from the archetype and finished by hand on the kernel API and the plugin API only: a VCF reader as a connector extension inside
   the module (a module's `SourcePlugin` is routed while it is loaded, started with its folders), the kinds `variant`, `sample`, `gene`,
   `cohort`, the functions `VARIANT`, `GENE`, `COHORT` on one page folder, synthetic samples (a seeded generator), its `.dmod` built in the

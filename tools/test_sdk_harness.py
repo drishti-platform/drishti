@@ -71,3 +71,10 @@ def test_the_kernel_starts_with_no_module_at_all():
     code = H.main(["start-check", "--home", str(ROOT), "--distribution", "kernel", "--only-modules", "--forbid-word", "simm",
                    "--forbid-word", "counterparty"])
     assert code == 0
+
+
+# --- test tags (tools/test_tags.py) ---
+import pytest as _tag_pytest  # noqa: E402
+_TAGGED = ['kernel']
+_mine = globals().get('pytestmark', [])
+pytestmark = [*(_mine if isinstance(_mine, (list, tuple)) else [_mine]), *(getattr(_tag_pytest.mark, _t) for _t in _TAGGED)]

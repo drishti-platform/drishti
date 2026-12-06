@@ -21,7 +21,7 @@ Every command of the command line: its own words and forms, the 16 packs' codes,
 
 **Data** says what kind of data a command shows ([the data contracts](../contracts/README.md#3-four-kinds-of-data)): *fundamental* (masters, terms, market and public data, kept as delivered), *engine input* (what upstream engines deliver for the computed measures), *Drishti's own* (made by Drishti) and *computed* (worked out when asked). **Change** says when a command moves to the compute model, or when the figures on a record start to be computed instead of stored. Each mnemonic's fields are in its data contract ([every command's contract](../contracts/packs/README.md)).
 
-In numbers: 98 fundamental, 11 engine input, 2 Drishti's own and 18 computed; 0 move to the compute model and 0 keep their record while its figures become computed.
+In numbers: 84 fundamental, 11 engine input, 2 Drishti's own and 18 computed; 0 move to the compute model and 0 keep their record while its figures become computed.
 
 ## Contents
 
@@ -266,7 +266,6 @@ Press releases and notices from the publishers' own feeds: the Federal Reserve, 
 |---|---|---|---|---|---|
 | `PRESS` | Official press releases | One publisher of official news (a central bank, a regulator, a government): its latest releases newest first, each a link, and its terms. | `PRESS PRESS-FED` | fundamental |  |
 | `PREL` | Press release | One official press release: its title, publisher, date, summary and the link to the original. | `PREL PREL-FED-0224349908` | fundamental |  |
-
 
 ## Trading (`trading`)
 

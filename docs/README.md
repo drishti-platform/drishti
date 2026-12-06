@@ -10,7 +10,7 @@ Drishti is a platform for any domain: live, explainable analytics on the data yo
 (Rachana, drawn by Elements) and everything specific to a field brought by a module. Banking risk, capital markets and economic data
 are modules today; a new field is a new module, not a new product. The root [README](../README.md) tells it in full.
 
-Most of these documents are also the console's in-app help (`/help`). The help centre lists **76 pages in 8 sections** (`drishti-console/config/help.yaml`; the table below is checked against it), each a tile of the help centre's front door that opens its own page: *Get started*, *Risk measures*, *Analytics and BI*, *Data*, *Build*, *Operate*, *Reference* and *Knowledge*; a ninth, *Internal*, is for administrators only.
+Most of these documents are also the console's in-app help (`/help`). The help centre lists **75 pages in 8 sections** (`drishti-console/config/help.yaml`; the table below is checked against it), each a tile of the help centre's front door that opens its own page: *Get started*, *Risk measures*, *Analytics and BI*, *Data*, *Build*, *Operate*, *Reference* and *Knowledge*; a ninth, *Internal*, is for administrators only.
 **The tutorials teach, the guides are reference:** every step-by-step walk-through lives in [tutorials/](tutorials/README.md); a guide says what a feature is, every option and every code, and points to the tutorial that
 shows it. The architecture documents, the per-plugin connector documents, the runbooks and the QA records stay in the repository (and open in the help centre when a page links to them), listed below. An address from
 before the consolidation (for example `/help/quickstart` or `/help/connector-kafka`) redirects to the page or section that took the subject over.

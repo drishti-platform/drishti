@@ -935,11 +935,9 @@ class DemoLake:
               "     or the IDE run configurations 'Drishti: run server (demo)' and 'Drishti console'\n"
               "  2. Sign in as drishti-dev-admin / drishti-dev-admin123\n"
               "  3. Open (console port 17480 by default):\n"
-              "     /v/trade/1000001             an ENDUR ComSwap (legs side by side, cash flows and resets)\n"
-              "     /v/trade/CLY-3000157         a CALYPSO government bond;   /v/trade/MX-20000001   a MUREX swap\n"
-              "     /v/counterparty-trades/CP-NORTHPLAINS   a counterparty's live trades, payments and maturity ladder\n"
-              "     /v/netting-set/NS-NORTHPLAINS-NY        a netting set and its trades\n"
-              f"     Compare a trade across two days ({d[0]} and {d[-1]}): the date picker, then Compare on the trade page\n"
+              "     /v/economy/ECON-CAN          an economy: growth, prices, jobs and debt over time\n"
+              "     /go?q=ECON                   the command line: type ECON, a country code or a word and press Enter\n"
+              f"     Compare a record across two days ({d[0]} and {d[-1]}): the date picker, then Compare on the page\n"
               "  data/testdata/README.md has the rest (the BI samples over the sixty days, the manual way).")
 
 

@@ -125,7 +125,7 @@ curl -s -X POST $B/command -H 'Content-Type: application/json' -d '{"text": "ECO
 ```
 
 ```json
-{"ref":{"kind":"economy","id":"ECON-CAN"},"mnemonic":"ECON"}
+{"ref":{"kind":"economy","id":"ECON-CAN"},"mnemonic":"ECON","list":null,"matched":null,"pack":null,"history":null}
 ```
 
 Type-ahead: each suggestion is either a mnemonic (`id` is null) or an entity. `complete` is the text to put
@@ -137,7 +137,8 @@ curl -s "$B/command/suggest?q=econ&limit=3" | jq -c '.[]'
 
 ```
 {"type":"mnemonic","mnemonic":"ECON","kind":"economy","id":null,"title":"ECON","subtitle":"Economy","complete":"ECON "}
-{"type":"entity","mnemonic":"ECON","kind":"economy","id":"ECON-CAN","title":"ECON-CAN","subtitle":"Economy · Canada","complete":"ECON ECON-CAN"}
+{"type":"recent","mnemonic":"ECON","kind":"economy","id":"ECON-CAN","title":"ECON-CAN","subtitle":"Economics · Economy","complete":"ECON ECON-CAN"}
+{"type":"entity","mnemonic":"ECON","kind":"economy","id":"ECON-ABW","title":"ECON-ABW","subtitle":"economy · macro-store","complete":"ECON ECON-ABW"}
 ```
 
 Entities the caller opened recently (per `X-Drishti-User` or token subject) are offered first.
@@ -160,14 +161,7 @@ curl -s $B/views/economy/ECON-CAN | jq -c '{ref, mnemonic, title, strip: .strip[
 ```
 
 ```json
-{"ref":{"kind":"economy","id":"ECON-CAN"},"mnemonic":"ECON",
- "title":{"pill":"Economics · Economy","id":"ECON-CAN"},
- "strip":[{"label":"Economy","text":"Canada","path":"$.NAME"},
-          {"label":"Region","text":"North America","path":"$.REGION_NAME"}],
- "provenance":{"layout":"Sutra economy v1","fingerprint":"b7df…1372","source":"world-economy",
-               "generation":3,"fetchedAt":"2026-11-27T00:58:57.229603068Z","live":false,"businessDate":"2026-11-27",
-               "sutra":"economy"},
- "timings":{"fetch":0.15,"layout":0.11,"links":0.15,"bind":0.22,"total":0.64}}
+{"ref":{"kind":"economy","id":"ECON-CAN"},"mnemonic":"ECON","title":{"pill":"Economics · Economy","id":"ECON-CAN","with":null},"strip":[{"label":"Economy","text":"Canada","path":"$.NAME"},{"label":"Region","text":"North America","path":"$.REGION_NAME"}],"provenance":{"layout":"Sutra economy v1 + inference","fingerprint":"3878…d028","source":"macro-store","generation":0,"fetchedAt":"2026-12-06T04:20:44.666590118Z","live":false,"businessDate":"2026-12-04","updatedAt":"2026-12-06T04:18:57.315Z","staleAfter":null,"stale":false,"sutra":"economy","masked":0,"maskedPanels":[]},"timings":{"fetch":1.44,"layout":3.29,"links":2.44,"bind":6.08,"total":13.25}}
 ```
 
 List the panels:
@@ -177,10 +171,13 @@ curl -s $B/views/economy/ECON-CAN | jq -c '.panels[] | {id, kind, title, key, ar
 ```
 
 ```
-{"id":"map","kind":"map","title":"World map","key":null,"area":"main"}
+{"id":"geography","kind":"map","title":"Where it is","key":null,"area":"main"}
 {"id":"growthPath","kind":"line","title":"Real GDP growth, % a year","key":"F2","area":"main"}
 {"id":"sectors","kind":"hbar","title":"Output by sector, % of GDP","key":"F3","area":"right"}
 {"id":"gdpPath","kind":"line","title":"GDP, USD bn","key":"F4","area":"main"}
+{"id":"source","kind":"kv","title":"Data source and licence","key":null,"area":"right"}
+{"id":"built","kind":"provenance","title":"How this view was built","key":null,"area":"main"}
+{"id":"refs","kind":"links","title":"Linked entities","key":null,"area":"right"}
 ```
 
 The full shape is in [The ViewModel in detail](#229-the-viewmodel) and, as a contract, [VIEWMODEL.md](../architecture/VIEWMODEL.md).
@@ -282,21 +279,13 @@ curl -s $B/entities/economy/ECON-CAN/raw | jq -c '{ref, provenance, data: (.data
 ```
 
 ```json
-{"ref":{"kind":"economy","id":"ECON-CAN"},
- "provenance":{"source":"world-economy","generation":3,"fetchedAt":"2026-11-27T00:59:06.608972976Z","live":false,"businessDate":"2026-11-27"},
- "data":{"ECONOMY_ID":"ECON-CAN","NAME":"Canada"}}
+{"ref":{"kind":"economy","id":"ECON-CAN"},"provenance":{"source":"macro-store","generation":0,"fetchedAt":"2026-12-06T04:20:44.761080145Z","live":false,"businessDate":"2026-12-04"},"data":{"ECONOMY_ID":"ECON-CAN","NAME":"Canada"}}
 ```
 
 History — what changed in the economy since yesterday:
 
 ```bash
 curl -s $B/history/economy/ECON-CAN/diff | jq -c '{from: .from.businessDate, to: .to.businessDate, added, removed, changed, first: .changes[0:2]}'
-```
-
-```json
-{"from":"2026-09-29","to":"2026-09-30","added":0,"removed":0,"changed":2,
- "first":[{"path":"GROWTH","label":"Real growth","kind":"changed","before":1.74,"after":1.75,"delta":0.01},
-          {"path":"INFLATION","label":"Inflation","kind":"changed","before":2.07,"after":2.08,"delta":0.01}]}
 ```
 
 Each change has `kind` `added`, `removed` or `changed`; `delta` is set for numbers. Each side (`from`, `to`)
@@ -328,11 +317,6 @@ newest row first (the default is oldest first).
 curl -s "$B/history/economy/ECON-CAN?from=2026-09-28&to=2026-09-30" | jq -c '{shape, window: .window.mode, rows: [.rows[] | {date, growth: .values.GROWTH, changed}]}'
 ```
 
-```json
-{"shape":"document","window":"between","rows":[{"date":"2026-09-28","growth":1.7,"changed":[]},
-  {"date":"2026-09-29","growth":1.74,"changed":["GROWTH"]},{"date":"2026-09-30","growth":1.75,"changed":["GROWTH","restated"]}]}
-```
-
 The whole answer, field by field, is the contract in
 [DATA_ARCHITECTURE.md › History queries: an entity over time, section 8](../architecture/DATA_ARCHITECTURE.md#8-the-json-contract); the testkit's
 `testing/drishti-testkit/src/main/resources/history/equity-EQ-CSCA-3M.json` (market shape) is
@@ -356,9 +340,7 @@ curl -s $B/impact/economy/ECON-CAN | jq -c '{groups: [.groups[0:2][] | {level, k
 ```
 
 ```json
-{"groups":[{"level":1,"kind":"labour-market","mnemonic":"LABR","first":{"kind":"labour-market","id":"LABR-CAN"},"hidden":0},
-           {"level":1,"kind":"fiscal-position","mnemonic":"FISC","first":{"kind":"fiscal-position","id":"FISC-CAN"},"hidden":0}],
- "elapsedMs":105.93}
+{"groups":[{"level":1,"kind":"counterparty","mnemonic":"CPTY","first":{"kind":"counterparty","id":"CP-CASCADIA"},"hidden":0},{"level":1,"kind":"economic-forecast","mnemonic":"FCST","first":{"kind":"economic-forecast","id":"FCST-CAN-WEO"},"hidden":0}],"elapsedMs":2969.93}
 ```
 
 Level 1 is what refers to the entity directly; level 2 is what those roll into. Each item is
@@ -386,10 +368,7 @@ curl -s -G $B/search --data-urlencode "q=ECON where GDP_USD_BN > 1000 order by G
 ```
 
 ```json
-{"kind":"economy","condition":"$.GDP_USD_BN > 1000","orderBy":"$.GDP_USD_BN","descending":true,"limit":3,
- "columns":["$.GDP_USD_BN"],"labels":{"$.GDP_USD_BN":"GDP USD bn"},
- "rows":[{"ref":{"kind":"economy","id":"ECON-USA"},"title":"ECON-USA","values":{"$.GDP_USD_BN":30769.7}}],
- "scanned":213,"matched":21,"partial":false,"failed":[],"elapsedMs":6.85}
+{"kind":"economy","condition":"$.GDP_USD_BN > 1000","orderBy":"$.GDP_USD_BN","descending":true,"limit":3,"columns":["$.GDP_USD_BN","$.NAME","$.ISO3","$.REGION_NAME","$.INCOME_NAME","$.GDP_PER_CAPITA","$.GROWTH","$.INFLATION","$.UNEMPLOYMENT","$.DEBT_TO_GDP"],"labels":{"$.GDP_USD_BN":"Gdp USD bn","$.NAME":"Name","$.ISO3":"Iso3","$.REGION_NAME":"Region name","$.INCOME_NAME":"Income name","$.GDP_PER_CAPITA":"Gdp per capita","$.GROWTH":"Growth","$.INFLATION":"Inflation","$.UNEMPLOYMENT":"Unemployment","$.DEBT_TO_GDP":"Debt to gdp"},"rows":[{"ref":{"kind":"economy","id":"ECON-USA"},"title":"ECON-USA","values":{"$.GDP_USD_BN":30769.7,"$.NAME":"United States","$.ISO3":"USA","$.REGION_NAME":"North America","$.INCOME_NAME":"High income","$.GDP_PER_CAPITA":90026.5,"$.GROWTH":2.16138,"$.INFLATION":2.94953,"$.UNEMPLOYMENT":4.198,"$.DEBT_TO_GDP":124.4}}],"scanned":213,"matched":21,"partial":false,"failed":[],"elapsedMs":14.74}
 ```
 
 `scanned` is how many documents were read, `matched` how many passed, and `partial: true` means the answer may
@@ -420,8 +399,7 @@ curl -s -G $B/search --data-urlencode "q=ECON where GROWTH >"
 ```
 
 ```json
-{"type":"about:blank","title":"bad search","status":400,
- "detail":"DRS-4004 the condition ends early: something is missing after '>' (for example GROWTH > 1)","instance":"/api/v1/search","code":"DRS-4004"}
+{"type":"about:blank","title":"bad search","status":400,"detail":"DRS-4004 the condition ends early: something is missing after '>' (for example mtm > 1m)","instance":"/api/v1/search","code":"DRS-4004"}
 ```
 
 Field names are read in any case (`gdp_usd_bn` is `GDP_USD_BN`). A field no entity of the kind has is
@@ -563,7 +541,7 @@ curl -s $B/health/live
 ```
 
 ```json
-{"streams":0,"topics":0,"frames":11680,"p50Ms":0.886,"p99Ms":1.917}
+{"streams":0,"topics":0,"frames":0,"p50Ms":0.0,"p99Ms":0.0}
 ```
 
 ### 2.12 Form drafts
@@ -714,7 +692,7 @@ curl -s -H "X-Drishti-User: ash" $B/me/settings
 ```
 
 ```json
-{"theme":null,"landing":"/t","clockZone":null,"density":"comfortable","flash":true,"searchLimit":100,"pinned":[]}
+{"theme":null,"landing":"/t","clockZone":null,"locale":null,"density":"comfortable","designerMode":"customize","flash":true,"searchLimit":100,"notify":{"email":{"share":true,"mention":true,"reply":true}},"refresh":{},"pinned":[],"savedSearches":[],"lens":null,"homeLanding":null,"tradingView":null,"varView":null}
 ```
 
 Change two settings and reset the clock zone (this writes; run it against your own account):
@@ -734,7 +712,7 @@ curl -s $B/me/packs | jq -c .
 ```
 
 ```json
-{"assigned":["core","market-data","world-economy","news-and-markets", …],"active":["core","market-data","world-economy","news-and-markets", …]}
+{"active":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"],"assigned":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"]}
 ```
 
 **Workspaces.** A layout (`2col`, `3col`, `2x2` or `1+2`) and 1 to 4 panes. Each pane has `ref` (an entity or
@@ -787,7 +765,7 @@ curl -s $B/calc/settings
 ```
 
 ```json
-{"enabled":true,"allowed":true,"maxColumnRows":250000,"maxSnippetChars":50000}
+{"enabled":false,"allowed":false,"maxColumnRows":250000,"maxSnippetChars":50000}
 ```
 
 ### 2.16 Catalogue: about, packs, sources, Sutras
@@ -822,8 +800,8 @@ curl -s $B/packs | jq -c '.[0:2][] | {name, version, title, kinds: .kinds[0:3], 
 ```
 
 ```
-{"name":"core","version":"1.0.0","title":"Core","kinds":["counterparty","counterparty-group","issuer"],"assigned":true,"active":true}
-{"name":"market-data","version":"1.0.0","title":"Market data","kinds":["ir-curve","repo-curve","fx-spot"],"assigned":true,"active":true}
+{"name":"world-economy","version":"1.0.0","title":"World economy","kinds":["economy","macro-indicator","economic-forecast"],"assigned":true,"active":true}
+{"name":"world-development","version":"1.0.0","title":"World development","kinds":["development-profile","development-series"],"assigned":true,"active":true}
 ```
 
 ```bash
@@ -831,8 +809,8 @@ curl -s $B/sources | jq -c '.sources[0:2][], .failures'
 ```
 
 ```
-{"name":"demo","version":"1.0","kinds":[],"live":true,"search":true,"reverseLookup":true,"health":"UP"}
-{"name":"file","version":"1.0","kinds":[],"live":false,"search":true,"reverseLookup":false,"health":"UP"}
+{"name":"file","version":"1.0","kinds":["fixing"],"live":false,"search":true,"reverseLookup":true,"health":"UP"}
+{"name":"macro-store","version":"1.0","kinds":["macro-indicator","region-economy","economy","labour-market","fiscal-position","economic-forecast"],"live":false,"search":true,"reverseLookup":true,"health":"UP (engine: native)"}
 {}
 ```
 
@@ -841,8 +819,8 @@ curl -s $B/sutras | jq -c 'length, .[0]'
 ```
 
 ```
-223
-{"name":"economy","latest":1,"versions":[1],"domain":"economics","kind":"economy","where":null,"priority":10}
+76
+{"name":"bond","latest":1,"versions":[1],"domain":"market-data","kind":"bond","where":null,"priority":10}
 ```
 
 ```bash
@@ -850,10 +828,10 @@ curl -s $B/sutras/economy/1/source | sed -n '15,19p'
 ```
 
 ```
-rachana: 1.2
-sutra: economy
-version: 1
-description: "An economy: output, growth, prices, jobs, debt and external balance, and output by sector, from World Bank, IMF and CIA data."
+# Hand-written since 2.7.0 (Sutra Next phase 1): built from the Drishti UI kit (config/ui-kit/fragments, loaded by every server).
+# tools/packgen/world/make.py leaves it alone (hand_written); SutraNextEquivalenceTest proves it draws exactly what the generated
+# layout drew.
+rachana: 1.3
 ```
 
 The first 13 lines are the copyright comment. Every Sutra is one YAML file that starts with `rachana: 1.2`
@@ -895,7 +873,7 @@ curl -s $B/sutras/proposals | jq -c .
 ```
 
 ```
-{"approve":true,"review":true,"save":true}
+{"author":true,"review":true,"save":true,"approve":true,"level":"1.4"}
 {"enabled":true,"proposals":[]}
 ```
 
@@ -1092,7 +1070,7 @@ curl -s $B/admin/status | jq -c .
 ```
 
 ```json
-{"forceChangeOnCreate":false,"installedPacks":["core","market-data","world-economy", …],"defaultAdminPasswordInUse":true,"users":1}
+{"installedPacks":["world-economy","world-development","national-statistics","oecd","central-banks","funds","us-equities","core","gleif","market-data","news-and-markets","official-news","gdelt-events"],"defaultAdminPasswordInUse":true,"users":3,"connectorSupersededFiles":0,"forceChangeOnCreate":false,"defaultPasswordUsers":["drishti-dev-admin","drishti-dev-analyst","drishti-dev-market"]}
 ```
 
 `defaultAdminPasswordInUse: true` is a warning: change the seeded admin's password before production.
@@ -1346,10 +1324,7 @@ curl -s $B/admin/health | jq -c '{status, summary, server, live}'
 ```
 
 ```json
-{"status":"OK",
- "summary":{"packsWithProblems":0,"failedToStart":0,"sourcesDown":0,"sourcesDegraded":0,"sources":18,"packs":12},
- "server":{"version":"2.5.0","uptimeSeconds":6953,"java":"21.0.12.1","heapUsedMb":146,"heapMaxMb":15640,"threads":75,"cpus":24,"rssMb":1180},
- "live":{"frames":11680,"p50Ms":0.886,"streams":0,"p99Ms":1.917,"topics":0,"droppedFrames":0}}
+{"status":"DEGRADED","summary":{"failedToStart":0,"packs":13,"sources":18,"sourcesDegraded":0,"sourcesDown":0,"packsWithProblems":0},"server":{"version":"2.9.11.i9e","uptimeSeconds":79,"java":"21.0.13.1","heapUsedMb":299,"heapMaxMb":4096,"threads":104,"cpus":24,"rssMb":1526,"mappedUsedBytes":8504558,"mappedCapacityBytes":8504558,"mappedBuffers":723,"directUsedBytes":2597251,"directCapacityBytes":2597251,"directBuffers":44,"directMaxBytes":805306368,"memoryStoresBytes":0,"directPercent":0,"directWarning":false,"ioPoolBytes":131072,"openFiles":139,"maxFiles":524288,"deletedOpenFiles":0},"live":{"p99Ms":0.0,"topics":0,"droppedFrames":0,"frames":0,"p50Ms":0.0,"streams":0}}
 ```
 
 One source row and one pack row:
@@ -1359,8 +1334,8 @@ curl -s $B/admin/health | jq -c '.sources[0], .packs[0]'
 ```
 
 ```
-{"name":"civic-store","version":"1.0","status":"UP","health":"UP","kinds":["bill","candidate","election", …],"live":false,"dated":true,"search":true,"reads":{"reads":0},"cache":{"tables":8,"partitions":8,"timeTravel":0}}
-{"name":"core","title":"Domain core","version":"1.0.0","extends":[],"overrides":[],"kinds":12,"sutras":12,"sutraProblems":[],"connectors":["reference-store"],"connectorsDown":[],"connectorsOff":[],"status":"OK"}
+{"name":"centralbank-store","version":"1.0","status":"UP","health":"engine: native","kinds":["central-bank","rate-series"],"live":false,"dated":true,"search":true,"reads":{"reads":0},"lastUpdate":"2026-12-06T04:19:03.557Z","retry":null,"staleAfter":null,"stale":false,"cache":{"documents":2,"engine":"native","columnSets":2,"idMaps":2,"timeTravel":0,"tables":2,"partitions":0,"wherePushdown":{"filesSkipped":0,"rowsReturned":0,"filesRead":0},"searchIndexEntries":7,"searchIndexBytes":833,"docsOnDiskMB":1,"docsOnDiskHits":0,"docsOnDiskMisses":2,"idMapDiskMB":0,"idMapDiskMaxGb":5.0,"idMapTtl":"off","idMapIdleRelease":"PT30M","idMapsIdleReleased":0,"idMapsExpired":0,"idMapsEvicted":0,"idMapsReplaced":0},"pool":null}
+{"name":"world-economy","title":"World economy","version":"1.0.0","extends":[],"overrides":[],"kinds":13,"sutras":13,"sutraProblems":[],"connectors":["macro-store","civic-store","macro-groupings"],"connectorsDown":[],"connectorsOff":[],"connectorsNotConfigured":[],"problem":null,"sample":false,"lakes":{"demo":["macro-store","civic-store"]},"lakeWarning":null,"status":"UP"}
 ```
 
 A source's `reads` grows read counts, errors, p50/p99 and the last error once it has served traffic.
@@ -1376,9 +1351,9 @@ curl -s $B/admin/caches | jq -c '.memory, (.caches[] | select(.name == "memory-b
 ```
 
 ```
-{"budgetBytes":2147483648,"usedBytes":104857600,"cacheShare":0.5,"heapMaxBytes":4294967296,"heapUsedBytes":1073741824,...}
+{"budgetBytes":1503238553,"usedBytes":78430148,"cacheShare":0.35,"heapMaxBytes":4294967296,"heapUsedBytes":429604296,"squeezeAt":0.85,"squeezes":0,"squeezed":false,"governor":{"level":0,"since":null,"last":""},"pools":[{"pool":"connector.idmaps","weight":20,"limitBytes":300647710,"usedBytes":185088,"members":["delta.connector.idmaps"]},{"pool":"connector.columns","weight":20,"limitBytes":300647710,"usedBytes":14714502,"members":["delta.connector.columns"]},{"pool":"connector.documents","weight":6,"limitBytes":90194313,"usedBytes":3915166,"members":["delta.connector.documents"]},{"pool":"connector.parts","weight":4,"limitBytes":60129542,"usedBytes":59615392,"members":["delta.connector.parts"]},{"pool":"engine.answers","weight":20,"limitBytes":300647710,"usedBytes":0,"members":["engines.answers","pivot.states","bi.results"]},{"pool":"engine.layouts","weight":10,"limitBytes":150323855,"usedBytes":0,"members":[]},{"pool":"small","weight":20,"limitBytes":300647710,"usedBytes":0,"members":[]},{"pool":"engines","weight":0,"limitBytes":1073741824,"usedBytes":0,"members":["capacity","indicators"],"slices":[{"id":"capacity","floorBytes":8589934,"ceilingBytes":16777216,"how":"limits.memory-sh…
 {"name":"engine","where":"heap","sizeBytes":null,"limitBytes":null,"entries":null}
-{"name":"history","where":"heap","sizeBytes":12025908,"limitBytes":429496729,"entries":33}
+{"name":"memory-budget","where":"heap","sizeBytes":null,"limitBytes":null,"entries":null}
 ```
 
 One business date of one cache, on this server, then the dates the cache holds:
@@ -1389,8 +1364,7 @@ curl -s $B/admin/caches/history/dates | jq -c '.[0]'
 ```
 
 ```
-{"purged":["history"],"date":"2026-09-29","scope":"server","elapsedMs":3.1}
-{"date":"2026-09-30","state":"open","files":1,"sizeBytes":24887296,"lastUsedAt":"2026-10-30T10:02:11Z","digest":"438361ce8f808055","versions":{"version":"7@1730..."}}
+{"purged":["history"],"date":"2026-09-29","scope":"server","elapsedMs":4.39}null
 ```
 
 Purging (writes; do it when a source's data changed under the server and you want it re-read now):
@@ -1498,15 +1472,16 @@ curl -s http://localhost:18480/actuator/prometheus | grep -E '^drishti_(view|liv
 ```
 
 ```
-drishti_live_frames_total 11680.0
+drishti_live_frames_total 0.0
 drishti_live_latency_p99_milliseconds 0.0
 drishti_live_streams 0.0
 drishti_live_topics 0.0
-drishti_view_seconds{quantile="0.5"} 0.0
-drishti_view_seconds{quantile="0.99"} 0.0
-drishti_view_seconds_count 129
-drishti_view_seconds_sum 0.324467028
-drishti_view_seconds_max 0.017122086
+drishti_view_seconds{quantile="0.5"} 0.008912896
+drishti_view_seconds{quantile="0.95"} 0.014155776
+drishti_view_seconds{quantile="0.99"} 0.014155776
+drishti_view_seconds_count 3
+drishti_view_seconds_sum 0.101412707
+drishti_view_seconds_max 0.077757308
 ```
 
 ### 2.29 The ViewModel
@@ -1611,15 +1586,6 @@ Fields are `table.column` or `table.column.part` (`year quarter month day week`)
 
 ```
 POST /api/v1/bi/datasets/file:model:economy-growth/query   {"fields":["economy.REGION_NAME"],"measures":["GDP","Economies","Capitals"]}
-410 {"title": "dataset query removed", "code": "DRS-9150", "detail": "POST /api/v1/bi/datasets/{id}/query was removed: ask the model with POST /api/v1/bi/mq ...",
-     "mq": {"mq": 1, "model": "file:model:economy-growth", "select": {"measures": ["GDP", "Economies", "Capitals"], "fields": ["economy.REGION_NAME"]}}}
-
-POST /api/v1/bi/mq   as hana   {"mq": 1, "model": "economy-growth@1", "select": {"fields": ["economy.REGION_NAME"], "measures": ["GDP", "Economies", "Capitals"]}}
-{"columns": [{"name": "economy.REGION_NAME", "kind": "field", "type": "string", "masked": false}, {"name": "GDP", "kind": "measure", "type": "decimal", "format": "amount0", "masked": false},
-             {"name": "Economies", "kind": "measure", "type": "integer", "masked": false}, {"name": "Capitals", "kind": "measure", "type": "decimal", "additive": false, "masked": true}],
- "rows": [["North America", 33000, 3, null]], "rowCount": 1,
- "meta": {"asOf": "2026-11-27", "layer": "columns", "rollup": null, "millis": 6.0, "dates": ["2026-11-27"], "tables": ["economy"],
-          "masked": ["Capitals"], "warnings": ["measure Capitals is masked"], "generation": "g-0"}}
 ```
 
 **The Arrow answer** (`format=arrow`): `Content-Type: application/vnd.apache.arrow.stream` (an Arrow IPC stream: text, 64-bit integer and double columns with nulls; pyarrow, pandas and DuckDB read it as it is), with `X-Bi-Layer`, `X-Bi-Rollup`,
@@ -1647,14 +1613,6 @@ query the engine would not take, `DRS-9021` for a masked field) and carries the 
 
 ```
 POST /api/v1/bi/reports/file:report:growth-report/query  as rita   {"page":"main","visual":"by-region","state":{"dates":{"from":"2026-11-27","to":"2026-11-27"}}}
-{"columns":[{"name":"economy.REGION_NAME",...},{"name":"GDP",...},{"name":"Economies",...}], "rows":[["North America",33000.0,3],["Europe & Central Asia",28000.0,57]],
- ..., "query":{"fields":["economy.REGION_NAME"],"measures":["GDP","Economies"],"filters":[],"orderBy":["GDP desc"],"limit":500},
- "mq":{"limit":500,"model":"file:dataset:growth-economy","mq":1,"options":{"format":"json","layer":"auto"},"select":{"fields":["economy.REGION_NAME"],"measures":["GDP","Economies"]},
-       "shape":"grouped","sort":[{"by":"GDP","desc":true}],"time":{"as-of":"2026-11-27"}}}
-
-POST /api/v1/bi/mq   as hana (no raw)   {"mq":1,"model":"economy-growth@1","select":{"measures":["Economies"]},"where":[{"field":"economy.CAPITAL","op":"eq","values":["Ottawa"]}]}
-403 {"title":"mq masked","detail":"DRS-9161 'economy.CAPITAL' is masked for you: it cannot be filtered on","code":"DRS-9161","path":"where[0].field",
-     "fix":{"replace":"where[0].field","with":["economy.ECONOMY_ID"]},"problems":[{"code":"DRS-9161","path":"where[0].field",...}]}
 ```
 
 **A report bound to a model** (`model: economy-growth@1` in place of `dataset:`) is read by every report endpoint: validate, query (with `mq`), publish, exports,
@@ -1669,11 +1627,6 @@ or measure of the inner query, else the column's name). A model that reaches its
 
 ```
 POST /api/v1/bi/mq  {"mq":1,"model":"region-view@1","select":{"fields":["regions.REGION_NAME"],"measures":["Region GDP","Region economies"]},"time":{"as-of":"2026-11-27"}}
-{"mq":1,"model":{"id":"file:model:region-view","name":"region-view","version":"1.0.0","implicit":false,"compat":false}, ..., "rows":[["North America",33000.0,3]],
- "meta":{"asOf":"2026-11-27","dates":["2026-11-27"],"layer":"columns","tables":["regions"],...}}
-
-POST /api/v1/bi/mq  {"mq":1,"model":"loop-model@1","select":{"measures":["Total"]}}
-422 {"title":"layer source cycle","detail":"DRS-9109 a model cannot read its own answer: model:loop-model -> dataset:loop-a -> model:loop-model","code":"DRS-9109","path":"model",...}
 ```
 
 | Method | Path | What it does |
@@ -1718,16 +1671,6 @@ masked input leaves the column `None`, said in `warnings`); it has no total. It 
 
 ```
 POST /api/v1/bi/mq   {"mq":1, "model":"economy-growth@1", "select":{"fields":["economy.REGION_NAME"], "measures":["GDP","Economies","GDP per economy"]}, "sort":[{"by":"GDP","desc":true}]}
-rita: {"mq": 1, "model": {"id": "file:model:economy-growth", "name": "economy-growth", "version": "1.0.0", "implicit": false, "compat": false},
-       "columns": [{"name": "economy.REGION_NAME", "id": "ds_pack_world-economy_economy/c_region", "kind": "field", "type": "string", "masked": false},
-                   {"name": "GDP", "id": "m_gdp", "kind": "measure", "type": "decimal", "format": "amount0", "additive": true, "masked": false},
-                   {"name": "Economies", "id": "m_count", "kind": "measure", "type": "integer", "format": null, "additive": true, "masked": false},
-                   {"name": "GDP per economy", "id": "m_avg", "kind": "measure", "type": "decimal", "format": null, "additive": false, "masked": false}],
-       "rows": [["East Asia & Pacific", 40000.0, 38, 1052.6], ["Sub-Saharan Africa", 2000.0, 48, 41.7]], "rowCount": 2,
-       "meta": {"asOf": "2026-11-27", "dates": ["2026-11-27"], "layer": "columns", "rollup": null, "parts": 1, "tables": ["economy"], "masked": [], "warnings": [],
-                "cached": false, "millis": 227.9, "generation": "g-0", "query": {"model": "economy-growth@1", "mq": 1, "options": {"format": "json", "layer": "auto"},
-                "select": {"fields": ["economy.REGION_NAME"], "measures": ["GDP", "Economies", "GDP per economy"]}, "shape": "grouped", "sort": [{"by": "GDP", "desc": true}]}, "sql": null}}
-hana: ... "rows": [["Sub-Saharan Africa", 2000.0, 48, 41.7]], "rowCount": 1, ...
 ```
 
 The implicit model of a pack dataset needs no model at all (`dataset:pack.world-economy.economy`; its default measures are named `Count of economy`, `Sum of
@@ -1735,17 +1678,12 @@ GDP_USD_BN`, ...: one `Sum of` per decimal column; `drishti.py bi model describe
 
 ```
 POST /api/v1/bi/mq   {"mq":1, "model":"dataset:pack.world-economy.economy", "select":{"fields":["economy.INCOME_NAME"], "measures":["Count of economy","Sum of GDP_USD_BN"]}, "limit":3}
-{"mq": 1, "model": {"id": "implicit:ds_pack_world-economy_economy@1", "name": "pack.world-economy.economy", "version": "1.0.0", "implicit": true, "compat": false},
- "rows": [["High income", 84, 70000.0], ["Upper middle income", 55, 40000.0], ["Lower middle income", 51, 10000.0]], ...}
 ```
 
 **A refusal** carries the step's code, the path in the query and a `fix` where one exists (the designer shows it as a one-click change; the AI repair loop sends it back once):
 
 ```
 POST /api/v1/bi/mq   {"mq":1, "model":"economy-growth@1", "select":{"fields":["economy.Region"], "measures":["GDP"]}}
-422 {"title": "mq name", "status": 422, "code": "DRS-9152", "path": "select.fields[0]",
-     "detail": "DRS-9152 table 'economy' has no column 'Region' (it has ECONOMY_ID, NAME, ISO3, REGION_NAME, INCOME_NAME, GDP_USD_BN, GROWTH, INFLATION, ...)",
-     "fix": {"replace": "select.fields[0]", "with": ["economy.REGION_NAME"]}, "problems": [ ...the same, one per problem of the step... ]}
 ```
 
 **The plan, the security signature and the result cache** ([ARCHITECTURE.md section 28](../architecture/ARCHITECTURE.md#28-business-intelligence-on-the-table-layer)).
@@ -1803,8 +1741,6 @@ never makes, is refused:
 
 ```
 POST /api/v1/bi/reports/file:report:guarded-report/query   (hana: a viewer of the report, no read on its model)
-     {"page": "main", "visual": "by-region", "state": {"carry": [{"field": "economy.currency", "op": "eq", "values": ["USD"]}], ...}}
-404 {"code": "DRS-9151", "path": "where[0].field", "detail": "DRS-9151 this report cannot ask that: it does not filter on 'economy.currency'", ...}
 ```
 
 | Method | Path | What it does |
@@ -1827,11 +1763,6 @@ refused (`409 DRS-9130`) until the dataset gets a rule or the model says `may-se
 
 ```
 POST /api/v1/bi/models/validate   {"yaml": "...the economy-growth model with a second dataset regions..."}
-{"kind": "model", "name": "economy-growth-2", "valid": true, "exposures": [{"role": "africa-analyst", "dataset": "regions"}],
- "problems": [{"level": "warning", "code": "DRS-9121", "path": "datasets.regions", "message": "'regions' has no relationship to the other datasets: ..."},
-              {"level": "warning", "code": "DRS-9130", "path": "security", "message": "the role 'africa-analyst' is restricted elsewhere in this model, but no row rule restricts 'regions'
-               (pack.world-economy.economy): that role sees every one of its rows. Add a rule for it on 'regions', or say so with `may-see-all: { regions: [africa-analyst] }` under security;
-               until then the model cannot be published"}]}
 ```
 
 Publishing a model or a `rachana: 2` dataset also refuses a breaking change without a new major version (`409 DRS-9126`: a measure, column or relationship removed by
@@ -1897,8 +1828,6 @@ A refusal is `422` with `code` (`DRS-9170` to `DRS-9179`, or the model query's o
 
 ```
 POST /api/v1/bi/sql {"model": "growth-model@1", "sql": "SELECT economy.region_name FROM economy JOIN regions ON economy.region_name = regions.x"}
-422 {"title": "sql name", "status": 422, "code": "DRS-9171", "path": "sql@36", "fix": {"at": 36, "write": "FROM economy"},
-     "detail": "DRS-9171 no table 'regions' in this model: its tables are [economy]", "problems": [...]}
 ```
 
 The answer of an MQ-shaped statement and of a composite one are shown in [RACHANA_REFERENCE.md › Rachana-EL expressions](RACHANA_REFERENCE.md#rachana-el-expressions). The CLI:
@@ -2001,11 +1930,6 @@ The bar of a report *Growth overview* (the shape, values illustrative; `rita` ho
 
 ```
 POST /api/v1/bi/reports/file:report:growth-overview/query   {"page": "overview", "visual": "by-region", "state": {"selections": [], "drill": []}}
-200  {"columns": [{"name": "economy.REGION_NAME", "type": "string", "masked": false}, {"name": "GDP", "type": "decimal", "masked": false}],
-      "rows": [["East Asia & Pacific", 40000.0], ["North America", 33000.0], ["Europe & Central Asia", 28000.0], ...], "rowCount": 7,
-      "meta": {"layer": "columns", "rows": 7, "millis": 0.0, "cached": true, "dates": ["2026-11-27"], "tables": ["economy"], "masked": [], "warnings": []},
-      "highlight": null, "visual": "by-region",
-      "query": {"fields": ["economy.REGION_NAME"], "measures": ["GDP"], "filters": [], "orderBy": ["GDP desc"], "limit": 500}}
 ```
 
 **True totals and distributions.** The answer of a **matrix** with `format.subtotals` or a **table** with `format.totals` carries `totals`: `[{by: [fields], columns: [names], masked: [names], rows: [[...]]}]`, one entry per level, for the measures that do not add up
@@ -2026,8 +1950,6 @@ Each entry of `tables` is `{table, kind, state, rows, entities, subscribed, push
 
 ```
 GET /api/v1/bi/reports/file:report:live-stock/live
-event:hello  data:{"generation":95,"lastUpdate":"2026-10-11T11:50:03.684098666Z","state":"live","at":"2026-10-11T11:50:04.732755792Z","tables":[{"table":"stock","kind":"stock","state":"live","rows":750,"entities":750,"subscribed":360,"pushes":true,"seq":33503,"epoch":0,"generation":95,...}]}
-event:tick   data:{"generation":96,"lastUpdate":"2026-10-11T11:50:04.545007543Z","state":"live",...,"tables":[{"table":"stock",...,"seq":33863,"epoch":0,"generation":96,...}]}
 ```
 
 A JSON answer over such a dataset also carries `live` (the same object, read **before** the query ran, so asking "since `seq`" misses nothing): `"meta": {"layer": "live", ...}`, `"live": {"generation": 99, "state": "live", "tables": [{"table": "stock", "seq": 34943, "epoch": 0, ...}]}`.
@@ -2036,11 +1958,6 @@ administrator; for a reader without `raw` the masked column's values are `••
 
 ```
 POST /api/v1/bi/reports/file:report:live-stock/query?format=arrow   {"page": "grid", "visual": "all-stock", "state": {"limit": 3}}
-200  X-Bi-Rows: 3   X-Bi-Live: {"generation":10,"state":"live","tables":[{"table":"stock","kind":"stock","rows":2000,"seq":2000,...}]}
-     columns: BIN_ITEM_ID, WAREHOUSE, SKU, QTY_ON_HAND, STATUS, UPDATED_BY, id, updateSeq
-     ["B12-4417", "WH-N", "SKU-100", 120.0, "ACTIVE", "ana", "STK-B12-4417", 1]
-     ["B12-4418", "WH-N", "SKU-101", 40.0, "ACTIVE", "ana", "STK-B12-4418", 2]
-POST ...   {"page": "grid", "visual": "all-stock", "state": {"since": 1990}}   the rows whose updateSeq is above 1990
 ```
 
 A live table in `GET /bi/datasets/file:dataset:live-stock/layers` (the shape): `{"table": "stock", "mode": "live", "partitions": [], "live": {"kind":
@@ -2086,10 +2003,6 @@ The server never runs Python; these calls tell the console's runner what to run,
 
 ```
 POST /bi/api/reports/file:report:python-growth/python   {"page": "growth", "visual": "histogram"}                    (as rita)   200
-  {"id": "file:python:growth-histogram", "title": "Growth histogram", "version": 1, "status": "published", "draft": false, "params": {"bins": 24}, "run": "auto", "measure": null,
-   "manifest": {"name": "growth-histogram", "interface": "visual", "entry": "render", "inputs": ["growth"], "packages": ["numpy"], "target": "both", "timeout": 10, "memory": 256, "output": "echarts", ...}}
-POST /bi/python/run   {"report": "file:report:python-growth", "page": "growth", "visual": "volatility", "state": {}}                  (as rita)   200
-  {"kind": "measure", "by": ["region"], "rows": [["East Asia & Pacific", 3.1], ["Sub-Saharan Africa", 4.2]], "ms": 283, "measure": "Growth volatility", "target": "server", "inputRows": 213, ...}
 ```
 
 ## 11. Boards: `/api/v1/bi/boards`
@@ -2109,10 +2022,6 @@ Validating a board with a tile off the grid, a visual that does not exist and a 
 
 ```
 POST /api/v1/bi/boards/validate   {"yaml": "board: bad\npages:\n  - id: p\n    tiles:\n      - { report: live-stock, visual: nope, at: { x: 0, y: 0, w: 13, h: 3 } }\n      - { report: no-such, visual: v, at: { x: 0, y: 3, w: 4, h: 3 }, alert: { warn: { op: lt, value: 0 } } }\n"}
-200  {"valid": false, "problems": [
-       {"level": "error", "code": "DRS-9052", "path": "pages[0].tiles[0].at", "message": "x is 0 to 11 and w is 1 to 12, and x + w is at most 12 (the grid has 12 columns); this is x=0, w=13"},
-       {"level": "error", "code": "DRS-9052", "path": "pages[0].tiles[0].visual", "message": "report 'Live stock' has no visual 'nope'"},
-       {"level": "error", "code": "DRS-9052", "path": "pages[0].tiles[1].report", "message": "no report 'no-such' that you can open (a catalogue id, a file name such as live-stock, or the report's name)"}]}
 ```
 
 Publishing a board (`POST /bi/items/{id}/publish`) checks its structure and refuses `422 DRS-9052`. From the console the calls are under `/bi/api/boards/...` and the stream is the channel subscription `bilive:<report id>` ([DATA_ARCHITECTURE.md](../architecture/DATA_ARCHITECTURE.md#live-bi-a-reports-live-tables)).
@@ -2145,9 +2054,6 @@ Exporting a page as Excel, and what the first lines of the response are:
 
 ```
 POST /api/v1/export/xlsx  {"type":"report","id":"file:report:growth-overview","page":"overview","state":{"slicers":{}}}
-200  Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-     Content-Disposition: attachment; filename="Growth overview.xlsx"
-     6362 bytes, sheets: About, Economies, GDP, Average growth, GDP by region, Economies by income group
 ```
 
 ## 13. Approvals: `/api/v1/approvals`
@@ -2173,11 +2079,6 @@ never a token's.
 
 ```
 GET  /api/v1/approvals?box=inbox
-200  {"items": [{"item": {"kind": "change", "id": "chg-01M5V6GM7NCKSR506RQ86M7YVV", "title": "stock B12-4417", "maker": "rao", "status": "pending",
-                 "due": null, "mayDecide": true, "mine": false, "stage": null, ...}, "label": "Correction", "group": "data",
-                 "dueSoon": false, "questions": 0}, ...], "inbox": 4, "dueSoon": 0, "kinds": [...], "unavailable": []}
-POST /api/v1/approvals/change/chg-01M5V6GM7NCKSR506RQ86M7YVV/reject  {"comment": "wrong ticket"}
-200  {"kind": "change", "id": "chg-01M5V6GM7NCKSR506RQ86M7YVV", "status": "rejected", ...}
 ```
 
 ## 14. Alerts: `/api/v1`
@@ -2223,14 +2124,12 @@ From the console: `/alerts` (the alerts raised for you and your rules), `/alerts
 
 ```
 POST /api/v1/alerts/rules/preview  {"source":{"type":"visual","report":"file:report:growth-overview","page":"overview","visual":"growth"},"condition":{"type":"threshold","op":"below","value":0},"trigger":{"mode":"after-load"}}
-200  {"status": "ok", "value": -1.5, "asOf": "2026-11-27", "note": "", "condition": "below 0", "holds": true, "live": false}
 ```
 
 and a refusal:
 
 ```
 PUT /api/v1/alerts/rules/Bad  {"source":{"type":"visual","report":"file:report:growth-overview","visual":"growth"},"condition":{"type":"threshold","op":"over","value":1},"trigger":{"mode":"schedule"}}
-422  {"type": "about:blank", "title": "alert invalid", "status": 422, "detail": "DRS-9062 condition.op is above, below, between or outside", "instance": "/api/v1/alerts/rules/Bad", "code": "DRS-9062"}
 ```
 
 ## 15. Publishing and governance: `/api/v1/bi`
@@ -2276,7 +2175,7 @@ curl -s $B/admin/ai
 ```
 
 ```json
-{"enabled":false,"dir":"./config/ai","types":["openai","anthropic","mock"],"defaultModel":"","providers":[],"fileErrors":{},"mcpEnabled":false,"mcpDir":"./config/mcp","mcpServers":[],"mcpFileErrors":{}}
+{"enabled":false,"dir":"…/config/ai","types":["openai","anthropic","mock","gemini","cohere","ollama","bedrock","openai_compatible","groq","together","fireworks","deepseek","xai","openrouter","perplexity","huggingface","vllm","lmstudio","mistral","azure_openai"],"defaultModel":"","providers":[],"fileErrors":{},"mcpEnabled":false,"mcpDir":"…/config/mcp","mcpServers":[],"mcpFileErrors":{}}
 ```
 
 ```bash
@@ -2762,9 +2661,6 @@ code (`DRS-9020`, `DRS-9021`, `DRS-9025`). Responses are `Cache-Control: no-stor
 
 ```
 POST /bi/ai/ask  {"report": "file:report:growth-overview", "question": "GDP by region"}     (as rita)   200
-{"columns": [...], "rows": [["East Asia & Pacific", 40000.0], ["North America", 33000.0], ["Europe & Central Asia", 28000.0]], "rowCount": 3,
- "query": {"fields": ["economy.REGION_NAME"], "measures": ["GDP"], "filters": [], "dates": {...}, "orderBy": [{"by": "GDP", "desc": true}], "limit": 200},
- "visual": "bar", "values": "labels-only", "summary": null}
 ```
 
 The console passes `/bi/api/ai/*` to these (the same JSON, the signed-in identity).
@@ -2864,13 +2760,6 @@ Every answer is filtered to what the caller sees. A fragment of a pack that is o
 ```bash
 curl -s -X POST $B/genui/fragments/search -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" \
   -d '{"query":"limits","tables":{"limit_use":{"columns":[{"name":"LIMIT_NAME","type":"text"},{"name":"LIMIT_USD","type":"number"},{"name":"USED_USD","type":"number"}]}}}'
-```
-
-```json
-{"results":[{"id":"finance/limit-table@1","library":"finance","name":"limit-table","major":1,"origin":"library",
-  "fit":{"coverage":1.0,"tables":{"rows":{"table":"limit_use","coverage":1.0,"mapping":{"name":"LIMIT_NAME","limit":"LIMIT_USD","used":"USED_USD"},"missing":[]}},"values":{}},
-  "use":{"use":"finance/limit-table@1","with":{"rows":{"from":"$.limit_use","columns":{"name":"LIMIT_NAME","limit":"LIMIT_USD","used":"USED_USD"}}}},"score":21.9}],
- "count":1,"categories":["limits"]}
 ```
 
 (`doc` and `shape` are left out of the sample.) A fragment is named in a Sutra as the `use` says: `finance/limit-table@1` for a library, `name@N` for the kit, `pack/name@N` for a pack.

@@ -123,11 +123,6 @@ like text you typed. **Nothing is saved or published.**
 
 ```text
 POST /api/v1/bi/ai/draft  {"dataset": "world-economics@1", "request": "GDP by region"}                (as an administrator)   200
-{ "yaml": "rachana: 2\nreport: gdp-by-region\nversion: 1\ntitle: GDP by region\nmodel: world-economics@1\npages:\n  - id: main\n ...",
-  "valid": true, "problems": [], "dataset": "world-economics@1", "model": "world-economics@1", "saved": false }
-
-POST /api/v1/bi/ai/draft  {"dataset": "world-economics@1", "request": "x"}                              (as rita, no bi-author)   403
-{ "status": 403, "code": "DRS-9002", "detail": "DRS-9002 rita does not hold the bi-author power (an administrator grants it on a role)" }
 ```
 
 ![Describe a report in the designer](../img/bi-ai/bi-ai-describe.png)
@@ -143,11 +138,6 @@ turn into a query is `DRS-4020`, not a guess.
 
 ```text
 POST /api/v1/bi/ai/ask  {"report": "file:report:world-economics", "question": "GDP by region"}          (as ann, bi-writer)   200
-{ "columns": [{"type": "string", "masked": false, "name": "economies.REGION_NAME"}, {"type": "decimal", "masked": false, "name": "GDP (USD bn)"}],
-  "rows": [ ... ], "rowCount": 7,
-  "question": "GDP by region",
-  "query": {"fields": ["economies.REGION_NAME"], "measures": ["GDP (USD bn)"], "filters": [], "orderBy": [{"desc": true, "by": "GDP (USD bn)"}], "limit": 200},
-  "visual": "bar", "values": "labels-only", "summary": null }
 ```
 
 #### 1.5 Explain this number
@@ -222,12 +212,6 @@ lost; it is refused while the item is proposed (`DRS-9004`: withdraw first).
 
 ```
 GET /api/v1/bi/items/bi-ba49ebcd44/history        (as ann, after two saves)
-{ "title": "Positions model", "status": "draft", "publishedVersion": 0,
-  "revisions": [
-    { "seq": 3, "message": "rename the count measure", "author": "ann", "origin": "save",   "publishedVersion": 0, "draft": true,  "bytes": 339 },
-    { "seq": 2, "message": "add the currency column",  "author": "ann", "origin": "save",   "publishedVersion": 0, "draft": false, "bytes": 340 },
-    { "seq": 1, "message": "first cut",                "author": "ann", "origin": "create", "publishedVersion": 0, "draft": false, "bytes": 317 } ],
-  "events": [], "canRestore": true }
 ```
 
 ![History, with the saved states and the diff of the first against the draft](../img/bi-governance/history-diff.png)
@@ -269,11 +253,6 @@ rejected or withdrawn, so nobody publishes past the review. The proposer may **w
 
 ```
 POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop the income group", "force": true }     (as a bi-admin; see 17.6)
-{ ... "publishedVersion": 2, "endorsement": "none",
-  "warnings": [ "This version removes or renames economy.INCOME_NAME, Region and income group.",
-                "Published report 'Economies report' uses economy.INCOME_NAME (page overview, visual rows) and is broken.",
-                "Certification of 'Economies model' was revoked: the dataset changed incompatibly. A steward certifies it again after checking it.",
-                "Certification of 'Economies report' was revoked: its dataset 'Economies model' changed incompatibly. A steward certifies it again after checking it." ] }
 ```
 
 ![The certified badge in the catalogue, first in the list](../img/bi-governance/catalogue-certified.png)
@@ -289,10 +268,6 @@ tables behind it. A report you could not open is counted, not named ("2 more rep
 
 ```
 GET /api/v1/bi/items/file:table:bi.world_economics_economies/lineage
-{"item": {...}, "layer": true, ...,
- "upstream": [{"table": "bi.world_economics_economies", "chain": [{"kind": "pack-kind", "name": "economy", "pack": "world-economy", "connector": "macro-store"}]}],
- "downstream": [{"id": "file:model:world-economics", "kind": "model", "title": "World economics", "as": "economies", ...}],
- "hidden": 0}
 ```
 
 ![Lineage of a dataset: where it comes from and which report reads it](../img/bi-governance/lineage.png)
@@ -316,16 +291,6 @@ and bookmarks, and each place is recorded, so the answer says *where* ("economy.
 
 ```
 GET /api/v1/bi/items/bi-f99d2f18d5/impact?remove=economy.INCOME_NAME          (as ann)
-{ "change": { "breaking": true, "removedFields": ["economy.INCOME_NAME"], "removedMeasures": [], "removedHierarchies": [] },
-  "breaksPublished": true,
-  "published": [ { "visible": true, "id": "bi-0ae16dad69", "title": "Economies report", "endorsement": "certified",
-                   "uses": ["economy.INCOME_NAME (page overview, visual rows)"] } ],
-  "drafts": [], "refused": true, "canForce": false,
-  "wouldRevokeCertification": ["Economies model", "Economies report"], "hypothetical": true }
-
-POST /api/v1/bi/items/bi-f99d2f18d5/publish  { "note": "drop the income group" }
-409 { "code": "DRS-9040", "detail": "DRS-9040 publishing 'Economies model' would break 1 published report by removing or renaming economy.INCOME_NAME, Region and income group:
-      'Economies report' (economy.INCOME_NAME (page overview, visual rows)). Ask a bi-admin to publish it with force, or keep the names the reports use." }
 ```
 
 ![A publish refused, with the impact and the reason](../img/bi-governance/impact-refused.png)
@@ -343,8 +308,6 @@ the rewritten report loses the comments of its old text.
 
 ```
 POST /api/v1/bi/items/bi-501131a408/publish  { "note": "rename", "applyRenames": true }
-200 { "publishedVersion": 2,
-      "warnings": [ "Report 'Economies report': 2 name(s) updated, published as version 2", "This version removes or renames economy.income, Total." ] }
 ```
 
 **A changed type or meaning** (a column's `type`, path or expression; a measure's expression) is listed under **alters** with each published
@@ -382,9 +345,6 @@ warning. Changing any choice needs a new dry run.
 
 ```
 POST /api/v1/bi/bundle/import  { "bundle": {...}, "dryRun": true }          (as a steward)
-{ "dryRun": true, "ok": false, "applied": false, "counts": { "create": 0, "update": 0, "unchanged": 2, "conflict": 1, "invalid": 0 },
-  "items": [ { "id": "bi-0ae16dad69", "title": "Economies report", "action": "conflict", "workspace": "economics-desk", "owner": "ann",
-               "reasons": ["the draft differs"], "blocks": ["it exists here and differs (the draft differs): import with overwrite to replace it"] }, ... ] }
 ```
 
 **Rolling back an import.** Every real import keeps what it replaced (`drishti.bi.governance.imports-dir`, the newest `imports-keep`, 20). The page
@@ -394,10 +354,6 @@ roll back stops with nothing changed (`409 DRS-9004`); a bi-admin may force it (
 
 ```
 GET /api/v1/bi/imports
-{ "imports": [ { "id": "mv543kh5-7a48ae", "at": "2026-10-12T10:31:18Z", "by": "drishti-dev-admin", "source": "bundle", "madeBy": "drishti-dev-admin",
-                 "items": 1, "created": 0, "replaced": 1, "rolledBack": false } ] }
-POST /api/v1/bi/imports/mv543kh5-7a48ae/rollback  {}
-200 { "id": "mv543kh5-7a48ae", "restored": 1, "removed": 0, "forced": false }
 ```
 
 #### 2.8 BI content in a pack archive
@@ -416,8 +372,6 @@ through the same import ([BUILD_GUIDE.md](../BUILD_GUIDE.md)).
 
 ```
 POST /api/v1/admin/packs/deploy/{uploadId}                                       (the pack bi-demo 1.0.1 carries a dataset and a report)
-200 { "deployed": "1.0.1", ...,
-      "bi": { "items": 2, "loaded": true, "importId": "mv5494v3-06ad1e", "counts": { "create": 0, "update": 1, "unchanged": 1, "conflict": 0, "invalid": 0 } } }
 ```
 
 #### 2.9 The audit trail
@@ -497,11 +451,9 @@ is signed in. **On the command line** the same two calls the page makes (the adm
 ```text
 $ curl -s -X PUT -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' \
     -d '{"kinds":["*"],"raw":true,"bi":["bi","bi-author"]}' $DRISHTI_SERVER/api/v1/admin/role-definitions/bi-writer
-{"name":"bi-writer","description":"","kinds":["*"],"raw":true,"author":false,"approve":false,"admin":false,"calc":false,"layout":true,"collaborate":true, ...,"bi":["bi","bi-author"]}
 $ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' \
     -d '{"username":"ann","displayName":"Ann","roles":["bi-writer"],"password":"tutorial-pass-2026","mustChangePassword":false}' \
     $DRISHTI_SERVER/api/v1/admin/users
-{"username":"ann","displayName":"Ann","email":"","desk":"","roles":["bi-writer"],"enabled":true,"mustChangePassword":false,"locked":false, ...}
 ```
 
 There is no YAML for people: roles and users live in the server's user store ([ADMIN_GUIDE.md](../../guides/ADMIN_GUIDE.md)).
@@ -523,22 +475,14 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```text
 $ python3 tools/drishti.py bi item new economics-desk ./world-economies.dataset.yaml --audience bi-steward,bi-writer,viewer
-bi-ba201206d6  dataset  World economies  draft in Economics desk
 $ python3 tools/drishti.py bi model check ./economies-model.model.yaml          # too early: its dataset is not published yet
-INVALID  (model economies-model)
-  error   DRS-9120  datasets.economy: no dataset 'world-economies' is published (a pack-generated one, or a rachana: 2 dataset)
-  error   DRS-9127  measures.GDP (USD bn): 'economy.GDP_USD_BN' is not a table.column of this dataset (tables: )
-  ...
 ```
 
 Ann proposes the dataset and sue approves it (the same moves as step 57, shown there): then the model checks clean and goes in:
 
 ```text
 $ python3 tools/drishti.py bi model check ./economies-model.model.yaml
-valid  (model economies-model)
-  warning DRS-9131  security.rows.economy: roles without a rule see no rows of 'economy': approver, author. Add a rule for them (where: "True" lets a role see every row), or leave them out on purpose: they get "you have no access to rows of economy in this model"
 $ python3 tools/drishti.py bi item new economics-desk ./economies-model.model.yaml --audience bi-steward,bi-writer,viewer
-bi-614d1ef4d3  model  Economies model  draft in Economics desk
 ```
 
 **The YAML** of the two (the files above, without their comments): the dataset says what one row is and where it comes from; the model reads it as its
@@ -627,7 +571,6 @@ You should see the badge `proposed` and `proposed by ann`; the item is frozen (n
 
 ```text
 $ curl -s -X POST -H "Authorization: Bearer $ANN_TOKEN" -H 'Content-Type: application/json' -d '{"note":"me"}' $DRISHTI_SERVER/api/v1/approvals/bi/bi-614d1ef4d3/approve
-{"type":"about:blank","title":"bi forbidden","status":403,"detail":"DRS-9002 approving needs the bi-steward power, or a member of the workspace with the approve power on a role","instance":"/api/v1/approvals/bi/bi-614d1ef4d3/approve","code":"DRS-9002"}
 ```
 
 Sign in as **sue** and open the item.
@@ -691,13 +634,7 @@ You should see **Comes from** (`economy` · dataset `world-economies` · kind `e
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" $DRISHTI_SERVER/api/v1/bi/lineage/economies-model@1
-{"ref":"economies-model@1","path":[{"name":"economies-model","version":"1.0.0","kind":"model"}],
- "datasets":{"economy":[{"name":"world-economies","kind":"dataset"},{"kind":"pack-kind","name":"economy","pack":"world-economy","connector":"macro-store"}]},"problems":[]}
-
 $ python3 tools/drishti.py bi model consumers economies-model@1
-kind    id             title
-------  -------------  -------------
-report  bi-9c8d5a624a  Economies report
 ```
 
 You should see the same two lists as data. (A report you may not open is counted under `hidden`, not named.) **Models → Economies model → Open the
@@ -719,8 +656,6 @@ reads economies-model@1: Economies report (report)*. Nothing is saved yet. The i
 
 ```text
 $ curl -s -H "Authorization: Bearer $DRISHTI_TOKEN" "$DRISHTI_SERVER/api/v1/bi/models/economies-model@1/impact?target=economy.INCOME_NAME"
-{"model":"bi-614d1ef4d3","target":"economy.INCOME_NAME",
- "consumers":[{"kind":"report","id":"bi-9c8d5a624a","title":"Economies report","status":"published","owner":"ann","workspace":"economics-desk"}],"unknown":[]}
 ```
 
 **The YAML** that change writes into the model (`exposes: listed` and the lists; a contract that lists nothing is `exposes: all`, the default):
@@ -744,7 +679,6 @@ from the command line (sue's token):
 ```text
 $ curl -s -X POST -H "Authorization: Bearer $SUE_TOKEN" -H 'Content-Type: application/json' -d '{"note":"x"}' \
     $DRISHTI_SERVER/api/v1/approvals/bi/bi-ba201206d6/approve
-{"type":"about:blank","title":"layer model breaking","status":409,"detail":"DRS-9126 'World economies' cannot be published: a breaking change needs a new major version (not 1.0.0): the column 'INCOME_NAME' is removed","instance":"/api/v1/approvals/bi/bi-ba201206d6/approve","code":"DRS-9126"}
 ```
 
 The right ways out are to keep the column, or to publish the change as `version: 2.0.0` once the reports that read `economy.INCOME_NAME` have been changed
@@ -762,10 +696,6 @@ and **every published version**, each with a checksum, and a checksum over the w
 
 ```text
 $ curl -s -H "Authorization: Bearer $ANN_TOKEN" "$DRISHTI_SERVER/api/v1/bi/bundle?workspace=economics-desk" -o economics-desk.bundle.json
-{"format": "drishti-bi-bundle", "formatVersion": 1, "createdAt": "2026-10-13T06:46:50Z", "createdBy": "ann", "checksum": "de0f811f...a20db6"}
-[{"title": "World economies", "kind": "dataset", "owner": "ann", "status": "draft", "publishedVersion": 1, "versions": [1], "endorsement": "none"},
- {"title": "Economies model", "kind": "model", "owner": "ann", "status": "published", "publishedVersion": 1, "versions": [1], "endorsement": "certified"},
- {"title": "Economies report", "kind": "report", "owner": "ann", "status": "published", "publishedVersion": 1, "versions": [1], "endorsement": "certified"}]
 ```
 
 **Certification does not travel**: the dry run says so for each certified item (*certification does not travel: it is promoted here; a bi-steward

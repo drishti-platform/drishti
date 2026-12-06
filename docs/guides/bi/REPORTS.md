@@ -302,14 +302,7 @@ Run these from the Drishti folder (the repository root, or the install folder of
 
 ```
 $ drishti.py bi workspace list
-id                            role          items  name
-u-cat-7fd6                    admin             0  My workspace  [personal]
-economics-desk                viewer            4  Economics desk
-shipped                       viewer            2  Shipped content
 $ drishti.py bi catalogue list --q world --kind report
-id                              kind    endorsed  status    ver  title
-file:report:world-economics     report  promoted  published v1   World economics  (Shipped content, shipped)
-1 item(s)
 ```
 
 ### 5. The report viewer
@@ -628,16 +621,6 @@ three measures, the biggest economies first:
 ```text
 $ python3 tools/drishti.py bi mq --model world-economics@1 --select economies.REGION_NAME \
     --measures "GDP (USD bn),Population (m),GDP per capita (USD)" --sort="-GDP (USD bn)"
-economies.REGION_NAME                               GDP (USD bn)  Population (m)  GDP per capita (USD)
--------------------------------------------------  ------------  --------------  --------------------
-North America                                      33,098.79     383.50          86,306.87
-East Asia & Pacific                                32,710.77     2,340.96        13,973.22
-Europe & Central Asia                              32,262.10     932.48          34,598.00
-Latin America & Caribbean                          7,327.57      666.55          10,993.23
-Middle East, North Africa, Afghanistan & Pakistan  5,136.27      828.03          6,203.03
-South Asia                                         4,578.02      1,692.26        2,705.28
-Sub-Saharan Africa                                 2,213.29      1,318.05        1,679.22
-7 row(s)  as of 2026-10-26  plan p_6020bb1a1c70beae
 ```
 
 **As YAML**, the same question is a file you can keep and run with `python3 tools/drishti.py bi mq gdp-by-region.yaml`:
@@ -687,7 +670,8 @@ $ python3 tools/drishti.py bi mq --model world-economics@1 --measures "GDP (USD 
 GDP (USD bn)  Population (m)
 ------------  --------------
 117,326.82    8,161.83
-1 row(s)  as of 2026-10-26  plan p_1a5eabbd64657b9f
+1 row(s)  as of 2026-12-04  plan p_5a077c9d900402b7  (cached)
+warning: connector 'macro-store' cannot scan economy as columns for table economies: reading documents one by one (slow for a large table; promote the columns in the conn…
 ```
 
 ### Step 4 · A map
@@ -750,10 +734,6 @@ The cross-filter is a filter on the click's field; **from the command line** it 
 ```text
 $ python3 tools/drishti.py bi mq --model world-economics@1 --select economies.ISO3,economies.NAME \
     --measures "GDP (USD bn),Population (m)" --where economies.ISO3=AUS
-economies.ISO3  economies.NAME  GDP (USD bn)  Population (m)
---------------  --------------  ------------  --------------
-AUS             Australia       1,798.52      27.61
-1 row(s)  as of 2026-10-26  plan p_097e0dff24160bf0
 ```
 
 ![The map one level down: World then Australia, the states and territories](../../tutorials/img/t10/10-regions.jpg)
@@ -787,20 +767,23 @@ You should see your report beside the shipped one, with its workspace and owner.
 
 ```text
 $ python3 tools/drishti.py bi catalogue list
-id                                                 kind     endorsed  status    ver  title
-...
-bi-7f8269ba14                                       report   none      published v1   My world report  (Economics desk, drishti-dev-admin)
-...
-file:report:world-economics                         report   promoted  published v1   World economics  (Shipped content, shipped)
-file:dataset:world-economics-economies              dataset  promoted  published v1   World economics: economies  (Shipped content, shipped)
+id                                       kind     endorsed  status    ver  title
+file:theme:corporate                      theme    none      published v1   Corporate  (Shipped content, shipped)
+file:theme:print                          theme    none      published v1   Print  (Shipped content, shipped)
+file:report:region-economics              report   promoted  published v1   Region economics  (Shipped content, shipped)
+file:model:region-economics               model    promoted  published v1   Region economics  (Shipped content, shipped)
+file:table:bi.region_economics_regions    table    promoted  published v1   Region economics: regions  (Shipped content, shipped)
+file:report:world-economics               report   promoted  published v1   World economics  (Shipped content, shipped)
+file:model:world-economics                model    promoted  published v1   World economics  (Shipped content, shipped)
+file:table:bi.world_economics_economies   table    promoted  published v1   World economics: economies  (Shipped content, shipped)
+8 item(s)
 ```
 
 ```text
 $ python3 tools/drishti.py bi workspace list
 id                            role          items  name
 u-drishti-dev-admin-eb6f      admin             0  My workspace  [personal]
-economics-desk                admin             1  Economics desk
-shipped                       viewer          ...  Shipped content
+shipped                       viewer            8  Shipped content
 ```
 
 You should see the report with `published v1` among the shipped items (two models, their datasets, two reports and two themes), and the workspace with one item. (Ids and dates differ on your machine.)
@@ -852,10 +835,6 @@ You should see `2 selected: East Asia & Pacific, South Asia` in the box, a **chi
 ```text
 $ python3 tools/drishti.py bi mq --model world-economics@1 --select economies.REGION_NAME \
     --measures "GDP (USD bn),Population (m)" --where "economies.REGION_NAME=South Asia"
-economies.REGION_NAME  GDP (USD bn)  Population (m)
----------------------  ------------  --------------
-South Asia             4,578.02      1,692.26
-1 row(s)  as of 2026-10-26
 ```
 
 The slicer's two choices together, as a file (`python3 tools/drishti.py bi mq both-regions.yaml`):
@@ -924,10 +903,6 @@ pages:
 ```text
 $ python3 tools/drishti.py bi mq --model world-economics@1 --select economies.NAME \
     --measures "GDP (USD bn),Population (m)" --where economies.NAME=Australia
-economies.NAME  GDP (USD bn)  Population (m)
---------------  ------------  --------------
-Australia       1,798.52      27.61
-1 row(s)  as of 2026-10-26
 ```
 
 ### Step 10 · On a phone
@@ -1069,42 +1044,16 @@ ids differ on your machine). The shared workspace is made once on the **Workspac
 ```text
 $ curl -s -X POST -H "Authorization: Bearer $DRISHTI_TOKEN" -H 'Content-Type: application/json' \
     -d '{"name": "Models desk", "id": "models-desk"}' $DRISHTI_SERVER/api/v1/bi/workspaces | jq -c '{id, name, role}'
-{"id":"models-desk","name":"Models desk","role":"admin"}
 ```
 
 ```text
 $ python3 tools/drishti.py bi model check large-economies.dataset.yaml          # the server's Check, nothing stored
-valid  (dataset large-economies)
 $ python3 tools/drishti.py bi item new models-desk large-economies.dataset.yaml
-bi-23cecf80ac  dataset  Large economies  draft in Models desk
 $ python3 tools/drishti.py bi catalogue publish bi-23cecf80ac
-published Large economies as version 1
 $ python3 tools/drishti.py bi item new models-desk large-economies-model.model.yaml
-bi-f7cc3473c2  model  Large economies model  draft in Models desk
 $ python3 tools/drishti.py bi model describe large-economies-model@1
-Large economies model  (large-economies-model@1)
-
-large_economies  fact  large-economies 1.0.0
-  large_economies.GDP_USD_BN         decimal   amount
-  large_economies.INCOME_NAME        string    dimension
-  large_economies.ISO3               string    dimension
-  large_economies.NAME               string    dimension
-  large_economies.POPULATION_M       decimal   amount
-  large_economies.REGION_NAME        string    dimension
-  large_economies.GDP_PER_HEAD       decimal   amount
-
-measures
-  Count of large_economies          count(large_economies)  (default)
-  Sum of GDP_USD_BN                 sum(large_economies.GDP_USD_BN)  (default)
-  Sum of POPULATION_M               sum(large_economies.POPULATION_M)  (default)
 $ python3 tools/drishti.py bi mq --model large-economies-model@1 --select large_economies.REGION_NAME \
     --measures "Count of large_economies" --sort="-Count of large_economies" --limit 3
-large_economies.REGION_NAME                        Count of large_economies
--------------------------------------------------  ------------------------
-Europe & Central Asia                              29
-Middle East, North Africa, Afghanistan & Pakistan  12
-Latin America & Caribbean                          12
-3 row(s)  as of 2026-10-26  plan p_1a5faeead616790e
 ```
 
 A draft model answers its owner (and is listed as `draft` by `bi model list`); a report on it is published once the model is. The reference for the
@@ -1182,9 +1131,7 @@ and **`/bi/api/mq`**):
 
 ```text
 $ python3 tools/drishti.py bi item new models-desk economies-by-region.model.yaml
-bi-6b99de51c7  model  Economies by region  draft in Models desk
 $ python3 tools/drishti.py bi catalogue publish bi-6b99de51c7
-published Economies by region as version 1
 $ python3 tools/drishti.py bi mq --model economies-by-region@1 --select economy.REGION_NAME --measures "Total GDP (USD bn)" --sort="-Total GDP (USD bn)" --limit 3
 ```
 

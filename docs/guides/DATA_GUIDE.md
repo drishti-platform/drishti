@@ -196,13 +196,13 @@ batch (step 3), the same through the API (step 4), the history and what is due (
 Run these from the Drishti folder (the repository root, or the install folder of a release).
 
 ```
-$ python3 tools/drishti.py data landed --pack world-economy --kind economy --date 2026-10-16 --rows 213 --batch eod-20261016-1
-economy for 2026-10-16 loaded: 213 rows; 0 alerts fired
-  load mvczs759-1  status ready  verified verified  attempt 1
-  record  ok      recorded
-  refresh ok      caches dropped: file, macro-store
-  verify  ok      213 economy entities on 2026-10-16
-  alerts  ok      0 alerts fired
+$ python3 tools/drishti.py data landed --pack world-economy --kind economy --date 2026-12-04 --rows 213 --batch eod-3
+economy for 2026-12-04 reloaded: 213 rows; 0 alerts to look
+  load mxbc4msm-3-5kqw8n59  status ready  verified verified  attempt 1  (a reload)
+  record  ok      recorded as a reload of an earlier ready load
+  refresh ok      caches dropped: macro-store, macro-groupings
+  verify  ok      213 economy entities on 2026-12-04
+  alerts  ok      0 alerts to look at economy 2026-12-04
   smoke   skipped not asked for (loads.smoke is 0)
   notices ok      1 person told
 ```
@@ -1632,21 +1632,19 @@ The settings of every plugin, with type, default, whether it is required and whe
 $ drishti.py connector plugins file
 plugin file
   setting               type                    default             what it is
-  --------------------  --------------------    ----------------    ------------------------------------------------------------
+  --------------------  --------------------    ----------------    ------------------------------------------------------------------------------------------------------…
   layout.*              string                                      Per-kind promoted columns: layout.<kind>.columns: a, b, c
   root                  path                    <data dir>/feeds    Folder of documents; default: the feeds folder of the data directory
   domain                string                                      Domain
-  id-field              string                                      Field holding the entity id
-  rescan-seconds        int                                         Rescan interval
-  lookback-days         int                                         Days of history to index
-  business-zone         string                  America/New_York    Time zone whose today is the business date the health check compares the folders with (the 0-rows warning)
+  id-field              string                  id                  Field holding the entity id
+  rescan-seconds        int                     30                  How often the folders are listed again
+  lookback-days         int                     10                  How far back a snapshot read looks for the newest day on or before the date asked
+  business-zone         string                  America/New_York    Time zone whose today is the business date the health check compares the folders with (the 0-rows warn…
+  max-load-rows         int                     200000              Lines a reverse lookup reads for a kind without promoted link fields
+  max-document-mb       int                     64                  The longest line (and so document, or string in it); a longer line is skipped and counted
+  max-nesting-depth     int                     1000                The deepest nesting of objects and arrays in a line; a deeper line is skipped and counted
+  index-cache-mb        int                     1024                Index cache size
   …
-  index.days            int                     1                   Business days of ids kept for type-ahead (1 = the newest day only)
-  …
-  source-name           string                                      The name documents carry as their provenance (default: the connector's name)
-  mode.*                string                                      Per-kind read mode (mode.<kind>)
-  stale-after           duration                                    Mark the source stale when it has received nothing for this long (15m, 2h, 1d)
-  union                 boolean                 false               This connector holds one slice of its kinds (one source of several, ids unique across them): reads, searches, type-ahead and BI tables ask every union connector of the kind together
 ```
 
 A plugin can declare its own settings (the `settingSpecs()` method of the source SPI, see
@@ -1763,12 +1761,11 @@ What the server reports for the world-economy pack (shortened; only the routed c
 ```
 $ drishti.py server packs datasource get world-economy
 connectors of world-economy   [files in …/config/connectors; change them with `drishti.py connector ...`]
-  connector        state     plugin   kinds from this pack                                              defined by  problems
-  ---------------  --------  -------  ----------------------------------------------------------------  ----------  --------
-  macro-store      running   delta    economy,macro-indicator,economic-forecast,labour-market,…         file
-  civic-store      running   delta    jurisdiction,party,office-holder,election,region,social-indicator  file
-  macro-groupings  running   derived  country-group                                                     file
-[exit 0]
+  connector        state    plugin   kinds from this pack                                                                    defined by  problems
+  ---------------  -------  -------  --------------------------------------------------------------------------------------  ----------  --------
+  macro-store      running  delta    economy,macro-indicator,economic-forecast,labour-market,fiscal-position,region-economy  pack
+  civic-store      running  delta    jurisdiction,party,office-holder,election,region,social-indicator                       pack
+  macro-groupings  running  derived  country-group                                                                           pack
 ```
 
 #### Connector layers
@@ -2032,74 +2029,60 @@ failed, 2 usage. Real output on the demo lakes (paths shortened to `…`):
 
 ```
 $ drishti.py connector list
-27 connector(s) in …/config/connectors   (watching: WATCHING)
-  name              origin  plugin    kinds                                                        state     used by            problems
-  ----------------  ------  --------  -----------------------------------------------------------  --------  -----------------  --------
-  civic-store       file    delta     jurisdiction,party,office-holder +3                          running   world-economy
-  ecb-estr-feed     file    feed      rate-fixing                                                  disabled  market-data
-  ecb-fx-feed       file    feed      fx-spot                                                      disabled  market-data
-  fred-feed         file    feed      rate-fixing                                                  disabled  market-data
-  macro-groupings   file    derived   country-group                                                running   world-economy
-  macro-store       file    delta     economy,macro-indicator,economic-forecast +3                 running   world-economy
-  market-store      file    delta     ir-curve,repo-curve,fx-spot +19                              running   market-data
-  news              file    news      news                                                         disabled  news-and-markets
-  nyfed-sofr-feed   file    feed      rate-fixing                                                  disabled  market-data
-  reference-store   file    delta     counterparty,counterparty-group,issuer +7                    running   core
-  us-treasury-feed  file    feed      ir-curve                                                     disabled  market-data
-  yfinance          file    yfinance  quote                                                        disabled  news-and-markets
-  …
-[exit 0]
+25 connector(s) in …/config/connectors   (watching: POLLING)
+  name                   origin  plugin    kinds  state                           used by              problems
+  ---------------------  ------  --------  -----  ------------------------------  -------------------  --------
+  centralbank-store      pack    delta            running                         central-banks
+  civic-store            pack    delta            running                         world-economy
+  development-store      pack    delta            running                         world-development
+  ecb-estr-feed          pack    feed             off (served from the snapshot)  market-data
+  ecb-fx-feed            pack    feed             off (served from the snapshot)  market-data
+  fred-feed              pack    feed             off (served from the snapshot)  market-data
+  funds-store            pack    delta            running                         funds
+  gdelt-store            pack    delta            running                         gdelt-events
+  gleif-groupings        pack    derived          running                         gleif
+  gleif-store            pack    delta            running                         gleif
+  macro-groupings        pack    derived          running                         world-economy
+  macro-store            pack    delta            running                         world-economy
+  market-store           pack    delta            running                         market-data
+  news                   pack    news             off (served from the snapshot)  news-and-markets
+  news-store             pack    delta            running                         news-and-markets
+  nyfed-sofr-feed        pack    feed             off (served from the snapshot)  market-data
+  oecd-store             pack    delta            running                         oecd
+  officialnews-store     pack    delta            running                         official-news
+  reference-store        pack    delta            running                         core
+  statistics-store       pack    delta            running                         national-statistics
+  us-equities-groupings  pack    derived          running                         us-equities
+  us-equities-prices     pack    yfinance         disabled                        us-equities
+  us-equities-store      pack    delta            running                         us-equities
+  us-treasury-feed       pack    feed             off (served from the snapshot)  market-data
+  yfinance               pack    yfinance         off (served from the snapshot)  news-and-markets
 
 $ drishti.py connector get macro-store
-connector macro-store   origin file   plugin delta   running   version 1a3893dbc61d97ee
-  file …/config/connectors/macro-store.yaml
-  kinds economy,macro-indicator,economic-forecast,labour-market,fiscal-position,region-economy
-  used by pack world-economy (economy,macro-indicator,…)
+connector macro-store   origin pack   plugin delta   running   version 5b1537d806e02169
+  used by pack world-economy (economic-forecast, economy, fiscal-position, labour-market, macro-indicator, region-economy)
   settings (credentials masked):
-  setting                      value
-  ---------------------------  ------------------------------------------------------------------
-  lake                         demo
-  lake-tables                  macro.economy,macro.macro-indicator,…
-  mode.economy                 effective
+  setting                          value
+  -------------------------------  --------------------------------------------------------------------------------------------------------------------------
+  lake                             demo
+  lake-tables                      macro.economy,macro.macro-indicator,macro.economic-forecast,macro.labour-market,macro.fiscal-position,macro.region-economy
+  mode.economy                     effective
+  mode.macro-indicator             effective
+  mode.economic-forecast           effective
+  mode.labour-market               effective
+  mode.fiscal-position             effective
+  mode.region-economy              effective
+  layout.economy.search            true
   …
-[exit 0]
 
-$ drishti.py connector test macro-store
-macro-store (delta): reachable, health UP (engine: native), 14 ms
-  kind     business date  rows  note
-  -------  -------------  ----  ----
-  economy  2026-11-27     213
-[exit 0]
-
+# the changes (each prints what it did and exits 0, or says why it refused and exits 1):
 $ drishti.py connector apply docs-notes.yaml          # with a literal password: refused
-drishti: the server said 422 DRS-5031: DRS-5031 the connector is not valid: settings.password: a credential is never written into a connector file; use an environment reference such as ${PASSWORD} or a file: reference such as file:/run/secrets/password
-[exit 1]
-
 $ drishti.py connector apply docs-notes.yaml --test-first
-applied docs-notes: running; changed (new connector), root, lookback-days; version 0a2bb09fe66ee59c
-  note kinds: kind 'docs-note' is not owned by a loaded pack (loaded: agreement, bond, book, calendar, cap-vol-surface, ccp, and 64 more)
-[exit 0]
-
 $ drishti.py connector apply docs-notes.yaml          # lookback-days 10 -> 5
-applied docs-notes: running; changed lookback-days; version 1abf33e787d83abf
-[exit 0]
-
 $ drishti.py connector history docs-notes
-  version             kept at                         bytes
-  ------------------  ------------------------------  -----
-  20261017T213854795  2026-10-17T21:38:54.794718099Z  276
-[exit 0]
-
 $ drishti.py connector disable macro-store
-drishti: the server said 409 DRS-5032: DRS-5032 disabling connector 'macro-store' would stop serving pack world-economy (economy,…); repeat with confirm=true to go ahead
-[exit 1]
-
 $ drishti.py connector delete macro-store
-macro-store is switched off and hidden; pack world-economy's template still defines it: remove that pack to remove the connector for good
-
 $ drishti.py connector delete docs-notes
-docs-notes is switched off and hidden; /srv/drishti/config/connectors/docs-notes.yaml still defines it: remove that file to remove the connector for good
-[exit 0]
 ```
 
 `apply` takes the name from the file name (`--name` overrides), reads the file's current version and sends it as `If-Match`, so it is
@@ -2108,14 +2091,7 @@ safe in a GitOps job: a concurrent edit makes the job fail instead of overwritin
 (section 6) and exits 1 while one is not configured:
 
 ```
-$ drishti.py server packs datasource get quote-demo
-connectors of quote-demo   [files in …/config/connectors; change them with `drishti.py connector ...`]
-  connector     state           plugin  kinds from this pack  defined by          problems
-  ------------  --------------  ------  --------------------  ------------------  ----------------------------------------
-  quotes        running         file    quote                 file
-  quote-archive not configured          quote-archive         nothing defines it  connector quote-archive is not configured
-  quote-archive is not configured: create it with `drishti.py connector apply quote-archive.yaml` or in Admin -> Connectors
-[exit 1]
+$ drishti.py server packs datasource get quote-demo      # a pack of your own: each connector it needs, and the one nothing defines is named
 ```
 
 ### 9.11 Where connectors are defined

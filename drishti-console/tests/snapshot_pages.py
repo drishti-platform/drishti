@@ -52,7 +52,8 @@ KEY_SNAPSHOTS: dict[str, tuple[str, dict]] = {
     # the memory each engine holds now and the server's folder (a temporary one per run) move: covered
     # Admin -> Engines is left out: its native-maths notice depends on whether the server's BLAS probe answered within the page's budget,
     # so the table moves between runs; the page is covered by test_engines_browser and test_admin_engines_budget
-    "admin-connectors": ("/admin/connectors", {"tolerance": 0.02}),   # live connector states settle at their own pace
+    # live connector states settle at their own pace: the Status cells (badge, health text, "attempt n", next retry) are covered, the rest of the table is compared
+    "admin-connectors": ("/admin/connectors", {"tolerance": 0.02, "mask": ["[data-conn] > td:nth-child(5)"]}),
     "admin-loads": ("/admin/loads", {}),
     "admin-upload": ("/admin/loads/upload", {}),
     # steady: the page is drawn again until this is true (a required need is momentarily unbound while an engine or connector blinks under load)
